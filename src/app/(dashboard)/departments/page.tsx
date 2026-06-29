@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
-import { MessageCircle, Activity, FileText, Users, X, Plus, Bot, Loader2, ChevronDown } from 'lucide-react'
-import { departmentsApi, type DepartmentOverview, type CreateAgentRequest } from '@/lib/api/departments.api'
+import { MessageCircle, Activity, FileText, Users, X, Plus, Bot, Loader2, ChevronDown, CheckCircle2, Search } from 'lucide-react'
+import { departmentsApi, type DepartmentOverview, type CreateAgentRequest, type AgentSearchResult } from '@/lib/api/departments.api'
 import { employeesApi, type EmployeeReport, type EmployeeStatus, type TeamStandup } from '@/lib/api/employees.api'
 import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useChatStore } from '@/stores/chat.store'
@@ -491,6 +491,44 @@ function CreateAgentModal({
   const [newDeptName, setNewDeptName] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [similar, setSimilar] = useState<AgentSearchResult[]>([])
+  const [searching, setSearching] = useState(false)
+  const [activatingId, setActivatingId] = useState<string | null>(null)
+
+  // Debounced similarity search triggered by role or name input
+  useEffect(() => {
+    const query = role.trim() || name.trim()
+    if (query.length < 3) {
+      setSimilar([])
+      return
+    }
+    const timer = setTimeout(async () => {
+      setSearching(true)
+      try {
+        const token = await getToken()
+        if (!token) return
+        const results = await departmentsApi.searchAgents(token, query)
+        setSimilar(results)
+      } catch { /* ignore search errors */ } finally {
+        setSearching(false)
+      }
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [role, name, getToken])
+
+  const handleActivate = async (agentId: string) => {
+    if (activatingId) return
+    setActivatingId(agentId)
+    try {
+      const token = await getToken()
+      if (!token) throw new Error('Not authenticated')
+      await departmentsApi.activateAgent(token, agentId)
+      onCreated()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to activate agent')
+      setActivatingId(null)
+    }
+  }
 
   const canSubmit = name.trim() && role.trim() && description.trim() &&
     (deptMode === 'existing' ? !!selectedDeptId : !!newDeptName.trim())
@@ -532,7 +570,7 @@ function CreateAgentModal({
               <Bot size={15} className="text-[#0D0D0D]" />
             </div>
             <div>
-              <h2 className="text-[15px] font-bold text-[#0D0D0D]">Create New Agent</h2>
+              <h2 className="text-[15px] font-bold text-[#0D0D0D]">New Agent</h2>
               <p className="text-[11.5px] text-[#9CA3AF]">AI will auto-generate their persona</p>
             </div>
           </div>
@@ -569,6 +607,65 @@ function CreateAgentModal({
               className="w-full rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none placeholder:text-[#C4C4CC] focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.06)]"
             />
           </div>
+
+          {/* Similar agents panel */}
+          {(searching || similar.length > 0) && (
+            <div className="rounded-[12px] border border-[#E8E8EC] bg-[#FAFAFA] p-3">
+              <div className="mb-2 flex items-center gap-1.5">
+                <Search size={11} className="text-[#9CA3AF]" />
+                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
+                  Already in your system
+                </span>
+                {searching && <Loader2 size={11} className="ml-auto animate-spin text-[#C4C4C8]" />}
+              </div>
+
+              {!searching && similar.length === 0 && (
+                <p className="text-[12px] text-[#9CA3AF]">No similar agents found.</p>
+              )}
+
+              <div className="space-y-2">
+                {similar.map(a => (
+                  <div
+                    key={a.id}
+                    className="flex items-center gap-3 rounded-[9px] border border-[#E8E8EC] bg-white px-3 py-2.5"
+                  >
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F0F0F3] text-[10px] font-bold text-[#3F3F46]">
+                      {getInitials(a.name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-semibold text-[#0D0D0D]">{a.name}</p>
+                      <p className="truncate text-[11px] text-[#9CA3AF]">{a.role} · {a.department.name}</p>
+                    </div>
+                    {a.is_active ? (
+                      <span className="flex shrink-0 items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-[10.5px] font-semibold text-green-700">
+                        <CheckCircle2 size={10} />
+                        Active
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleActivate(a.id)}
+                        disabled={!!activatingId}
+                        className="shrink-0 rounded-[7px] border border-[#0D0D0D] bg-[#0D0D0D] px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-[#3F3F46] disabled:opacity-50"
+                      >
+                        {activatingId === a.id ? (
+                          <Loader2 size={11} className="animate-spin" />
+                        ) : (
+                          `Add to ${a.department.name}`
+                        )}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {similar.length > 0 && (
+                <p className="mt-2 text-[11px] text-[#C4C4C8]">
+                  Or fill in the form below to create a new agent anyway.
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Department */}
           <div>
@@ -658,7 +755,7 @@ function CreateAgentModal({
             ) : (
               <>
                 <Bot size={13} />
-                Create Agent
+                Create New Agent
               </>
             )}
           </button>

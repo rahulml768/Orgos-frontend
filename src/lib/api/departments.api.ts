@@ -24,6 +24,17 @@ export interface CreateAgentRequest {
   department_name?: string
 }
 
+export interface AgentSearchResult {
+  id: string
+  name: string
+  role: string
+  is_active: boolean
+  department: {
+    id: string
+    name: string
+  }
+}
+
 export interface DepartmentOverview {
   id: string
   name: string
@@ -53,6 +64,22 @@ export const departmentsApi = {
   createAgent: async (token: string, payload: CreateAgentRequest): Promise<DepartmentEmployeeRow> => {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<DepartmentEmployeeRow>>('/departments/agents', payload)
+    return res.data.data
+  },
+
+  searchAgents: async (token: string, query: string): Promise<AgentSearchResult[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<AgentSearchResult[]>>(
+      `/departments/agents/search?q=${encodeURIComponent(query)}`,
+    )
+    return res.data.data ?? []
+  },
+
+  activateAgent: async (token: string, agentId: string): Promise<DepartmentEmployeeRow> => {
+    const client = createApiClient(token)
+    const res = await client.patch<ApiResponse<DepartmentEmployeeRow>>(
+      `/departments/agents/${agentId}/activate`,
+    )
     return res.data.data
   },
 
