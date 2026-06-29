@@ -1,0 +1,27 @@
+
+> orgos-frontend@0.1.0 dev
+> next dev --webpack
+
+▲ Next.js 16.2.9 (webpack)
+- Local:         http://localhost:3000
+- Network:       http://192.168.1.9:3000
+- Environments: .env.local
+✓ Ready in 1006ms
+
+Attention: Clerk collects telemetry data from its SDKs when connected to development instances.
+The data collected is used to inform Clerk's product roadmap.
+To learn more, including how to opt-out from the telemetry program, visit: https://clerk.com/docs/telemetry.
+
+○ Compiling /chat/[sessionId] ...
+ GET /chat/8aafbf46-8012-4962-9c20-503afbc48fc4 200 in 20.5s (next.js: 19.0s, proxy.ts: 681ms, application-code: 898ms)
+[browser] Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview (https://healthy-hedgehog-91.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:12:6092)
+ GET /chat/6a8d0f58-7227-49c6-b1ba-ff8dbda99554 200 in 3.2s (next.js: 208ms, proxy.ts: 2.5s, application-code: 482ms)
+ GET /chat/1eceb5d8-fb78-4e40-ba58-b4bdd4811a0f 200 in 2.4s (next.js: 1058ms, proxy.ts: 1198ms, application-code: 183ms)
+ GET /chat/6a8d0f58-7227-49c6-b1ba-ff8dbda99554 200 in 2.1s (next.js: 288ms, proxy.ts: 732ms, application-code: 1038ms)
+[browser] Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview (https://healthy-hedgehog-91.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:12:6092)
+ GET /chat/1eceb5d8-fb78-4e40-ba58-b4bdd4811a0f 200 in 247ms (next.js: 61ms, proxy.ts: 52ms, application-code: 134ms)
+ POST /chat/1eceb5d8-fb78-4e40-ba58-b4bdd4811a0f 200 in 2.7s (next.js: 286ms, proxy.ts: 1076ms, application-code: 1385ms)
+  └─ ƒ invalidateCacheAction() in 25ms ..//node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js
+○ Compiling /login ...
+ GET /login 200 in 7.3s (next.js: 7.0s, proxy.ts: 93ms, application-code: 174ms)
+^C^C

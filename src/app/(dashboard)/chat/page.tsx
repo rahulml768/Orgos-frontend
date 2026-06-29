@@ -1,0 +1,1786 @@
+'use client'
+
+import { useState, useRef, useEffect, useId, useCallback } from 'react'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { useAuthToken } from '@/hooks/useAuthToken'
+import { useAuthStore } from '@/stores/auth.store'
+import { useChatStore } from '@/stores/chat.store'
+import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
+import { MarkdownText } from '@/components/ui/MarkdownText'
+import { chatApi, type ActionTaken, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
+import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
+import { authApi } from '@/lib/api/auth.api'
+import { integrationsApi } from '@/lib/api/integrations.api'
+import { departmentsApi } from '@/lib/api/departments.api'
+import {
+  OrchestrationPanel,
+  applyOrchestrationEvent,
+  applyActivityEvent,
+  closeGenericDelegationSteps,
+  activityLabelForNode,
+  type OrchestrationNode,
+  type ActivityStep,
+} from '@/components/features/chat/OrchestrationPanel'
+import WorkflowPlanPanel from '@/components/features/workflows/WorkflowPlanPanel'
+import WorkflowRunPanel from '@/components/features/workflows/WorkflowRunPanel'
+import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
+import { ConnectToolCard } from '@/components/features/chat/ConnectToolCard'
+import { collectConnectFromAction } from '@/lib/chat/connectSuggestions'
+import {
+  Send, Paperclip, Smile, X,
+  Sparkles, Bookmark, BookmarkCheck,
+  CheckSquare, ShieldCheck, ListChecks,
+  CheckCircle2, XCircle, RefreshCw,
+  Database, Zap, Loader2, Download, FileText, FileSpreadsheet,
+} from 'lucide-react'
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+interface ExtendedMessage extends ExtendedChatMessage {
+  saved?: boolean
+}
+
+type AgentStep = ActivityStep
+
+// ─── Emoji palette ────────────────────────────────────────────────────────────
+
+const EMOJIS = [
+  '😊','😂','🤔','👍','👎','❤️','🔥','✅','❌','🎉',
+  '💡','⚡','🚀','📊','💼','🤝','📧','💬','🎯','⚠️',
+  '📈','📉','🔑','✨','👋','🙌','💪','🧠','📝','🔔',
+]
+
+// ─── Page ─────────────────────────────────────────────────────────────────────
+
+export default function ChatPage() {
+  const { getToken } = useAuthToken()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const params = useParams()
+
+  const raw = params.sessionId
+  const sessionId = Array.isArray(raw) ? raw[0] : (raw as string | undefined) ?? null
+
+  const sessions = useChatStore(s => s.sessions)
+  const sessionsLoading = useChatStore(s => s.sessionsLoading)
+  const refreshSessionsStore = useChatStore(s => s.refreshSessions)
+  const loadSessionMessagesStore = useChatStore(s => s.loadSessionMessages)
+  const createSessionStore = useChatStore(s => s.createSession)
+  const updateSession = useChatStore(s => s.updateSession)
+  const documentsEnabled = useChatStore(s => s.documentsEnabled)
+  const autoMode = useChatStore(s => s.autoMode)
+  const setDocumentsEnabled = useChatStore(s => s.setDocumentsEnabled)
+  const setAutoMode = useChatStore(s => s.setAutoMode)
+
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [streamDraft, setStreamDraft] = useState('')
+  const [agentSteps, setAgentSteps] = useState<AgentStep[]>([])
+  const [orchNodes, setOrchNodes] = useState<OrchestrationNode[]>([])
+  const [orchOpen, setOrchOpen] = useState(false)
+  const [workflowPanelRun, setWorkflowPanelRun] = useState<WorkflowStarted | null>(null)
+  const [requestStartedAt, setRequestStartedAt] = useState<number | null>(null)
+  const [messagesLoading, setMessagesLoading] = useState(false)
+  const [showEmoji, setShowEmoji] = useState(false)
+  const [attachedFile, setAttachedFile] = useState<File | null>(null)
+  const [savedMsgIndices, setSavedMsgIndices] = useState<Set<string>>(new Set())
+  const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
+
+  const fileRef = useRef<HTMLInputElement>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const streamAccRef = useRef('')
+  const stepIdRef = useRef(0)
+  const uid = useId()
+
+  const pushAgentStatus = (message: string) => {
+    // Plain status (Reading / Thinking / Writing) does NOT open the Agent Team
+    // panel — that's reserved for real delegation/orchestration work.
+    setAgentSteps(prev => applyActivityEvent(prev, message, () => {
+      stepIdRef.current += 1
+      return String(stepIdRef.current)
+    }))
+  }
+
+  const pushOrchestration = (event: Record<string, unknown>) => {
+    setOrchOpen(true)
+    const kind = event.event as string | undefined
+    const nextStepId = () => {
+      stepIdRef.current += 1
+      return String(stepIdRef.current)
+    }
+
+    if (kind === 'activity') {
+      setAgentSteps(prev =>
+        applyActivityEvent(
+          closeGenericDelegationSteps(prev),
+          String(event.message ?? ''),
+          nextStepId,
+        ),
+      )
+      return
+    }
+
+    if (kind === 'node_start') {
+      setAgentSteps(prev =>
+        applyActivityEvent(
+          closeGenericDelegationSteps(prev),
+          activityLabelForNode(event),
+          nextStepId,
+        ),
+      )
+      setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+      return
+    }
+
+    if (kind === 'node_done') {
+      setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+      setAgentSteps(prev =>
+        applyActivityEvent(
+          closeGenericDelegationSteps(prev),
+          activityLabelForNode(event, true),
+          nextStepId,
+        ),
+      )
+      return
+    }
+
+    setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+  }
+
+  const clearOrchestration = () => {
+    stepIdRef.current = 0
+    setAgentSteps([])
+    setOrchNodes([])
+    setRequestStartedAt(null)
+  }
+
+  const beginOrchestration = () => {
+    // Don't open the panel on send — it opens only when an actual agent node
+    // starts (real delegation), handled in pushOrchestration.
+    clearOrchestration()
+    setRequestStartedAt(Date.now())
+  }
+
+  const finishOrchestration = () => {
+    setAgentSteps(prev =>
+      prev.map(s =>
+        s.status === 'active'
+          ? { ...s, status: 'done' as const, durationMs: Date.now() - s.startedAt }
+          : s,
+      ),
+    )
+    setOrchNodes(prev =>
+      prev.map(n =>
+        n.status === 'active'
+          ? { ...n, status: 'done' as const, durationMs: Date.now() - n.startedAt }
+          : n,
+      ),
+    )
+  }
+
+  const openWorkflowPanel = (run: WorkflowStarted) => {
+    setWorkflowPanelRun(run)
+    setOrchOpen(false)
+  }
+
+  const isActiveWorkflow = (run: WorkflowStarted) =>
+    !['completed', 'failed', 'cancelled'].includes(run.status)
+
+  const hydrateWorkflowRun = useCallback(async (started: WorkflowStarted): Promise<WorkflowStarted | null> => {
+    if (!started.run_id) return started
+    try {
+      const token = await getToken()
+      if (!token) return started
+      const live = await workflowsApi.getRun(token, started.run_id)
+      return runToWorkflowStarted(live, {
+        department: started.department,
+        department_id: started.department_id,
+      })
+    } catch {
+      return started
+    }
+  }, [getToken])
+
+  const restoreWorkflowFromMessages = useCallback(async (messages: ExtendedMessage[]) => {
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i]
+      if (!m.workflow_started?.run_id) continue
+      const fresh = await hydrateWorkflowRun(m.workflow_started)
+      if (fresh && isActiveWorkflow(fresh)) {
+        setWorkflowPanelRun(fresh)
+        setOrchOpen(false)
+        return
+      }
+    }
+    setWorkflowPanelRun(null)
+  }, [hydrateWorkflowRun])
+
+  const appendStreamToken = (chunk: string) => {
+    streamAccRef.current += chunk
+    setStreamDraft(prev => prev + chunk)
+  }
+
+  const resetStreamUi = () => {
+    streamAccRef.current = ''
+    setStreamDraft('')
+  }
+
+  const actionStatusLabel = (action: Record<string, unknown>): string | null => {
+    const t = action.type as string
+    if (t === 'tool_action_draft') {
+      const label = (action as { action_label?: string }).action_label
+      return label ? `Draft ready: ${label}` : 'Action draft ready'
+    }
+    if (t === 'connect_tool_suggestion') {
+      const p = ((action as { provider?: string }).provider ?? 'tool').replace(/_/g, ' ')
+      return `Suggest connecting ${p}`
+    }
+    if (t === 'integrations_needed') {
+      const missing = (action as { missing?: string[] }).missing ?? []
+      const names = missing.map(p => p.replace(/_/g, ' ')).join(', ')
+      return names ? `Need to connect: ${names}` : 'Platform connection needed'
+    }
+    if (t === 'workflow_intake') return 'Need a few details'
+    if (t === 'workflow_plan') {
+      const n = (action as { name?: string }).name ?? 'Your request'
+      return `Plan ready: ${n}`
+    }
+    if (t === 'workflow_started') {
+      const n = (action as { workflow_name?: string }).workflow_name ?? 'Your task'
+      return `Started: ${n}`
+    }
+    if (t === 'workflows_listed') return 'Checking what the team can do'
+    if (t === 'task_created') return `Task created: ${(action as { title?: string }).title ?? 'new task'}`
+    if (t === 'department_delegated') {
+      const dept = (action as { department?: string }).department ?? 'Team'
+      const agent = (action as { agent?: string }).agent
+      const delegations = (action as { delegations?: Array<{name?: string; to?: string}> }).delegations ?? []
+      if (delegations.length > 0) {
+        const workers = delegations.map(d => d.name || d.to || '').filter(Boolean).join(', ')
+        return workers ? `${dept} · ${workers} delivered drafts` : `${dept} team delivered drafts`
+      }
+      return agent ? `${dept} · ${agent} delivered drafts` : `${dept} team delivered drafts`
+    }
+    if (t === 'approvals_fetched') return `Loaded ${(action as { count?: number }).count ?? ''} approvals`.trim()
+    if (t === 'cross_department_coordinated') {
+      const created = (action as { created?: string[] }).created ?? []
+      return created.length > 0
+        ? `New team created: ${created.join(', ')}`
+        : `Departments coordinated`
+    }
+    return null
+  }
+
+
+  const activeSession = sessionId ? sessions.find(s => s.id === sessionId) ?? null : null
+  const currentSessionId = sessionId ?? undefined
+  const isEmployeeChat = activeSession?.sessionKind === 'employee'
+  const chatTargetName = isEmployeeChat
+    ? (activeSession?.employeeName ?? 'team member')
+    : 'Alex'
+
+  const loadSessionMessages = async (id: string) => {
+    const token = await getToken()
+    if (!token) return
+    setMessagesLoading(true)
+    try {
+      await loadSessionMessagesStore(token, id)
+    } finally {
+      setMessagesLoading(false)
+    }
+  }
+
+  // Auto-scroll on new message / streaming
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [activeSession?.messages, loading, streamDraft, agentSteps])
+
+  // Side panel when switching to a chat with an active workflow
+  useEffect(() => {
+    if (!activeSession?.loaded || !activeSession.messages.length) {
+      if (!activeSession?.loaded) return
+      setWorkflowPanelRun(null)
+      return
+    }
+    void restoreWorkflowFromMessages(activeSession.messages as ExtendedMessage[])
+  }, [sessionId, activeSession?.loaded, activeSession?.messages, restoreWorkflowFromMessages])
+
+  // Deep-link after approval: /chat/[id]?workflow=runId
+  useEffect(() => {
+    const runId = searchParams.get('workflow')
+    if (!runId) return
+    let cancelled = false
+    void (async () => {
+      const token = await getToken()
+      if (!token || cancelled) return
+      try {
+        const run = await workflowsApi.getRun(token, runId)
+        if (cancelled) return
+        const started = runToWorkflowStarted(run)
+        setWorkflowPanelRun(started)
+        setOrchOpen(false)
+        const linkedSession = run.chat_session_id
+        if (linkedSession && linkedSession !== sessionId) {
+          router.replace(`/chat/${linkedSession}?workflow=${runId}`)
+          return
+        }
+        if (sessionId) {
+          await loadSessionMessages(sessionId)
+        }
+        router.replace(sessionId ? `/chat/${sessionId}` : '/chat')
+      } catch {
+        // keep current view
+      }
+    })()
+    return () => { cancelled = true }
+  }, [searchParams, sessionId, getToken, router])
+
+  // Auto-resize textarea
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+  }, [input])
+
+  // Load integrations on mount
+  useEffect(() => {
+    const init = async () => {
+      try {
+        const token = await getToken()
+        if (!token) return
+        const integrations = await integrationsApi.getIntegrations(token).catch(() => [])
+        setConnectedProviders(new Set(
+          integrations.filter(i => i.status === 'connected').map(i => i.provider),
+        ))
+      } catch {
+        // silent
+      }
+    }
+    init()
+  }, [getToken])
+
+  // Load messages when opening a session from sidebar or direct URL
+  useEffect(() => {
+    setSavedMsgIndices(new Set())
+    if (!sessionId) return
+
+    const run = async () => {
+      const token = await getToken()
+      if (!token) return
+
+      try {
+        await authApi.me(token)
+      } catch {
+        await authApi.sync(token).catch(() => {})
+      }
+
+      const store = useChatStore.getState()
+      if (!store.initialized && !store.sessionsLoading) {
+        await store.initSessions(token)
+      }
+
+      let session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+      if (!session) {
+        await refreshSessionsStore(token)
+        session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+      }
+
+      if (!session) {
+        useChatStore.getState().ensureSession({
+          id: sessionId,
+          title: 'Chat',
+          created_at: new Date().toISOString(),
+        })
+      }
+
+      const current = useChatStore.getState().sessions.find(s => s.id === sessionId)
+      if (current) {
+        await loadSessionMessages(sessionId)
+        const msgs = useChatStore.getState().sessions.find(s => s.id === sessionId)?.messages ?? []
+        await restoreWorkflowFromMessages(msgs as ExtendedMessage[])
+      }
+    }
+    run().catch(() => {})
+  }, [sessionId, getToken, refreshSessionsStore, restoreWorkflowFromMessages])
+
+  const send = async () => {
+    const text = input.trim()
+    const fileNote = attachedFile ? ` [File: ${attachedFile.name}]` : ''
+    const content = text + fileNote
+    if (!content || loading) return
+
+    const token = await getToken()
+    if (!token) return
+
+    let targetId = sessionId
+    if (!targetId) {
+      targetId = await createSessionStore(token)
+      if (!targetId) return
+      router.push(`/chat/${targetId}`)
+    }
+
+    setInput('')
+    setAttachedFile(null)
+    setShowEmoji(false)
+
+    const session = useChatStore.getState().sessions.find(s => s.id === targetId)
+    const userMsg: ExtendedMessage = { role: 'user', content }
+    const baseMessages = [...(session?.messages ?? []), userMsg]
+    const isFirst = (session?.messages.length ?? 0) === 0
+    const title = isFirst ? content.slice(0, 36) + (content.length > 36 ? '…' : '') : undefined
+
+    updateSession(targetId, baseMessages, title)
+    await runAgentStream(token, targetId, baseMessages, text || '(file attached)')
+  }
+
+  const resumeAfterConnect = async (targetId: string, provider: string) => {
+    if (loading) return
+    const token = await getToken()
+    if (!token) return
+
+    const session = useChatStore.getState().sessions.find(s => s.id === targetId)
+    const baseMessages = [...(session?.messages ?? [])]
+
+    resetStreamUi()
+    beginOrchestration()
+    setLoading(true)
+
+    try {
+      const collectedActions: ActionTaken[] = []
+      let pendingAction: import('@/lib/api/chat.api').PendingAction | null = null
+      const connectSuggestions: import('@/lib/api/chat.api').ConnectSuggestion[] = []
+
+      await chatApi.resumeAfterConnect(
+        token,
+        targetId,
+        provider,
+        (chunk) => {
+          appendStreamToken(chunk)
+        },
+        (action) => {
+          const t = (action as { type: string }).type
+          const statusLabel = actionStatusLabel(action)
+          if (statusLabel) pushAgentStatus(statusLabel)
+          if (t === 'tool_action_draft') {
+            pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
+          } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
+            collectConnectFromAction(connectSuggestions, action)
+          } else {
+            collectedActions.push(action as unknown as ActionTaken)
+          }
+        },
+        undefined,
+        {
+          documentsEnabled,
+          autoMode,
+          onStatus: pushAgentStatus,
+          onOrchestration: pushOrchestration,
+        },
+      )
+
+      const reply = streamAccRef.current.trim()
+      resetStreamUi()
+      finishOrchestration()
+
+      if (reply) {
+        updateSession(targetId, [
+          ...baseMessages,
+          {
+            role: 'assistant',
+            content: reply,
+            actions: collectedActions.length > 0 ? collectedActions : undefined,
+            pending_action: pendingAction,
+            connect_suggestion: connectSuggestions[0] ?? null,
+            connect_suggestions: connectSuggestions.length > 0 ? connectSuggestions : undefined,
+          },
+        ])
+      }
+
+      await refreshSessionsStore(token)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Could not resume after connecting.'
+      resetStreamUi()
+      finishOrchestration()
+      updateSession(targetId, [
+        ...baseMessages,
+        { role: 'assistant', content: msg },
+      ])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const runAgentStream = async (
+    token: string,
+    targetId: string,
+    baseMessages: ExtendedMessage[],
+    messageText: string,
+  ) => {
+    resetStreamUi()
+    beginOrchestration()
+    setLoading(true)
+
+    let gotTokens = false
+
+    try {
+      const collectedActions: ActionTaken[] = []
+      let pendingAction: import('@/lib/api/chat.api').PendingAction | null = null
+      const connectSuggestions: import('@/lib/api/chat.api').ConnectSuggestion[] = []
+      let workflowIntake: import('@/lib/api/chat.api').WorkflowIntake | null = null
+      let workflowPlan: import('@/lib/api/chat.api').WorkflowPlan | null = null
+      let workflowStarted: import('@/lib/api/chat.api').WorkflowStarted | null = null
+
+      await chatApi.streamMessage(
+        token,
+        messageText,
+        targetId,
+        (chunk) => {
+          gotTokens = true
+          appendStreamToken(chunk)
+        },
+        (action) => {
+          const t = (action as { type: string }).type
+          const statusLabel = actionStatusLabel(action)
+          if (statusLabel) pushAgentStatus(statusLabel)
+          if (t === 'tool_action_draft') {
+            pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
+          } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
+            collectConnectFromAction(connectSuggestions, action)
+          } else if (t === 'workflow_intake') {
+            workflowIntake = action as unknown as import('@/lib/api/chat.api').WorkflowIntake
+          } else if (t === 'workflow_plan') {
+            workflowPlan = action as unknown as import('@/lib/api/chat.api').WorkflowPlan
+          } else if (t === 'workflow_started') {
+            workflowStarted = action as unknown as import('@/lib/api/chat.api').WorkflowStarted
+          } else {
+            collectedActions.push(action as unknown as ActionTaken)
+          }
+        },
+        () => { /* session id already known */ },
+        undefined,
+        {
+          documentsEnabled,
+          autoMode,
+          onStatus: pushAgentStatus,
+          onOrchestration: pushOrchestration,
+        },
+      )
+
+      const reply = streamAccRef.current.trim()
+        || (gotTokens ? '' : 'Hey! How can I help you today?')
+
+      resetStreamUi()
+      finishOrchestration()
+
+      if (reply) {
+        updateSession(targetId, [
+          ...baseMessages,
+          {
+            role: 'assistant',
+            content: reply,
+            actions: collectedActions.length > 0 ? collectedActions : undefined,
+            pending_action: pendingAction,
+            connect_suggestion: connectSuggestions[0] ?? null,
+            connect_suggestions: connectSuggestions.length > 0 ? connectSuggestions : undefined,
+            workflow_intake: workflowIntake,
+            workflow_plan: workflowPlan,
+            workflow_started: workflowStarted,
+          },
+        ])
+        if (workflowStarted) openWorkflowPanel(workflowStarted)
+      } else if (!gotTokens) {
+        updateSession(targetId, [
+          ...baseMessages,
+          { role: 'assistant', content: 'Hey! How can I help you today?' },
+        ])
+      }
+
+      await refreshSessionsStore(token)
+
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "I'm having trouble connecting right now. Please try again."
+      const partial = streamAccRef.current.trim()
+      resetStreamUi()
+      finishOrchestration()
+      updateSession(targetId, [
+        ...baseMessages,
+        { role: 'assistant', content: partial || msg },
+      ])
+    } finally {
+      setLoading(false)
+      setTimeout(() => inputRef.current?.focus(), 50)
+    }
+  }
+
+  const handleKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      send()
+    }
+  }
+
+  const insertEmoji = (em: string) => {
+    setInput(prev => prev + em)
+    setShowEmoji(false)
+    inputRef.current?.focus()
+  }
+
+  const saveToMemory = async (content: string, key: string) => {
+    try {
+      const token = await getToken()
+      if (!token) return
+      await chatApi.saveMemory(token, content, currentSessionId)
+      setSavedMsgIndices(prev => new Set(prev).add(key))
+    } catch {
+      // silent
+    }
+  }
+
+  const handleWorkflowIntakeSubmit = async (
+    intake: import('@/lib/api/chat.api').WorkflowIntake,
+    values: Record<string, string>,
+    messageIndex: number,
+  ) => {
+    if (!sessionId) return
+    const token = await getToken()
+    if (!token) return
+
+    const merged = { ...(intake.inputs_partial ?? {}), ...values }
+    const result = await chatApi.submitWorkflowIntake(token, {
+      session_id: sessionId,
+      department_id: intake.department_id,
+      slug: intake.slug,
+      inputs: merged,
+    })
+
+    const session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+    const messages = [...(session?.messages ?? [])]
+    const started: import('@/lib/api/chat.api').WorkflowStarted = {
+      type: 'workflow_started',
+      run_id: result.run_id,
+      workflow_name: result.workflow_name,
+      slug: result.slug,
+      status: result.status,
+      department_id: intake.department_id,
+      department: intake.department,
+      waiting_approval: result.waiting_approval,
+      progress: result.progress,
+    }
+
+    if (messages[messageIndex]) {
+      messages[messageIndex] = {
+        ...messages[messageIndex],
+        workflow_intake: null,
+      }
+    }
+
+    const statusNote = result.waiting_approval
+      ? 'Approve in Approvals to continue.'
+      : 'The team is working on it now.'
+
+    messages.push({
+      role: 'assistant',
+      content: `Got it — the team is on it.\n\n${statusNote}`,
+      workflow_started: started,
+    })
+
+    updateSession(sessionId, messages)
+    openWorkflowPanel(started)
+    await loadSessionMessages(sessionId)
+  }
+
+  const handleWorkflowPlanApprove = async (
+    plan: import('@/lib/api/chat.api').WorkflowPlan,
+    messageIndex: number,
+  ) => {
+    if (!sessionId) return
+    const token = await getToken()
+    if (!token) return
+
+    const result = await chatApi.approveWorkflowPlan(token, {
+      session_id: sessionId,
+      department_id: plan.department_id,
+      plan,
+    })
+
+    const session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+    const messages = [...(session?.messages ?? [])]
+
+    const started: import('@/lib/api/chat.api').WorkflowStarted = {
+      type: 'workflow_started',
+      run_id: result.run_id,
+      workflow_name: result.workflow_name,
+      slug: result.slug,
+      status: result.status,
+      department_id: plan.department_id,
+      department: plan.department,
+      waiting_approval: result.waiting_approval,
+      progress: result.progress,
+      phases: result.phases ?? plan.phases,
+    }
+
+    if (messages[messageIndex]) {
+      messages[messageIndex] = {
+        ...messages[messageIndex],
+        workflow_plan: null,
+      }
+    }
+
+    const statusNote = result.waiting_approval
+      ? 'You’ll need to approve before we publish.'
+      : 'The team is working on it now.'
+
+    messages.push({
+      role: 'assistant',
+      content: `Perfect — I’ve kicked this off.\n\n${statusNote}`,
+      workflow_started: started,
+    })
+
+    updateSession(sessionId, messages)
+    openWorkflowPanel(started)
+    await loadSessionMessages(sessionId)
+  }
+
+  const showWelcome = !sessionId
+    || (activeSession?.loaded && activeSession.messages.length === 0 && !loading)
+
+  return (
+    <div className="flex h-full overflow-hidden bg-[#F8F8FA]">
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <div className="flex-1 overflow-y-auto">
+          {sessionsLoading ? (
+            <div className="flex h-full items-center justify-center">
+              <PageLoader />
+            </div>
+          ) : sessionId && (messagesLoading || (activeSession && !activeSession.loaded)) ? (
+              <div className="flex h-full items-center justify-center">
+                <PageLoader />
+              </div>
+            ) : showWelcome ? (
+              isEmployeeChat ? (
+                <EmployeeWelcomeScreen
+                  name={activeSession?.employeeName ?? 'Team member'}
+                  role={activeSession?.employeeRole}
+                  department={activeSession?.departmentName}
+                />
+              ) : (
+                <WelcomeScreen />
+              )
+            ) : activeSession && activeSession.messages.length > 0 ? (
+              <div className="mx-auto max-w-2xl space-y-5 px-6 py-8">
+                {activeSession.messages.map((m, i) => (
+                  <Message
+                    key={`${uid}-${i}`}
+                    msg={m as ExtendedMessage}
+                    saved={savedMsgIndices.has(`${uid}-${i}`)}
+                    connectedProviders={connectedProviders}
+                    onConnected={(provider) => {
+                      setConnectedProviders(prev => new Set(prev).add(provider))
+                      if (sessionId) void resumeAfterConnect(sessionId, provider)
+                    }}
+                    onSave={m.role === 'assistant' && !m.streaming ? () => saveToMemory(m.content, `${uid}-${i}`) : undefined}
+                    onExecute={async (provider, actionName, props) => {
+                      const token = await getToken()
+                      if (!token) return { success: false, error: 'Not authenticated' }
+                      return chatApi.executeAction(token, provider, actionName, props, currentSessionId)
+                    }}
+                    onWorkflowIntakeSubmit={
+                      (m as ExtendedMessage).workflow_intake
+                        ? (values) => handleWorkflowIntakeSubmit((m as ExtendedMessage).workflow_intake!, values, i)
+                        : undefined
+                    }
+                    onWorkflowPlanApprove={
+                      (m as ExtendedMessage).workflow_plan
+                        ? (approvedPlan) => handleWorkflowPlanApprove(approvedPlan, i)
+                        : undefined
+                    }
+                    onOpenWorkflowPanel={openWorkflowPanel}
+                    onDynamicTeamDecision={async (ephemeralSessionId, keep) => {
+                      const token = await getToken()
+                      if (!token) return
+                      if (keep) {
+                        await departmentsApi.promoteSession(token, ephemeralSessionId)
+                      } else {
+                        await departmentsApi.discardSession(token, ephemeralSessionId)
+                      }
+                    }}
+                  />
+                ))}
+                {streamDraft && (
+                  <Message
+                    msg={{ role: 'assistant', content: streamDraft, streaming: true }}
+                    connectedProviders={connectedProviders}
+                  />
+                )}
+                {loading && !streamDraft && !orchOpen && (
+                  <TypingIndicator />
+                )}
+                {loading && !streamDraft && orchOpen && agentSteps.length > 0 && (
+                  <AgentActivity steps={agentSteps} />
+                )}
+                <div ref={bottomRef} />
+              </div>
+            ) : (
+              <WelcomeScreen />
+            )}
+          </div>
+
+          {/* Input */}
+          <div className="shrink-0 px-6 pb-6 pt-2">
+            <div className="mx-auto max-w-2xl">
+              {attachedFile && (
+                <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-[#E8E8EC] bg-white px-3 py-2 text-[12px] text-[#72727E]">
+                  <Paperclip size={13} />
+                  <span className="flex-1 truncate">{attachedFile.name}</span>
+                  <button type="button" title="Remove attachment" onClick={() => setAttachedFile(null)}><X size={13} /></button>
+                </div>
+              )}
+
+              <div className="relative rounded-[14px] border-[1.5px] border-[#E8E8EC] bg-white transition focus-within:border-[#0D0D0D] focus-within:shadow-[0_0_0_3px_rgba(13,13,13,.07)]">
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={e => setInput(e.target.value)}
+                  onKeyDown={handleKey}
+                  placeholder={`Message ${chatTargetName}…`}
+                  rows={1}
+                  className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-14 text-[15px] text-[#0D0D0D] outline-none placeholder:text-[#9CA3AF]"
+                />
+
+                <div className="absolute bottom-0 left-0 right-0 flex items-center gap-0.5 px-2.5 pb-2.5">
+                  <button type="button" title="Emoji" onClick={() => setShowEmoji(v => !v)} className="rounded-[8px] p-1.5 text-[#9CA3AF] transition hover:bg-[#F4F4F5] hover:text-[#72727E]">
+                    <Smile size={15} />
+                  </button>
+                  {showEmoji && (
+                    <div className="absolute bottom-12 left-0 z-20 w-64 rounded-[14px] border border-[#E8E8EC] bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,.10)]">
+                      <div className="grid grid-cols-10 gap-0.5">
+                        {EMOJIS.map(em => (
+                          <button key={em} type="button" onClick={() => insertEmoji(em)} className="rounded-[6px] p-1 text-lg hover:bg-[#F4F4F5]">{em}</button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <button type="button" title="Attach" onClick={() => fileRef.current?.click()} className="rounded-[8px] p-1.5 text-[#9CA3AF] transition hover:bg-[#F4F4F5] hover:text-[#72727E]">
+                    <Paperclip size={15} />
+                  </button>
+                  <input ref={fileRef} type="file" className="hidden" aria-label="Attach file" onChange={e => setAttachedFile(e.target.files?.[0] ?? null)} />
+
+                  <button
+                    type="button"
+                    title={documentsEnabled ? 'Documents on — Alex can search saved memory' : 'Documents off — chat only, no memory search'}
+                    onClick={() => setDocumentsEnabled(!documentsEnabled)}
+                    className={`flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition ${
+                      documentsEnabled
+                        ? 'bg-[#F4F4F5] text-[#0D0D0D]'
+                        : 'text-[#9CA3AF] hover:bg-[#F4F4F5]'
+                    }`}
+                  >
+                    <Database size={12} />
+                    Docs
+                  </button>
+
+                  <button
+                    type="button"
+                    title={autoMode ? 'Auto on — Alex can send emails, create tasks, etc.' : 'Auto off — chat only, no actions'}
+                    onClick={() => setAutoMode(!autoMode)}
+                    className={`flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition ${
+                      autoMode
+                        ? 'bg-[#F4F4F5] text-[#0D0D0D]'
+                        : 'text-[#9CA3AF] hover:bg-[#F4F4F5]'
+                    }`}
+                  >
+                    <Zap size={12} />
+                    Auto
+                  </button>
+
+                  <div className="flex-1" />
+                  <button
+                    type="button"
+                    title="Send"
+                    onClick={send}
+                    disabled={(!input.trim() && !attachedFile) || loading}
+                    className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
+                  >
+                    <Send size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <p className="mt-2 text-center text-[11px] text-[#C4C4C8]">
+                {isEmployeeChat
+                  ? `${chatTargetName} replies from live workflow and task data.`
+                  : 'Alex can make mistakes. Verify important information.'}
+              </p>
+            </div>
+          </div>
+      </div>
+
+      {orchOpen && !workflowPanelRun && (
+        <OrchestrationPanel
+          nodes={orchNodes}
+          steps={agentSteps}
+          loading={loading}
+          requestStartedAt={requestStartedAt}
+          onClose={() => setOrchOpen(false)}
+        />
+      )}
+
+      {workflowPanelRun && (
+        <WorkflowRunPanel
+          started={workflowPanelRun}
+          onClose={() => setWorkflowPanelRun(null)}
+          onUpdate={run => {
+            setWorkflowPanelRun(run)
+            if (!sessionId) return
+            const session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+            if (!session) return
+            const messages = session.messages.map(m =>
+              m.workflow_started?.run_id === run.run_id
+                ? { ...m, workflow_started: run }
+                : m,
+            )
+            updateSession(sessionId, messages)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+// ─── Welcome screen ───────────────────────────────────────────────────────────
+
+function WelcomeScreen() {
+  const { userProfile } = useAuthStore()
+  const firstName = userProfile?.first_name || userProfile?.email?.split('@')[0] || 'there'
+  const day = new Date().toLocaleDateString('en-US', { weekday: 'long' })
+
+  return (
+    <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
+      <OrgOsLogo />
+      <h1 className="mt-8 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
+        Happy {day}, {firstName}
+      </h1>
+      <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
+    </div>
+  )
+}
+
+function EmployeeWelcomeScreen({
+  name,
+  role,
+  department,
+}: {
+  name: string
+  role?: string
+  department?: string
+}) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
+      <div className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#F0F0F3] text-[18px] font-bold text-[#0D0D0D]">
+        {name.charAt(0)}
+      </div>
+      <h1 className="mt-6 text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">Chat with {name}</h1>
+      <p className="mt-2 text-[14px] text-[#72727E]">
+        {[role?.replace(/_/g, ' '), department].filter(Boolean).join(' · ') || 'Direct 1:1 with your specialist'}
+      </p>
+      <p className="mt-4 max-w-sm text-[13px] text-[#9CA3AF]">
+        Ask about their work, status, blockers, or what they need from you.
+      </p>
+    </div>
+  )
+}
+
+// ─── Generated assets (images from Creative Designer) ─────────────────────────
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+
+function assetsFromActions(actions?: ActionTaken[]): GeneratedAsset[] {
+  if (!actions?.length) return []
+  const seen = new Set<string>()
+  const out: GeneratedAsset[] = []
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    for (const asset of a.assets ?? []) {
+      if (asset.asset_id && !seen.has(asset.asset_id)) {
+        seen.add(asset.asset_id)
+        out.push(asset)
+      }
+    }
+  }
+  return out
+}
+
+function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
+  const { getToken } = useAuthToken()
+  const [src, setSrc] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl: string | null = null
+
+    void (async () => {
+      const token = await getToken()
+      if (!token || !asset.asset_id) return
+      const path = asset.url?.startsWith('http')
+        ? asset.url
+        : `${API_BASE}/assets/${asset.asset_id}/file`
+      try {
+        const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
+        if (!res.ok) throw new Error('failed')
+        const blob = await res.blob()
+        if (cancelled) return
+        objectUrl = URL.createObjectURL(blob)
+        setSrc(objectUrl)
+      } catch {
+        if (!cancelled) setFailed(true)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [asset.asset_id, asset.url, getToken])
+
+  const label = (asset.platform || 'image').replace(/_/g, ' ')
+
+  if (failed) {
+    return (
+      <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-500">
+        Could not load {label} image
+      </div>
+    )
+  }
+  if (!src) {
+    return (
+      <div className="flex h-40 items-center justify-center rounded-xl border border-gray-100 bg-gray-50 text-sm text-gray-400">
+        <Loader2 size={18} className="mr-2 animate-spin" />
+        Loading {label}…
+      </div>
+    )
+  }
+  return (
+    <figure className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={label} className="max-h-96 w-full object-contain" />
+      <figcaption className="border-t border-gray-100 px-3 py-2 text-xs text-gray-500 capitalize">
+        {label}
+      </figcaption>
+    </figure>
+  )
+}
+
+function GeneratedAssetsGallery({ assets }: { assets: GeneratedAsset[] }) {
+  if (!assets.length) return null
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Generated images</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {assets.map(a => (
+          <GeneratedAssetImage key={a.asset_id} asset={a} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ─── Deliverable files (downloadable blog .md, CSV/xlsx) ──────────────────────
+
+function filesFromActions(actions?: ActionTaken[]): DeliverableFile[] {
+  if (!actions?.length) return []
+  const seen = new Set<string>()
+  const out: DeliverableFile[] = []
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    for (const f of a.files ?? []) {
+      const key = `${f.report_id}/${f.name}`
+      if (f.url && !seen.has(key)) {
+        seen.add(key)
+        out.push(f)
+      }
+    }
+  }
+  return out
+}
+
+function fileIconFor(format?: string, name?: string) {
+  const ext = (format || name?.split('.').pop() || '').toLowerCase()
+  if (ext === 'xlsx' || ext === 'csv') return FileSpreadsheet
+  return FileText
+}
+
+function DeliverableFileChip({ file }: { file: DeliverableFile }) {
+  const { getToken } = useAuthToken()
+  const [busy, setBusy] = useState(false)
+  const Icon = fileIconFor(file.format, file.name)
+
+  const handleDownload = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const token = await getToken()
+      if (!token) return
+      // API_BASE already ends in /api/v1, so rebuild from report_id/name to
+      // avoid double-prefixing the backend-provided url.
+      const path = file.url.startsWith('http')
+        ? file.url
+        : `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
+      const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
+      if (!res.ok) throw new Error('download failed')
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      link.download = file.name
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+    } catch {
+      /* swallow — chip stays clickable to retry */
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleDownload}
+      disabled={busy}
+      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+    >
+      <Icon size={15} className="text-gray-500" />
+      <span className="font-medium">{file.name}</span>
+      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : <Download size={14} className="text-gray-400" />}
+    </button>
+  )
+}
+
+function DeliverableFiles({ files }: { files: DeliverableFile[] }) {
+  if (!files.length) return null
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Files</p>
+      <div className="flex flex-wrap gap-2">
+        {files.map(f => (
+          <DeliverableFileChip key={`${f.report_id}/${f.name}`} file={f} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ─── Robot avatar (AI messages) ──────────────────────────────────────────────
+
+function RobotAvatar() {
+  return (
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F0F0F3]">
+      <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
+        <rect x="2" y="6" width="14" height="10" rx="2.5" stroke="#0D0D0D" strokeWidth="1.4"/>
+        <circle cx="6.5" cy="10" r="1.5" fill="#0D0D0D"/>
+        <circle cx="11.5" cy="10" r="1.5" fill="#0D0D0D"/>
+        <path d="M6.5 13h5" stroke="#0D0D0D" strokeWidth="1.2" strokeLinecap="round"/>
+        <line x1="9" y1="6" x2="9" y2="3.5" stroke="#0D0D0D" strokeWidth="1.4" strokeLinecap="round"/>
+        <circle cx="9" cy="3" r="1.2" fill="#0D0D0D"/>
+      </svg>
+    </div>
+  )
+}
+
+// ─── Message bubble ───────────────────────────────────────────────────────────
+
+function Message({
+  msg,
+  saved,
+  connectedProviders,
+  onConnected,
+  onSave,
+  onExecute,
+  onWorkflowIntakeSubmit,
+  onWorkflowPlanApprove,
+  onOpenWorkflowPanel,
+  onDynamicTeamDecision,
+}: {
+  msg: ExtendedMessage
+  saved?: boolean
+  connectedProviders: Set<string>
+  onConnected?: (provider: string) => void
+  onSave?: () => void
+  onExecute?: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
+  onWorkflowIntakeSubmit?: (values: Record<string, string>) => Promise<void>
+  onWorkflowPlanApprove?: (plan: import('@/lib/api/chat.api').WorkflowPlan) => Promise<void>
+  onOpenWorkflowPanel?: (run: WorkflowStarted) => void
+  onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
+}) {
+  const isUser = msg.role === 'user'
+  const [hover, setHover] = useState(false)
+  const generatedAssets = assetsFromActions(msg.actions)
+  const deliverableFiles = filesFromActions(msg.actions)
+  const dynamicTeamAction = msg.actions?.find(
+    a => a.type === 'cross_department_coordinated' && (a.created?.length ?? 0) > 0
+  ) ?? null
+
+  // Streaming with no text yet — handled by page-level TypingIndicator
+  if (!isUser && msg.streaming && !msg.content.trim()) {
+    return null
+  }
+
+  return (
+    <div
+      className={`group ${isUser ? 'flex justify-end' : 'flex items-start gap-3'}`}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+    >
+      {!isUser && <RobotAvatar />}
+      <div className={`relative ${isUser ? 'max-w-[78%]' : 'min-w-0 flex-1'}`}>
+        <div className={`text-[15px] leading-[1.65] ${
+          isUser
+            ? 'rounded-[16px_16px_4px_16px] border border-[#E8E8EC] bg-[#F4F4F5] px-4 py-2.5 text-[#0D0D0D]'
+            : 'rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3 text-[#3F3F46]'
+        }`}>
+          <MessageContent content={msg.content} />
+          {msg.streaming && msg.content && (
+            <span className={`ml-0.5 inline-block h-4 w-0.5 animate-pulse rounded-full ${isUser ? 'bg-[#0D0D0D]/60' : 'bg-[#0D0D0D]'}`} />
+          )}
+        </div>
+
+        {onSave && (
+          <button
+            type="button"
+            onClick={onSave}
+            title={saved ? 'Saved' : 'Save to memory'}
+            className={`absolute -right-8 top-2 rounded-[6px] p-1 transition ${
+              hover || saved ? 'opacity-100' : 'opacity-0'
+            } ${saved ? 'text-[#0D0D0D]' : 'text-[#C4C4C8] hover:text-[#72727E]'}`}
+          >
+            {saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+          </button>
+        )}
+
+        <div className="mt-2 space-y-2">
+          {msg.actions && msg.actions.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {msg.actions.map((action, i) => (
+                <ActionChip key={i} action={action} />
+              ))}
+            </div>
+          )}
+          {msg.pending_action && onExecute && (
+            <ConfirmActionCard action={msg.pending_action} onExecute={onExecute} />
+          )}
+          {(msg.connect_suggestions ?? (msg.connect_suggestion ? [msg.connect_suggestion] : [])).length > 0 && (
+            <ConnectSuggestionsList
+              suggestions={msg.connect_suggestions ?? (msg.connect_suggestion ? [msg.connect_suggestion] : [])}
+              connectedProviders={connectedProviders}
+              onConnected={onConnected}
+            />
+          )}
+          {msg.workflow_intake && onWorkflowIntakeSubmit && (
+            <WorkflowIntakeCard
+              intake={msg.workflow_intake}
+              onSubmit={onWorkflowIntakeSubmit}
+            />
+          )}
+          {msg.workflow_plan && onWorkflowPlanApprove && (
+            <WorkflowPlanPanel
+              plan={msg.workflow_plan}
+              onApprove={onWorkflowPlanApprove}
+            />
+          )}
+          {msg.workflow_started && (
+            <WorkflowRunChip
+              started={msg.workflow_started}
+              onOpen={() => onOpenWorkflowPanel?.(msg.workflow_started!)}
+            />
+          )}
+          {dynamicTeamAction && onDynamicTeamDecision && (
+            <DynamicTeamCard
+              deptNames={dynamicTeamAction.created!}
+              sessionId={dynamicTeamAction.session_id!}
+              onDecide={onDynamicTeamDecision}
+            />
+          )}
+          <GeneratedAssetsGallery assets={generatedAssets} />
+          <DeliverableFiles files={deliverableFiles} />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MessageContent({ content }: { content: string }) {
+  return <MarkdownText content={content} />
+}
+
+// ─── Confirmation card (dynamic — works for any tool) ─────────────────────────
+
+function ConfirmActionCard({
+  action,
+  onExecute,
+}: {
+  action: import('@/lib/api/chat.api').PendingAction
+  onExecute: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
+}) {
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'reconnect'>('idle')
+  const [resultMsg, setResultMsg] = useState('')
+  const [reconnectProvider, setReconnectProvider] = useState('')
+
+  const providerLabel = action.provider.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+
+  const handleConfirm = async () => {
+    setStatus('loading')
+    try {
+      const res = await onExecute(action.provider, action.action_name, action.props)
+      if (res.success) {
+        setStatus('success')
+        setResultMsg(res.message ?? 'Done!')
+      } else if (res.needs_reconnect) {
+        setStatus('reconnect')
+        setReconnectProvider(res.provider ?? action.provider)
+        setResultMsg(res.error ?? 'Connection expired.')
+      } else {
+        setStatus('error')
+        setResultMsg(res.error ?? 'Action failed. Please try again.')
+      }
+    } catch {
+      setStatus('error')
+      setResultMsg('Something went wrong. Please try again.')
+    }
+  }
+
+  if (status === 'success') {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+        <CheckCircle2 size={15} /> {resultMsg}
+      </div>
+    )
+  }
+  if (status === 'reconnect') {
+    return (
+      <ConnectToolCard
+        suggestion={{ type: 'connect_tool_suggestion', provider: reconnectProvider, reason: resultMsg }}
+      />
+    )
+  }
+  if (status === 'error') {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-600">
+        <XCircle size={15} /> {resultMsg}
+      </div>
+    )
+  }
+
+  return (
+    <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div className="mb-3 flex items-center gap-2">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900">
+          <Sparkles size={13} className="text-white" />
+        </div>
+        <p className="text-[13px] font-semibold text-neutral-900">{action.action_label}</p>
+        <span className="ml-auto rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
+          {providerLabel}
+        </span>
+      </div>
+
+      {/* Show all props as key-value rows */}
+      <div className="space-y-1.5 rounded-lg border border-neutral-100 bg-neutral-50 px-3 py-2.5 text-[12px]">
+        {Object.entries(action.props).map(([key, val]) => (
+          <div key={key} className="flex gap-2">
+            <span className="w-20 shrink-0 font-medium capitalize text-neutral-400">
+              {key.replace(/_/g, ' ')}
+            </span>
+            <span className="whitespace-pre-wrap text-neutral-800 leading-relaxed">{val}</span>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={handleConfirm}
+        disabled={status === 'loading'}
+        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
+      >
+        {status === 'loading' ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
+        {status === 'loading' ? 'Executing…' : `Confirm & Run`}
+      </button>
+    </div>
+  )
+}
+
+// ─── Workflow intake card ─────────────────────────────────────────────────────
+
+function WorkflowIntakeCard({
+  intake,
+  onSubmit,
+}: {
+  intake: import('@/lib/api/chat.api').WorkflowIntake
+  onSubmit: (values: Record<string, string>) => Promise<void>
+}) {
+  const fields = intake.missing_fields?.length
+    ? intake.missing_fields
+    : (intake.input_specs ?? []).filter(f => f.required)
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {}
+    for (const f of fields) {
+      const v = intake.inputs_partial?.[f.key]
+      if (v) init[f.key] = v
+    }
+    return init
+  })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  const handleSubmit = async () => {
+    setError('')
+    for (const f of fields) {
+      if (f.required && !values[f.key]?.trim()) {
+        setError(`Please fill in ${f.label}`)
+        return
+      }
+    }
+    setLoading(true)
+    try {
+      await onSubmit(values)
+      setDone(true)
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'Could not start — try again')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+        <CheckCircle2 size={15} /> Starting…
+      </div>
+    )
+  }
+
+  return (
+    <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div className="mb-2 flex items-center gap-2">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900">
+          <ListChecks size={13} className="text-white" />
+        </div>
+        <div>
+          <p className="text-[13px] font-semibold text-neutral-900">{intake.name}</p>
+          <p className="text-[11px] text-neutral-500">Quick details</p>
+        </div>
+      </div>
+      {intake.description && (
+        <p className="mb-3 text-[12px] text-neutral-500">{intake.description}</p>
+      )}
+      <div className="space-y-2">
+        {fields.map(f => (
+          <div key={f.key}>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              {f.label}{f.required ? ' *' : ''}
+            </label>
+            <input
+              type="text"
+              value={values[f.key] ?? ''}
+              onChange={e => setValues(prev => ({ ...prev, [f.key]: e.target.value }))}
+              className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-[13px] outline-none focus:border-neutral-400"
+              placeholder={f.label}
+            />
+          </div>
+        ))}
+      </div>
+      {error && <p className="mt-2 text-[12px] text-red-500">{error}</p>}
+      <button
+        type="button"
+        onClick={() => void handleSubmit()}
+        disabled={loading}
+        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
+      >
+        {loading ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
+        {loading ? 'Starting…' : 'Go'}
+      </button>
+    </div>
+  )
+}
+
+// ─── Workflow phases UI ───────────────────────────────────────────────────────
+
+function phaseStatusIcon(status: string) {
+  if (status === 'done') return <CheckCircle2 size={14} className="text-green-600" />
+  if (status === 'running') return <Loader2 size={14} className="animate-spin text-violet-600" />
+  if (status === 'waiting') return <ShieldCheck size={14} className="text-amber-600" />
+  if (status === 'failed') return <XCircle size={14} className="text-red-500" />
+  return <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full border-2 border-neutral-300" />
+}
+
+function phaseStatusRing(status: string) {
+  if (status === 'done') return 'border-green-300 bg-green-50'
+  if (status === 'running') return 'border-violet-400 bg-violet-50 ring-2 ring-violet-100'
+  if (status === 'waiting') return 'border-amber-300 bg-amber-50'
+  if (status === 'failed') return 'border-red-300 bg-red-50'
+  return 'border-neutral-200 bg-white'
+}
+
+function WorkflowPhasesList({
+  phases,
+  showAgents = true,
+}: {
+  phases: WorkflowPhase[]
+  showAgents?: boolean
+}) {
+  const sorted = [...phases].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+
+  return (
+    <div className="space-y-2">
+      {sorted.map((phase, pidx) => (
+        <div
+          key={phase.id}
+          className={`rounded-lg border px-3 py-2.5 ${phaseStatusRing(phase.status)}`}
+        >
+          <div className="flex items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-neutral-500 shadow-sm">
+              {pidx + 1}
+            </span>
+            {phaseStatusIcon(phase.status)}
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-semibold text-neutral-900">{phase.name}</p>
+              {phase.status === 'running' && (
+                <p className="text-[10px] text-violet-600">In progress…</p>
+              )}
+              {phase.status === 'waiting' && (
+                <p className="text-[10px] text-amber-700">Waiting for your approval</p>
+              )}
+              {phase.status === 'done' && (
+                <p className="text-[10px] text-green-700">Complete</p>
+              )}
+            </div>
+          </div>
+
+          {showAgents && (phase.steps?.length ?? 0) > 0 && (
+            <div className="mt-2 space-y-1 border-t border-neutral-100/80 pt-2 pl-8">
+              {phase.steps!.map((step, sidx) => (
+                <div key={step.id ?? `s-${sidx}`} className="flex items-start gap-2">
+                  <span className="mt-1 shrink-0">
+                    {phase.status === 'running' && step.status === 'running'
+                      ? <span className="flex h-3 w-3 items-center justify-center rounded-full border-2 border-violet-300" />
+                      : phaseStatusIcon(step.status ?? 'pending')}
+                  </span>
+                  <div className="min-w-0">
+                    {step.kind === 'approval' ? (
+                      <p className="text-[11px] font-medium text-amber-800">
+                        {step.title ?? 'Your approval'}
+                      </p>
+                    ) : (
+                      <>
+                        <p className="text-[11px] font-medium text-neutral-800">
+                          {step.agent_name ?? step.role?.replace(/_/g, ' ')}
+                        </p>
+                        {(step.task_preview || step.summary) && (
+                          <p className="truncate text-[10px] text-neutral-500">
+                            {step.summary ?? step.task_preview}
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ─── Workflow run chip (full progress lives in side panel) ─────────────────────
+
+function WorkflowRunChip({
+  started,
+  onOpen,
+}: {
+  started: WorkflowStarted
+  onOpen: () => void
+}) {
+  const isDone = started.status === 'completed'
+  const isFailed = started.status === 'failed' || started.status === 'cancelled'
+  const active = !isDone && !isFailed
+
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`flex w-full max-w-sm items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition hover:opacity-90 ${
+        isDone ? 'border-green-200 bg-green-50' :
+        isFailed ? 'border-red-200 bg-red-50' :
+        'border-violet-200 bg-violet-50'
+      }`}
+    >
+      <ListChecks size={15} className={isDone ? 'text-green-600' : isFailed ? 'text-red-500' : 'text-violet-600'} />
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
+        <p className="text-[11px] text-neutral-500">
+          {isDone ? 'Complete' : isFailed ? 'Stopped' : 'Running — tap to view live progress →'}
+        </p>
+      </div>
+      {active && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
+    </button>
+  )
+}
+
+// ─── Dynamic team keep/discard card ──────────────────────────────────────────
+
+function DynamicTeamCard({
+  deptNames,
+  sessionId,
+  onDecide,
+}: {
+  deptNames: string[]
+  sessionId: string
+  onDecide: (sessionId: string, keep: boolean) => Promise<void>
+}) {
+  const [status, setStatus] = useState<'idle' | 'loading' | 'kept' | 'discarded'>('idle')
+
+  const decide = async (keep: boolean) => {
+    if (status !== 'idle') return
+    setStatus('loading')
+    try {
+      await onDecide(sessionId, keep)
+      setStatus(keep ? 'kept' : 'discarded')
+    } catch {
+      setStatus('idle')
+    }
+  }
+
+  return (
+    <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3">
+      <div className="mb-2 flex items-center gap-2">
+        <Sparkles size={14} className="shrink-0 text-violet-500" />
+        <p className="text-[13px] font-semibold text-[#0D0D0D]">New team created for this task</p>
+      </div>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {deptNames.map(name => (
+          <span key={name} className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 text-[11px] font-medium text-violet-700">
+            {name}
+          </span>
+        ))}
+      </div>
+      {status === 'idle' && (
+        <p className="mb-2 text-[12px] text-[#72727E]">These agents are temporary. Keep them permanently?</p>
+      )}
+      {status === 'kept' && (
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-green-600">
+          <CheckCircle2 size={13} /> Team saved permanently
+        </p>
+      )}
+      {status === 'discarded' && (
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-[#72727E]">
+          <XCircle size={13} /> Team removed
+        </p>
+      )}
+      {status === 'idle' && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => decide(true)}
+            className="rounded-[8px] bg-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#3F3F46]"
+          >
+            Keep team
+          </button>
+          <button
+            type="button"
+            onClick={() => decide(false)}
+            className="rounded-[8px] border border-[#E8E8EC] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+          >
+            Discard
+          </button>
+        </div>
+      )}
+      {status === 'loading' && (
+        <Loader2 size={14} className="animate-spin text-[#72727E]" />
+      )}
+    </div>
+  )
+}
+
+// ─── Action chip ─────────────────────────────────────────────────────────────
+
+function ActionChip({ action }: { action: import('@/lib/api/chat.api').ActionTaken }) {
+  // cross_department_coordinated with new depts is shown as a DynamicTeamCard instead
+  if (action.type === 'cross_department_coordinated' && (action.created?.length ?? 0) > 0) return null
+
+  const config: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
+    task_created:      { label: `Task created: "${action.title ?? ''}"`,  icon: <CheckSquare size={11} />, color: 'bg-green-50 border-green-200 text-green-700' },
+    task_updated:      { label: `Task ${action.status ?? 'updated'}`,      icon: <CheckSquare size={11} />, color: 'bg-blue-50 border-blue-200 text-blue-700' },
+    approval_reviewed: { label: `Approval ${action.status ?? 'reviewed'}`, icon: <ShieldCheck size={11} />, color: action.status === 'approved' ? 'bg-green-50 border-green-200 text-green-700' : 'bg-red-50 border-red-200 text-red-600' },
+    tasks_fetched:     { label: `${action.count ?? 0} tasks loaded`,       icon: <ListChecks size={11} />,  color: 'bg-gray-50 border-gray-200 text-gray-600' },
+    approvals_fetched: { label: `${action.count ?? 0} approvals loaded`,   icon: <ShieldCheck size={11} />, color: 'bg-gray-50 border-gray-200 text-gray-600' },
+    cross_department_coordinated: { label: 'Departments coordinated', icon: <Zap size={11} />, color: 'bg-violet-50 border-violet-200 text-violet-700' },
+  }
+  const cfg = config[action.type]
+  if (!cfg) return null
+  return (
+    <span className={`flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${cfg.color}`}>
+      {cfg.icon}
+      {cfg.label}
+    </span>
+  )
+}
+
+// ─── Page loader (full-screen centering) ─────────────────────────────────────
+
+function PageLoader() {
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
+    </div>
+  )
+}
+
+// ─── Live agent activity (Cursor-style) ─────────────────────────────────────
+
+function AgentActivity({ steps }: { steps: AgentStep[] }) {
+  return (
+    <div className="flex items-start gap-3">
+      <RobotAvatar />
+      <div className="min-w-0 flex-1 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3">
+        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
+          Alex is working
+        </p>
+        <ul className="space-y-2">
+          {steps.map(step => (
+            <li key={step.id} className="flex items-start gap-2.5 text-[14px]">
+              {step.status === 'active' ? (
+                <span className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
+              ) : (
+                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-green-600" />
+              )}
+              <span className={step.status === 'active' ? 'text-[#0D0D0D]' : 'text-[#9CA3AF]'}>
+                {step.label}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  )
+}
+
+// ─── Typing indicator ─────────────────────────────────────────────────────────
+
+function TypingIndicator() {
+  return (
+    <div className="flex items-start gap-3">
+      <RobotAvatar />
+      <div className="flex items-center gap-1 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3.5">
+        {(['bounce-dot-0', 'bounce-dot-1', 'bounce-dot-2'] as const).map(cls => (
+          <span key={cls} className={`h-1.5 w-1.5 rounded-full bg-[#C4C4C8] ${cls}`} />
+        ))}
+      </div>
+    </div>
+  )
+}

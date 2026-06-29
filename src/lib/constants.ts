@@ -1,0 +1,43 @@
+export const ROUTES = {
+  HOME: '/',
+  LOGIN: '/login',
+  SIGNUP: '/signup',
+  ONBOARDING: '/onboarding',
+  DASHBOARD: '/dashboard',
+  DEPARTMENTS: '/departments',
+  APPROVALS: '/approvals',
+  TASKS: '/tasks',
+  DOCUMENTS: '/documents',
+  INTEGRATIONS: '/integrations',
+  SETTINGS: '/settings',
+  CHAT: '/chat',
+  WORKFLOW_EDITOR: '/workflows/editor',
+  ORCHESTRATOR: '/orchestrator',
+  PLANNER: '/planner',
+  DISCUSSIONS: '/discussions',
+  AGENT_CHAT: '/agent-chat',
+  AI_MODELS: '/ai-models',
+  METRICS: '/metrics',
+} as const
+
+export const QUERY_KEYS = {
+  DASHBOARD: ['dashboard'],
+  DEPARTMENTS: ['departments'],
+  APPROVALS: ['approvals'],
+  TASKS: ['tasks'],
+  INTEGRATIONS: ['integrations'],
+  TEMPLATES: ['department-templates'],
+} as const
+
+export const TASK_STATUS = {
+  PENDING: 'pending',
+  IN_PROGRESS: 'in_progress',
+  DONE: 'done',
+  CANCELLED: 'cancelled',
+} as const
+
+export const APPROVAL_STATUS = {
+  PENDING: 'pending',
+  APPROVED: 'approved',
+  REJECTED: 'rejected',
+} as const

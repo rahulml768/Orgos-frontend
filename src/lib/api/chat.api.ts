@@ -1,0 +1,436 @@
+import { createApiClient } from './client'
+import type { ApiResponse } from '@/types'
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface GeneratedAsset {
+  asset_id: string
+  platform?: string
+  prompt?: string
+  url?: string
+}
+
+export interface DeliverableFile {
+  report_id: string
+  name: string
+  format?: string
+  size_bytes?: number
+  url: string
+}
+
+export interface ActionTaken {
+  type: string
+  task_id?: string
+  title?: string
+  status?: string
+  approval_id?: string
+  count?: number
+  department?: string
+  agent?: string
+  assets?: GeneratedAsset[]
+  files?: DeliverableFile[]
+  // cross_department_coordinated
+  departments?: string[]
+  created?: string[]
+  session_id?: string
+}
+
+export interface PendingAction {
+  type: 'tool_action_draft'
+  provider: string          // e.g. "gmail", "zoho_crm"
+  action_name: string       // Pipedream action key
+  action_label: string      // Human-readable label
+  props: Record<string, string>  // action properties
+}
+
+export interface ConnectSuggestion {
+  type: 'connect_tool_suggestion'
+  provider: string
+  reason: string
+}
+
+export interface WorkflowInputField {
+  key: string
+  label: string
+  required?: boolean
+  type?: string
+}
+
+export interface WorkflowIntake {
+  type: 'workflow_intake'
+  department_id: string
+  department: string
+  slug: string
+  name: string
+  description?: string
+  missing_fields: WorkflowInputField[]
+  input_specs?: WorkflowInputField[]
+  inputs_partial?: Record<string, string>
+}
+
+export interface WorkflowPlanStep {
+  id?: string
+  kind: 'agent' | 'approval'
+  role?: string
+  agent_name?: string
+  title?: string
+  task_preview?: string
+  depends_on?: string[]
+  parallel_group?: string
+  status?: 'pending' | 'running' | 'done' | 'waiting' | 'failed'
+  summary?: string
+}
+
+export interface WorkflowPhase {
+  id: string
+  name: string
+  kind?: string
+  order?: number
+  status: 'pending' | 'running' | 'done' | 'waiting' | 'failed'
+  steps?: WorkflowPlanStep[]
+  step_ids?: string[]
+}
+
+export interface WorkflowPlanIntegration {
+  provider: string
+  name: string
+  required?: boolean
+  connected?: boolean
+}
+
+export interface WorkflowPlan {
+  type: 'workflow_plan'
+  plan_id: string
+  department_id: string
+  department: string
+  name: string
+  description?: string
+  source?: 'template' | 'generated'
+  slug: string
+  inputs?: Record<string, string>
+  input_specs?: WorkflowInputField[]
+  missing_fields?: WorkflowInputField[]
+  steps: WorkflowPlanStep[]
+  phases?: WorkflowPhase[]
+  integrations?: WorkflowPlanIntegration[]
+  integrations_needed?: string[]
+  definition?: Record<string, unknown>
+  user_edited?: boolean
+}
+
+export interface WorkflowStarted {
+  type: 'workflow_started'
+  run_id: string
+  workflow_name: string
+  slug: string
+  status: string
+  department_id: string
+  department: string
+  waiting_approval?: boolean
+  progress?: {
+    total_steps?: number
+    completed_steps?: number
+    total_phases?: number
+    completed_phases?: number
+    current_phase_id?: string
+    current_phase_name?: string
+  }
+  phases?: WorkflowPhase[]
+}
+
+export interface ChatReply {
+  session_id: string
+  message: string
+  role: 'assistant'
+  integration_suggestion?: {
+    provider: string
+    label: string
+    reason: string
+  } | null
+  actions?: ActionTaken[]
+  pending_action?: PendingAction | null
+  connect_suggestion?: ConnectSuggestion | null
+}
+
+export interface BackendChatSession {
+  id: string
+  title: string
+  created_at: string
+  updated_at: string
+  employee_id?: string | null
+  department_id?: string | null
+  session_kind?: 'alex' | 'employee'
+  employee_name?: string
+  employee_role?: string
+  department_name?: string
+}
+
+export interface BackendChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  metadata?: {
+    actions?: ActionTaken[]
+    pending_action?: PendingAction
+    connect_suggestion?: ConnectSuggestion
+    connect_suggestions?: ConnectSuggestion[]
+    workflow_intake?: WorkflowIntake
+    workflow_plan?: WorkflowPlan
+    workflow_started?: WorkflowStarted
+    system_resume?: boolean
+  }
+  created_at: string
+}
+
+export interface ExtendedChatMessage extends ChatMessage {
+  streaming?: boolean
+  actions?: ActionTaken[]
+  pending_action?: PendingAction | null
+  connect_suggestion?: ConnectSuggestion | null
+  connect_suggestions?: ConnectSuggestion[] | null
+  workflow_intake?: WorkflowIntake | null
+  workflow_plan?: WorkflowPlan | null
+  workflow_started?: WorkflowStarted | null
+}
+
+function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
+  const meta = m.metadata
+  const suggestions = meta?.connect_suggestions
+    ?? (meta?.connect_suggestion ? [meta.connect_suggestion] : null)
+  return {
+    role: m.role,
+    content: m.content,
+    actions: meta?.actions,
+    pending_action: meta?.pending_action ?? null,
+    connect_suggestion: meta?.connect_suggestion ?? suggestions?.[0] ?? null,
+    connect_suggestions: suggestions,
+    workflow_intake: meta?.workflow_intake ?? null,
+    workflow_plan: meta?.workflow_plan ?? null,
+    workflow_started: meta?.workflow_started ?? null,
+  }
+}
+
+export const chatApi = {
+  getSessions: async (token: string): Promise<BackendChatSession[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<BackendChatSession[]>>('/chat/sessions')
+    return res.data.data
+  },
+
+  createSession: async (token: string): Promise<BackendChatSession> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<BackendChatSession>>('/chat/sessions')
+    return res.data.data
+  },
+
+  getSessionMessages: async (token: string, sessionId: string): Promise<ExtendedChatMessage[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<BackendChatMessage[]>>(`/chat/sessions/${sessionId}/messages`)
+    return (res.data.data ?? []).map(mapBackendMessage)
+  },
+
+  sendMessage: async (
+    token: string,
+    message: string,
+    sessionId?: string,
+  ): Promise<ChatReply> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<ChatReply>>('/chat/message', {
+      message,
+      session_id: sessionId ?? null,
+    })
+    return res.data.data
+  },
+
+  saveMemory: async (token: string, content: string, sessionId?: string): Promise<void> => {
+    const client = createApiClient(token)
+    await client.post('/chat/memory', { content, session_id: sessionId ?? null })
+  },
+
+  streamMessage: async (
+    token: string,
+    message: string,
+    sessionId: string | undefined,
+    onToken: (chunk: string) => void,
+    onAction: (action: Record<string, unknown>) => void,
+    onSession: (sessionId: string) => void,
+    signal?: AbortSignal,
+    options?: {
+      documentsEnabled?: boolean
+      autoMode?: boolean
+      onStatus?: (message: string) => void
+      onOrchestration?: (event: Record<string, unknown>) => void
+    },
+  ): Promise<void> => {
+    const res = await fetch(`${API_BASE}/chat/message/stream`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message,
+        session_id: sessionId ?? null,
+        documents_enabled: options?.documentsEnabled ?? true,
+        auto_mode: options?.autoMode ?? true,
+        local_time: new Intl.DateTimeFormat('en-US', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+          hour: 'numeric', minute: '2-digit', hour12: true,
+        }).format(new Date()),
+      }),
+      signal,
+    })
+
+    if (!res.ok) throw new Error(`Stream failed: ${res.status}`)
+    if (!res.body) throw new Error('No response body')
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue
+        const data = line.slice(6).trim()
+        if (data === '[DONE]') return
+
+        try {
+          const event = JSON.parse(data) as Record<string, unknown>
+          if (event.type === 'token') onToken(event.content as string)
+          else if (event.type === 'status') options?.onStatus?.(event.message as string)
+          else if (event.type === 'orchestration') options?.onOrchestration?.(event as Record<string, unknown>)
+          else if (event.type === 'session') onSession(event.session_id as string)
+          else if (event.type === 'action') onAction(event.action as Record<string, unknown>)
+          else if (event.type === 'error') throw new Error(event.message as string)
+        } catch (e) {
+          if (e instanceof SyntaxError) continue
+          throw e
+        }
+      }
+    }
+  },
+
+  executeAction: async (
+    token: string,
+    provider: string,
+    actionName: string,
+    props: Record<string, string>,
+    sessionId?: string,
+  ): Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>>(
+      '/chat/execute',
+      { provider, action_name: actionName, props, session_id: sessionId ?? null },
+    )
+    return res.data.data
+  },
+
+  resumeAfterConnect: async (
+    token: string,
+    sessionId: string,
+    provider: string,
+    onToken: (chunk: string) => void,
+    onAction: (action: Record<string, unknown>) => void,
+    signal?: AbortSignal,
+    options?: {
+      documentsEnabled?: boolean
+      autoMode?: boolean
+      onStatus?: (message: string) => void
+      onOrchestration?: (event: Record<string, unknown>) => void
+    },
+  ): Promise<void> => {
+    const res = await fetch(`${API_BASE}/chat/resume-after-connect`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        session_id: sessionId,
+        provider,
+        documents_enabled: options?.documentsEnabled ?? true,
+        auto_mode: options?.autoMode ?? true,
+      }),
+      signal,
+    })
+
+    if (!res.ok) throw new Error(`Resume failed: ${res.status}`)
+    if (!res.body) throw new Error('No response body')
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop() ?? ''
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue
+        const data = line.slice(6).trim()
+        if (data === '[DONE]') return
+
+        try {
+          const event = JSON.parse(data) as Record<string, unknown>
+          if (event.type === 'token') onToken(event.content as string)
+          else if (event.type === 'status') options?.onStatus?.(event.message as string)
+          else if (event.type === 'orchestration') options?.onOrchestration?.(event as Record<string, unknown>)
+          else if (event.type === 'action') onAction(event.action as Record<string, unknown>)
+          else if (event.type === 'error') throw new Error(event.message as string)
+        } catch (e) {
+          if (e instanceof SyntaxError) continue
+          throw e
+        }
+      }
+    }
+  },
+
+  submitWorkflowIntake: async (
+    token: string,
+    payload: {
+      session_id?: string
+      department_id: string
+      slug: string
+      inputs: Record<string, string>
+    },
+  ): Promise<WorkflowStarted & { run_id: string }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<WorkflowStarted & { run_id: string }>>(
+      '/chat/workflow-intake',
+      payload,
+    )
+    return res.data.data
+  },
+
+  approveWorkflowPlan: async (
+    token: string,
+    payload: {
+      session_id?: string
+      department_id: string
+      plan: WorkflowPlan
+    },
+  ): Promise<WorkflowStarted> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<WorkflowStarted>>(
+      '/chat/workflow-plan/approve',
+      payload,
+    )
+    return res.data.data
+  },
+}

@@ -1,0 +1,111 @@
+export interface ApiResponse<T = unknown> {
+  success: boolean
+  message: string
+  data: T
+}
+
+export interface User {
+  id: string
+  email: string
+  first_name: string
+  last_name: string
+  phone_number?: string
+  is_email_verified: boolean
+}
+
+export interface Company {
+  id: string
+  name: string
+  website?: string
+  industry?: string
+  description?: string
+  company_size?: string
+  knowledge?: string
+  onboarding_completed: boolean
+  created_at: string
+}
+
+export interface Department {
+  id: string
+  company_id: string
+  name: string
+  status: 'active' | 'inactive'
+  employee_count?: number
+  installed_at: string
+}
+
+export interface DepartmentEmployee {
+  id: string
+  department_id: string
+  name: string
+  role: string
+  system_prompt?: string
+  is_active: boolean
+}
+
+export interface DepartmentTemplate {
+  id: string
+  name: string
+  description: string
+  icon: string
+  display_order: number
+  department_template_employees: DepartmentEmployee[]
+  department_template_integrations: TemplateIntegration[]
+}
+
+export interface TemplateIntegration {
+  id: string
+  provider: string
+  is_required: boolean
+}
+
+export interface Approval {
+  id: string
+  title: string
+  type: string
+  status: 'pending' | 'approved' | 'rejected'
+  department_name?: string
+  created_by?: string
+  created_at: string
+}
+
+export interface TaskOutput {
+  deliverable?: string
+  agent?: string
+  role?: string
+  delegations?: unknown[]
+}
+
+export interface Task {
+  id: string
+  title: string
+  status: 'pending' | 'in_progress' | 'done' | 'cancelled'
+  description?: string
+  assigned_to?: string
+  department_name?: string
+  department_id?: string
+  output?: TaskOutput | null
+  created_at: string
+  due_date?: string | null
+  is_overdue?: boolean
+  display_status?: 'pending' | 'in_progress' | 'completed' | 'overdue' | 'cancelled'
+}
+
+export interface DashboardStats {
+  active_departments: number
+  ai_employees: number
+  pending_approvals: number
+  tasks_in_progress: number
+}
+
+export interface DashboardData {
+  stats: DashboardStats
+  departments: Department[]
+  pending_approvals: Approval[]
+  recent_tasks: Task[]
+}
+
+export interface ActiveWorkspace {
+  active_company_id: string
+  companies: Company
+}

@@ -1,0 +1,67 @@
+import { createApiClient } from './client'
+import type { ApiResponse } from '@/types'
+
+export interface CompanyProfile {
+  id: string
+  name: string
+  website?: string
+  industry?: string
+  description?: string
+  company_size?: string
+  knowledge?: string
+  onboarding_completed?: boolean
+  created_at?: string
+  target_audience: string[]
+  target_markets: string[]
+  competitors: string[]
+  goals: string[]
+}
+
+export type CompanyProfileInput = {
+  name?: string
+  website?: string
+  industry?: string
+  description?: string
+  company_size?: string
+  knowledge?: string
+  target_audience?: string[]
+  target_markets?: string[]
+  competitors?: string[]
+  goals?: string[]
+}
+
+export interface CompanyGuardrails {
+  max_workflow_runtime_minutes?: number | null
+  max_workflow_step_failures?: number | null
+  max_paid_spend_inr?: number | null
+  max_daily_paid_spend_inr?: number | null
+  max_daily_agent_failures?: number | null
+  monitoring_enabled?: boolean
+  alert_stale_approval_hours?: number | null
+}
+
+export const companyApi = {
+  getProfile: async (token: string): Promise<CompanyProfile> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<CompanyProfile>>('/company/profile')
+    return res.data.data
+  },
+
+  updateProfile: async (token: string, data: CompanyProfileInput): Promise<CompanyProfile> => {
+    const client = createApiClient(token)
+    const res = await client.patch<ApiResponse<CompanyProfile>>('/company/profile', data)
+    return res.data.data
+  },
+
+  getGuardrails: async (token: string): Promise<CompanyGuardrails> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<CompanyGuardrails>>('/company/guardrails')
+    return res.data.data
+  },
+
+  updateGuardrails: async (token: string, data: Partial<CompanyGuardrails>): Promise<CompanyGuardrails> => {
+    const client = createApiClient(token)
+    const res = await client.patch<ApiResponse<CompanyGuardrails>>('/company/guardrails', data)
+    return res.data.data
+  },
+}

@@ -1,0 +1,155 @@
+'use client'
+
+import { useState, useEffect } from 'react'
+import { useAuthToken } from '@/hooks/useAuthToken'
+import { documentsApi, type CompanyDocument } from '@/lib/api/documents.api'
+import {
+  FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen,
+} from 'lucide-react'
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+
+function iconFor(fileType: string) {
+  const t = (fileType || '').toLowerCase()
+  if (t === 'xlsx' || t === 'csv') return FileSpreadsheet
+  if (t === 'json') return FileJson
+  return FileText
+}
+
+function formatSize(bytes?: number | null) {
+  if (!bytes) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function formatDate(iso: string) {
+  try {
+    return new Date(iso).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+  } catch {
+    return ''
+  }
+}
+
+function DocumentRow({ doc }: { doc: CompanyDocument }) {
+  const { getToken } = useAuthToken()
+  const [busy, setBusy] = useState(false)
+  const Icon = iconFor(doc.file_type)
+
+  const handleDownload = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      const token = await getToken()
+      if (!token) return
+      // file_url already includes /api/v1; strip it since API_BASE has it too.
+      const rel = doc.file_url.replace(/^\/api\/v1/, '')
+      const path = doc.file_url.startsWith('http') ? doc.file_url : `${API_BASE}${rel}`
+      const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
+      if (!res.ok) throw new Error('download failed')
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = objectUrl
+      // Last path segment is the real filename on disk.
+      link.download = doc.file_url.split('/').pop() || doc.name
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(objectUrl)
+    } catch {
+      /* swallow — row stays clickable to retry */
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 transition hover:border-gray-200 hover:shadow-sm">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gray-50">
+        <Icon size={16} className="text-gray-500" />
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-gray-900">{doc.name}</p>
+        <p className="mt-0.5 text-xs text-gray-400">
+          {doc.file_type?.toUpperCase()}
+          {doc.file_size ? ` · ${formatSize(doc.file_size)}` : ''}
+          {' · '}{formatDate(doc.created_at)}
+          {doc.category && doc.category !== 'generated' ? ` · ${doc.category}` : ''}
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={handleDownload}
+        disabled={busy}
+        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+      >
+        {busy ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
+        Download
+      </button>
+    </div>
+  )
+}
+
+export default function DocumentsPage() {
+  const { getToken, accessToken } = useAuthToken()
+  const [docs, setDocs] = useState<CompanyDocument[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      setLoading(true)
+      try {
+        const token = await getToken()
+        if (!token) return
+        const data = await documentsApi.list(token)
+        if (!cancelled) setDocs(data)
+      } catch {
+        if (!cancelled) setDocs([])
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [accessToken])
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-6 py-8">
+      <div className="mb-6 flex items-center gap-3">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900">
+          <FileText size={18} className="text-white" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-semibold text-gray-900">Documents</h1>
+          <p className="text-sm text-gray-500">
+            Every deliverable your AI team produces — blogs, tables, exports.
+          </p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex items-center gap-2 py-16 text-sm text-gray-400">
+          <Loader2 size={16} className="animate-spin" />
+          Loading documents…
+        </div>
+      ) : docs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 py-20 text-center">
+          <FolderOpen size={28} className="text-gray-300" />
+          <p className="mt-3 text-sm font-medium text-gray-600">No documents yet</p>
+          <p className="mt-1 max-w-sm text-xs text-gray-400">
+            Ask Alex to write a blog, create content, or build a table — the files
+            will be saved here automatically.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {docs.map(d => (
+            <DocumentRow key={d.id} doc={d} />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
