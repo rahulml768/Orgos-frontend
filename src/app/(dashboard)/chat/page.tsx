@@ -269,6 +269,10 @@ export default function ChatPage() {
         ? `New team created: ${created.join(', ')}`
         : `Departments coordinated`
     }
+    if (t === 'agent_creation_proposal') {
+      const dn = (action as { display_name?: string }).display_name
+      return dn ? `Proposing a new agent: ${dn}` : 'Proposing a new agent'
+    }
     return null
   }
 
@@ -435,6 +439,22 @@ export default function ChatPage() {
     await runAgentStream(token, targetId, baseMessages, text || '(file attached)')
   }
 
+  const approveAgentProposal = async (targetId: string, proposal: ActionTaken) => {
+    if (loading) return
+    const token = await getToken()
+    if (!token) return
+
+    const who = proposal.display_name ?? 'the agent'
+    const task = proposal.task ? `: ${proposal.task}` : ''
+    const confirmText = `Yes — create ${who} and go ahead${task}`
+
+    const session = useChatStore.getState().sessions.find(s => s.id === targetId)
+    const userMsg: ExtendedMessage = { role: 'user', content: confirmText }
+    const baseMessages = [...(session?.messages ?? []), userMsg]
+    updateSession(targetId, baseMessages)
+    await runAgentStream(token, targetId, baseMessages, confirmText, { confirmAgentCreation: true })
+  }
+
   const resumeAfterConnect = async (targetId: string, provider: string) => {
     if (loading) return
     const token = await getToken()
@@ -517,6 +537,7 @@ export default function ChatPage() {
     targetId: string,
     baseMessages: ExtendedMessage[],
     messageText: string,
+    runOpts?: { confirmAgentCreation?: boolean },
   ) => {
     resetStreamUi()
     beginOrchestration()
@@ -563,6 +584,7 @@ export default function ChatPage() {
         {
           documentsEnabled,
           autoMode,
+          confirmAgentCreation: runOpts?.confirmAgentCreation ?? false,
           onStatus: pushAgentStatus,
           onOrchestration: pushOrchestration,
         },
@@ -807,6 +829,11 @@ export default function ChatPage() {
                         await departmentsApi.discardSession(token, ephemeralSessionId)
                       }
                     }}
+                    onApproveProposal={
+                      currentSessionId
+                        ? (proposal) => approveAgentProposal(currentSessionId, proposal)
+                        : undefined
+                    }
                   />
                 ))}
                 {streamDraft && (
@@ -1205,6 +1232,7 @@ function Message({
   onWorkflowPlanApprove,
   onOpenWorkflowPanel,
   onDynamicTeamDecision,
+  onApproveProposal,
 }: {
   msg: ExtendedMessage
   saved?: boolean
@@ -1216,6 +1244,7 @@ function Message({
   onWorkflowPlanApprove?: (plan: import('@/lib/api/chat.api').WorkflowPlan) => Promise<void>
   onOpenWorkflowPanel?: (run: WorkflowStarted) => void
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
+  onApproveProposal?: (proposal: ActionTaken) => Promise<void>
 }) {
   const isUser = msg.role === 'user'
   const [hover, setHover] = useState(false)
@@ -1224,6 +1253,7 @@ function Message({
   const dynamicTeamAction = msg.actions?.find(
     a => a.type === 'cross_department_coordinated' && (a.created?.length ?? 0) > 0
   ) ?? null
+  const proposalAction = msg.actions?.find(a => a.type === 'agent_creation_proposal') ?? null
 
   // Streaming with no text yet — handled by page-level TypingIndicator
   if (!isUser && msg.streaming && !msg.content.trim()) {
@@ -1303,6 +1333,12 @@ function Message({
               deptNames={dynamicTeamAction.created!}
               sessionId={dynamicTeamAction.session_id!}
               onDecide={onDynamicTeamDecision}
+            />
+          )}
+          {proposalAction && onApproveProposal && (
+            <AgentProposalCard
+              proposal={proposalAction}
+              onApprove={onApproveProposal}
             />
           )}
           <GeneratedAssetsGallery assets={generatedAssets} />
@@ -1632,6 +1668,81 @@ function WorkflowRunChip({
   )
 }
 
+// ─── Agent creation proposal (confirm before create) ────────────────────────
+
+function AgentProposalCard({
+  proposal,
+  onApprove,
+}: {
+  proposal: ActionTaken
+  onApprove: (proposal: ActionTaken) => Promise<void>
+}) {
+  const [status, setStatus] = useState<'idle' | 'creating' | 'declined'>('idle')
+
+  const displayName = proposal.display_name ?? `${proposal.department ?? 'New'} Specialist`
+  const summary = proposal.summary ?? ''
+
+  const create = async () => {
+    if (status !== 'idle') return
+    setStatus('creating')
+    try {
+      await onApprove(proposal)
+      // The new run replaces the UI; leave the button in its creating state.
+    } catch {
+      setStatus('idle')
+    }
+  }
+
+  if (status === 'declined') {
+    return (
+      <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-2.5 text-[12px] text-[#72727E]">
+        No problem — tell me what you’d like instead.
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3">
+      <div className="mb-1.5 flex items-center gap-2">
+        <Sparkles size={14} className="shrink-0 text-violet-500" />
+        <p className="text-[13px] font-semibold text-[#0D0D0D]">Create a new agent?</p>
+      </div>
+      <p className="mb-3 text-[12px] leading-relaxed text-[#52525B]">
+        <span className="font-semibold text-[#0D0D0D]">{displayName}</span>
+        {summary ? <> — {summary}</> : null}
+        {proposal.needs_execution ? (
+          <span className="ml-1.5 rounded-full border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">
+            can run code
+          </span>
+        ) : null}
+      </p>
+      {status === 'idle' && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => void create()}
+            className="rounded-[8px] bg-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#3F3F46]"
+          >
+            Create &amp; run
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatus('declined')}
+            className="rounded-[8px] border border-[#E8E8EC] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+          >
+            No, something else
+          </button>
+        </div>
+      )}
+      {status === 'creating' && (
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-[#72727E]">
+          <Loader2 size={13} className="animate-spin" /> Creating {displayName}…
+        </p>
+      )}
+    </div>
+  )
+}
+
 // ─── Dynamic team keep/discard card ──────────────────────────────────────────
 
 function DynamicTeamCard({
@@ -1712,6 +1823,8 @@ function DynamicTeamCard({
 function ActionChip({ action }: { action: import('@/lib/api/chat.api').ActionTaken }) {
   // cross_department_coordinated with new depts is shown as a DynamicTeamCard instead
   if (action.type === 'cross_department_coordinated' && (action.created?.length ?? 0) > 0) return null
+  // agent_creation_proposal renders as an AgentProposalCard, not a chip
+  if (action.type === 'agent_creation_proposal') return null
 
   const config: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
     task_created:      { label: `Task created: "${action.title ?? ''}"`,  icon: <CheckSquare size={11} />, color: 'bg-green-50 border-green-200 text-green-700' },

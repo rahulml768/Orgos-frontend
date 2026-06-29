@@ -38,6 +38,11 @@ export interface ActionTaken {
   departments?: string[]
   created?: string[]
   session_id?: string
+  // agent_creation_proposal
+  display_name?: string
+  summary?: string
+  needs_execution?: boolean
+  task?: string
 }
 
 export interface PendingAction {
@@ -263,6 +268,7 @@ export const chatApi = {
     options?: {
       documentsEnabled?: boolean
       autoMode?: boolean
+      confirmAgentCreation?: boolean
       onStatus?: (message: string) => void
       onOrchestration?: (event: Record<string, unknown>) => void
     },
@@ -278,6 +284,7 @@ export const chatApi = {
         session_id: sessionId ?? null,
         documents_enabled: options?.documentsEnabled ?? true,
         auto_mode: options?.autoMode ?? true,
+        confirm_agent_creation: options?.confirmAgentCreation ?? false,
         local_time: new Intl.DateTimeFormat('en-US', {
           weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
           hour: 'numeric', minute: '2-digit', hour12: true,
