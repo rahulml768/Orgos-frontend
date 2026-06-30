@@ -47,7 +47,6 @@ export default function DepartmentsPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
-  const [showCreateAgent, setShowCreateAgent] = useState(false)
   const [modal, setModal] = useState<ModalKind>(null)
   const [modalTitle, setModalTitle] = useState('')
   const [modalBody, setModalBody] = useState<ReactNode>(null)
@@ -169,14 +168,8 @@ export default function DepartmentsPage() {
             <h1 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">AI Departments</h1>
             <p className="mt-1 text-[13px] text-[#72727E]">Your AI team organized by function</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCreateAgent(true)}
-            className="flex items-center gap-2 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#262626]"
-          >
-            <Bot size={14} />
-            New Agent
-          </button>
+          {/* "New Agent" manual-create modal temporarily removed — revisit later.
+              The CreateAgentModal component below is kept for when we re-enable it. */}
         </div>
 
         {departments.length === 0 ? (
@@ -223,14 +216,6 @@ export default function DepartmentsPage() {
         </div>
       )}
 
-      {showCreateAgent && (
-        <CreateAgentModal
-          departments={departments}
-          onClose={() => setShowCreateAgent(false)}
-          onCreated={() => { setShowCreateAgent(false); void load() }}
-          getToken={getToken}
-        />
-      )}
     </div>
   )
 }
@@ -470,8 +455,9 @@ function StandupBody({ standup }: { standup: TeamStandup }) {
   )
 }
 
-// ─── Create Agent Modal ───────────────────────────────────────────────────────
+// ─── Create Agent Modal (temporarily unused — kept for later re-enable) ───────
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function CreateAgentModal({
   departments,
   onClose,
