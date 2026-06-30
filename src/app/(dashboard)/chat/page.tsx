@@ -4,10 +4,11 @@ import { useState, useRef, useEffect, useId, useCallback } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
+import { canAccessAlex } from '@/lib/auth/permissions'
 import { useChatStore } from '@/stores/chat.store'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { MarkdownText } from '@/components/ui/MarkdownText'
-import { chatApi, type ActionTaken, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
+import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
 import { authApi } from '@/lib/api/auth.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
@@ -27,11 +28,24 @@ import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSugges
 import { ConnectToolCard } from '@/components/features/chat/ConnectToolCard'
 import { collectConnectFromAction } from '@/lib/chat/connectSuggestions'
 import {
+  SocialPostPreview,
+  buildSocialPreview,
+  TeamNotesCollapsible,
+} from '@/components/features/chat/SocialPostPreview'
+import {
+  WebinarDeliverablePreview,
+  buildWebinarPreview,
+} from '@/components/features/chat/WebinarDeliverablePreview'
+import { stripDsmlMarkup, isDsmlNoise } from '@/lib/stripDsml'
+import { ROUTES } from '@/lib/constants'
+import Link from 'next/link'
+import {
   Send, Paperclip, Smile, X,
   Sparkles, Bookmark, BookmarkCheck,
   CheckSquare, ShieldCheck, ListChecks,
   CheckCircle2, XCircle, RefreshCw,
-  Database, Zap, Loader2, Download, FileText, FileSpreadsheet,
+  Database, Zap, Loader2, Download, FileText, FileSpreadsheet, ExternalLink,
+  Maximize2, Briefcase,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -41,6 +55,42 @@ interface ExtendedMessage extends ExtendedChatMessage {
 }
 
 type AgentStep = ActivityStep
+
+function assistantReplyFromStream(
+  streamText: string,
+  actions: ActionTaken[],
+  connectSuggestions: ConnectSuggestion[],
+): string {
+  const trimmed = streamText.trim()
+  if (trimmed) return trimmed
+
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    const del = a as ActionTaken & {
+      deliverable?: string
+      outcome?: string
+      connect_providers?: string[]
+      agent?: string
+    }
+    const deliverable = (del.deliverable ?? '').trim()
+    if (deliverable.length > 60) return deliverable
+    if (del.outcome === 'awaiting_connection') {
+      const provs = (del.connect_providers ?? []).map(p => p.replace(/_/g, ' ')).join(', ') || 'Google Slides'
+      const agent = (del.agent ?? 'the team').replace(/_/g, ' ')
+      return `Handed off to ${agent}. Connect ${provs} below and I'll build your slides right after.`
+    }
+    if (deliverable) return deliverable
+  }
+
+  const cs = connectSuggestions.find(s => s.provider === 'google_slides') ?? connectSuggestions[0]
+  if (cs?.reason?.trim()) return cs.reason.trim()
+  if (connectSuggestions.length > 0) {
+    const p = connectSuggestions[0].provider.replace(/_/g, ' ')
+    return `Connect ${p} below to continue.`
+  }
+  if (actions.length > 0) return 'Done — see the details below.'
+  return 'Hey! How can I help you today?'
+}
 
 // ─── Emoji palette ────────────────────────────────────────────────────────────
 
@@ -62,6 +112,8 @@ export default function ChatPage() {
   const sessionId = Array.isArray(raw) ? raw[0] : (raw as string | undefined) ?? null
 
   const sessions = useChatStore(s => s.sessions)
+  const workspaceAccess = useAuthStore(s => s.workspaceAccess)
+  const alexAllowed = canAccessAlex(workspaceAccess)
   const sessionsLoading = useChatStore(s => s.sessionsLoading)
   const refreshSessionsStore = useChatStore(s => s.refreshSessions)
   const loadSessionMessagesStore = useChatStore(s => s.loadSessionMessages)
@@ -156,10 +208,16 @@ export default function ChatPage() {
   }
 
   const beginOrchestration = () => {
-    // Don't open the panel on send — it opens only when an actual agent node
-    // starts (real delegation), handled in pushOrchestration.
     clearOrchestration()
     setRequestStartedAt(Date.now())
+    // Instant feedback — don't wait for the server round-trip (~5–15s on cold start).
+    stepIdRef.current = 1
+    setAgentSteps([{
+      id: '1',
+      label: 'Reading your message',
+      status: 'active',
+      startedAt: Date.now(),
+    }])
   }
 
   const finishOrchestration = () => {
@@ -242,6 +300,7 @@ export default function ChatPage() {
       return names ? `Need to connect: ${names}` : 'Platform connection needed'
     }
     if (t === 'workflow_intake') return 'Need a few details'
+    if (t === 'needs_clarification') return 'Need a quick detail before we start'
     if (t === 'workflow_plan') {
       const n = (action as { name?: string }).name ?? 'Your request'
       return `Plan ready: ${n}`
@@ -255,6 +314,14 @@ export default function ChatPage() {
     if (t === 'department_delegated') {
       const dept = (action as { department?: string }).department ?? 'Team'
       const agent = (action as { agent?: string }).agent
+      const outcome = (action as { outcome?: string }).outcome
+      const providers = (action as { connect_providers?: string[] }).connect_providers ?? []
+      if (outcome === 'awaiting_connection') {
+        const prov = providers.map(p => p.replace(/_/g, ' ')).join(', ') || 'tool'
+        return agent
+          ? `${dept} · ${agent} ready — connect ${prov} to build`
+          : `${dept} · connect ${prov} to continue`
+      }
       const delegations = (action as { delegations?: Array<{name?: string; to?: string}> }).delegations ?? []
       if (delegations.length > 0) {
         const workers = delegations.map(d => d.name || d.to || '').filter(Boolean).join(', ')
@@ -278,8 +345,17 @@ export default function ChatPage() {
 
 
   const activeSession = sessionId ? sessions.find(s => s.id === sessionId) ?? null : null
-  const currentSessionId = sessionId ?? undefined
   const isEmployeeChat = activeSession?.sessionKind === 'employee'
+
+  useEffect(() => {
+    if (sessionsLoading) return
+    if (isEmployeeChat) return
+    if (!alexAllowed) {
+      router.replace(ROUTES.DEPARTMENTS)
+    }
+  }, [sessionsLoading, isEmployeeChat, alexAllowed, router])
+
+  const currentSessionId = sessionId ?? undefined
   const chatTargetName = isEmployeeChat
     ? (activeSession?.employeeName ?? 'team member')
     : 'Alex'
@@ -500,11 +576,15 @@ export default function ChatPage() {
         },
       )
 
-      const reply = streamAccRef.current.trim()
+      const reply = assistantReplyFromStream(
+        streamAccRef.current,
+        collectedActions,
+        connectSuggestions,
+      )
       resetStreamUi()
       finishOrchestration()
 
-      if (reply) {
+      if (reply || collectedActions.length > 0 || connectSuggestions.length > 0) {
         updateSession(targetId, [
           ...baseMessages,
           {
@@ -558,7 +638,7 @@ export default function ChatPage() {
         messageText,
         targetId,
         (chunk) => {
-          gotTokens = true
+          if (chunk?.trim()) gotTokens = true
           appendStreamToken(chunk)
         },
         (action) => {
@@ -590,13 +670,23 @@ export default function ChatPage() {
         },
       )
 
-      const reply = streamAccRef.current.trim()
-        || (gotTokens ? '' : 'Hey! How can I help you today?')
+      const reply = assistantReplyFromStream(
+        streamAccRef.current,
+        collectedActions,
+        connectSuggestions,
+      )
 
       resetStreamUi()
       finishOrchestration()
 
-      if (reply) {
+      const hasSideEffects = collectedActions.length > 0
+        || connectSuggestions.length > 0
+        || pendingAction
+        || workflowIntake
+        || workflowPlan
+        || workflowStarted
+
+      if (reply || hasSideEffects) {
         updateSession(targetId, [
           ...baseMessages,
           {
@@ -842,7 +932,7 @@ export default function ChatPage() {
                     connectedProviders={connectedProviders}
                   />
                 )}
-                {loading && !streamDraft && !orchOpen && (
+                {loading && !streamDraft && (!orchOpen || agentSteps.length === 0) && (
                   <TypingIndicator />
                 )}
                 {loading && !streamDraft && orchOpen && agentSteps.length > 0 && (
@@ -1020,6 +1110,31 @@ function EmployeeWelcomeScreen({
   )
 }
 
+function workspaceIdFromActions(actions?: ActionTaken[]): string | undefined {
+  if (!actions?.length) return undefined
+  for (const a of actions) {
+    if (a.type === 'department_delegated') {
+      const id = a.workspace_id ?? a.task_id
+      if (id) return id
+    }
+    if (a.type === 'task_created' && a.task_id) return a.task_id
+  }
+  return undefined
+}
+
+function OpenWorkspaceLink({ workspaceId }: { workspaceId: string }) {
+  return (
+    <Link
+      href={`${ROUTES.WORK}/${workspaceId}`}
+      className="inline-flex items-center gap-2 rounded-xl border border-[#E8915A]/30 bg-[#FFF7F0] px-3.5 py-2 text-sm font-medium text-[#C46A2E] transition hover:border-[#E8915A]/50 hover:bg-[#FFEFE0]"
+    >
+      <Briefcase size={15} />
+      Open workspace
+      <ExternalLink size={13} className="opacity-60" />
+    </Link>
+  )
+}
+
 // ─── Generated assets (images from Creative Designer) ─────────────────────────
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
@@ -1028,14 +1143,25 @@ function assetsFromActions(actions?: ActionTaken[]): GeneratedAsset[] {
   if (!actions?.length) return []
   const seen = new Set<string>()
   const out: GeneratedAsset[] = []
+
+  const add = (asset: GeneratedAsset) => {
+    if (asset.asset_id && !seen.has(asset.asset_id)) {
+      seen.add(asset.asset_id)
+      out.push(asset)
+    }
+  }
+
+  const walk = (delegations: ActionTaken['delegations']) => {
+    for (const d of delegations ?? []) {
+      for (const asset of (d as { assets?: GeneratedAsset[] }).assets ?? []) add(asset)
+      walk((d as { delegations?: ActionTaken['delegations'] }).delegations)
+    }
+  }
+
   for (const a of actions) {
     if (a.type !== 'department_delegated') continue
-    for (const asset of a.assets ?? []) {
-      if (asset.asset_id && !seen.has(asset.asset_id)) {
-        seen.add(asset.asset_id)
-        out.push(asset)
-      }
-    }
+    for (const asset of a.assets ?? []) add(asset)
+    walk(a.delegations)
   }
   return out
 }
@@ -1043,7 +1169,14 @@ function assetsFromActions(actions?: ActionTaken[]): GeneratedAsset[] {
 function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
   const { getToken } = useAuthToken()
   const [src, setSrc] = useState<string | null>(null)
+  const [blob, setBlob] = useState<Blob | null>(null)
   const [failed, setFailed] = useState(false)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  const label = (asset.platform || 'image').replace(/_/g, ' ')
+  const fileName = `orgos-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
 
   useEffect(() => {
     let cancelled = false
@@ -1058,9 +1191,10 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
       try {
         const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
         if (!res.ok) throw new Error('failed')
-        const blob = await res.blob()
+        const imageBlob = await res.blob()
         if (cancelled) return
-        objectUrl = URL.createObjectURL(blob)
+        objectUrl = URL.createObjectURL(imageBlob)
+        setBlob(imageBlob)
         setSrc(objectUrl)
       } catch {
         if (!cancelled) setFailed(true)
@@ -1073,7 +1207,34 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
     }
   }, [asset.asset_id, asset.url, getToken])
 
-  const label = (asset.platform || 'image').replace(/_/g, ' ')
+  useEffect(() => {
+    if (!previewOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [previewOpen])
+
+  const saveImage = async () => {
+    if (!src && !blob) return
+    setSaving(true)
+    try {
+      const imageBlob = blob ?? await (await fetch(src!)).blob()
+      const url = URL.createObjectURL(imageBlob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = fileName
+      link.click()
+      URL.revokeObjectURL(url)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    } catch {
+      // ignore
+    } finally {
+      setSaving(false)
+    }
+  }
 
   if (failed) {
     return (
@@ -1090,14 +1251,99 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
       </div>
     )
   }
+
   return (
-    <figure className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={label} className="max-h-96 w-full object-contain" />
-      <figcaption className="border-t border-gray-100 px-3 py-2 text-xs text-gray-500 capitalize">
-        {label}
-      </figcaption>
-    </figure>
+    <>
+      <figure className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+        <button
+          type="button"
+          onClick={() => setPreviewOpen(true)}
+          className="group relative block w-full cursor-zoom-in text-left"
+          aria-label={`Preview ${label} image`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={src} alt={label} className="max-h-56 w-full object-contain bg-gray-50/80" />
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/10">
+            <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-sm transition group-hover:opacity-100">
+              <Maximize2 size={12} />
+              Preview
+            </span>
+          </span>
+        </button>
+        <figcaption className="flex items-center justify-between gap-2 border-t border-gray-100 px-3 py-2">
+          <span className="text-xs capitalize text-gray-500">{label}</span>
+          <button
+            type="button"
+            onClick={() => void saveImage()}
+            disabled={saving}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-600 transition hover:bg-gray-100 disabled:opacity-50"
+          >
+            {saving ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : saved ? (
+              <CheckCircle2 size={12} className="text-green-600" />
+            ) : (
+              <Download size={12} />
+            )}
+            {saved ? 'Saved' : 'Save'}
+          </button>
+        </figcaption>
+      </figure>
+
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setPreviewOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+            onClick={e => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${label} image preview`}
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+              <p className="text-sm font-medium capitalize text-gray-800">{label} image</p>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
+                aria-label="Close preview"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex max-h-[68vh] items-center justify-center bg-[#F8F8FA] p-4">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt={label}
+                className="max-h-[60vh] max-w-full object-contain"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveImage()}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-sm font-medium text-white hover:bg-black/90 disabled:opacity-50"
+              >
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                {saved ? 'Saved to downloads' : 'Save image'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -1124,7 +1370,7 @@ function filesFromActions(actions?: ActionTaken[]): DeliverableFile[] {
   for (const a of actions) {
     if (a.type !== 'department_delegated') continue
     for (const f of a.files ?? []) {
-      const key = `${f.report_id}/${f.name}`
+      const key = f.url?.startsWith('http') ? f.url : `${f.report_id}/${f.name}`
       if (f.url && !seen.has(key)) {
         seen.add(key)
         out.push(f)
@@ -1132,6 +1378,62 @@ function filesFromActions(actions?: ActionTaken[]): DeliverableFile[] {
     }
   }
   return out
+}
+
+type WorkSection = { title: string; body: string }
+
+function workSectionsFromActions(actions?: ActionTaken[]): WorkSection[] {
+  if (!actions?.length) return []
+  const sections: WorkSection[] = []
+  const seen = new Set<string>()
+
+  const push = (title: string, body: string) => {
+    const text = stripDsmlMarkup(body).trim()
+    if (text.length < 60 || isDsmlNoise(body)) return
+    const key = `${title}:${text.slice(0, 120)}`
+    if (seen.has(key)) return
+    seen.add(key)
+    sections.push({ title, body: text })
+  }
+
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    for (const d of a.delegations ?? []) {
+      const who = d.name || (d.to ?? '').replace(/_/g, ' ') || 'Specialist'
+      push(who, d.output ?? '')
+    }
+    if (a.deliverable) {
+      const lead = a.agent || a.department || 'Team'
+      push(`${lead} — combined deliverable`, a.deliverable)
+    }
+  }
+  return sections
+}
+
+function TeamDeliverables({ sections }: { sections: WorkSection[] }) {
+  if (!sections.length) return null
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Team deliverables</p>
+      {sections.map((s, i) => (
+        <details
+          key={`${s.title}-${i}`}
+          className="group rounded-xl border border-gray-100 bg-gray-50/80 open:bg-white"
+          open={sections.length === 1 || i === 0}
+        >
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm font-medium text-gray-800 marker:content-none [&::-webkit-details-marker]:hidden">
+            <span className="flex items-center justify-between gap-2">
+              {s.title}
+              <span className="text-xs font-normal text-gray-400 group-open:hidden">Show</span>
+            </span>
+          </summary>
+          <div className="border-t border-gray-100 px-4 py-3 text-[14px] leading-relaxed text-gray-700">
+            <MarkdownText content={s.body} />
+          </div>
+        </details>
+      ))}
+    </div>
+  )
 }
 
 function fileIconFor(format?: string, name?: string) {
@@ -1144,18 +1446,19 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
   const { getToken } = useAuthToken()
   const [busy, setBusy] = useState(false)
   const Icon = fileIconFor(file.format, file.name)
+  const isExternal = Boolean(file.url?.startsWith('http'))
 
-  const handleDownload = async () => {
+  const handleClick = async () => {
     if (busy) return
+    if (isExternal && file.url) {
+      window.open(file.url, '_blank', 'noopener,noreferrer')
+      return
+    }
     setBusy(true)
     try {
       const token = await getToken()
       if (!token) return
-      // API_BASE already ends in /api/v1, so rebuild from report_id/name to
-      // avoid double-prefixing the backend-provided url.
-      const path = file.url.startsWith('http')
-        ? file.url
-        : `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
+      const path = `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('download failed')
       const blob = await res.blob()
@@ -1177,13 +1480,13 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
   return (
     <button
       type="button"
-      onClick={handleDownload}
+      onClick={handleClick}
       disabled={busy}
       className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
     >
       <Icon size={15} className="text-gray-500" />
       <span className="font-medium">{file.name}</span>
-      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : <Download size={14} className="text-gray-400" />}
+      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : isExternal ? <ExternalLink size={14} className="text-gray-400" /> : <Download size={14} className="text-gray-400" />}
     </button>
   )
 }
@@ -1195,7 +1498,7 @@ function DeliverableFiles({ files }: { files: DeliverableFile[] }) {
       <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Files</p>
       <div className="flex flex-wrap gap-2">
         {files.map(f => (
-          <DeliverableFileChip key={`${f.report_id}/${f.name}`} file={f} />
+          <DeliverableFileChip key={f.url?.startsWith('http') ? f.url : `${f.report_id}/${f.name}`} file={f} />
         ))}
       </div>
     </div>
@@ -1248,8 +1551,13 @@ function Message({
 }) {
   const isUser = msg.role === 'user'
   const [hover, setHover] = useState(false)
+  const activeWorkspace = useAuthStore(s => s.activeWorkspace)
   const generatedAssets = assetsFromActions(msg.actions)
   const deliverableFiles = filesFromActions(msg.actions)
+  const teamDeliverables = workSectionsFromActions(msg.actions)
+  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'OrgOS')
+  const webinarPreview = buildWebinarPreview(msg.actions)
+  const workspaceId = workspaceIdFromActions(msg.actions)
   const dynamicTeamAction = msg.actions?.find(
     a => a.type === 'cross_department_coordinated' && (a.created?.length ?? 0) > 0
   ) ?? null
@@ -1341,7 +1649,24 @@ function Message({
               onApprove={onApproveProposal}
             />
           )}
-          <GeneratedAssetsGallery assets={generatedAssets} />
+          {workspaceId && <OpenWorkspaceLink workspaceId={workspaceId} />}
+          {webinarPreview ? (
+            <WebinarDeliverablePreview
+              pack={webinarPreview}
+              googleSlidesConnected={connectedProviders.has('google_slides')}
+              onConnected={onConnected}
+            />
+          ) : socialPreview ? (
+            <>
+              <SocialPostPreview pack={socialPreview} />
+              <TeamNotesCollapsible actions={msg.actions} />
+            </>
+          ) : (
+            <>
+              <GeneratedAssetsGallery assets={generatedAssets} />
+              <TeamDeliverables sections={teamDeliverables} />
+            </>
+          )}
           <DeliverableFiles files={deliverableFiles} />
         </div>
       </div>
@@ -1350,7 +1675,7 @@ function Message({
 }
 
 function MessageContent({ content }: { content: string }) {
-  return <MarkdownText content={content} />
+  return <MarkdownText content={stripDsmlMarkup(content)} />
 }
 
 // ─── Confirmation card (dynamic — works for any tool) ─────────────────────────

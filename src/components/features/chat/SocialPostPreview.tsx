@@ -1,0 +1,537 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { useAuthToken } from '@/hooks/useAuthToken'
+import type { ActionTaken, GeneratedAsset } from '@/lib/api/chat.api'
+import type { TaskOutput } from '@/types'
+import {
+  ChevronLeft, ChevronRight, Download, Loader2, CheckCircle2,
+  X, ThumbsUp, MessageCircle, Repeat2, Send,
+} from 'lucide-react'
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+
+export interface SocialPreviewPackage {
+  platform: 'linkedin' | 'instagram' | 'facebook' | 'twitter' | 'general'
+  caption: string
+  assets: GeneratedAsset[]
+  companyName: string
+}
+
+function collectAssets(actions: ActionTaken[]): GeneratedAsset[] {
+  const seen = new Set<string>()
+  const out: GeneratedAsset[] = []
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    for (const asset of a.assets ?? []) {
+      if (asset.asset_id && !seen.has(asset.asset_id)) {
+        seen.add(asset.asset_id)
+        out.push(asset)
+      }
+    }
+  }
+  return out
+}
+
+function stripDeliverableHeader(text: string): string {
+  return text
+    .replace(/^Deliverable:\s*[^\n]+\n?/i, '')
+    .replace(/^---\s*\n?/m, '')
+    .trim()
+}
+
+function extractCaptionFromText(raw: string): string {
+  let text = stripDeliverableHeader(raw)
+  const captionBlock = text.match(
+    /(?:POST CAPTION|Caption|LinkedIn Post)[^\n]*\n+([\s\S]*?)(?=\n---|\n🛡️|\n🔜|\n🖼️|\n\| Slide|\nHashtags:\s*\n|#{1,2}\s|$)/i,
+  )
+  if (captionBlock?.[1]) {
+    text = captionBlock[1].trim()
+  }
+  text = text.replace(/^>\s?/gm, '').trim()
+  const lines = text.split('\n')
+  const captionLines: string[] = []
+  for (const line of lines) {
+    const t = line.trim()
+    if (!t) {
+      if (captionLines.length) captionLines.push('')
+      continue
+    }
+    if (/^(🛡️|🔜|🖼️|📦|Design rationale|DO:|DON'T|Status|Slide \d)/i.test(t)) break
+    if (t.startsWith('|') && t.includes('---')) break
+    captionLines.push(line)
+  }
+  return captionLines.join('\n').trim()
+}
+
+function findCaption(actions: ActionTaken[]): string {
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    for (const d of a.delegations ?? []) {
+      const role = (d.to ?? '').toLowerCase()
+      const name = (d.name ?? '').toLowerCase()
+      if (role.includes('content_writer') || name.includes('blake')) {
+        const cap = extractCaptionFromText(d.output ?? '')
+        if (cap.length > 40) return cap
+      }
+    }
+    if (a.deliverable) {
+      const cap = extractCaptionFromText(a.deliverable)
+      if (cap.length > 40) return cap
+    }
+  }
+  return ''
+}
+
+function detectPlatform(assets: GeneratedAsset[], actions: ActionTaken[]): SocialPreviewPackage['platform'] {
+  const platforms = assets.map(a => (a.platform || '').toLowerCase())
+  if (platforms.some(p => p.includes('linkedin'))) return 'linkedin'
+  if (platforms.some(p => p.includes('instagram'))) return 'instagram'
+  if (platforms.some(p => p.includes('facebook'))) return 'facebook'
+  if (platforms.some(p => p.includes('twitter'))) return 'twitter'
+  for (const a of actions) {
+    const blob = `${a.task ?? ''} ${a.deliverable ?? ''}`.toLowerCase()
+    if (blob.includes('linkedin')) return 'linkedin'
+    if (blob.includes('instagram')) return 'instagram'
+  }
+  return 'general'
+}
+
+function sortCarouselAssets(assets: GeneratedAsset[]): GeneratedAsset[] {
+  return [...assets].sort((a, b) => {
+    const slideNum = (p: string) => {
+      const m = p.match(/slide[_-]?(\d+)/i)
+      return m ? parseInt(m[1], 10) : 0
+    }
+    const na = slideNum(a.platform || '')
+    const nb = slideNum(b.platform || '')
+    if (na && nb) return na - nb
+    return 0
+  })
+}
+
+export function buildSocialPreview(
+  actions?: ActionTaken[],
+  companyName = 'OrgOS',
+): SocialPreviewPackage | null {
+  if (!actions?.length) return null
+  const assets = sortCarouselAssets(collectAssets(actions))
+  const caption = findCaption(actions)
+  if (!assets.length) return null
+  const platform = detectPlatform(assets, actions)
+  return { platform, caption, assets, companyName }
+}
+
+function harvestAssetsFromDelegations(
+  delegations: TaskOutput['delegations'],
+): GeneratedAsset[] {
+  const seen = new Set<string>()
+  const out: GeneratedAsset[] = []
+  const walk = (items: TaskOutput['delegations']) => {
+    for (const d of items ?? []) {
+      for (const a of d.assets ?? []) {
+        if (a.asset_id && !seen.has(a.asset_id)) {
+          seen.add(a.asset_id)
+          out.push(a)
+        }
+      }
+      walk(d.delegations)
+    }
+  }
+  walk(delegations)
+  return out
+}
+
+interface TaskOutputLike {
+  deliverable?: string
+  delegations?: TaskOutput['delegations']
+  assets?: GeneratedAsset[]
+}
+
+/** Build the same LinkedIn-style preview from a Tasks page `output` blob. */
+export function buildSocialPreviewFromTask(
+  output: TaskOutputLike | null | undefined,
+  companyName = 'OrgOS',
+): SocialPreviewPackage | null {
+  if (!output) return null
+  const fromDelegations = harvestAssetsFromDelegations(output.delegations)
+  const topAssets = output.assets ?? []
+  const seen = new Set<string>()
+  const assets = sortCarouselAssets(
+    [...topAssets, ...fromDelegations].filter(a => {
+      if (!a.asset_id || seen.has(a.asset_id)) return false
+      seen.add(a.asset_id)
+      return true
+    }),
+  )
+  if (!assets.length) return null
+
+  const fakeActions: ActionTaken[] = [{
+    type: 'department_delegated',
+    deliverable: output.deliverable,
+    delegations: output.delegations,
+    assets,
+  }]
+  const caption = findCaption(fakeActions)
+  const platform = detectPlatform(assets, fakeActions)
+  return { platform, caption, assets, companyName }
+}
+
+function useAssetImage(asset: GeneratedAsset) {
+  const { getToken } = useAuthToken()
+  const [src, setSrc] = useState<string | null>(null)
+  const [blob, setBlob] = useState<Blob | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    let objectUrl: string | null = null
+
+    void (async () => {
+      const token = await getToken()
+      if (!token || !asset.asset_id) return
+      const path = asset.url?.startsWith('http')
+        ? asset.url
+        : `${API_BASE}/assets/${asset.asset_id}/file`
+      try {
+        const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
+        if (!res.ok) throw new Error('failed')
+        const imageBlob = await res.blob()
+        if (cancelled) return
+        objectUrl = URL.createObjectURL(imageBlob)
+        setBlob(imageBlob)
+        setSrc(objectUrl)
+      } catch {
+        if (!cancelled) setFailed(true)
+      }
+    })()
+
+    return () => {
+      cancelled = true
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [asset.asset_id, asset.url, getToken])
+
+  return { src, blob, failed }
+}
+
+function platformLabel(p: SocialPreviewPackage['platform']) {
+  const map = { linkedin: 'LinkedIn', instagram: 'Instagram', facebook: 'Facebook', twitter: 'X', general: 'Social' }
+  return map[p]
+}
+
+function PreviewImage({
+  asset,
+  className,
+  onClick,
+}: {
+  asset: GeneratedAsset
+  className?: string
+  onClick?: () => void
+}) {
+  const { src, failed } = useAssetImage(asset)
+  if (failed) {
+    return (
+      <div className={`flex items-center justify-center bg-gray-100 text-sm text-gray-400 ${className ?? ''}`}>
+        Image unavailable
+      </div>
+    )
+  }
+  if (!src) {
+    return (
+      <div className={`flex items-center justify-center bg-gray-50 ${className ?? ''}`}>
+        <Loader2 size={20} className="animate-spin text-gray-400" />
+      </div>
+    )
+  }
+  return (
+    <button type="button" onClick={onClick} className={`block w-full ${onClick ? 'cursor-zoom-in' : ''}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className={className ?? 'w-full object-cover'} />
+    </button>
+  )
+}
+
+function CaptionText({ text }: { text: string }) {
+  const parts = text.split(/(\s#[\w]+)/g)
+  return (
+    <p className="whitespace-pre-wrap text-[14px] leading-[1.55] text-[#1d1d1f]">
+      {parts.map((part, i) =>
+        part.startsWith(' #') || part.startsWith('#') ? (
+          <span key={i} className="text-[#0a66c2]">{part}</span>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </p>
+  )
+}
+
+export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
+  const [slide, setSlide] = useState(0)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  const assets = pack.assets
+  const isCarousel = assets.length > 1
+  const current = assets[slide] ?? assets[0]
+  const { src, blob } = useAssetImage(current)
+
+  const saveCurrent = useCallback(async () => {
+    if (!src && !blob) return
+    setSaving(true)
+    try {
+      const imageBlob = blob ?? await (await fetch(src!)).blob()
+      const url = URL.createObjectURL(imageBlob)
+      const link = document.createElement('a')
+      const label = (current.platform || 'image').replace(/_/g, '-')
+      link.download = `orgos-${label}-${(current.asset_id || 'img').slice(0, 8)}.png`
+      link.href = url
+      link.click()
+      URL.revokeObjectURL(url)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+    } finally {
+      setSaving(false)
+    }
+  }, [src, blob, current])
+
+  useEffect(() => {
+    if (!previewOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewOpen(false)
+      if (e.key === 'ArrowLeft' && isCarousel) setSlide(s => Math.max(0, s - 1))
+      if (e.key === 'ArrowRight' && isCarousel) setSlide(s => Math.min(assets.length - 1, s + 1))
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [previewOpen, isCarousel, assets.length])
+
+  const plat = platformLabel(pack.platform)
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
+          {plat} preview — draft
+        </p>
+        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+          Not published
+        </span>
+      </div>
+
+      <article className="overflow-hidden rounded-xl border border-[#E8E8EC] bg-white shadow-sm">
+        {/* Post header — LinkedIn-style */}
+        <header className="flex items-start gap-3 px-4 pt-4 pb-2">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0a66c2] text-sm font-bold text-white">
+            {pack.companyName.slice(0, 2).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-semibold leading-tight text-[#191919]">{pack.companyName}</p>
+            <p className="text-xs text-gray-500">Product launch · Draft preview</p>
+            <p className="text-xs text-gray-400">Just now · 🌐</p>
+          </div>
+        </header>
+
+        {/* Caption + image together — how it reads on the feed */}
+        {pack.caption && (
+          <div className="px-4 pb-3">
+            <CaptionText text={pack.caption} />
+          </div>
+        )}
+
+        <div className="relative bg-[#f3f2ef]">
+          <PreviewImage
+            asset={current}
+            className="aspect-[1.91/1] w-full object-cover"
+            onClick={() => setPreviewOpen(true)}
+          />
+          {isCarousel && (
+            <>
+              <button
+                type="button"
+                onClick={() => setSlide(s => Math.max(0, s - 1))}
+                disabled={slide === 0}
+                className="absolute left-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow disabled:opacity-30"
+                aria-label="Previous slide"
+              >
+                <ChevronLeft size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setSlide(s => Math.min(assets.length - 1, s + 1))}
+                disabled={slide === assets.length - 1}
+                className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 shadow disabled:opacity-30"
+                aria-label="Next slide"
+              >
+                <ChevronRight size={18} />
+              </button>
+              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+                {assets.map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setSlide(i)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === slide ? 'w-4 bg-white' : 'w-1.5 bg-white/60'
+                    }`}
+                    aria-label={`Slide ${i + 1}`}
+                  />
+                ))}
+              </div>
+              <span className="absolute right-3 top-3 rounded-md bg-black/55 px-2 py-0.5 text-xs font-medium text-white">
+                {slide + 1} / {assets.length}
+              </span>
+            </>
+          )}
+        </div>
+
+        {/* Fake engagement bar */}
+        <div className="flex items-center justify-between border-t border-gray-100 px-2 py-1 text-gray-500">
+          {[
+            { Icon: ThumbsUp, label: 'Like' },
+            { Icon: MessageCircle, label: 'Comment' },
+            { Icon: Repeat2, label: 'Repost' },
+            { Icon: Send, label: 'Send' },
+          ].map(({ Icon, label }) => (
+            <span
+              key={label}
+              className="flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs text-gray-400"
+            >
+              <Icon size={14} />
+              {label}
+            </span>
+          ))}
+        </div>
+
+        <footer className="flex items-center justify-between gap-2 border-t border-gray-100 px-4 py-2">
+          <span className="text-xs text-gray-400">
+            {isCarousel ? `${assets.length} slides · ` : ''}
+            Click image to enlarge
+          </span>
+          <button
+            type="button"
+            onClick={() => void saveCurrent()}
+            disabled={saving}
+            className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+          >
+            {saving ? (
+              <Loader2 size={12} className="animate-spin" />
+            ) : saved ? (
+              <CheckCircle2 size={12} className="text-green-600" />
+            ) : (
+              <Download size={12} />
+            )}
+            {saved ? 'Saved' : isCarousel ? 'Save slide' : 'Save image'}
+          </button>
+        </footer>
+      </article>
+
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
+          onClick={() => setPreviewOpen(false)}
+          role="presentation"
+        >
+          <div
+            className="flex w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
+            onClick={e => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+              <p className="text-sm font-medium text-gray-800">
+                {plat} preview{isCarousel ? ` · slide ${slide + 1}` : ''}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="rounded-md p-1 text-gray-400 hover:bg-gray-100"
+                aria-label="Close"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            {pack.caption && (
+              <div className="max-h-32 overflow-y-auto border-b border-gray-100 px-4 py-3">
+                <CaptionText text={pack.caption} />
+              </div>
+            )}
+            <div className="relative flex max-h-[55vh] items-center justify-center bg-[#f3f2ef] p-3">
+              <PreviewImage
+                asset={current}
+                className="max-h-[50vh] max-w-full object-contain"
+              />
+              {isCarousel && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSlide(s => Math.max(0, s - 1))}
+                    disabled={slide === 0}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-white p-2 shadow disabled:opacity-30"
+                  >
+                    <ChevronLeft size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlide(s => Math.min(assets.length - 1, s + 1))}
+                    disabled={slide === assets.length - 1}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-white p-2 shadow disabled:opacity-30"
+                  >
+                    <ChevronRight size={20} />
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-gray-100 px-4 py-3">
+              <button
+                type="button"
+                onClick={() => setPreviewOpen(false)}
+                className="rounded-lg px-3 py-1.5 text-sm text-gray-600 hover:bg-gray-100"
+              >
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => void saveCurrent()}
+                disabled={saving}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-sm font-medium text-white"
+              >
+                {saving ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                Save image
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Brand voice / internal notes — collapsed, not mixed with the post preview */
+export function TeamNotesCollapsible({ actions }: { actions?: ActionTaken[] }) {
+  const notes: string[] = []
+  for (const a of actions ?? []) {
+    if (a.type !== 'department_delegated') continue
+    for (const d of a.delegations ?? []) {
+      const role = (d.to ?? '').toLowerCase()
+      const name = (d.name ?? '').toLowerCase()
+      if (role.includes('brand_voice') || name.includes('skylar')) {
+        const body = stripDeliverableHeader(d.output ?? '')
+        if (body.length > 80) notes.push(body)
+      }
+    }
+  }
+  if (!notes.length) return null
+  return (
+    <details className="rounded-xl border border-gray-100 bg-gray-50/60">
+      <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-gray-500">
+        Brand voice notes (internal)
+      </summary>
+      <div className="border-t border-gray-100 px-4 py-3 text-xs leading-relaxed text-gray-600 whitespace-pre-wrap">
+        {notes[0].slice(0, 2000)}
+      </div>
+    </details>
+  )
+}

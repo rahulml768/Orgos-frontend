@@ -26,6 +26,13 @@ export interface PostDiscussionResult {
   replies: DiscussionMessage[]
 }
 
+export interface ChannelMember {
+  id?: string
+  name: string
+  role?: string
+  mention: string
+}
+
 export const discussionsApi = {
   listChannels: async (token: string): Promise<DiscussionChannel[]> => {
     const client = createApiClient(token)
@@ -50,6 +57,14 @@ export const discussionsApi = {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<DiscussionMessage[]>>(
       `/discussions/channels/${channelId}/messages`,
+    )
+    return res.data.data ?? []
+  },
+
+  listMembers: async (token: string, channelId: string): Promise<ChannelMember[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<ChannelMember[]>>(
+      `/discussions/channels/${channelId}/members`,
     )
     return res.data.data ?? []
   },

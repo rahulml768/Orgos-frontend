@@ -4,13 +4,14 @@ import { useState, useEffect } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { documentsApi, type CompanyDocument } from '@/lib/api/documents.api'
 import {
-  FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen,
+  FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen, ExternalLink, Presentation,
 } from 'lucide-react'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
 
 function iconFor(fileType: string) {
   const t = (fileType || '').toLowerCase()
+  if (t === 'presentation' || t === 'slides') return Presentation
   if (t === 'xlsx' || t === 'csv') return FileSpreadsheet
   if (t === 'json') return FileJson
   return FileText
@@ -35,23 +36,26 @@ function DocumentRow({ doc }: { doc: CompanyDocument }) {
   const { getToken } = useAuthToken()
   const [busy, setBusy] = useState(false)
   const Icon = iconFor(doc.file_type)
+  const isExternal = doc.file_url.startsWith('http')
 
-  const handleDownload = async () => {
+  const handleOpen = async () => {
     if (busy) return
+    if (isExternal) {
+      window.open(doc.file_url, '_blank', 'noopener,noreferrer')
+      return
+    }
     setBusy(true)
     try {
       const token = await getToken()
       if (!token) return
-      // file_url already includes /api/v1; strip it since API_BASE has it too.
       const rel = doc.file_url.replace(/^\/api\/v1/, '')
-      const path = doc.file_url.startsWith('http') ? doc.file_url : `${API_BASE}${rel}`
+      const path = `${API_BASE}${rel}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('download failed')
       const blob = await res.blob()
       const objectUrl = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = objectUrl
-      // Last path segment is the real filename on disk.
       link.download = doc.file_url.split('/').pop() || doc.name
       document.body.appendChild(link)
       link.click()
@@ -77,15 +81,18 @@ function DocumentRow({ doc }: { doc: CompanyDocument }) {
           {' · '}{formatDate(doc.created_at)}
           {doc.category && doc.category !== 'generated' ? ` · ${doc.category}` : ''}
         </p>
+        {doc.summary && (
+          <p className="mt-0.5 truncate text-xs text-gray-500">{doc.summary}</p>
+        )}
       </div>
       <button
         type="button"
-        onClick={handleDownload}
+        onClick={handleOpen}
         disabled={busy}
         className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
       >
-        {busy ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-        Download
+        {busy ? <Loader2 size={13} className="animate-spin" /> : isExternal ? <ExternalLink size={13} /> : <Download size={13} />}
+        {isExternal ? 'Open' : 'Download'}
       </button>
     </div>
   )
@@ -124,7 +131,7 @@ export default function DocumentsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Documents</h1>
           <p className="text-sm text-gray-500">
-            Every deliverable your AI team produces — blogs, tables, exports.
+            Deliverables from your AI team — blogs, tables, and Google Slides decks.
           </p>
         </div>
       </div>
@@ -139,8 +146,8 @@ export default function DocumentsPage() {
           <FolderOpen size={28} className="text-gray-300" />
           <p className="mt-3 text-sm font-medium text-gray-600">No documents yet</p>
           <p className="mt-1 max-w-sm text-xs text-gray-400">
-            Ask Alex to write a blog, create content, or build a table — the files
-            will be saved here automatically.
+            Ask Alex to write a blog, create a presentation, or build a table — files
+            and slide links are saved here automatically.
           </p>
         </div>
       ) : (

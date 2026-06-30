@@ -7,6 +7,7 @@ import { dashboardApi } from '@/lib/api/dashboard.api'
 import { briefingsApi, type Briefing } from '@/lib/api/briefings.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { useAuthStore } from '@/stores/auth.store'
+import { canAccessAlex } from '@/lib/auth/permissions'
 import { ROUTES } from '@/lib/constants'
 import type { Approval, DashboardData } from '@/types'
 import { RefreshCw } from 'lucide-react'
@@ -35,7 +36,9 @@ function OrgOsIcon({ size = 20, stroke = '#374151' }: { size?: number; stroke?: 
 
 export default function DashboardPage() {
   const { getToken, isSignedIn } = useAuthToken()
-  const { userProfile, activeWorkspace } = useAuthStore()
+  const { userProfile, activeWorkspace, workspaceAccess } = useAuthStore()
+  const showAlex = canAccessAlex(workspaceAccess)
+  const deptNames = (workspaceAccess?.departments ?? []).map(d => d.name).filter(Boolean)
   const [data, setData] = useState<DashboardData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -225,7 +228,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-1.5">
             {(data?.stats.pending_approvals ?? 0) > 0 ? (
               <Link
-                href={ROUTES.APPROVALS}
+                href={`${ROUTES.WORK}?tab=active`}
                 className="flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 transition hover:bg-[#FEF3C7]"
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
@@ -248,7 +251,8 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* CEO Assistant card */}
+        {/* CEO Assistant — owners/admins only (chat.alex permission) */}
+        {showAlex ? (
         <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
           <div className="flex items-start gap-3.5">
             {/* Avatar */}
@@ -303,8 +307,34 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
+        ) : (
+        <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">Your department</p>
+          <h2 className="mt-1 text-[18px] font-extrabold text-[#0D0D0D]">
+            {deptNames.length > 0 ? deptNames.join(' · ') : 'Team workspace'}
+          </h2>
+          <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-[#72727E]">
+            Review deliverables, approve work, and chat with your AI employees — all scoped to your department.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href={ROUTES.DEPARTMENTS}
+              className="rounded-full border border-[#E8E8EC] bg-white px-3.5 py-[7px] text-[12px] font-semibold text-[#374151] transition hover:bg-[#F8F8FA]"
+            >
+              View AI team
+            </Link>
+            <Link
+              href={`${ROUTES.WORK}?tab=active`}
+              className="rounded-[9px] bg-[#0D0D0D] px-3.5 py-2 text-[12px] font-bold text-white transition hover:bg-[#262626]"
+            >
+              Open work
+            </Link>
+          </div>
+        </div>
+        )}
 
-        {/* Daily Briefing */}
+        {/* Daily Briefing — Alex for full access; dept snapshot for managers */}
+        {showAlex ? (
         <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
           <div className="mb-3 flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -356,6 +386,16 @@ export default function DashboardPage() {
             </p>
           )}
         </div>
+        ) : (
+        <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
+          <p className="text-[13px] font-extrabold text-[#0D0D0D]">Department snapshot</p>
+          <p className="mt-2 text-[13.5px] leading-relaxed text-[#374151]">
+            {(data?.stats.pending_approvals ?? 0) > 0
+              ? `You have ${data!.stats.pending_approvals} approval${data!.stats.pending_approvals === 1 ? '' : 's'} waiting in ${deptNames[0] ?? 'your department'}.`
+              : `Nothing urgent in ${deptNames[0] ?? 'your department'} — check Work for active deliverables.`}
+          </p>
+        </div>
+        )}
 
         {/* Stats */}
         <div className="mb-5 grid grid-cols-4 gap-3">
@@ -411,7 +451,7 @@ export default function DashboardPage() {
             </DashCard>
 
             {/* Recent Tasks */}
-            <DashCard title="Recent Tasks" href={ROUTES.TASKS}>
+            <DashCard title="Recent Work" href={`${ROUTES.WORK}?tab=all`}>
               {loading ? <SkeletonRows rows={4} /> : tasks.length === 0 ? (
                 <EmptyState message="No tasks yet" hint="AI departments will create tasks automatically" />
               ) : (
@@ -432,7 +472,7 @@ export default function DashboardPage() {
           </div>
 
           {/* Right col — Approvals */}
-          <DashCard title="Pending Approvals" href={ROUTES.APPROVALS}>
+          <DashCard title="Pending Approvals" href={`${ROUTES.WORK}?tab=active`}>
             {loading ? <SkeletonRows rows={3} /> : approvals.length === 0 ? (
               <EmptyState message="All caught up" hint="No approvals waiting" />
             ) : (

@@ -7,8 +7,10 @@ import { departmentsApi } from '@/lib/api/departments.api'
 import { employeesApi } from '@/lib/api/employees.api'
 import { chatApi, type ConnectSuggestion, type PendingAction } from '@/lib/api/chat.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
-import { MarkdownText } from '@/components/ui/MarkdownText'
+import { useAuthStore } from '@/stores/auth.store'
+import { isDepartmentAuthority } from '@/lib/auth/permissions'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
+import { MarkdownText } from '@/components/ui/MarkdownText'
 import { collectConnectFromAction, suggestionsFromMessage } from '@/lib/chat/connectSuggestions'
 
 interface AgentDef {
@@ -229,6 +231,8 @@ function AgentMessageBody({
 
 export default function AgentChatPage() {
   const { getToken, accessToken } = useAuthToken()
+  const workspaceAccess = useAuthStore(s => s.workspaceAccess)
+  const deptOnly = isDepartmentAuthority(workspaceAccess)
   const [agents, setAgents] = useState<AgentDef[]>([ALEX])
   const [activeAgent, setActiveAgent] = useState<AgentDef>(ALEX)
   const [messages, setMessages] = useState<Msg[]>([])
@@ -271,7 +275,7 @@ export default function AgentChatPage() {
         const token = await getToken()
         if (!token) return
         const depts = await departmentsApi.list(token)
-        const rows: AgentDef[] = [ALEX]
+        const rows: AgentDef[] = deptOnly ? [] : [ALEX]
         for (const dept of depts) {
           for (const emp of dept.employees) {
             if (!emp.is_active) continue
@@ -289,6 +293,9 @@ export default function AgentChatPage() {
           }
         }
         setAgents(rows)
+        if (deptOnly && rows.length > 0) {
+          setActiveAgent(rows[0])
+        }
       } catch {
         setAgents([ALEX])
       } finally {
@@ -360,8 +367,9 @@ export default function AgentChatPage() {
   }
 
   useEffect(() => {
-    if (accessToken) void loadMessages(ALEX)
-  }, [accessToken]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!accessToken || deptOnly) return
+    void loadMessages(ALEX)
+  }, [accessToken, deptOnly]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleProviderConnected = useCallback((provider: string) => {
     setConnectedProviders(prev => new Set(prev).add(provider))

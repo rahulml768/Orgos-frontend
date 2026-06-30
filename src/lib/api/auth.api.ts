@@ -16,12 +16,17 @@ interface MeResponse {
       onboarding_completed: boolean
     }
   } | null
+  access?: import('@/lib/api/invitations.api').WorkspaceAccess | null
+  pending_invite_token?: string | null
 }
 
 export interface AuthSessionResponse {
   access_token: string
   user: User
   has_workspace: boolean
+  joined_via_invite?: boolean
+  pending_invite_token?: string | null
+  access?: import('@/lib/api/invitations.api').WorkspaceAccess | null
   active_workspace?: MeResponse['active_workspace']
 }
 

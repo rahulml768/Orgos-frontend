@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { clearAuthSession } from '@/lib/auth/session'
 import { useAuthStore } from '@/stores/auth.store'
@@ -9,8 +10,9 @@ import { useChatStore } from '@/stores/chat.store'
 import { useChatInit } from '@/hooks/useChatInit'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
+import { can, isDepartmentAuthority, NAV_PERMISSIONS, canAccessMetrics } from '@/lib/auth/permissions'
 
-// ── SVG icons matching the design exactly ──────────────────────────────────
+// ── SVG icons ─────────────────────────────────────────────────────────────────
 
 function IconPlus() {
   return (
@@ -45,11 +47,12 @@ function IconDepts({ active }: { active: boolean }) {
   )
 }
 
-function IconTasks({ active }: { active: boolean }) {
+function IconWork({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
-      <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="currentColor" strokeWidth="1.4"/>
-      <path d="M4.5 7l2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+      <rect x="1.5" y="2.5" width="11" height="9" rx="1.5" stroke="currentColor" strokeWidth="1.4"/>
+      <path d="M4.5 5.5h5M4.5 7.5h3.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+      <path d="M5 2.5V2a1 1 0 0 1 2 0v.5" stroke="currentColor" strokeWidth="1.2"/>
     </svg>
   )
 }
@@ -88,6 +91,17 @@ function IconSettings({ active }: { active: boolean }) {
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
       <circle cx="7" cy="7" r="2" stroke="currentColor" strokeWidth="1.4"/>
       <path d="M7 1.5v1M7 11.5v1M1.5 7h1M11.5 7h1M3 3l.7.7M10.3 10.3l.7.7M3 11l.7-.7M10.3 3.7l.7-.7" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+    </svg>
+  )
+}
+
+function IconTeam({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <circle cx="5" cy="4.5" r="2" stroke="currentColor" strokeWidth="1.3"/>
+      <circle cx="10" cy="4.5" r="1.5" stroke="currentColor" strokeWidth="1.2"/>
+      <path d="M1 12c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+      <path d="M10 8.5c1.4.2 2.5 1.4 2.5 2.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
     </svg>
   )
 }
@@ -182,7 +196,18 @@ function IconSignOut() {
   )
 }
 
-// ── Nav item component ─────────────────────────────────────────────────────
+function IconChevron({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="10" height="10" viewBox="0 0 10 10" fill="none"
+      className={`transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
+    >
+      <path d="M3.5 2L6.5 5L3.5 8" stroke="#C4C4CC" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
+// ── Nav item ───────────────────────────────────────────────────────────────────
 
 function NavItem({
   href,
@@ -217,21 +242,40 @@ function NavItem({
   )
 }
 
-function SectionLabel({ label }: { label: string }) {
+// ── Collapsible section ────────────────────────────────────────────────────────
+
+function NavSection({
+  label,
+  defaultOpen = false,
+  children,
+}: {
+  label: string
+  defaultOpen?: boolean
+  children: React.ReactNode
+}) {
+  const [open, setOpen] = useState(defaultOpen)
   return (
-    <p className="px-2.5 pb-0.75 pt-2.5 text-[9.5px] font-bold uppercase tracking-[0.7px] text-[#C4C4CC]">
-      {label}
-    </p>
+    <div>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        className="flex w-full items-center justify-between px-2.5 pb-0.75 pt-2.5"
+      >
+        <span className="text-[9.5px] font-bold uppercase tracking-[0.7px] text-[#C4C4CC]">{label}</span>
+        <IconChevron open={open} />
+      </button>
+      {open && <div>{children}</div>}
+    </div>
   )
 }
 
-// ── Sidebar ────────────────────────────────────────────────────────────────
+// ── Sidebar ────────────────────────────────────────────────────────────────────
 
 export default function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { getToken } = useAuthToken()
-  const { userProfile, activeWorkspace } = useAuthStore()
+  const { userProfile, activeWorkspace, workspaceAccess } = useAuthStore()
   const createSession = useChatStore(s => s.createSession)
 
   useChatInit()
@@ -255,11 +299,11 @@ export default function Sidebar() {
 
   const isDashboard = pathname === ROUTES.DASHBOARD
   const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
-  const isTasks = pathname === ROUTES.TASKS || pathname.startsWith(ROUTES.TASKS + '/')
+  const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
-  const isApprovals = pathname === ROUTES.APPROVALS || pathname.startsWith(ROUTES.APPROVALS + '/')
   const isIntegrations = pathname === ROUTES.INTEGRATIONS || pathname.startsWith(ROUTES.INTEGRATIONS + '/')
   const isSettings = pathname === ROUTES.SETTINGS || pathname.startsWith(ROUTES.SETTINGS + '/')
+  const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
   const isWorkflow = pathname.startsWith('/workflows')
   const isOrchestrator = pathname.startsWith(ROUTES.ORCHESTRATOR)
   const isPlanner = pathname.startsWith(ROUTES.PLANNER)
@@ -267,6 +311,20 @@ export default function Sidebar() {
   const isAgentChat = pathname.startsWith(ROUTES.AGENT_CHAT)
   const isAiModels = pathname.startsWith(ROUTES.AI_MODELS)
   const isMetrics = pathname.startsWith(ROUTES.METRICS)
+
+  const showNav = (key: keyof typeof NAV_PERMISSIONS) => {
+    const perm = NAV_PERMISSIONS[key]
+    if (!perm) return !isDepartmentAuthority(workspaceAccess)
+    return can(workspaceAccess, perm)
+  }
+
+  const hasAiOps = showNav('orchestrator') || showNav('workflows') || showNav('planner')
+  const hasComms = showNav('discussions') || showNav('agentChat')
+  const hasConfigure = showNav('aiModels') || canAccessMetrics(workspaceAccess)
+
+  const aiOpsOpen = isOrchestrator || isWorkflow || isPlanner
+  const commsOpen = isDiscussions || isAgentChat
+  const configureOpen = isAiModels || isMetrics
 
   return (
     <aside className="flex h-screen w-65 shrink-0 flex-col overflow-hidden border-r border-[#EBEBED] bg-[#FAFAFA]">
@@ -277,41 +335,79 @@ export default function Sidebar() {
       </div>
 
       {/* New Chat button */}
-      <div className="px-2.5 pb-2">
-        <button
-          type="button"
-          onClick={handleNewChat}
-          className="flex w-full items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-white px-3 py-2.25 text-[13px] font-semibold text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-all hover:border-[#D0D0D4] hover:bg-[#F8F8FA]"
-        >
-          <IconPlus />
-          New chat
-        </button>
-      </div>
+      {showNav('alexChat') && (
+        <div className="px-2.5 pb-2">
+          <button
+            type="button"
+            onClick={handleNewChat}
+            className="flex w-full items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-white px-3 py-2.25 text-[13px] font-semibold text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-all hover:border-[#D0D0D4] hover:bg-[#F8F8FA]"
+          >
+            <IconPlus />
+            New chat
+          </button>
+        </div>
+      )}
 
-      {/* Scrollable middle: nav only */}
+      {/* Nav */}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {/* Nav */}
         <nav className="border-t border-[#EBEBED] px-2.5 py-1.5">
-          <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} />
-          <NavItem href={ROUTES.DEPARTMENTS} label="Departments" icon={<IconDepts active={isDepts} />} />
-          <NavItem href={ROUTES.TASKS} label="Tasks" icon={<IconTasks active={isTasks} />} />
-          <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} />
-          <NavItem href={ROUTES.APPROVALS} label="Approvals" icon={<IconApprovals active={isApprovals} />} />
-          <NavItem href={ROUTES.INTEGRATIONS} label="Integrations" icon={<IconIntegrations active={isIntegrations} />} />
-          <NavItem href={ROUTES.SETTINGS} label="Settings" icon={<IconSettings active={isSettings} />} />
+          {showNav('dashboard') && (
+            <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} />
+          )}
+          {showNav('departments') && (
+            <NavItem href={ROUTES.DEPARTMENTS} label="Departments" icon={<IconDepts active={isDepts} />} />
+          )}
+          {(showNav('work') || showNav('approvals')) && (
+            <NavItem href={ROUTES.WORK} label="Work" icon={<IconWork active={isWork} />} />
+          )}
+          {showNav('documents') && (
+            <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} />
+          )}
+          {showNav('integrations') && (
+            <NavItem href={ROUTES.INTEGRATIONS} label="Integrations" icon={<IconIntegrations active={isIntegrations} />} />
+          )}
+          {showNav('settings') && (
+            <NavItem href={ROUTES.SETTINGS} label="Settings" icon={<IconSettings active={isSettings} />} />
+          )}
+          {showNav('team') && (
+            <NavItem href={ROUTES.TEAM} label="Invitations" icon={<IconTeam active={isTeam} />} />
+          )}
 
-          <SectionLabel label="AI Operations" />
-          <NavItem href={ROUTES.ORCHESTRATOR} label="Orchestrator" icon={<IconOrchestrator active={isOrchestrator} />} />
-          <NavItem href={ROUTES.WORKFLOW_EDITOR} label="Workflows" icon={<IconWorkflow active={isWorkflow} />} />
-          <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} />
+          {hasAiOps && (
+            <NavSection label="AI Operations" defaultOpen={aiOpsOpen}>
+              {showNav('orchestrator') && (
+                <NavItem href={ROUTES.ORCHESTRATOR} label="Orchestrator" icon={<IconOrchestrator active={isOrchestrator} />} />
+              )}
+              {showNav('workflows') && (
+                <NavItem href={ROUTES.WORKFLOW_EDITOR} label="Workflows" icon={<IconWorkflow active={isWorkflow} />} />
+              )}
+              {showNav('planner') && (
+                <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} />
+              )}
+            </NavSection>
+          )}
 
-          <SectionLabel label="Communication" />
-          <NavItem href={ROUTES.DISCUSSIONS} label="Discussions" icon={<IconDiscussions active={isDiscussions} />} />
-          <NavItem href={ROUTES.AGENT_CHAT} label="Agent Chat" icon={<IconAgentChat active={isAgentChat} />} />
+          {hasComms && (
+            <NavSection label="Communication" defaultOpen={commsOpen}>
+              {showNav('discussions') && (
+                <NavItem href={ROUTES.DISCUSSIONS} label="Discussions" icon={<IconDiscussions active={isDiscussions} />} />
+              )}
+              {showNav('agentChat') && (
+                <NavItem href={ROUTES.AGENT_CHAT} label="Agent Chat" icon={<IconAgentChat active={isAgentChat} />} />
+              )}
+            </NavSection>
+          )}
 
-          <SectionLabel label="Configure" />
-          <NavItem href={ROUTES.AI_MODELS} label="AI Models" icon={<IconAiModels active={isAiModels} />} />
-          <NavItem href={ROUTES.METRICS} label="Metrics" icon={<IconMetrics active={isMetrics} />} />
+          {hasConfigure && (
+            <NavSection label="Configure" defaultOpen={configureOpen}>
+              {showNav('aiModels') && (
+                <NavItem href={ROUTES.AI_MODELS} label="AI Models" icon={<IconAiModels active={isAiModels} />} />
+              )}
+              {canAccessMetrics(workspaceAccess) && (
+                <NavItem href={ROUTES.METRICS} label="Metrics" icon={<IconMetrics active={isMetrics} />} />
+              )}
+            </NavSection>
+          )}
         </nav>
       </div>
 

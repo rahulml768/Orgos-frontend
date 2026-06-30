@@ -310,6 +310,42 @@ export function activityLabelForNode(event: Record<string, unknown>, done = fals
   return task ? `${agent}${rolePart} is working on it…` : `${agent}${rolePart} is working…`
 }
 
+function agentKeyFromLabel(label: string): string | null {
+  const head = label.trim().split(/[·(:]/)[0]?.trim().toLowerCase() ?? ''
+  if (!head) return null
+  if (['reading', 'thinking', 'writing', 'handing', 'coordinating', 'done', 'suggest', 'plan', 'started', 'need'].includes(head)) {
+    return null
+  }
+  return head
+}
+
+function isAgentProgressLabel(label: string): boolean {
+  const l = label.toLowerCase()
+  return (
+    l.includes('is working')
+    || l.includes('is on it')
+    || l.includes('started on the task')
+    || l.includes('is creating')
+    || l.includes(': creating')
+    || l.includes(': generating')
+    || l.includes(': writing')
+    || l.includes('handing off to')
+  )
+}
+
+function dropRedundantProgressSteps(steps: ActivityStep[], newLabel: string): ActivityStep[] {
+  const agent = agentKeyFromLabel(newLabel)
+  if (!agent || !isAgentProgressLabel(newLabel)) return steps
+  return steps.filter(s => {
+    if (agentKeyFromLabel(s.label) !== agent) return true
+    return !isAgentProgressLabel(s.label)
+  })
+}
+
+function isMemoryCheckLabel(label: string): boolean {
+  return label.toLowerCase().includes('checking memory')
+}
+
 export function applyActivityEvent(
   steps: ActivityStep[],
   message: string,
@@ -317,7 +353,38 @@ export function applyActivityEvent(
 ): ActivityStep[] {
   const trimmed = message.trim()
   if (!trimmed) return steps
-  const updated = steps.map(s =>
+
+  const norm = trimmed.toLowerCase()
+  // Don't stack identical generic status lines (e.g. "Reading your message" ×3).
+  if (
+    ['reading your message', 'thinking', 'writing response'].includes(norm)
+    && steps.some(s => s.label.trim().toLowerCase() === norm)
+  ) {
+    return steps
+  }
+
+  const agent = agentKeyFromLabel(trimmed)
+  if (agent && isMemoryCheckLabel(trimmed)) {
+    const already = steps.some(
+      s => agentKeyFromLabel(s.label) === agent && isMemoryCheckLabel(s.label),
+    )
+    if (already) return steps
+  }
+
+  if (agent && isAgentProgressLabel(trimmed)) {
+    const activeIdx = steps.findIndex(
+      s => s.status === 'active'
+        && agentKeyFromLabel(s.label) === agent
+        && isAgentProgressLabel(s.label),
+    )
+    if (activeIdx >= 0) {
+      const updated = [...steps]
+      updated[activeIdx] = { ...updated[activeIdx], label: trimmed }
+      return updated
+    }
+  }
+
+  const closed = steps.map(s =>
     s.status === 'active'
       ? {
           ...s,
@@ -326,5 +393,6 @@ export function applyActivityEvent(
         }
       : s,
   )
-  return [...updated, { id: nextId(), label: trimmed, status: 'active', startedAt: Date.now() }]
+  const collapsed = dropRedundantProgressSteps(closed, trimmed)
+  return [...collapsed, { id: nextId(), label: trimmed, status: 'active', startedAt: Date.now() }]
 }

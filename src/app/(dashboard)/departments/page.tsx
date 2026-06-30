@@ -260,7 +260,17 @@ function DeptCard({
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-bold text-[#0D0D0D]">{dept.name}</p>
-            <p className="text-[11.5px] text-[#72727E]">{dept.employees.length} AI employees</p>
+            <p className="text-[11.5px] text-[#72727E]">
+              {dept.employees.length} AI employees
+              {(dept.managers ?? []).length > 0 && (
+                <span className="text-[#9CA3AF]">
+                  {' · Manager: '}
+                  <span className="font-medium text-[#374151]">
+                    {(dept.managers ?? []).map(m => m.name).join(', ')}
+                  </span>
+                </span>
+              )}
+            </p>
           </div>
           {forecast ? (
             <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${healthColor(forecast.health_score)}`}>

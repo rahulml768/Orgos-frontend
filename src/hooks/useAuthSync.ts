@@ -8,13 +8,14 @@ import { useAuthStore } from '@/stores/auth.store'
 /** Loads profile + workspace from backend when a JWT is present. */
 export const useAuthSync = () => {
   const { getToken, isSignedIn } = useAuthToken()
-  const { setUserProfile, setActiveWorkspace } = useAuthStore()
+  const { setUserProfile, setActiveWorkspace, setWorkspaceAccess } = useAuthStore()
 
   useEffect(() => {
     if (!isSignedIn) return
 
     const applyMe = (data: Awaited<ReturnType<typeof authApi.me>>) => {
       setUserProfile(data.profile)
+      setWorkspaceAccess(data.access ?? null)
       const ws = data.active_workspace
       if (ws?.companies) {
         setActiveWorkspace(ws.companies as never)
@@ -38,5 +39,5 @@ export const useAuthSync = () => {
     }
 
     run()
-  }, [isSignedIn, getToken, setUserProfile, setActiveWorkspace])
+  }, [isSignedIn, getToken, setUserProfile, setActiveWorkspace, setWorkspaceAccess])
 }

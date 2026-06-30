@@ -35,6 +35,13 @@ export interface AgentSearchResult {
   }
 }
 
+export interface DepartmentManager {
+  user_id?: string
+  name: string
+  email?: string
+  authority_type?: string
+}
+
 export interface DepartmentOverview {
   id: string
   name: string
@@ -42,6 +49,7 @@ export interface DepartmentOverview {
   installed_at: string
   employees: DepartmentEmployeeRow[]
   tools: DepartmentTool[]
+  managers?: DepartmentManager[]
 }
 
 export const departmentsApi = {

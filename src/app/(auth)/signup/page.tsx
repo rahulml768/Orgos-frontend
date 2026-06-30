@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
+import { authDestination } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 
@@ -23,7 +24,7 @@ const inputCls =
 
 export default function SignupPage() {
   const router = useRouter()
-  const { setUserProfile } = useAuthStore()
+  const { setUserProfile, setActiveWorkspace, setWorkspaceAccess } = useAuthStore()
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -42,7 +43,18 @@ export default function SignupPage() {
       const result = await authApi.signup({ email: email.trim(), password, first_name: firstName, last_name: lastName })
       setAuthSession(result.access_token)
       setUserProfile(result.user)
-      router.push(ROUTES.ONBOARDING)
+      const ws = result.active_workspace
+      if (ws?.companies) {
+        setActiveWorkspace(ws.companies as never)
+      } else if (ws?.active_company_id) {
+        setActiveWorkspace({
+          id: ws.active_company_id,
+          name: ws.companies?.name ?? 'Workspace',
+          onboarding_completed: true,
+        } as never)
+      }
+      if (result.access) setWorkspaceAccess(result.access)
+      router.push(authDestination(result))
     } catch (err: unknown) {
       const msg = apiErrorMessage(err, 'Something went wrong.')
       if (msg === '__EMAIL_EXISTS__') setEmailExists(true)

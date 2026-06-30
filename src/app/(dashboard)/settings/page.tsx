@@ -24,8 +24,14 @@ const EMPTY: CompanyProfileFormValues = {
   knowledge: '',
 }
 
+function apiErrorMessage(err: unknown, fallback: string): string {
+  const data = (err as { response?: { data?: { message?: string } } })?.response?.data
+  if (data?.message) return data.message
+  return fallback
+}
+
 export default function SettingsPage() {
-  const { getToken } = useAuthToken()
+  const { accessToken } = useAuthToken()
   const { activeWorkspace, setActiveWorkspace } = useAuthStore()
   const [values, setValues] = useState<CompanyProfileFormValues>(EMPTY)
   const [loading, setLoading] = useState(true)
@@ -38,26 +44,35 @@ export default function SettingsPage() {
   const [guardrailsError, setGuardrailsError] = useState('')
 
   useEffect(() => {
+    if (!accessToken) {
+      setLoading(true)
+      return
+    }
+
+    let cancelled = false
+
     const load = async () => {
       setLoading(true)
       setError('')
       try {
-        const token = await getToken()
-        if (!token) return
         const [profile, rails] = await Promise.all([
-          companyApi.getProfile(token),
-          companyApi.getGuardrails(token),
+          companyApi.getProfile(accessToken),
+          companyApi.getGuardrails(accessToken),
         ])
+        if (cancelled) return
         setValues(profileFromApi(profile))
         setGuardrails(rails)
-      } catch {
-        setError('Could not load company profile.')
-      } finally {
-        setLoading(false)
+      } catch (e) {
+        if (!cancelled) {
+          setError(apiErrorMessage(e, 'Could not load company profile.'))
+        }
       }
+      if (!cancelled) setLoading(false)
     }
-    load()
-  }, [getToken])
+
+    void load()
+    return () => { cancelled = true }
+  }, [accessToken])
 
   const onChange = <K extends keyof CompanyProfileFormValues>(key: K, value: CompanyProfileFormValues[K]) => {
     setValues(prev => ({ ...prev, [key]: value }))
@@ -70,21 +85,23 @@ export default function SettingsPage() {
       setError('Company name is required.')
       return
     }
+    if (!accessToken) {
+      setError('Not signed in — please refresh the page.')
+      return
+    }
     setSaving(true)
     setError('')
     setSaved(false)
     try {
-      const token = await getToken()
-      if (!token) return
       const payload = profileToPayload(values)
-      const updated = await companyApi.updateProfile(token, payload)
+      const updated = await companyApi.updateProfile(accessToken, payload)
       setValues(profileFromApi(updated))
       if (activeWorkspace) {
         setActiveWorkspace({ ...activeWorkspace, name: updated.name })
       }
       setSaved(true)
-    } catch {
-      setError('Could not save changes. Please try again.')
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not save changes. Please try again.'))
     } finally {
       setSaving(false)
     }
@@ -92,17 +109,19 @@ export default function SettingsPage() {
 
   const handleSaveGuardrails = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!accessToken) {
+      setGuardrailsError('Not signed in — please refresh the page.')
+      return
+    }
     setGuardrailsSaving(true)
     setGuardrailsError('')
     setGuardrailsSaved(false)
     try {
-      const token = await getToken()
-      if (!token) return
-      const updated = await companyApi.updateGuardrails(token, guardrails)
+      const updated = await companyApi.updateGuardrails(accessToken, guardrails)
       setGuardrails(updated)
       setGuardrailsSaved(true)
-    } catch {
-      setGuardrailsError('Could not save guardrails.')
+    } catch (e) {
+      setGuardrailsError(apiErrorMessage(e, 'Could not save guardrails.'))
     } finally {
       setGuardrailsSaving(false)
     }
@@ -110,7 +129,7 @@ export default function SettingsPage() {
 
   const numField = (
     label: string,
-    key: keyof CompanyGuardrails,
+    key: Exclude<keyof CompanyGuardrails, 'monitoring_enabled'>,
     hint?: string,
   ) => (
     <label className="block">
@@ -170,7 +189,7 @@ export default function SettingsPage() {
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || !accessToken}
               className="flex h-11 items-center justify-center gap-2 rounded-xl bg-gray-900 px-6 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
             >
               {saving ? (
@@ -233,7 +252,7 @@ export default function SettingsPage() {
 
             <button
               type="submit"
-              disabled={guardrailsSaving}
+              disabled={guardrailsSaving || !accessToken}
               className="flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-6 text-sm font-semibold text-gray-900 transition hover:bg-gray-50 disabled:opacity-60"
             >
               {guardrailsSaving ? (

@@ -26,6 +26,8 @@ export interface DeliverableFile {
 export interface ActionTaken {
   type: string
   task_id?: string
+  workspace_id?: string
+  chat_session_id?: string
   title?: string
   status?: string
   approval_id?: string
@@ -38,6 +40,13 @@ export interface ActionTaken {
   departments?: string[]
   created?: string[]
   session_id?: string
+  deliverable?: string
+  delegations?: Array<{
+    name?: string
+    to?: string
+    output?: string
+    subtask?: string
+  }>
   // agent_creation_proposal
   display_name?: string
   summary?: string
@@ -315,7 +324,10 @@ export const chatApi = {
 
         try {
           const event = JSON.parse(data) as Record<string, unknown>
-          if (event.type === 'token') onToken(event.content as string)
+          if (event.type === 'token') {
+            const content = event.content as string
+            if (content) onToken(content)
+          }
           else if (event.type === 'status') options?.onStatus?.(event.message as string)
           else if (event.type === 'orchestration') options?.onOrchestration?.(event as Record<string, unknown>)
           else if (event.type === 'session') onSession(event.session_id as string)
@@ -395,7 +407,10 @@ export const chatApi = {
 
         try {
           const event = JSON.parse(data) as Record<string, unknown>
-          if (event.type === 'token') onToken(event.content as string)
+          if (event.type === 'token') {
+            const content = event.content as string
+            if (content) onToken(content)
+          }
           else if (event.type === 'status') options?.onStatus?.(event.message as string)
           else if (event.type === 'orchestration') options?.onOrchestration?.(event as Record<string, unknown>)
           else if (event.type === 'action') onAction(event.action as Record<string, unknown>)

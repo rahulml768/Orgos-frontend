@@ -10,6 +10,7 @@ import {
 import axios from 'axios'
 import { createFrontendClient } from '@pipedream/sdk/browser'
 import { onboardingApi } from '@/lib/api/onboarding.api'
+import { authApi } from '@/lib/api/auth.api'
 import {
   CompanyProfileFields,
   profileToPayload,
@@ -142,11 +143,12 @@ function relevanceScore(template: DepartmentTemplate, industries: string[]): num
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function OnboardingPage() {
-  const { getToken } = useAuthToken()
+  const { getToken, isSignedIn } = useAuthToken()
   const router = useRouter()
   const { setActiveWorkspace } = useAuthStore()
 
   const [step, setStep] = useState(1)
+  const [guardReady, setGuardReady] = useState(false)
 
   // Step 1
   const [profile, setProfile] = useState<CompanyProfileFormValues>({
@@ -174,6 +176,37 @@ export default function OnboardingPage() {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  // Invited team members skip company setup — only founders go through onboarding.
+  useEffect(() => {
+    if (!isSignedIn) {
+      router.replace(ROUTES.LOGIN)
+      return
+    }
+    void (async () => {
+      const token = await getToken()
+      if (!token) {
+        setGuardReady(true)
+        return
+      }
+      try {
+        const me = await authApi.me(token)
+        if (me.pending_invite_token) {
+          router.replace(`/invite/${me.pending_invite_token}`)
+          return
+        }
+        const ws = me.active_workspace
+        if (ws?.companies?.id || ws?.active_company_id) {
+          if (ws.companies) setActiveWorkspace(ws.companies as never)
+          router.replace(ROUTES.DASHBOARD)
+          return
+        }
+      } catch {
+        // New user — stay on onboarding
+      }
+      setGuardReady(true)
+    })()
+  }, [isSignedIn, getToken, router, setActiveWorkspace])
 
   useEffect(() => {
     if (step !== 2) return
@@ -287,6 +320,14 @@ export default function OnboardingPage() {
     : step === 2 ? handleStep2
     : step === 3 ? handleStep3
     : handleComplete
+
+  if (!guardReady) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-[#fafafa]">
+        <Loader2 className="animate-spin text-gray-400" size={24} />
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#fafafa]">

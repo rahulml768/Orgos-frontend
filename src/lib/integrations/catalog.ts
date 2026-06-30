@@ -54,6 +54,21 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     ],
   },
   {
+    id: 'google_slides',
+    name: 'Google Slides',
+    description: 'Create and edit presentations with shareable links.',
+    longDescription: 'Create Google Slides decks, update slide content, and get a presentation ID + open link saved to Documents.',
+    pipedreamApp: 'google_slides',
+    brandColor: '#F4B400',
+    brandLabel: 'S',
+    actions: [
+      { id: 'create_presentation', name: 'Create Presentation', description: 'Create a new slide deck', defaultPermission: 'ask' },
+      { id: 'replace_text', name: 'Replace Text', description: 'Find and replace text across slides', defaultPermission: 'ask' },
+      { id: 'insert_text', name: 'Insert Text', description: 'Add text to a slide', defaultPermission: 'ask' },
+      { id: 'append_slide', name: 'Append Slide', description: 'Add a new slide', defaultPermission: 'ask' },
+    ],
+  },
+  {
     id: 'microsoft_excel',
     name: 'Microsoft 365 Excel',
     description: 'Read and update Excel workbooks in OneDrive.',

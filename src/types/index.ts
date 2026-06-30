@@ -64,16 +64,28 @@ export interface Approval {
   title: string
   type: string
   status: 'pending' | 'approved' | 'rejected'
+  approval_stage?: 'department_authority' | 'ceo'
+  department_id?: string
   department_name?: string
   created_by?: string
   created_at: string
+  payload?: Record<string, unknown>
 }
 
 export interface TaskOutput {
   deliverable?: string
   agent?: string
   role?: string
-  delegations?: unknown[]
+  delegations?: Array<{
+    name?: string
+    to?: string
+    subtask?: string
+    output?: string
+    assets?: Array<{ asset_id: string; platform?: string; prompt?: string; url?: string }>
+    delegations?: TaskOutput['delegations']
+  }>
+  assets?: Array<{ asset_id: string; platform?: string; prompt?: string; url?: string }>
+  files?: Array<{ report_id: string; name: string; url: string; format?: string }>
 }
 
 export interface Task {

@@ -6,12 +6,13 @@ import Link from 'next/link'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
+import { authDestination } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 
 export default function LoginPage() {
   const router = useRouter()
-  const { setUserProfile, setActiveWorkspace } = useAuthStore()
+  const { setUserProfile, setActiveWorkspace, setWorkspaceAccess } = useAuthStore()
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -27,8 +28,17 @@ export default function LoginPage() {
       setAuthSession(result.access_token)
       setUserProfile(result.user)
       const ws = result.active_workspace
-      if (ws?.companies) setActiveWorkspace(ws.companies as never)
-      router.push(result.has_workspace ? ROUTES.DASHBOARD : ROUTES.ONBOARDING)
+      if (ws?.companies) {
+        setActiveWorkspace(ws.companies as never)
+      } else if (ws?.active_company_id) {
+        setActiveWorkspace({
+          id: ws.active_company_id,
+          name: 'Workspace',
+          onboarding_completed: true,
+        } as never)
+      }
+      if (result.access) setWorkspaceAccess(result.access)
+      router.push(authDestination(result))
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { message?: string; detail?: string } } })?.response?.data
       setError(

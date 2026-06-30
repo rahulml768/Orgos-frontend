@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { useAuthStore } from '@/stores/auth.store'
+import { canAccessMetrics } from '@/lib/auth/permissions'
+import { ROUTES } from '@/lib/constants'
 import { metricsApi, type UsageResponse, type BudgetStatus, type BudgetRequest } from '@/lib/api/metrics.api'
 import { RefreshCw, Zap, DollarSign, Activity, AlertTriangle, CheckCircle2, Settings2, TrendingUp } from 'lucide-react'
 
@@ -149,7 +153,16 @@ const RANGES = [
 ]
 
 export default function MetricsPage() {
+  const router = useRouter()
   const { getToken } = useAuthToken()
+  const workspaceAccess = useAuthStore(s => s.workspaceAccess)
+
+  useEffect(() => {
+    if (!canAccessMetrics(workspaceAccess)) {
+      router.replace(ROUTES.DASHBOARD)
+    }
+  }, [workspaceAccess, router])
+
   const [range, setRange] = useState(30)
   const [usage, setUsage] = useState<UsageResponse | null>(null)
   const [budget, setBudget] = useState<BudgetStatus | null>(null)

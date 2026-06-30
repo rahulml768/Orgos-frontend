@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import { Hash, Plus, Search, Send, Loader2 } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Hash, Plus, Search, Send, Loader2, RefreshCw } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import {
   discussionsApi,
+  type ChannelMember,
   type DiscussionChannel,
   type DiscussionMessage,
 } from '@/lib/api/discussions.api'
@@ -50,6 +51,7 @@ export default function DiscussionsPage() {
   const [channels, setChannels] = useState<DiscussionChannel[]>([])
   const [activeChannel, setActiveChannel] = useState<DiscussionChannel | null>(null)
   const [messages, setMessages] = useState<DiscussionMessage[]>([])
+  const [members, setMembers] = useState<ChannelMember[]>([])
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
   const [loadingChannels, setLoadingChannels] = useState(true)
@@ -57,19 +59,24 @@ export default function DiscussionsPage() {
   const [sending, setSending] = useState(false)
   const [newChannelOpen, setNewChannelOpen] = useState(false)
   const [channelCreating, setChannelCreating] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const bottomRef = useRef<HTMLDivElement>(null)
 
   const loadChannels = useCallback(async () => {
     setLoadingChannels(true)
+    setError(null)
     try {
       const token = await getToken()
       if (!token) return
       const data = await discussionsApi.listChannels(token)
       setChannels(data)
-      if (data.length > 0) {
-        setActiveChannel(prev => prev ?? data[0])
-      }
-    } catch {
+      setActiveChannel(prev => {
+        if (prev && data.some(c => c.id === prev.id)) return prev
+        return data[0] ?? null
+      })
+    } catch (e) {
       setChannels([])
+      setError(e instanceof Error ? e.message : 'Could not load channels')
     } finally {
       setLoadingChannels(false)
     }
@@ -77,13 +84,20 @@ export default function DiscussionsPage() {
 
   const loadMessages = useCallback(async (channelId: string) => {
     setLoadingMessages(true)
+    setError(null)
     try {
       const token = await getToken()
       if (!token) return
-      const data = await discussionsApi.listMessages(token, channelId)
+      const [data, mems] = await Promise.all([
+        discussionsApi.listMessages(token, channelId),
+        discussionsApi.listMembers(token, channelId),
+      ])
       setMessages(data)
-    } catch {
+      setMembers(mems)
+    } catch (e) {
       setMessages([])
+      setMembers([])
+      setError(e instanceof Error ? e.message : 'Could not load messages')
     } finally {
       setLoadingMessages(false)
     }
@@ -97,13 +111,19 @@ export default function DiscussionsPage() {
     if (activeChannel) void loadMessages(activeChannel.id)
   }, [activeChannel?.id, loadMessages])
 
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, sending])
+
+  const searchLower = search.toLowerCase()
   const filtered = channels.filter(c =>
-    c.name.includes(search.toLowerCase())
-    || (c.department_name ?? '').toLowerCase().includes(search.toLowerCase()),
+    c.name.toLowerCase().includes(searchLower)
+    || (c.department_name ?? '').toLowerCase().includes(searchLower),
   )
 
   const createChannel = async (name: string) => {
     setChannelCreating(true)
+    setError(null)
     try {
       const token = await getToken()
       if (!token) return
@@ -111,8 +131,11 @@ export default function DiscussionsPage() {
       setChannels(prev => [...prev, ch])
       setActiveChannel(ch)
       setNewChannelOpen(false)
-    } catch { /* ignore */ }
-    finally { setChannelCreating(false) }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not create channel')
+    } finally {
+      setChannelCreating(false)
+    }
   }
 
   const send = async () => {
@@ -121,26 +144,43 @@ export default function DiscussionsPage() {
 
     setSending(true)
     setInput('')
+    setError(null)
     try {
       const token = await getToken()
       if (!token) return
-      const result = await discussionsApi.postMessage(token, activeChannel.id, text)
-      setMessages(prev => [...prev, result.message, ...result.replies])
-    } catch {
+      await discussionsApi.postMessage(token, activeChannel.id, text)
+      // Reload from server so the thread matches DB (user msg + any @replies).
+      await loadMessages(activeChannel.id)
+    } catch (e) {
       setInput(text)
+      setError(e instanceof Error ? e.message : 'Could not send message')
     } finally {
       setSending(false)
     }
   }
 
-  const deptLabel = activeChannel?.department_name ?? 'OrgOS'
+  const deptLabel = activeChannel?.department_name ?? 'Company-wide'
   const deptClr = deptColor(activeChannel?.department_name ?? 'OrgOS')
+  const mentionHint = members
+    .slice(0, 6)
+    .map(m => `@${m.mention}`)
+    .join(' ')
 
   return (
     <div className="flex h-full overflow-hidden bg-[#F8F8FA]">
       <aside className="flex w-64 shrink-0 flex-col border-r border-[#EBEBED] bg-white">
         <div className="border-b border-[#EBEBED] p-4">
-          <h1 className="mb-3 text-[14px] font-extrabold tracking-[-0.3px] text-[#0D0D0D]">Discussions</h1>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h1 className="text-[14px] font-extrabold tracking-[-0.3px] text-[#0D0D0D]">Discussions</h1>
+            <button
+              type="button"
+              title="Refresh channels"
+              onClick={() => void loadChannels()}
+              className="rounded-md p-1 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#72727E]"
+            >
+              <RefreshCw size={13} className={loadingChannels ? 'animate-spin' : ''} />
+            </button>
+          </div>
           <div className="flex items-center gap-2 rounded-[9px] border border-[#E8E8EC] bg-[#F8F8FA] px-3 py-2">
             <Search size={13} className="shrink-0 text-[#9CA3AF]" />
             <input
@@ -160,7 +200,11 @@ export default function DiscussionsPage() {
               <Loader2 size={18} className="animate-spin text-[#9CA3AF]" />
             </div>
           ) : filtered.length === 0 ? (
-            <p className="px-2 py-4 text-[12px] text-[#9CA3AF]">No channels yet. Install a department to get started.</p>
+            <p className="px-2 py-4 text-[12px] text-[#9CA3AF]">
+              {channels.length === 0
+                ? 'No channels yet. Add a department or create one below.'
+                : 'No channels match your search.'}
+            </p>
           ) : (
             filtered.map(ch => (
               <button
@@ -191,6 +235,12 @@ export default function DiscussionsPage() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
+        {error && (
+          <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-6 py-2 text-[12px] text-amber-900">
+            {error}
+          </div>
+        )}
+
         {activeChannel ? (
           <>
             <div className="flex shrink-0 items-center gap-3 border-b border-[#EBEBED] bg-white px-6 py-4">
@@ -199,7 +249,15 @@ export default function DiscussionsPage() {
                 <p className="text-[14px] font-bold text-[#0D0D0D]">{activeChannel.name}</p>
                 <p className="text-[11px] text-[#72727E]">{deptLabel}</p>
               </div>
-              <div className={`ml-auto flex h-6 w-6 items-center justify-center rounded-[6px] text-[9px] font-extrabold text-white ${deptClr}`}>
+              <button
+                type="button"
+                title="Refresh messages"
+                onClick={() => void loadMessages(activeChannel.id)}
+                className="ml-auto rounded-md p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#72727E]"
+              >
+                <RefreshCw size={14} className={loadingMessages ? 'animate-spin' : ''} />
+              </button>
+              <div className={`flex h-6 w-6 items-center justify-center rounded-[6px] text-[9px] font-extrabold text-white ${deptClr}`}>
                 {deptLabel[0]}
               </div>
             </div>
@@ -210,10 +268,19 @@ export default function DiscussionsPage() {
                   <Loader2 size={22} className="animate-spin text-[#9CA3AF]" />
                 </div>
               ) : messages.length === 0 ? (
-                <p className="text-center text-[13px] text-[#9CA3AF]">
-                  No messages yet. Say hello — use @Alex or @EmployeeName for a reply.
-                  Try <span className="font-medium text-[#72727E]">@Blake status</span> for live workflow data.
-                </p>
+                <div className="mx-auto max-w-md text-center">
+                  <p className="text-[13px] text-[#9CA3AF]">
+                    No messages in this channel yet.
+                  </p>
+                  <p className="mt-2 text-[12px] text-[#C4C4CC]">
+                    Say hello — use @mentions for live status from your team (real workflow & task data only).
+                  </p>
+                  {mentionHint && (
+                    <p className="mt-3 text-[11px] text-[#9CA3AF]">
+                      In this channel: {mentionHint}
+                    </p>
+                  )}
+                </div>
               ) : (
                 <div className="space-y-5">
                   {messages.map(msg => (
@@ -235,11 +302,24 @@ export default function DiscussionsPage() {
                       </div>
                     </div>
                   ))}
+                  {sending && (
+                    <div className="flex items-center gap-2 text-[12px] text-[#9CA3AF]">
+                      <Loader2 size={14} className="animate-spin" />
+                      Waiting for team replies…
+                    </div>
+                  )}
+                  <div ref={bottomRef} />
                 </div>
               )}
             </div>
 
             <div className="shrink-0 border-t border-[#EBEBED] bg-white px-6 py-4">
+              {mentionHint && (
+                <p className="mb-2 text-[11px] text-[#9CA3AF]">
+                  Mention: {mentionHint}
+                  <span className="text-[#C4C4CC]"> · status replies use live DB data only</span>
+                </p>
+              )}
               <div className="flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E8E8EC] bg-white px-4 py-3 focus-within:border-[#0D0D0D] focus-within:shadow-[0_0_0_3px_rgba(13,13,13,.07)]">
                 <input
                   type="text"

@@ -84,14 +84,18 @@ export function ConnectToolCard({
   }
 
   return (
-    <div className="w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="w-full max-w-sm rounded-xl border border-amber-200 bg-amber-50/80 p-4 shadow-sm">
       <div className="mb-2 flex items-center gap-2">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-100">
-          <Plug size={13} className="text-neutral-600" />
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100">
+          <Plug size={13} className="text-amber-800" />
         </div>
-        <p className="text-[13px] font-semibold text-neutral-900">{providerLabel} not connected</p>
+        <p className="text-[13px] font-semibold text-neutral-900">
+          {suggestion.provider === 'google_slides'
+            ? 'Connect Google Slides to build your deck'
+            : `${providerLabel} not connected`}
+        </p>
       </div>
-      <p className="mb-3 text-[12px] text-neutral-500">{suggestion.reason}</p>
+      <p className="mb-3 text-[12px] text-neutral-600">{suggestion.reason}</p>
       {error && <p className="mb-2 text-[12px] text-red-500">{error}</p>}
       <button
         type="button"

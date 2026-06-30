@@ -39,6 +39,32 @@ export interface WorkflowRun {
   chat_session_id?: string
 }
 
+export interface TakeoverContextStep {
+  step_id: string
+  kind: string
+  role?: string
+  output: string
+  summary: string
+  status: 'done'
+}
+
+export interface TakeoverPendingStep {
+  step_id: string
+  kind: string
+  role?: string
+  title?: string
+  status: string
+}
+
+export interface TakeoverResult {
+  run_id: string
+  workflow_name: string
+  context_steps: TakeoverContextStep[]
+  pending_step: TakeoverPendingStep | null
+  task?: { id: string; title: string } | null
+  status: 'taken_over'
+}
+
 export interface WorkflowTemplateSummary {
   slug: string
   name: string
@@ -135,6 +161,18 @@ export const workflowsApi = {
     return res.data.data
   },
 
+  cancelRun: async (token: string, runId: string): Promise<WorkflowRun> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<WorkflowRun>>(`/workflows/runs/${runId}/cancel`)
+    return res.data.data
+  },
+
+  takeoverRun: async (token: string, runId: string, note?: string): Promise<TakeoverResult> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<TakeoverResult>>(`/workflows/runs/${runId}/takeover`, { note })
+    return res.data.data
+  },
+
   saveTemplate: async (
     token: string,
     departmentId: string,
@@ -161,7 +199,7 @@ export function runToWorkflowStarted(
     slug: run.template_slug ?? '',
     status: run.status,
     department_id: extras?.department_id ?? run.department_id ?? '',
-    department: extras?.department,
+    department: extras?.department ?? '',
     progress: run.progress,
     phases: run.phases,
     waiting_approval: run.waiting_approval ?? run.status === 'waiting_approval',
