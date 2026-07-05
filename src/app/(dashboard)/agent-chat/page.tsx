@@ -312,7 +312,7 @@ export default function AgentChatPage() {
     if (!token) return null
 
     if (agent.isAlex) {
-      const sessions = await chatApi.getSessions(token)
+      const { sessions } = await chatApi.getSessions(token, 50, 0)
       const existing = sessions.find(s => s.session_kind === 'alex' || !s.employee_id)
       const session = existing ?? await chatApi.createSession(token)
       sessionMap.current[agent.id] = session.id

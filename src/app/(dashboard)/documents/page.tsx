@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { useAuthStore } from '@/stores/auth.store'
+import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { documentsApi, type CompanyDocument } from '@/lib/api/documents.api'
 import {
   FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen, ExternalLink, Presentation,
@@ -100,20 +102,26 @@ function DocumentRow({ doc }: { doc: CompanyDocument }) {
 
 export default function DocumentsPage() {
   const { getToken, accessToken } = useAuthToken()
-  const [docs, setDocs] = useState<CompanyDocument[]>([])
-  const [loading, setLoading] = useState(true)
+  const workspaceId = useAuthStore(s => s.activeWorkspace?.id) ?? 'ws'
+  const CK = `documents:${workspaceId}`
+  const cached = getPageCache<CompanyDocument[]>(CK)
+  const [docs, setDocs] = useState<CompanyDocument[]>(cached ?? [])
+  const [loading, setLoading] = useState(!cached)
 
   useEffect(() => {
     let cancelled = false
     void (async () => {
-      setLoading(true)
+      if (!getPageCache(CK)) setLoading(true)
       try {
         const token = await getToken()
         if (!token) return
         const data = await documentsApi.list(token)
-        if (!cancelled) setDocs(data)
+        if (!cancelled) {
+          setDocs(data)
+          setPageCache(CK, data)
+        }
       } catch {
-        if (!cancelled) setDocs([])
+        if (!cancelled && !getPageCache(CK)) setDocs([])
       } finally {
         if (!cancelled) setLoading(false)
       }

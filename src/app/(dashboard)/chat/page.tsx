@@ -10,7 +10,6 @@ import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
-import { authApi } from '@/lib/api/auth.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { departmentsApi } from '@/lib/api/departments.api'
 import {
@@ -45,7 +44,7 @@ import {
   CheckSquare, ShieldCheck, ListChecks,
   CheckCircle2, XCircle, RefreshCw,
   Database, Zap, Loader2, Download, FileText, FileSpreadsheet, ExternalLink,
-  Maximize2, Briefcase,
+  Maximize2, Briefcase, ChevronDown,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -61,7 +60,11 @@ function assistantReplyFromStream(
   actions: ActionTaken[],
   connectSuggestions: ConnectSuggestion[],
 ): string {
-  const trimmed = streamText.trim()
+  // Strip DeepSeek DSML tool-call markup FIRST — otherwise an all-markup reply
+  // looks non-empty here but renders to a blank bubble after MessageContent
+  // strips it. If nothing real is left, fall through to the deliverable/action
+  // fallbacks below.
+  const trimmed = stripDsmlMarkup(streamText).trim()
   if (trimmed) return trimmed
 
   for (const a of actions) {
@@ -100,6 +103,75 @@ const EMOJIS = [
   '📈','📉','🔑','✨','👋','🙌','💪','🧠','📝','🔔',
 ]
 
+// ─── Attached-file handling ───────────────────────────────────────────────────
+// Files are read client-side and embedded in the message so the agent receives the
+// actual data (no backend upload endpoint yet — real binary upload is a separate
+// feature). Text/CSV are inlined; binaries are noted by name only.
+const TEXT_FILE_RE = /\.(csv|tsv|txt|json|md|markdown|log|xml|ya?ml|ini|conf)$/i
+const FILE_CONTENT_CAP = 60_000 // chars — keeps large sheets from blowing the context
+
+// Markers the transcript parser recognises to render a file chip / image preview.
+const FILE_BLOCK_RE = /📎 Attached file: (.+?)\n```([\w-]*)\n([\s\S]*?)\n```/g
+const IMG_BLOCK_RE = /📷 Attached image: (.+?)\n⟦IMGDATA:([\s\S]+?)⟧/g
+
+// Downscale an image to a max dimension and re-encode as JPEG so we don't ship a
+// multi-MB base64 blob. The backend turns this into a text description via vision.
+function imageToScaledDataUrl(file: File, maxDim = 1280): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const objUrl = URL.createObjectURL(file)
+    const img = new window.Image()
+    img.onload = () => {
+      URL.revokeObjectURL(objUrl)
+      let { width, height } = img
+      if (width > maxDim || height > maxDim) {
+        const scale = maxDim / Math.max(width, height)
+        width = Math.round(width * scale)
+        height = Math.round(height * scale)
+      }
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return reject(new Error('no canvas context'))
+      ctx.drawImage(img, 0, 0, width, height)
+      resolve(canvas.toDataURL('image/jpeg', 0.82))
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl)
+      reject(new Error('image load failed'))
+    }
+    img.src = objUrl
+  })
+}
+
+async function readAttachedFileBlock(file: File): Promise<string> {
+  if (file.type.startsWith('image/')) {
+    try {
+      const dataUrl = await imageToScaledDataUrl(file)
+      return `\n\n📷 Attached image: ${file.name}\n⟦IMGDATA:${dataUrl}⟧`
+    } catch {
+      return `\n\n📷 Attached image: ${file.name}`
+    }
+  }
+  const isText =
+    TEXT_FILE_RE.test(file.name) ||
+    file.type.startsWith('text/') ||
+    file.type === 'application/json'
+  if (!isText) {
+    return `\n\n📎 Attached file: ${file.name} (binary — I can't read its contents here; paste the data inline or share a link)`
+  }
+  let txt = ''
+  try {
+    txt = await file.text()
+  } catch {
+    return `\n\n📎 Attached file: ${file.name}`
+  }
+  const truncated = txt.length > FILE_CONTENT_CAP
+  if (truncated) txt = txt.slice(0, FILE_CONTENT_CAP)
+  const lang = (file.name.split('.').pop() || '').toLowerCase()
+  return `\n\n📎 Attached file: ${file.name}\n\`\`\`${lang}\n${txt}${truncated ? '\n… (truncated)' : ''}\n\`\`\``
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function ChatPage() {
@@ -135,6 +207,8 @@ export default function ChatPage() {
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [showEmoji, setShowEmoji] = useState(false)
   const [attachedFile, setAttachedFile] = useState<File | null>(null)
+  // A message typed while Alex is still working — auto-sent when the run finishes.
+  const [queued, setQueued] = useState<string | null>(null)
   const [savedMsgIndices, setSavedMsgIndices] = useState<Set<string>>(new Set())
   const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
 
@@ -143,6 +217,7 @@ export default function ChatPage() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const streamAccRef = useRef('')
   const stepIdRef = useRef(0)
+  const prevLoadingRef = useRef(false)
   const uid = useId()
 
   const pushAgentStatus = (message: string) => {
@@ -450,11 +525,10 @@ export default function ChatPage() {
       const token = await getToken()
       if (!token) return
 
-      try {
-        await authApi.me(token)
-      } catch {
-        await authApi.sync(token).catch(() => {})
-      }
+      // NOTE: no authApi.me()/sync() here — useAuthSync() already does this once
+      // per app load in the dashboard layout. Re-running it on every chat mount
+      // (including every "New chat" click) added a full redundant network round
+      // trip whose result wasn't even used.
 
       const store = useChatStore.getState()
       if (!store.initialized && !store.sessionsLoading) {
@@ -477,7 +551,12 @@ export default function ChatPage() {
 
       const current = useChatStore.getState().sessions.find(s => s.id === sessionId)
       if (current) {
-        await loadSessionMessages(sessionId)
+        // A freshly-created chat (e.g. via "New chat") is already loaded=true with
+        // an empty message list — skip the redundant fetch that would just
+        // re-confirm "still empty" and add another network round trip.
+        if (!current.loaded) {
+          await loadSessionMessages(sessionId)
+        }
         const msgs = useChatStore.getState().sessions.find(s => s.id === sessionId)?.messages ?? []
         await restoreWorkflowFromMessages(msgs as ExtendedMessage[])
       }
@@ -485,11 +564,24 @@ export default function ChatPage() {
     run().catch(() => {})
   }, [sessionId, getToken, refreshSessionsStore, restoreWorkflowFromMessages])
 
-  const send = async () => {
-    const text = input.trim()
-    const fileNote = attachedFile ? ` [File: ${attachedFile.name}]` : ''
-    const content = text + fileNote
-    if (!content || loading) return
+  const send = async (override?: string) => {
+    const text = (override ?? input).trim()
+    // Read the attached file's contents (for text/CSV) so the agent actually
+    // RECEIVES the data — not just the filename. The same block renders as a
+    // collapsible chip in the transcript (see MessageContent → FileAttachmentBlock).
+    const fileBlock =
+      override === undefined && attachedFile ? await readAttachedFileBlock(attachedFile) : ''
+    const content = (text + fileBlock).trim()
+    if (!content) return
+
+    // Typed while a run is still in flight → queue it (append if several) and
+    // clear the box; it auto-sends the moment the current run finishes.
+    if (loading && override === undefined) {
+      setQueued(prev => (prev ? `${prev}\n${text}` : text))
+      setInput('')
+      setAttachedFile(null)
+      return
+    }
 
     const token = await getToken()
     if (!token) return
@@ -512,8 +604,21 @@ export default function ChatPage() {
     const title = isFirst ? content.slice(0, 36) + (content.length > 36 ? '…' : '') : undefined
 
     updateSession(targetId, baseMessages, title)
-    await runAgentStream(token, targetId, baseMessages, text || '(file attached)')
+    // Send the full content (incl. any attached file data) to the agent, not just
+    // the typed text — otherwise the specialist never sees the file.
+    await runAgentStream(token, targetId, baseMessages, content)
   }
+
+  // When the current run finishes, auto-send whatever the user queued mid-run.
+  useEffect(() => {
+    if (prevLoadingRef.current && !loading && queued) {
+      const q = queued
+      setQueued(null)
+      void send(q)
+    }
+    prevLoadingRef.current = loading
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, queued])
 
   const approveAgentProposal = async (targetId: string, proposal: ActionTaken) => {
     if (loading) return
@@ -924,6 +1029,7 @@ export default function ChatPage() {
                         ? (proposal) => approveAgentProposal(currentSessionId, proposal)
                         : undefined
                     }
+                    onQuickReply={(t) => { void send(t) }}
                   />
                 ))}
                 {streamDraft && (
@@ -948,6 +1054,13 @@ export default function ChatPage() {
           {/* Input */}
           <div className="shrink-0 px-6 pb-6 pt-2">
             <div className="mx-auto max-w-2xl">
+              {queued && (
+                <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
+                  <Loader2 size={13} className="animate-spin shrink-0" />
+                  <span className="flex-1 truncate">Queued — will send when Alex finishes: “{queued}”</span>
+                  <button type="button" title="Cancel queued message" onClick={() => setQueued(null)}><X size={13} /></button>
+                </div>
+              )}
               {attachedFile && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-[#E8E8EC] bg-white px-3 py-2 text-[12px] text-[#72727E]">
                   <Paperclip size={13} />
@@ -1016,9 +1129,9 @@ export default function ChatPage() {
                   <div className="flex-1" />
                   <button
                     type="button"
-                    title="Send"
-                    onClick={send}
-                    disabled={(!input.trim() && !attachedFile) || loading}
+                    title={loading ? 'Queue — sends when Alex finishes' : 'Send'}
+                    onClick={() => void send()}
+                    disabled={!input.trim() && !attachedFile}
                     className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
                   >
                     <Send size={14} />
@@ -1382,14 +1495,24 @@ function filesFromActions(actions?: ActionTaken[]): DeliverableFile[] {
 
 type WorkSection = { title: string; body: string }
 
-function workSectionsFromActions(actions?: ActionTaken[]): WorkSection[] {
+// Normalise text for containment checks (ignore markdown/case/whitespace noise).
+function _normForMatch(s: string): string {
+  return stripDsmlMarkup(s).toLowerCase().replace(/[|*#`_>\-\s]+/g, ' ').trim()
+}
+
+function workSectionsFromActions(actions?: ActionTaken[], replyText = ''): WorkSection[] {
   if (!actions?.length) return []
   const sections: WorkSection[] = []
   const seen = new Set<string>()
+  const replyNorm = _normForMatch(replyText)
 
   const push = (title: string, body: string) => {
     const text = stripDsmlMarkup(body).trim()
     if (text.length < 60 || isDsmlNoise(body)) return
+    // Skip if the reply already shows this content (Alex copies the deliverable
+    // verbatim into its message) — otherwise the same thing renders twice.
+    const bodyNorm = _normForMatch(text)
+    if (replyNorm && bodyNorm && replyNorm.includes(bodyNorm.slice(0, 140))) return
     const key = `${title}:${text.slice(0, 120)}`
     if (seen.has(key)) return
     seen.add(key)
@@ -1408,6 +1531,70 @@ function workSectionsFromActions(actions?: ActionTaken[]): WorkSection[] {
     }
   }
   return sections
+}
+
+function ClarifyOptions({
+  options,
+  onQuickReply,
+}: {
+  options: string[]
+  onQuickReply?: (text: string) => void
+}) {
+  const [otherOpen, setOtherOpen] = useState(false)
+  const [otherText, setOtherText] = useState('')
+  const submitOther = () => {
+    const t = otherText.trim()
+    if (!t) return
+    onQuickReply?.(t)
+    setOtherText('')
+    setOtherOpen(false)
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {options.map((opt, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => onQuickReply?.(opt)}
+          className="cursor-pointer rounded-full border border-[#E8E8EC] bg-white px-3.5 py-1.5 text-[13px] font-medium text-[#3F3F46] transition hover:border-[#0D0D0D] hover:bg-[#F4F4F5]"
+        >
+          {opt}
+        </button>
+      ))}
+      {!otherOpen ? (
+        <button
+          type="button"
+          onClick={() => setOtherOpen(true)}
+          className="cursor-pointer rounded-full border border-dashed border-[#C4C4C8] bg-transparent px-3.5 py-1.5 text-[13px] font-medium text-[#72727E] transition hover:border-[#72727E] hover:text-[#3F3F46]"
+        >
+          Other…
+        </button>
+      ) : (
+        <span className="inline-flex items-center gap-1 rounded-full border border-[#0D0D0D] bg-white py-1 pl-3 pr-1">
+          <input
+            autoFocus
+            value={otherText}
+            onChange={(e) => setOtherText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') { e.preventDefault(); submitOther() }
+              if (e.key === 'Escape') { setOtherOpen(false); setOtherText('') }
+            }}
+            placeholder="Type your own…"
+            className="w-40 bg-transparent text-[13px] text-[#0D0D0D] outline-none placeholder:text-[#A1A1AA]"
+          />
+          <button
+            type="button"
+            onClick={submitOther}
+            disabled={!otherText.trim()}
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-[#0D0D0D] text-white transition disabled:opacity-30"
+            aria-label="Send"
+          >
+            <Send size={12} />
+          </button>
+        </span>
+      )}
+    </div>
+  )
 }
 
 function TeamDeliverables({ sections }: { sections: WorkSection[] }) {
@@ -1536,6 +1723,7 @@ function Message({
   onOpenWorkflowPanel,
   onDynamicTeamDecision,
   onApproveProposal,
+  onQuickReply,
 }: {
   msg: ExtendedMessage
   saved?: boolean
@@ -1548,16 +1736,19 @@ function Message({
   onOpenWorkflowPanel?: (run: WorkflowStarted) => void
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
   onApproveProposal?: (proposal: ActionTaken) => Promise<void>
+  onQuickReply?: (text: string) => void
 }) {
   const isUser = msg.role === 'user'
   const [hover, setHover] = useState(false)
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
   const generatedAssets = assetsFromActions(msg.actions)
   const deliverableFiles = filesFromActions(msg.actions)
-  const teamDeliverables = workSectionsFromActions(msg.actions)
+  const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
   const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'OrgOS')
   const webinarPreview = buildWebinarPreview(msg.actions)
   const workspaceId = workspaceIdFromActions(msg.actions)
+  const clarifyOptions =
+    msg.actions?.find(a => a.type === 'needs_clarification' && (a.options?.length ?? 0) > 0)?.options ?? null
   const dynamicTeamAction = msg.actions?.find(
     a => a.type === 'cross_department_coordinated' && (a.created?.length ?? 0) > 0
   ) ?? null
@@ -1607,6 +1798,9 @@ function Message({
                 <ActionChip key={i} action={action} />
               ))}
             </div>
+          )}
+          {!isUser && clarifyOptions && (
+            <ClarifyOptions options={clarifyOptions} onQuickReply={onQuickReply} />
           )}
           {msg.pending_action && onExecute && (
             <ConfirmActionCard action={msg.pending_action} onExecute={onExecute} />
@@ -1674,8 +1868,96 @@ function Message({
   )
 }
 
+type ContentPart =
+  | { type: 'text'; value: string }
+  | { type: 'file'; name: string; body: string }
+  | { type: 'image'; name: string; src: string }
+
+// Pull out file (📎) blocks from a text run into chips.
+function tokenizeFiles(text: string): ContentPart[] {
+  const parts: ContentPart[] = []
+  let last = 0
+  const re = new RegExp(FILE_BLOCK_RE)
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push({ type: 'text', value: text.slice(last, m.index) })
+    parts.push({ type: 'file', name: m[1].trim(), body: m[3] })
+    last = m.index + m[0].length
+  }
+  if (last < text.length) parts.push({ type: 'text', value: text.slice(last) })
+  return parts
+}
+
 function MessageContent({ content }: { content: string }) {
-  return <MarkdownText content={stripDsmlMarkup(content)} />
+  // Render "📷 Attached image: …⟦IMGDATA:…⟧" as a preview and "📎 Attached file:
+  // …```…```" as a collapsible chip; everything else is normal markdown.
+  const parts: ContentPart[] = []
+  let last = 0
+  const imgRe = new RegExp(IMG_BLOCK_RE)
+  let m: RegExpExecArray | null
+  while ((m = imgRe.exec(content)) !== null) {
+    if (m.index > last) parts.push(...tokenizeFiles(content.slice(last, m.index)))
+    parts.push({ type: 'image', name: m[1].trim(), src: m[2].trim() })
+    last = m.index + m[0].length
+  }
+  if (last < content.length) parts.push(...tokenizeFiles(content.slice(last)))
+
+  if (parts.length === 1 && parts[0].type === 'text') {
+    return <MarkdownText content={stripDsmlMarkup(content)} />
+  }
+  return (
+    <div className="space-y-2">
+      {parts.map((p, i) =>
+        p.type === 'file' ? (
+          <FileAttachmentBlock key={i} name={p.name} body={p.body} />
+        ) : p.type === 'image' ? (
+          <a key={i} href={p.src} target="_blank" rel="noopener noreferrer" className="block">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={p.src} alt={p.name} className="max-h-64 w-auto rounded-[10px] border border-[#E8E8EC]" />
+          </a>
+        ) : p.value.trim() ? (
+          <MarkdownText key={i} content={stripDsmlMarkup(p.value)} />
+        ) : null,
+      )}
+    </div>
+  )
+}
+
+function FileAttachmentBlock({ name, body }: { name: string; body: string }) {
+  const [open, setOpen] = useState(false)
+  const lines = body.split('\n').filter(Boolean).length
+  const download = () => {
+    const blob = new Blob([body], { type: 'text/plain;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+  const isSheet = /\.(csv|tsv|xlsx?)$/i.test(name)
+  return (
+    <div className="overflow-hidden rounded-[10px] border border-[#E8E8EC] bg-white">
+      <div className="flex items-center gap-2 px-3 py-2">
+        {isSheet ? <FileSpreadsheet size={15} className="shrink-0 text-[#16A34A]" /> : <FileText size={15} className="shrink-0 text-[#6366F1]" />}
+        <button type="button" onClick={() => setOpen(o => !o)} className="min-w-0 flex-1 text-left">
+          <span className="block truncate text-[12.5px] font-semibold text-[#0D0D0D]">{name}</span>
+          <span className="text-[11px] text-[#9CA3AF]">{lines} lines · click to {open ? 'hide' : 'view'}</span>
+        </button>
+        <button type="button" title="Download" onClick={download} className="rounded-[7px] p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#0D0D0D]">
+          <Download size={14} />
+        </button>
+        <button type="button" title={open ? 'Collapse' : 'Expand'} onClick={() => setOpen(o => !o)} className="rounded-[7px] p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#0D0D0D]">
+          <ChevronDown size={14} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+      </div>
+      {open && (
+        <pre className="max-h-72 overflow-auto border-t border-[#F4F4F5] bg-[#FAFAFA] px-3 py-2 text-[11.5px] leading-relaxed text-[#3F3F46]">
+          {body}
+        </pre>
+      )}
+    </div>
+  )
 }
 
 // ─── Confirmation card (dynamic — works for any tool) ─────────────────────────
@@ -1969,7 +2251,10 @@ function WorkflowRunChip({
 }) {
   const isDone = started.status === 'completed'
   const isFailed = started.status === 'failed' || started.status === 'cancelled'
-  const active = !isDone && !isFailed
+  // Paused waiting on a human decision (e.g. approve spend) — nothing is actually
+  // running, so don't show a spinner implying otherwise.
+  const isWaiting = !isDone && !isFailed && !!started.waiting_approval
+  const isRunning = !isDone && !isFailed && !isWaiting
 
   return (
     <button
@@ -1978,17 +2263,24 @@ function WorkflowRunChip({
       className={`flex w-full max-w-sm items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition hover:opacity-90 ${
         isDone ? 'border-green-200 bg-green-50' :
         isFailed ? 'border-red-200 bg-red-50' :
+        isWaiting ? 'border-amber-200 bg-amber-50' :
         'border-violet-200 bg-violet-50'
       }`}
     >
-      <ListChecks size={15} className={isDone ? 'text-green-600' : isFailed ? 'text-red-500' : 'text-violet-600'} />
+      {isWaiting ? (
+        <ShieldCheck size={15} className="text-amber-600" />
+      ) : (
+        <ListChecks size={15} className={isDone ? 'text-green-600' : isFailed ? 'text-red-500' : 'text-violet-600'} />
+      )}
       <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
         <p className="text-[11px] text-neutral-500">
-          {isDone ? 'Complete' : isFailed ? 'Stopped' : 'Running — tap to view live progress →'}
+          {isDone ? 'Complete' : isFailed ? 'Stopped' :
+           isWaiting ? 'Waiting for your approval — tap to review →' :
+           'Running — tap to view live progress →'}
         </p>
       </div>
-      {active && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
+      {isRunning && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
     </button>
   )
 }

@@ -5,13 +5,23 @@ import { usePathname } from 'next/navigation'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthSync } from '@/hooks/useAuthSync'
 import { useChatInit } from '@/hooks/useChatInit'
+import { useAuthToken } from '@/hooks/useAuthToken'
 import { useChatStore, groupSessionsByDate } from '@/stores/chat.store'
 
 function ChatHistoryPanel() {
   const pathname = usePathname()
+  const { getToken } = useAuthToken()
   const sessions = useChatStore(s => s.sessions)
   const sessionsLoading = useChatStore(s => s.sessionsLoading)
+  const sessionsLoadingMore = useChatStore(s => s.sessionsLoadingMore)
+  const hasMoreSessions = useChatStore(s => s.hasMoreSessions)
+  const loadMoreSessions = useChatStore(s => s.loadMoreSessions)
   const { today: todaySessions, older: olderSessions } = groupSessionsByDate(sessions)
+
+  const handleLoadMore = async () => {
+    const token = await getToken()
+    if (token) void loadMoreSessions(token)
+  }
 
   const activeSessionId = pathname.startsWith('/chat/')
     ? pathname.replace('/chat/', '').split('/')[0] || null
@@ -65,6 +75,16 @@ function ChatHistoryPanel() {
                   </Link>
                 ))}
               </div>
+            )}
+            {hasMoreSessions && (
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                disabled={sessionsLoadingMore}
+                className="mt-1 w-full rounded-[7px] px-2.5 py-1.75 text-center text-[12px] font-medium text-[#9CA3AF] transition-colors duration-100 hover:bg-[#F0F0F2] hover:text-[#374151] disabled:opacity-50"
+              >
+                {sessionsLoadingMore ? 'Loading…' : 'Load more'}
+              </button>
             )}
           </>
         )}

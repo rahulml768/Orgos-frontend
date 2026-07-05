@@ -40,6 +40,7 @@ export interface DepartmentManager {
   name: string
   email?: string
   authority_type?: string
+  department_role?: string | null
 }
 
 export interface DepartmentOverview {
@@ -67,6 +68,11 @@ export const departmentsApi = {
   removeTool: async (token: string, departmentId: string, provider: string): Promise<void> => {
     const client = createApiClient(token)
     await client.delete(`/departments/${departmentId}/tools/${encodeURIComponent(provider)}`)
+  },
+
+  uninstall: async (token: string, departmentId: string): Promise<void> => {
+    const client = createApiClient(token)
+    await client.delete(`/departments/${departmentId}`)
   },
 
   createAgent: async (token: string, payload: CreateAgentRequest): Promise<DepartmentEmployeeRow> => {

@@ -55,7 +55,9 @@ function PhasesPreview({ plan }: { plan: WorkflowPlan }) {
   return (
     <div className="space-y-2">
       {[...phases].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((phase, pidx) => (
-        <div key={phase.id} className="rounded-lg border border-neutral-100 bg-white px-3 py-2">
+        // A phase id (e.g. "create") can legitimately recur non-contiguously,
+        // so combine it with order/index for a stable-unique React key.
+        <div key={`${phase.id}-${phase.order ?? pidx}`} className="rounded-lg border border-neutral-100 bg-white px-3 py-2">
           <p className="text-[12px] font-semibold text-neutral-800">
             {pidx + 1}. {phase.name}
           </p>

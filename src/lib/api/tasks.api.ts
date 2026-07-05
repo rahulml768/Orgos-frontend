@@ -30,9 +30,15 @@ export const tasksApi = {
     return res.data.data
   },
 
-  update: async (token: string, taskId: string, data: { status?: string; title?: string; assigned_to?: string; due_date?: string }): Promise<Task> => {
+  update: async (token: string, taskId: string, data: { status?: string; title?: string; assigned_to?: string; due_date?: string; output?: Record<string, unknown>; estimated_minutes?: number }): Promise<Task> => {
     const client = createApiClient(token)
     const res = await client.patch<ApiResponse<Task>>(`/tasks/${taskId}`, data)
+    return res.data.data
+  },
+
+  assist: async (token: string, taskId: string): Promise<{ draft: string }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ draft: string }>>(`/tasks/${taskId}/assist`, {})
     return res.data.data
   },
 }

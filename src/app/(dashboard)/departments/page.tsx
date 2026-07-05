@@ -4,10 +4,14 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { MessageCircle, Activity, FileText, Users, X, Plus, Bot, Loader2, ChevronDown, CheckCircle2, Search } from 'lucide-react'
-import { departmentsApi, type DepartmentOverview, type CreateAgentRequest, type AgentSearchResult } from '@/lib/api/departments.api'
+import { departmentsApi, type DepartmentOverview, type DepartmentManager, type CreateAgentRequest, type AgentSearchResult } from '@/lib/api/departments.api'
+import { onboardingApi } from '@/lib/api/onboarding.api'
+import type { DepartmentTemplate } from '@/types'
 import { employeesApi, type EmployeeReport, type EmployeeStatus, type TeamStandup } from '@/lib/api/employees.api'
 import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useChatStore } from '@/stores/chat.store'
+import { useAuthStore } from '@/stores/auth.store'
+import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 
 type ModalKind = 'status' | 'report' | 'standup' | null
@@ -42,11 +46,17 @@ export default function DepartmentsPage() {
   const router = useRouter()
   const { getToken, accessToken } = useAuthToken()
   const ensureSession = useChatStore(s => s.ensureSession)
-  const [departments, setDepartments] = useState<DepartmentOverview[]>([])
+  const workspaceId = useAuthStore(s => s.activeWorkspace?.id) ?? 'ws'
+  const CK = `departments:${workspaceId}`
+  const cached = getPageCache<{ departments: DepartmentOverview[]; templates: DepartmentTemplate[] }>(CK)
+  const [departments, setDepartments] = useState<DepartmentOverview[]>(cached?.departments ?? [])
+  const [templates, setTemplates] = useState<DepartmentTemplate[]>(cached?.templates ?? [])
   const [forecasts, setForecasts] = useState<Record<string, DepartmentForecast>>({})
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(!cached)
   const [loadError, setLoadError] = useState('')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
+  const [installingId, setInstallingId] = useState<string | null>(null)
+  const [uninstallingId, setUninstallingId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalKind>(null)
   const [modalTitle, setModalTitle] = useState('')
   const [modalBody, setModalBody] = useState<ReactNode>(null)
@@ -54,11 +64,17 @@ export default function DepartmentsPage() {
   const load = async () => {
     const token = await getToken()
     if (!token) return
-    setLoading(true)
+    // Spinner only when we have nothing to show — otherwise refresh silently.
+    if (!getPageCache(CK)) setLoading(true)
     setLoadError('')
     try {
-      const depts = await departmentsApi.list(token)
+      const [depts, tmpls] = await Promise.all([
+        departmentsApi.list(token),
+        onboardingApi.getTemplates(token).catch(() => []),
+      ])
       setDepartments(depts)
+      setTemplates(tmpls)
+      setPageCache(CK, { departments: depts, templates: tmpls })
       // Load forecasts in background — non-blocking
       void Promise.allSettled(
         depts.map(d =>
@@ -74,12 +90,46 @@ export default function DepartmentsPage() {
     }
   }
 
+  const installedByName = useMemo(
+    () => new Map(departments.map(d => [d.name.trim().toLowerCase(), d])),
+    [departments]
+  )
+
   useEffect(() => { void load() }, [accessToken])
 
   const openModal = (kind: ModalKind, title: string, body: ReactNode) => {
     setModal(kind); setModalTitle(title); setModalBody(body)
   }
   const closeModal = () => { setModal(null); setModalTitle(''); setModalBody(null) }
+
+  const handleInstall = async (templateId: string) => {
+    const token = await getToken()
+    if (!token) return
+    setInstallingId(templateId)
+    try {
+      await onboardingApi.installDepartments(token, [templateId])
+      await load()
+    } catch (e) {
+      openModal('status', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not install department'}</p>)
+    } finally {
+      setInstallingId(null)
+    }
+  }
+
+  const handleUninstall = async (departmentId: string, name: string) => {
+    if (!window.confirm(`Uninstall ${name}? This removes its AI employees and history.`)) return
+    const token = await getToken()
+    if (!token) return
+    setUninstallingId(departmentId)
+    try {
+      await departmentsApi.uninstall(token, departmentId)
+      await load()
+    } catch (e) {
+      openModal('status', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not uninstall department'}</p>)
+    } finally {
+      setUninstallingId(null)
+    }
+  }
 
   const handleMessage = async (employeeId: string) => {
     const token = await getToken()
@@ -197,6 +247,73 @@ export default function DepartmentsPage() {
             ))}
           </div>
         )}
+
+        {/* All departments catalog — install/uninstall */}
+        {templates.length > 0 && (
+          <div className="mt-10">
+            <div className="mb-4">
+              <h2 className="text-[16px] font-bold text-[#0D0D0D]">All Departments</h2>
+              <p className="mt-0.5 text-[13px] text-[#72727E]">Install a department to hire its AI team, or uninstall one you no longer need</p>
+            </div>
+            <div className="overflow-hidden rounded-[14px] border border-[#E8E8EC] bg-white">
+              {templates.map((tpl, tIdx) => {
+                const installedDept = installedByName.get(tpl.name.trim().toLowerCase())
+                const isInstalled = !!installedDept
+                return (
+                  <div
+                    key={tpl.id}
+                    className="flex items-center gap-3 border-b border-[#F4F4F5] px-4 py-3 last:border-b-0"
+                  >
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[12px] font-extrabold text-white ${DEPT_COLORS[tIdx % DEPT_COLORS.length]}`}>
+                      {getInitials(tpl.name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate text-[13.5px] font-semibold text-[#0D0D0D]">{tpl.name}</p>
+                        {isInstalled && (
+                          <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
+                            Installed
+                          </span>
+                        )}
+                      </div>
+                      <p className="truncate text-[11.5px] text-[#72727E]">{tpl.description}</p>
+                    </div>
+                    {isInstalled ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleUninstall(installedDept.id, tpl.name)}
+                        disabled={uninstallingId === installedDept.id}
+                        className="shrink-0 rounded-[9px] border border-[#FCA5A5] px-3 py-1.5 text-[12px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-40"
+                      >
+                        {uninstallingId === installedDept.id ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          'Uninstall'
+                        )}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => void handleInstall(tpl.id)}
+                        disabled={installingId === tpl.id}
+                        className="flex shrink-0 items-center justify-center gap-1.5 rounded-[9px] bg-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-40"
+                      >
+                        {installingId === tpl.id ? (
+                          <Loader2 size={13} className="animate-spin" />
+                        ) : (
+                          <>
+                            <Plus size={12} />
+                            Install
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {modal && (
@@ -249,6 +366,14 @@ function DeptCard({
   const initials = getInitials(dept.name)
   const visibleEmployees = dept.employees.slice(0, 5)
   const extra = dept.employees.length - 5
+  const managers = dept.managers ?? []
+  const [showAll, setShowAll] = useState(false)
+  const canViewAll = extra > 0 || managers.length > 0
+  const totalMembers = dept.employees.length + managers.length
+  const roleLabel = (m: DepartmentManager) =>
+    m.department_role
+      ? m.department_role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+      : (m.authority_type === 'head' ? 'Manager' : 'Member')
 
   return (
     <div className="flex flex-col rounded-[14px] border border-[#E8E8EC] bg-white shadow-[0_1px_3px_rgba(0,0,0,.04)]">
@@ -357,12 +482,80 @@ function DeptCard({
                 </div>
               </div>
             ))}
-            {extra > 0 && (
-              <p className="pl-9 text-[11px] text-[#9CA3AF]">+{extra} more</p>
+            {canViewAll && (
+              <button
+                type="button"
+                onClick={() => setShowAll(true)}
+                className="pl-9 text-[11px] font-medium text-[#6366F1] hover:underline"
+              >
+                {extra > 0 ? `+${extra} more` : `View all ${totalMembers} members`}
+              </button>
             )}
           </div>
         )}
       </div>
+
+      {showAll && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px]"
+          onClick={() => setShowAll(false)}
+        >
+          <div
+            className="max-h-[80vh] w-full max-w-[440px] overflow-y-auto rounded-[16px] border border-[#EBEBED] bg-white p-6 shadow-xl"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start justify-between">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#0D0D0D]">{dept.name} — all members</h2>
+                <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
+                  {dept.employees.length} AI · {managers.length} human
+                </p>
+              </div>
+              <button type="button" aria-label="Close" onClick={() => setShowAll(false)} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5]">
+                <X size={16} />
+              </button>
+            </div>
+
+            {managers.length > 0 && (
+              <div className="mb-4">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#9CA3AF]">People</p>
+                <div className="space-y-2">
+                  {managers.map((m, i) => (
+                    <div key={m.user_id || `mgr-${i}`} className="flex items-center gap-2.5">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[#111827] text-[10px] font-bold text-white">
+                        {getInitials(m.name)}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{m.name}</p>
+                        <p className="truncate text-[11px] text-[#72727E]">{roleLabel(m)}</p>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5]">Human</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#9CA3AF]">AI employees</p>
+              <div className="space-y-2">
+                {dept.employees.map((emp, eIdx) => (
+                  <div key={emp.id} className="flex items-center gap-2.5">
+                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[10px] font-bold ${EMP_COLORS[eIdx % EMP_COLORS.length]}`}>
+                      {getInitials(emp.name)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
+                      <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-semibold text-[#16A34A]">AI</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="border-t border-[#F4F4F5]" />
 

@@ -7,7 +7,8 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import { clearAuthSession } from '@/lib/auth/session'
 import { useAuthStore } from '@/stores/auth.store'
 import { useChatStore } from '@/stores/chat.store'
-import { useChatInit } from '@/hooks/useChatInit'
+import { clearPageCache } from '@/lib/pageCache'
+import { beginRouteLoad } from '@/components/layout/RouteLoader'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { can, isDepartmentAuthority, NAV_PERMISSIONS, canAccessMetrics } from '@/lib/auth/permissions'
@@ -102,6 +103,16 @@ function IconTeam({ active }: { active: boolean }) {
       <circle cx="10" cy="4.5" r="1.5" stroke="currentColor" strokeWidth="1.2"/>
       <path d="M1 12c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
       <path d="M10 8.5c1.4.2 2.5 1.4 2.5 2.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+    </svg>
+  )
+}
+
+function IconHiring({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <rect x="1.5" y="4" width="11" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
+      <path d="M5 4V3a2 2 0 0 1 4 0v1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+      <path d="M5 8h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
     </svg>
   )
 }
@@ -275,12 +286,18 @@ export default function Sidebar() {
   const pathname = usePathname()
   const router = useRouter()
   const { getToken } = useAuthToken()
-  const { userProfile, activeWorkspace, workspaceAccess } = useAuthStore()
+  // Narrow selectors — subscribing to the whole store re-rendered the sidebar on
+  // every auth-store change. (useChatInit runs once in the dashboard layout.)
+  const userProfile = useAuthStore(s => s.userProfile)
+  const activeWorkspace = useAuthStore(s => s.activeWorkspace)
+  const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const createSession = useChatStore(s => s.createSession)
 
-  useChatInit()
-
   const handleNewChat = async () => {
+    // Show the bar immediately — createSession() is a network round trip, and
+    // otherwise the button just sat there frozen with no feedback until it
+    // resolved and the URL changed.
+    beginRouteLoad()
     const token = await getToken()
     if (!token) return
     const id = await createSession(token)
@@ -288,6 +305,7 @@ export default function Sidebar() {
   }
 
   const handleSignOut = () => {
+    clearPageCache()
     clearAuthSession()
     router.push(ROUTES.LOGIN)
   }
@@ -304,6 +322,7 @@ export default function Sidebar() {
   const isIntegrations = pathname === ROUTES.INTEGRATIONS || pathname.startsWith(ROUTES.INTEGRATIONS + '/')
   const isSettings = pathname === ROUTES.SETTINGS || pathname.startsWith(ROUTES.SETTINGS + '/')
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
+  const isHiring = pathname === ROUTES.HIRING || pathname.startsWith(ROUTES.HIRING + '/')
   const isWorkflow = pathname.startsWith('/workflows')
   const isOrchestrator = pathname.startsWith(ROUTES.ORCHESTRATOR)
   const isPlanner = pathname.startsWith(ROUTES.PLANNER)
@@ -340,7 +359,7 @@ export default function Sidebar() {
           <button
             type="button"
             onClick={handleNewChat}
-            className="flex w-full items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-white px-3 py-2.25 text-[13px] font-semibold text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-all hover:border-[#D0D0D4] hover:bg-[#F8F8FA]"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-white px-3 py-2.25 text-[13px] font-semibold text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-all hover:border-[#D0D0D4] hover:bg-[#F8F8FA]"
           >
             <IconPlus />
             New chat
@@ -371,6 +390,9 @@ export default function Sidebar() {
           )}
           {showNav('team') && (
             <NavItem href={ROUTES.TEAM} label="Invitations" icon={<IconTeam active={isTeam} />} />
+          )}
+          {showNav('hiring') && (
+            <NavItem href={ROUTES.HIRING} label="Hiring" icon={<IconHiring active={isHiring} />} />
           )}
 
           {hasAiOps && (

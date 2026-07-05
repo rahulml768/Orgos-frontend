@@ -52,6 +52,9 @@ export interface ActionTaken {
   summary?: string
   needs_execution?: boolean
   task?: string
+  // needs_clarification
+  question?: string
+  options?: string[]
 }
 
 export interface PendingAction {
@@ -229,10 +232,18 @@ function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
   }
 }
 
+export interface SessionsPage {
+  sessions: BackendChatSession[]
+  total: number
+  has_more: boolean
+}
+
 export const chatApi = {
-  getSessions: async (token: string): Promise<BackendChatSession[]> => {
+  getSessions: async (token: string, limit = 20, offset = 0): Promise<SessionsPage> => {
     const client = createApiClient(token)
-    const res = await client.get<ApiResponse<BackendChatSession[]>>('/chat/sessions')
+    const res = await client.get<ApiResponse<SessionsPage>>(
+      `/chat/sessions?limit=${limit}&offset=${offset}`,
+    )
     return res.data.data
   },
 

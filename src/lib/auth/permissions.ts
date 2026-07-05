@@ -38,4 +38,5 @@ export const NAV_PERMISSIONS: Record<string, string | null> = {
   alexChat: 'chat.alex',
   aiModels: 'workflows.manage',
   metrics: null,
+  hiring: 'team.invite',
 }

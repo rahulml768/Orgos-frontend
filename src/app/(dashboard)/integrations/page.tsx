@@ -15,6 +15,13 @@ import { catalogIdForProvider, connectedCatalogIds } from '@/lib/integrations/pr
 import { useIntegrationPermissionsStore } from '@/stores/integration-permissions.store'
 import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
+import { getPageCache, setPageCache } from '@/lib/pageCache'
+
+type CatalogCache = {
+  connectors: CatalogConnector[]
+  externalTools: CatalogConnector[]
+  connected: string[]
+}
 
 type Tab = 'connectors' | 'external'
 
@@ -23,11 +30,14 @@ export default function IntegrationsPage() {
   const [tab, setTab] = useState<Tab>('connectors')
   const [search, setSearch] = useState('')
   const [actionSearch, setActionSearch] = useState('')
-  const [connectors, setConnectors] = useState<CatalogConnector[]>([])
-  const [externalTools, setExternalTools] = useState<CatalogConnector[]>([])
+  const catalogCache = getPageCache<CatalogCache>('integrations:catalog')
+  const [connectors, setConnectors] = useState<CatalogConnector[]>(catalogCache?.connectors ?? [])
+  const [externalTools, setExternalTools] = useState<CatalogConnector[]>(catalogCache?.externalTools ?? [])
   const [selectedId, setSelectedId] = useState('gmail')
-  const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
-  const [loadingConnections, setLoadingConnections] = useState(true)
+  const [connectedProviders, setConnectedProviders] = useState<Set<string>>(
+    new Set(catalogCache?.connected ?? []),
+  )
+  const [loadingConnections, setLoadingConnections] = useState(!catalogCache)
   const [actions, setActions] = useState<CatalogAction[]>([])
   const [loadingActions, setLoadingActions] = useState(false)
 
@@ -43,7 +53,7 @@ export default function IntegrationsPage() {
   useEffect(() => {
     if (!isSignedIn) return
     const load = async () => {
-      setLoadingConnections(true)
+      if (!getPageCache('integrations:catalog')) setLoadingConnections(true)
       try {
         const [catalog, token] = await Promise.all([
           integrationsApi.getCatalog(),
@@ -58,7 +68,13 @@ export default function IntegrationsPage() {
 
         if (!token) return
         const integrations = await integrationsApi.getIntegrations(token)
-        setConnectedProviders(connectedCatalogIds(integrations, catalog.connectors))
+        const connectedIds = connectedCatalogIds(integrations, catalog.connectors)
+        setConnectedProviders(connectedIds)
+        setPageCache('integrations:catalog', {
+          connectors: catalog.connectors,
+          externalTools: catalog.external_tools,
+          connected: [...connectedIds],
+        } satisfies CatalogCache)
 
         for (const integration of integrations) {
           const perms = integration.config?.action_permissions
@@ -81,12 +97,20 @@ export default function IntegrationsPage() {
 
   useEffect(() => {
     if (!selected) return
+    const providerKey = selected.pipedream_app ?? selected.id
+    const CK = `integrations:actions:${providerKey}`
+    const cachedActions = getPageCache<CatalogAction[]>(CK)
+    if (cachedActions) {
+      setActions(cachedActions)
+      setLoadingActions(false)
+      return // actions catalog is static per provider — no background refetch needed
+    }
     const loadActions = async () => {
       setLoadingActions(true)
       try {
-        const providerKey = selected.pipedream_app ?? selected.id
         const list = await integrationsApi.getActions(providerKey)
         setActions(list)
+        setPageCache(CK, list)
       } catch {
         setActions([])
       } finally {

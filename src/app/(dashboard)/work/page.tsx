@@ -8,6 +8,7 @@ import { workApi, type WorkspaceSummary } from '@/lib/api/work.api'
 import { ROUTES } from '@/lib/constants'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
+import { getPageCache, setPageCache } from '@/lib/pageCache'
 import {
   Briefcase, Loader2, RefreshCw, ChevronRight, Presentation, ShieldAlert,
 } from 'lucide-react'
@@ -23,26 +24,33 @@ type TabId = (typeof TABS)[number]['id']
 export default function WorkPage() {
   const { getToken, accessToken } = useAuthToken()
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
+  const workspaceId = useAuthStore(s => s.activeWorkspace?.id) ?? 'ws'
   const showAlex = canAccessAlex(workspaceAccess)
   const deptLabel = (workspaceAccess?.departments ?? []).map(d => d.name).filter(Boolean).join(' · ')
   const searchParams = useSearchParams()
   const tab = (searchParams.get('tab') as TabId) || 'active'
-  const [items, setItems] = useState<WorkspaceSummary[]>([])
-  const [loading, setLoading] = useState(true)
+  const CK = `work:${tab}:${workspaceId}`
+  const cached = getPageCache<WorkspaceSummary[]>(CK)
+  const [items, setItems] = useState<WorkspaceSummary[]>(cached ?? [])
+  const [loading, setLoading] = useState(!cached)
 
   const load = useCallback(async () => {
-    setLoading(true)
+    // Show this tab's cached items instantly; spinner only when nothing cached.
+    const c = getPageCache<WorkspaceSummary[]>(CK)
+    if (c) setItems(c)
+    else setLoading(true)
     try {
       const token = await getToken()
       if (!token) return
       const data = await workApi.list(token, tab)
       setItems(data)
+      setPageCache(CK, data)
     } catch {
-      setItems([])
+      if (!c) setItems([])
     } finally {
       setLoading(false)
     }
-  }, [getToken, tab])
+  }, [getToken, tab, CK])
 
   useEffect(() => { load() }, [load, accessToken])
 

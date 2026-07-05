@@ -15,11 +15,13 @@ export const approvalsApi = {
     approvalId: string,
     status: 'approved' | 'rejected',
     feedback?: string,
+    editedInputs?: Record<string, unknown>,
   ): Promise<ApprovalReviewResult> => {
     const client = createApiClient(token)
     const res = await client.patch<ApiResponse<ApprovalReviewResult>>(`/approvals/${approvalId}`, {
       status,
       feedback,
+      edited_inputs: editedInputs,
     })
     return res.data.data
   },

@@ -8,6 +8,7 @@ import { briefingsApi, type Briefing } from '@/lib/api/briefings.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
+import { getPageCache, setPageCache, clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
 import type { Approval, DashboardData } from '@/types'
 import { RefreshCw } from 'lucide-react'
@@ -39,11 +40,16 @@ export default function DashboardPage() {
   const { userProfile, activeWorkspace, workspaceAccess } = useAuthStore()
   const showAlex = canAccessAlex(workspaceAccess)
   const deptNames = (workspaceAccess?.departments ?? []).map(d => d.name).filter(Boolean)
-  const [data, setData] = useState<DashboardData | null>(null)
-  const [loading, setLoading] = useState(true)
+  const workspaceId = activeWorkspace?.id ?? 'ws'
+  const CK_DATA = `dashboard:data:${workspaceId}`
+  const CK_BRIEF = `dashboard:briefing:${workspaceId}`
+  const cachedData = getPageCache<DashboardData>(CK_DATA)
+  const cachedBrief = getPageCache<Briefing>(CK_BRIEF)
+  const [data, setData] = useState<DashboardData | null>(cachedData ?? null)
+  const [loading, setLoading] = useState(!cachedData)
   const [error, setError] = useState('')
-  const [briefing, setBriefing] = useState<Briefing | null>(null)
-  const [briefingLoading, setBriefingLoading] = useState(true)
+  const [briefing, setBriefing] = useState<Briefing | null>(cachedBrief ?? null)
+  const [briefingLoading, setBriefingLoading] = useState(!cachedBrief)
   const [briefingError, setBriefingError] = useState('')
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
   const [rejectTarget, setRejectTarget] = useState<Approval | null>(null)
@@ -80,21 +86,24 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!isSignedIn) { setLoading(false); return }
     const load = async () => {
-      setLoading(true); setError('')
+      if (!getPageCache(CK_DATA)) setLoading(true)
+      setError('')
       try {
         const token = await getToken()
         if (!token) return
         const result = await dashboardApi.get(token)
         setData(result)
+        setPageCache(CK_DATA, result)
       } catch (e) {
         setError((e as { message?: string }).message || 'Could not load dashboard data.')
       } finally { setLoading(false) }
     }
     void load()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken, isSignedIn])
 
   const loadBriefing = async (autoGenerate = false) => {
-    setBriefingLoading(true)
+    if (!getPageCache(CK_BRIEF)) setBriefingLoading(true)
     setBriefingError('')
     try {
       const token = await getToken()
@@ -104,6 +113,7 @@ export default function DashboardPage() {
         b = await briefingsApi.generate(token)
       }
       setBriefing(b)
+      if (b) setPageCache(CK_BRIEF, b)
       if (!b && autoGenerate) {
         setBriefingError('No briefing yet — tap Generate to create one from live data.')
       }
@@ -116,7 +126,10 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!isSignedIn) return
-    void loadBriefing(true)
+    // Cached briefing → just refresh the latest quietly; don't auto-generate an
+    // expensive new one on every visit.
+    void loadBriefing(!getPageCache(CK_BRIEF))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn, getToken])
 
   const refreshBriefing = async () => {
@@ -156,6 +169,11 @@ export default function DashboardPage() {
           },
         }
       })
+      // Approving changes approval/task state the Work + Dashboard pages cache —
+      // drop those so navigating there re-fetches instead of showing the stale
+      // "needs approval" state.
+      clearPageCache('work:')
+      clearPageCache('dashboard:')
     } finally {
       setApprovalBusy(null)
       setRejectTarget(null)

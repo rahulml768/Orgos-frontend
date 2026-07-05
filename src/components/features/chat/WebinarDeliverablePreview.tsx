@@ -343,20 +343,27 @@ function walkDelegations(
 }
 
 function isCampaignAction(a: ActionTaken): boolean {
-  const blob = `${a.task ?? ''} ${a.deliverable ?? ''} ${a.department ?? ''}`.toLowerCase()
-  if (CAMPAIGN_KEYWORDS.test(blob)) return true
-  if (/\b(slides?|deck|presentation|google\s*slides|ppt|powerpoint)\b/i.test(blob)) return true
-  const delegRoles = (a.delegations ?? []).map(d =>
-    `${d.role ?? ''} ${d.to ?? ''} ${d.name ?? ''} ${d.output ?? ''}`,
-  ).join(' ')
-  if (/presentation_specialist|presentation specialist|slide deck/i.test(delegRoles)) return true
+  // This premium slide/event preview is built from a single department's
+  // delegations + slide assets. Cross-department coordinate results and plain
+  // multi-part plans render through the normal deliverable path — never here.
+  if (a.type !== 'department_delegated') return false
+
+  // A REAL slide/presentation artifact is the only unambiguous "this is a deck"
+  // signal — trust the artifact, not keywords.
   if (collectSlideAssets([a]).length > 0) return true
-  const delegCount = a.delegations?.length ?? 0
-  const hasSlides = (a.files ?? []).some(f =>
+  if (collectPresentations([a]).length > 0) return true
+  if ((a.files ?? []).some(f =>
     f.format === 'slides' || f.url?.includes('docs.google.com/presentation'),
-  )
-  if (hasSlides && delegCount >= 1) return true
-  if (delegCount >= 3) return true
+  )) return true
+
+  // Otherwise fire only when the TASK the user actually asked for is an event or
+  // an explicit slide-deck request — NOT a stray "presentation"/"deck" word buried
+  // in a long text plan, and NOT just "3+ delegations" (that flagged ordinary
+  // multi-specialist plans as webinar packages and invented a fake slide deck).
+  const task = (a.task ?? '').toLowerCase()
+  if (CAMPAIGN_KEYWORDS.test(task)) return true
+  if (/\b(slide\s*deck|google\s*slides|powerpoint|pitch\s*deck|present(?:ation)?\s+(?:deck|slides)|make\s+(?:me\s+)?slides)\b/i.test(task)) return true
+
   return false
 }
 

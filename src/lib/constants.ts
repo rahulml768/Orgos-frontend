@@ -20,6 +20,7 @@ export const ROUTES = {
   AGENT_CHAT: '/agent-chat',
   AI_MODELS: '/ai-models',
   METRICS: '/metrics',
+  HIRING: '/hiring',
 } as const
 
 export const QUERY_KEYS = {

@@ -2,11 +2,14 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ActionTaken } from '@/lib/api/chat.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { workApi, type WorkspaceDetail } from '@/lib/api/work.api'
+import { tasksApi } from '@/lib/api/tasks.api'
+import { departmentsApi, type DepartmentManager } from '@/lib/api/departments.api'
+import { clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { stripDsmlMarkup } from '@/lib/stripDsml'
@@ -38,6 +41,84 @@ export function WorkspaceDetailView({
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const alexAllowed = canAccessAlex(workspaceAccess)
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
+  const [editedInputs, setEditedInputs] = useState<Record<string, Record<string, string>>>({})
+  const [managers, setManagers] = useState<DepartmentManager[]>([])
+  const [taskBusy, setTaskBusy] = useState(false)
+  const [completionNote, setCompletionNote] = useState(workspace.output?.note ?? '')
+  const [estimateMinutes, setEstimateMinutes] = useState(
+    workspace.estimated_minutes != null ? String(workspace.estimated_minutes) : '',
+  )
+  const [assisting, setAssisting] = useState(false)
+  const [reassigning, setReassigning] = useState(false)
+
+  const isHumanTask = Boolean(workspace.workflow_run_id) && workspace.status !== 'done'
+  const isFullAccess = Boolean(workspaceAccess?.is_full_access)
+
+  useEffect(() => {
+    if (!isHumanTask || !workspace.department_id) return
+    let cancelled = false
+    ;(async () => {
+      const token = await getToken()
+      if (!token) return
+      const depts = await departmentsApi.list(token)
+      if (cancelled) return
+      const dept = depts.find(d => d.id === workspace.department_id)
+      setManagers(dept?.managers ?? [])
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHumanTask, workspace.department_id])
+
+  const assignedName = managers.find(m => m.user_id === workspace.assigned_to)?.name
+    ?? workspace.assigned_to
+
+  const assignHumanTask = async (userId: string) => {
+    setTaskBusy(true)
+    try {
+      const token = await getToken()
+      if (!token) return
+      await tasksApi.update(token, workspace.id, { assigned_to: userId })
+      onRefresh()
+    } finally {
+      setTaskBusy(false)
+    }
+  }
+
+  const completeHumanTask = async () => {
+    setTaskBusy(true)
+    try {
+      const token = await getToken()
+      if (!token) return
+      await tasksApi.update(token, workspace.id, {
+        status: 'completed',
+        output: { note: completionNote },
+      })
+      onRefresh()
+    } finally {
+      setTaskBusy(false)
+    }
+  }
+
+  const saveEstimate = async () => {
+    const minutes = parseInt(estimateMinutes, 10)
+    if (!Number.isFinite(minutes) || minutes <= 0) return
+    const token = await getToken()
+    if (!token) return
+    await tasksApi.update(token, workspace.id, { estimated_minutes: minutes })
+    onRefresh()
+  }
+
+  const requestAssist = async () => {
+    setAssisting(true)
+    try {
+      const token = await getToken()
+      if (!token) return
+      const { draft } = await tasksApi.assist(token, workspace.id)
+      setCompletionNote(draft)
+    } finally {
+      setAssisting(false)
+    }
+  }
 
   const deliverable = workspace.output?.deliverable
     ? stripDsmlMarkup(workspace.output.deliverable)
@@ -58,7 +139,11 @@ export function WorkspaceDetailView({
     try {
       const token = await getToken()
       if (!token) return
-      await approvalsApi.review(token, approvalId, status)
+      const edits = editedInputs[approvalId]
+      await approvalsApi.review(token, approvalId, status, undefined, edits)
+      // The Work list + Dashboard cache the now-changed approval/task state.
+      clearPageCache('work:')
+      clearPageCache('dashboard:')
       onRefresh()
     } finally {
       setApprovalBusy(null)
@@ -69,6 +154,8 @@ export function WorkspaceDetailView({
     const token = await getToken()
     if (!token) return
     await workApi.complete(token, workspace.id)
+    clearPageCache('work:')
+    clearPageCache('dashboard:')
     onRefresh()
   }
 
@@ -121,9 +208,40 @@ export function WorkspaceDetailView({
               <ShieldCheck size={16} /> Needs your approval
             </h2>
             <ul className="mt-3 space-y-3">
-              {workspace.pending_approvals!.map(a => (
+              {workspace.pending_approvals!.map(a => {
+                const stageLabel = a.approval_stage === 'department_authority'
+                  ? 'Awaiting manager'
+                  : 'Awaiting CEO'
+                const inputs = a.payload?.inputs as Record<string, unknown> | undefined
+                return (
                 <li key={a.id} className="rounded-xl border border-amber-100 bg-white p-4">
-                  <p className="font-medium text-gray-900">{a.title}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="font-medium text-gray-900">{a.title}</p>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                      {stageLabel}
+                    </span>
+                  </div>
+                  {inputs && Object.keys(inputs).length > 0 && (
+                    <div className="mt-3 space-y-2 rounded-lg border border-gray-100 bg-gray-50 p-3">
+                      <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                        Edit before approving
+                      </p>
+                      {Object.entries(inputs).map(([key, value]) => (
+                        <label key={key} className="block text-sm">
+                          <span className="text-xs font-medium text-gray-500">{key}</span>
+                          <input
+                            type="text"
+                            defaultValue={String(value ?? '')}
+                            onChange={e => setEditedInputs(prev => ({
+                              ...prev,
+                              [a.id]: { ...prev[a.id], [key]: e.target.value },
+                            }))}
+                            className="mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1 text-sm"
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  )}
                   <div className="mt-3 flex gap-2">
                     <button
                       type="button"
@@ -144,8 +262,130 @@ export function WorkspaceDetailView({
                     </button>
                   </div>
                 </li>
-              ))}
+                )
+              })}
             </ul>
+          </section>
+        )}
+
+        {isHumanTask && (
+          <section className="rounded-2xl border border-blue-200 bg-blue-50/80 p-5">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-blue-900">
+              <Sparkles size={16} /> Manual step in a running workflow
+            </h2>
+            <div className="mt-2 flex items-center gap-2 text-xs text-blue-900/70">
+              <span>Estimated time:</span>
+              <input
+                type="number"
+                min={1}
+                value={estimateMinutes}
+                onChange={e => setEstimateMinutes(e.target.value)}
+                onBlur={saveEstimate}
+                placeholder="minutes"
+                className="w-20 rounded border border-blue-200 px-1.5 py-0.5"
+              />
+              <span>min</span>
+            </div>
+            {!workspace.assigned_to ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-sm text-blue-900/80">Assign this to someone in the department:</p>
+                {managers.length === 0 ? (
+                  <p className="text-sm text-blue-900/60">
+                    No team members set up for this department yet — invite one first.
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {managers.map(m => (
+                      <button
+                        key={m.user_id}
+                        type="button"
+                        disabled={taskBusy || !m.user_id}
+                        onClick={() => m.user_id && assignHumanTask(m.user_id)}
+                        className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+                      >
+                        {m.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : reassigning ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-sm text-blue-900/80">Reassign this to someone else in the department:</p>
+                <div className="flex flex-wrap gap-2">
+                  {managers.map(m => (
+                    <button
+                      key={m.user_id}
+                      type="button"
+                      disabled={taskBusy || !m.user_id}
+                      onClick={() => { m.user_id && assignHumanTask(m.user_id); setReassigning(false) }}
+                      className="rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-sm font-medium text-blue-800 hover:bg-blue-100 disabled:opacity-50"
+                    >
+                      {m.name}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReassigning(false)}
+                  className="text-xs text-blue-900/60 underline"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-2">
+                <p className="text-sm text-blue-900/80">
+                  Assigned to {assignedName}. Submit your update
+                  {isFullAccess && (
+                    <>
+                      {' '}(stuck?{' '}
+                      <button
+                        type="button"
+                        onClick={() => setReassigning(true)}
+                        className="text-blue-700 underline"
+                      >
+                        reassign
+                      </button>
+                      {' '}or complete it yourself below)
+                    </>
+                  )}
+                  :
+                </p>
+                <textarea
+                  value={completionNote}
+                  onChange={e => setCompletionNote(e.target.value)}
+                  rows={3}
+                  className="w-full rounded-lg border border-blue-200 px-3 py-2 text-sm"
+                  placeholder="What did you do? (e.g. updated campaign data)"
+                />
+                {workspace.used_ai_assistance && (
+                  <p className="text-xs text-blue-900/60">
+                    This used AI assistance — it will go to the CEO for a final check before the workflow continues.
+                  </p>
+                )}
+                <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={assisting}
+                  onClick={requestAssist}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100 disabled:opacity-50"
+                >
+                  {assisting ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                  Ask AI for help
+                </button>
+                <button
+                  type="button"
+                  disabled={taskBusy}
+                  onClick={completeHumanTask}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                >
+                  {taskBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                  Mark done
+                </button>
+                </div>
+              </div>
+            )}
           </section>
         )}
 

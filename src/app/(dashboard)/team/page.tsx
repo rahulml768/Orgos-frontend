@@ -62,17 +62,26 @@ const STATUS_FILTERS: Array<{ value: 'all' | DisplayStatus; label: string }> = [
 
 // ── Invite modal ──────────────────────────────────────────────────────────────
 
+interface DeptOption { id: string; name: string; roles: string[] }
+
 interface InviteModalProps {
-  depts: Array<{ id: string; name: string }>
+  depts: DeptOption[]
   deptsLoading: boolean
   onClose: () => void
   onSuccess: () => void
   token: string
 }
 
+const MANAGER_OPTION = '__manager__'
+
+function humanizeRole(role: string): string {
+  return role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
 function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteModalProps) {
   const [email, setEmail] = useState('')
   const [dept, setDept] = useState('')
+  const [role, setRole] = useState(MANAGER_OPTION)
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [submitting, setSubmitting] = useState(false)
@@ -80,25 +89,29 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
   const [done, setDone] = useState('')
   const [lastUrl, setLastUrl] = useState('')
 
+  const deptRoles = depts.find(d => d.id === dept)?.roles ?? []
+
   const handle = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email.trim() || !dept) return
     setSubmitting(true)
     setErr('')
     try {
+      const isManager = role === MANAGER_OPTION
       const res = await invitationsApi.create(token, {
         email: email.trim(),
         department_id: dept,
         first_name: firstName,
         last_name: lastName,
-        authority_type: 'head',
+        authority_type: isManager ? 'head' : 'member',
+        department_role: isManager ? null : role,
       })
       if (res.invite_url) setLastUrl(res.invite_url)
       setDone(res.email_sent
         ? `Invitation sent to ${res.email}.`
         : 'Invite created — email not configured. Copy the link below.')
       onSuccess()
-      setEmail(''); setFirstName(''); setLastName(''); setDept('')
+      setEmail(''); setFirstName(''); setLastName(''); setDept(''); setRole(MANAGER_OPTION)
     } catch (ex) {
       setErr(apiErr(ex, 'Could not send invitation.'))
     } finally {
@@ -120,7 +133,7 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
         <div className="mb-5 flex items-start justify-between">
           <div>
             <h2 className="text-[15px] font-semibold text-[#0D0D0D]">Invite a human</h2>
-            <p className="mt-0.5 text-[12px] text-[#9CA3AF]">They get review authority over the selected department.</p>
+            <p className="mt-0.5 text-[12px] text-[#9CA3AF]">Pick a department and the role they&apos;ll take on the team.</p>
           </div>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5]">
             <X size={16} />
@@ -155,7 +168,7 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
               required
               aria-label="Select department"
               value={dept}
-              onChange={e => setDept(e.target.value)}
+              onChange={e => { setDept(e.target.value); setRole(MANAGER_OPTION) }}
               className="w-full appearance-none rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none focus:border-[#0D0D0D] disabled:text-[#9CA3AF]"
               disabled={deptsLoading}
             >
@@ -164,6 +177,28 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
             </select>
             <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
           </div>
+
+          {dept && (
+            <div className="relative">
+              <select
+                aria-label="Select role"
+                value={role}
+                onChange={e => setRole(e.target.value)}
+                className="w-full appearance-none rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none focus:border-[#0D0D0D]"
+              >
+                <option value={MANAGER_OPTION}>Department Manager (approver)</option>
+                {deptRoles.map(r => (
+                  <option key={r} value={r}>{humanizeRole(r)}</option>
+                ))}
+              </select>
+              <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+            </div>
+          )}
+          <p className="-mt-1 text-[11px] text-[#9CA3AF]">
+            {role === MANAGER_OPTION
+              ? 'Manager reviews approvals for this department.'
+              : `Joins as ${humanizeRole(role)} — works on tasks in this role.`}
+          </p>
 
           {err && (
             <div className="flex items-center gap-2 rounded-[9px] border border-red-100 bg-red-50 px-3 py-2 text-[12px] text-red-600">
@@ -212,7 +247,7 @@ export default function TeamPage() {
 
   const canManage = !workspaceAccess || workspaceAccess.is_full_access || can(workspaceAccess, 'team.invite')
 
-  const [depts, setDepts] = useState<Array<{ id: string; name: string }>>([])
+  const [depts, setDepts] = useState<DeptOption[]>([])
   const [deptsLoading, setDeptsLoading] = useState(true)
   const [invites, setInvites] = useState<InvitationRow[]>([])
   const [loading, setLoading] = useState(true)
@@ -235,7 +270,17 @@ export default function TeamPage() {
         departmentsApi.list(accessToken),
         invitationsApi.list(accessToken),
       ])
-      setDepts(deptList.map(d => ({ id: d.id, name: d.name })))
+      setDepts(deptList.map(d => ({
+        id: d.id,
+        name: d.name,
+        // The director is the AI head of the department — a human can't take that
+        // role (the "Department Manager" option covers the human-in-charge case).
+        roles: Array.from(new Set(
+          (d.employees ?? [])
+            .map(e => e.role)
+            .filter(r => r && !r.endsWith('_director')),
+        )),
+      })))
       setDeptsLoading(false)
       setInvites(team.invitations)
     } catch (e) {
@@ -421,7 +466,9 @@ export default function TeamPage() {
                       <td className="px-5 py-3.5 text-[12.5px] text-[#6B7280]">{inv.department_name || '—'}</td>
                       <td className="px-5 py-3.5">
                         <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#374151]">
-                          {inv.role_name || inv.authority_type || '—'}
+                          {inv.department_role
+                            ? humanizeRole(inv.department_role)
+                            : (inv.authority_type === 'head' ? 'Manager' : inv.role_name || '—')}
                         </span>
                       </td>
                       <td className="px-5 py-3.5">

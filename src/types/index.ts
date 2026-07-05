@@ -76,6 +76,7 @@ export interface TaskOutput {
   deliverable?: string
   agent?: string
   role?: string
+  note?: string
   delegations?: Array<{
     name?: string
     to?: string
@@ -101,6 +102,10 @@ export interface Task {
   due_date?: string | null
   is_overdue?: boolean
   display_status?: 'pending' | 'in_progress' | 'completed' | 'overdue' | 'cancelled'
+  // Set when this task is a "human_task" workflow step waiting on a real teammate.
+  workflow_run_id?: string | null
+  estimated_minutes?: number | null
+  used_ai_assistance?: boolean
 }
 
 export interface DashboardStats {

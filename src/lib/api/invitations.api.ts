@@ -25,6 +25,7 @@ export interface InvitationRow {
   department_name?: string
   role_name?: string
   authority_type?: string
+  department_role?: string | null
   first_name?: string
   last_name?: string
   created_at: string
@@ -51,6 +52,7 @@ export interface PublicInvite {
   department_id?: string
   role_name?: string
   authority_type?: string
+  department_role?: string | null
 }
 
 export const invitationsApi = {
@@ -71,6 +73,7 @@ export const invitationsApi = {
       first_name?: string
       last_name?: string
       authority_type?: string
+      department_role?: string | null
     },
   ) => {
     const client = createApiClient(token)

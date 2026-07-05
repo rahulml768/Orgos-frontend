@@ -16,9 +16,13 @@ export interface ChatSessionMeta {
   sessionKind?: 'alex' | 'employee'
 }
 
+const SESSIONS_PAGE_SIZE = 20
+
 interface ChatStore {
   sessions: ChatSessionMeta[]
   sessionsLoading: boolean
+  sessionsLoadingMore: boolean
+  hasMoreSessions: boolean
   initialized: boolean
   companyScopeId: string | null
   documentsEnabled: boolean
@@ -29,6 +33,7 @@ interface ChatStore {
   initSessions: (token: string) => Promise<void>
   setCompanyScope: (companyId: string | null) => void
   refreshSessions: (token: string) => Promise<void>
+  loadMoreSessions: (token: string) => Promise<void>
   createSession: (token: string) => Promise<string | null>
   loadSessionMessages: (token: string, sessionId: string) => Promise<void>
   updateSession: (id: string, messages: ExtendedChatMessage[], title?: string) => void
@@ -76,6 +81,8 @@ export const useChatStore = create<ChatStore>()(
     (set, get) => ({
       sessions: [],
       sessionsLoading: false,
+      sessionsLoadingMore: false,
+      hasMoreSessions: false,
       initialized: false,
       companyScopeId: null,
       documentsEnabled: true,
@@ -99,15 +106,16 @@ export const useChatStore = create<ChatStore>()(
         if (get().initialized) return
         set({ sessionsLoading: true })
         try {
-          let list = await chatApi.getSessions(token).catch(() => [])
-          if (list.length === 0) {
+          let page = await chatApi.getSessions(token, SESSIONS_PAGE_SIZE, 0).catch(() => null)
+          if (page && page.sessions.length === 0) {
             const created = await chatApi.createSession(token).catch(() => null)
-            if (created) list = [created]
+            if (created) page = { sessions: [created], total: 1, has_more: false }
           }
           set(state => {
             const prevMap = new Map(state.sessions.map(s => [s.id, s]))
             return {
-              sessions: list.map(s => mapSession(s, prevMap.get(s.id))),
+              sessions: (page?.sessions ?? []).map(s => mapSession(s, prevMap.get(s.id))),
+              hasMoreSessions: page?.has_more ?? false,
               initialized: true,
             }
           })
@@ -119,17 +127,43 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
+      // Re-fetches the currently-visible window (not just the first page) so a
+      // background refresh (new session created elsewhere, title updated, etc.)
+      // doesn't make already-loaded-more sessions disappear from the sidebar.
       refreshSessions: async (token) => {
         try {
-          const list = await chatApi.getSessions(token)
+          const currentCount = Math.max(get().sessions.length, SESSIONS_PAGE_SIZE)
+          const page = await chatApi.getSessions(token, currentCount, 0)
           set(state => {
             const prevMap = new Map(state.sessions.map(s => [s.id, s]))
             return {
-              sessions: list.map(s => mapSession(s, prevMap.get(s.id))),
+              sessions: page.sessions.map(s => mapSession(s, prevMap.get(s.id))),
+              hasMoreSessions: page.has_more,
             }
           })
         } catch {
           // Auth/workspace still syncing — keep existing sessions
+        }
+      },
+
+      loadMoreSessions: async (token) => {
+        if (get().sessionsLoadingMore || !get().hasMoreSessions) return
+        set({ sessionsLoadingMore: true })
+        try {
+          const offset = get().sessions.length
+          const page = await chatApi.getSessions(token, SESSIONS_PAGE_SIZE, offset)
+          set(state => {
+            const existingIds = new Set(state.sessions.map(s => s.id))
+            const fresh = page.sessions.filter(s => !existingIds.has(s.id))
+            return {
+              sessions: [...state.sessions, ...fresh.map(s => mapSession(s))],
+              hasMoreSessions: page.has_more,
+            }
+          })
+        } catch {
+          // leave hasMoreSessions as-is — user can retry the button
+        } finally {
+          set({ sessionsLoadingMore: false })
         }
       },
 

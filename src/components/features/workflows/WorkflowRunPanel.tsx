@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ListChecks, Loader2, X, XCircle } from 'lucide-react'
 import type { WorkflowPhase, WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi } from '@/lib/api/workflows.api'
@@ -34,7 +34,8 @@ function PhasesList({ phases }: { phases: WorkflowPhase[] }) {
   return (
     <div className="space-y-2">
       {sorted.map((phase, pidx) => (
-        <div key={phase.id} className={`rounded-lg border px-3 py-2.5 ${phaseRing(phase.status)}`}>
+        // Phase ids can recur non-contiguously — combine with order for a unique key.
+        <div key={`${phase.id}-${phase.order ?? pidx}`} className={`rounded-lg border px-3 py-2.5 ${phaseRing(phase.status)}`}>
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-neutral-500 shadow-sm">
               {pidx + 1}
@@ -86,9 +87,13 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
   const { getToken } = useAuthToken()
   const [live, setLive] = useState(started)
   const [audit, setAudit] = useState<import('@/lib/api/workflows.api').AuditEntry[]>([])
+  // Latest live value, so polling can merge without a functional setState (which
+  // must stay pure — calling onUpdate inside it would setState the parent mid-render).
+  const liveRef = useRef(started)
 
   useEffect(() => {
     setLive(started)
+    liveRef.current = started
   }, [started])
 
   useEffect(() => {
@@ -104,17 +109,17 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
       try {
         const run = await workflowsApi.getRun(token, runId)
         if (cancelled) return
-        setLive(prev => {
-          const next: WorkflowStarted = {
-            ...prev,
-            status: run.status,
-            progress: run.progress ?? prev.progress,
-            phases: run.phases ?? prev.phases,
-            waiting_approval: run.status === 'waiting_approval',
-          }
-          onUpdate?.(next)
-          return next
-        })
+        const base = liveRef.current
+        const next: WorkflowStarted = {
+          ...base,
+          status: run.status,
+          progress: run.progress ?? base.progress,
+          phases: run.phases ?? base.phases,
+          waiting_approval: run.status === 'waiting_approval',
+        }
+        liveRef.current = next
+        setLive(next)
+        onUpdate?.(next)   // async context, not during render — safe
         setAudit(run.audit_trail ?? [])
       } catch {
         // keep last state
