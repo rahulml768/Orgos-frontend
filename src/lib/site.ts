@@ -1,0 +1,22 @@
+// Central marketing-site config used for SEO metadata, sitemap, robots, JSON-LD.
+export const SITE = {
+  name: 'OrgOS',
+  // Root marketing domain. The product app lives on the `app.` subdomain.
+  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://orgos.ai',
+  title: 'OrgOS — Hire AI Employees for Every Department',
+  description:
+    'OrgOS is the AI operating system for modern companies. Hire AI employees that collaborate with your human team — orchestrated across Marketing, Sales, Support, HR and Finance, automated end-to-end, with you always in control.',
+  tagline: 'AI + Human · Together. Orchestrated. Automated.',
+  twitter: '@orgos',
+} as const
+
+// Public marketing routes. Note: /departments and /marketplace are already used
+// by the authenticated app (the (dashboard) group), so the marketing equivalents
+// use keyword-rich, non-colliding slugs while keeping the nav labels intact.
+export const MARKETING_ROUTES = {
+  home: '/',
+  product: '/product',
+  departments: '/ai-departments',
+  marketplace: '/marketplace-agents',
+  pricing: '/pricing',
+} as const

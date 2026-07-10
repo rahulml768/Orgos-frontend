@@ -21,6 +21,7 @@ export const ROUTES = {
   AI_MODELS: '/ai-models',
   METRICS: '/metrics',
   HIRING: '/hiring',
+  MARKETPLACE: '/marketplace',
 } as const
 
 export const QUERY_KEYS = {

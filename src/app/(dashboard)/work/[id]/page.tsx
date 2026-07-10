@@ -40,7 +40,7 @@ export default function WorkspacePage() {
 
   if (!workspace) {
     return (
-      <div className="px-8 py-16 text-center text-sm text-gray-500">
+      <div className="px-4 py-16 text-center text-sm text-gray-500 sm:px-6 lg:px-8">
         Workspace not found.
       </div>
     )

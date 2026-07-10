@@ -1,27 +1,57 @@
 
 > orgos-frontend@0.1.0 dev
-> next dev --webpack
+> next dev
 
-▲ Next.js 16.2.9 (webpack)
+▲ Next.js 16.2.9 (Turbopack)
 - Local:         http://localhost:3000
-- Network:       http://192.168.1.9:3000
+- Network:       http://10.187.28.51:3000
 - Environments: .env.local
-✓ Ready in 1006ms
+✓ Ready in 8.7s
+- Experiments (use with caution):
+  · optimizePackageImports
 
-Attention: Clerk collects telemetry data from its SDKs when connected to development instances.
-The data collected is used to inform Clerk's product roadmap.
-To learn more, including how to opt-out from the telemetry program, visit: https://clerk.com/docs/telemetry.
-
-○ Compiling /chat/[sessionId] ...
- GET /chat/8aafbf46-8012-4962-9c20-503afbc48fc4 200 in 20.5s (next.js: 19.0s, proxy.ts: 681ms, application-code: 898ms)
-[browser] Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview (https://healthy-hedgehog-91.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:12:6092)
- GET /chat/6a8d0f58-7227-49c6-b1ba-ff8dbda99554 200 in 3.2s (next.js: 208ms, proxy.ts: 2.5s, application-code: 482ms)
- GET /chat/1eceb5d8-fb78-4e40-ba58-b4bdd4811a0f 200 in 2.4s (next.js: 1058ms, proxy.ts: 1198ms, application-code: 183ms)
- GET /chat/6a8d0f58-7227-49c6-b1ba-ff8dbda99554 200 in 2.1s (next.js: 288ms, proxy.ts: 732ms, application-code: 1038ms)
-[browser] Clerk: Clerk has been loaded with development keys. Development instances have strict usage limits and should not be used when deploying your application to production. Learn more: https://clerk.com/docs/deployments/overview (https://healthy-hedgehog-91.clerk.accounts.dev/npm/@clerk/clerk-js@6/dist/clerk.browser.js:12:6092)
- GET /chat/1eceb5d8-fb78-4e40-ba58-b4bdd4811a0f 200 in 247ms (next.js: 61ms, proxy.ts: 52ms, application-code: 134ms)
- POST /chat/1eceb5d8-fb78-4e40-ba58-b4bdd4811a0f 200 in 2.7s (next.js: 286ms, proxy.ts: 1076ms, application-code: 1385ms)
-  └─ ƒ invalidateCacheAction() in 25ms ..//node_modules/@clerk/nextjs/dist/esm/app-router/server-actions.js
-○ Compiling /login ...
- GET /login 200 in 7.3s (next.js: 7.0s, proxy.ts: 93ms, application-code: 174ms)
-^C^C
+✓ Compiled in 1019ms
+○ Compiling / ...
+ GET / 200 in 5.3s (next.js: 4.8s, proxy.ts: 81ms, application-code: 394ms)
+ GET /product 200 in 912ms (next.js: 833ms, proxy.ts: 10ms, application-code: 69ms)
+⨯ TypeError: {imported module ./src/app/(marketing)/components/PricingClient.tsx}.FAQS.map is not a function
+    at module evaluation (src\app\(marketing)\pricing\page.tsx:19:20)
+    at module evaluation (E:\OrgOs\orgos-frontend\.next\dev\server\chunks\ssr\[root-of-the-server]__0buzhzu._.js:133:47)
+  17 |   '@context': 'https://schema.org',
+  18 |   '@type': 'FAQPage',
+> 19 |   mainEntity: FAQS.map(f => ({
+     |                    ^
+  20 |     '@type': 'Question',
+  21 |     name: f.q,
+  22 |     acceptedAnswer: { '@type': 'Answer', text: f.a },
+⨯ TypeError: {imported module ./src/app/(marketing)/components/PricingClient.tsx}.FAQS.map is not a function
+    at module evaluation (src\app\(marketing)\pricing\page.tsx:19:20)
+    at module evaluation (E:\OrgOs\orgos-frontend\.next\dev\server\chunks\ssr\[root-of-the-server]__0buzhzu._.js:133:47)
+  17 |   '@context': 'https://schema.org',
+  18 |   '@type': 'FAQPage',
+> 19 |   mainEntity: FAQS.map(f => ({
+     |                    ^
+  20 |     '@type': 'Question',
+  21 |     name: f.q,
+  22 |     acceptedAnswer: { '@type': 'Answer', text: f.a }, {
+  page: '/pricing'
+}
+ GET /pricing 500 in 2.3s (next.js: 2.1s, proxy.ts: 5ms, application-code: 259ms)
+ GET /ai-departments 200 in 727ms (next.js: 636ms, proxy.ts: 6ms, application-code: 84ms)
+ GET /marketplace-agents 200 in 701ms (next.js: 631ms, proxy.ts: 6ms, application-code: 64ms)
+ GET /sitemap.xml 200 in 1240ms (next.js: 1206ms, proxy.ts: 3ms, application-code: 31ms)
+ GET /robots.txt 200 in 466ms (next.js: 450ms, proxy.ts: 7ms, application-code: 9ms)
+✓ Compiled in 285ms
+✓ Compiled in 171ms
+ GET / 200 in 472ms (next.js: 108ms, proxy.ts: 73ms, application-code: 291ms)
+ GET /product 200 in 109ms (next.js: 18ms, proxy.ts: 5ms, application-code: 86ms)
+ GET /pricing 200 in 204ms (next.js: 68ms, proxy.ts: 6ms, application-code: 131ms)
+ GET /ai-departments 200 in 106ms (next.js: 26ms, proxy.ts: 6ms, application-code: 74ms)
+ GET /marketplace-agents 200 in 118ms (next.js: 28ms, proxy.ts: 5ms, application-code: 85ms)
+ GET /pricing 200 in 147ms (next.js: 6ms, proxy.ts: 7ms, application-code: 133ms)
+ GET / 200 in 99ms (next.js: 4ms, proxy.ts: 4ms, application-code: 91ms)
+ GET /robots.txt 200 in 68ms (next.js: 50ms, proxy.ts: 6ms, application-code: 12ms)
+ GET /sitemap.xml 200 in 36ms (next.js: 24ms, proxy.ts: 7ms, application-code: 5ms)
+ GET / 200 in 133ms (next.js: 4ms, proxy.ts: 6ms, application-code: 122ms)
+ GET /login 200 in 264ms (next.js: 111ms, proxy.ts: 5ms, application-code: 148ms)
+[?25h

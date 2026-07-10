@@ -3,13 +3,15 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Mail, UserPlus, Link2, RefreshCw, X, Check,
-  AlertCircle, Loader2, ChevronDown, Search,
+  AlertCircle, Loader2,
 } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { can } from '@/lib/auth/permissions'
 import { departmentsApi } from '@/lib/api/departments.api'
 import { invitationsApi, type InvitationRow } from '@/lib/api/invitations.api'
+import { scrollPage } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
 
 function apiErr(e: unknown, fallback: string) {
   const data = (e as { response?: { data?: { message?: string } } })?.response?.data
@@ -353,15 +355,15 @@ export default function TeamPage() {
   }
 
   return (
-    <div className="min-h-full bg-[#F8F8FA]">
+    <div className={scrollPage}>
       {/* Header */}
-      <div className="border-b border-[#EBEBED] bg-white px-8 py-5">
-        <div className="flex items-center justify-between">
+      <div className="border-b border-[#EBEBED] bg-white px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
               <Mail size={16} className="text-[#0D0D0D]" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-[17px] font-extrabold tracking-[-0.3px] text-[#0D0D0D]">Invitations</h1>
               <p className="text-[12px] text-[#72727E]">Humans reviewing AI work before it reaches you</p>
             </div>
@@ -369,7 +371,7 @@ export default function TeamPage() {
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1a1a1a]"
+            className="flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[13px] font-semibold text-white transition hover:bg-[#1a1a1a] sm:w-auto"
           >
             <UserPlus size={14} />
             Invite
@@ -377,31 +379,19 @@ export default function TeamPage() {
         </div>
 
         {/* Filters */}
-        <div className="mt-4 flex items-center gap-2.5">
-          <div className="relative flex-1 max-w-[320px]">
-            <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-            <input
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search email or department…"
-              className="w-full rounded-[9px] border border-[#E4E4E8] bg-white py-2 pl-8 pr-3 text-[12.5px] text-[#0D0D0D] outline-none placeholder:text-[#C4C4CC] focus:border-[#0D0D0D]"
-            />
-          </div>
-          <div className="relative">
-            <select
-              aria-label="Filter by status"
-              value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as 'all' | DisplayStatus)}
-              className="appearance-none rounded-[9px] border border-[#E4E4E8] bg-white py-2 pl-3 pr-8 text-[12.5px] font-medium text-[#374151] outline-none focus:border-[#0D0D0D]"
-            >
-              {STATUS_FILTERS.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-            </select>
-            <ChevronDown size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
-          </div>
-        </div>
+        <PageListToolbar
+          className="mt-4"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search email or department…"
+          filterValue={statusFilter}
+          onFilterChange={v => setStatusFilter(v as 'all' | DisplayStatus)}
+          filterOptions={STATUS_FILTERS}
+          filterAriaLabel="Filter by status"
+        />
       </div>
 
-      <div className="px-8 py-6 space-y-4">
+      <div className="space-y-4 px-4 py-5 sm:px-6 lg:px-8 lg:py-6">
         {flash && (
           <div className="flex items-center gap-2 rounded-[10px] border border-green-100 bg-green-50 px-4 py-3 text-[13px] text-green-700">
             <Check size={14} /> {flash}

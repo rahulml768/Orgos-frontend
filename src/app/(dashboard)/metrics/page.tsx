@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
@@ -8,6 +8,9 @@ import { canAccessMetrics } from '@/lib/auth/permissions'
 import { ROUTES } from '@/lib/constants'
 import { metricsApi, type UsageResponse, type BudgetStatus, type BudgetRequest } from '@/lib/api/metrics.api'
 import { RefreshCw, Zap, DollarSign, Activity, AlertTriangle, CheckCircle2, Settings2, TrendingUp } from 'lucide-react'
+import { scrollPage, pageContainer, pagePad } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -169,6 +172,8 @@ export default function MetricsPage() {
   const [loading, setLoading] = useState(true)
   const [showBudgetModal, setShowBudgetModal] = useState(false)
   const [flash, setFlash] = useState('')
+  const [search, setSearch] = useState('')
+  const [roleFilter, setRoleFilter] = useState('all')
 
   const load = async () => {
     const token = await getToken()
@@ -209,15 +214,30 @@ export default function MetricsPage() {
   const t = usage?.totals
   const hasAlerts = (budget?.alerts?.length ?? 0) > 0
 
+  const roleOptions = useMemo(() => {
+    const roles = [...new Set((usage?.agents ?? []).map(a => a.agent_role).filter(Boolean))] as string[]
+    return [
+      { value: 'all', label: 'All roles' },
+      ...roles.map(r => ({ value: r, label: getRoleName(r) })),
+    ]
+  }, [usage])
+
+  const filteredAgents = useMemo(() => {
+    return (usage?.agents ?? []).filter(a => {
+      if (roleFilter !== 'all' && (a.agent_role ?? '') !== roleFilter) return false
+      return matchSearch(search, a.agent_name, a.agent_role)
+    })
+  }, [usage, search, roleFilter])
+
   return (
-    <div className="min-h-screen bg-[#FAFAFA] p-6">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
+    <div className={scrollPage}>
+      <div className={`${pageContainer} ${pagePad}`}>
+      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[17px] font-semibold text-[#0D0D0D]">Agent Metrics</h1>
-          <p className="mt-0.5 text-[12.5px] text-[#9CA3AF]">Token usage, cost, and task outcomes per agent</p>
+          <h1 className="text-[15px] font-semibold text-[#323338]">Agent Metrics</h1>
+          <p className="mt-0.5 text-[13px] text-[#676879]">Token usage, cost, and task outcomes per agent</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Range tabs */}
           <div className="flex rounded-[8px] border border-[#E4E4E8] bg-white p-0.5">
             {RANGES.map(r => (
@@ -329,9 +349,26 @@ export default function MetricsPage() {
             <div className="border-b border-[#EBEBED] px-5 py-3.5">
               <h2 className="text-[13px] font-semibold text-[#0D0D0D]">Per-Agent Breakdown</h2>
             </div>
+            {(usage?.agents.length ?? 0) > 0 && (
+              <div className="border-b border-[#EBEBED] px-5 py-3">
+                <PageListToolbar
+                  search={search}
+                  onSearchChange={setSearch}
+                  searchPlaceholder="Search agents…"
+                  filterValue={roleFilter}
+                  onFilterChange={setRoleFilter}
+                  filterOptions={roleOptions}
+                  filterAriaLabel="Filter by role"
+                />
+              </div>
+            )}
             {(usage?.agents.length ?? 0) === 0 ? (
               <div className="py-12 text-center text-[13px] text-[#9CA3AF]">
                 No token data yet — agents will appear here after their first LLM call.
+              </div>
+            ) : filteredAgents.length === 0 ? (
+              <div className="py-12 text-center text-[13px] text-[#9CA3AF]">
+                No agents match your search.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -346,7 +383,7 @@ export default function MetricsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {usage!.agents.map((a, i) => (
+                    {filteredAgents.map((a, i) => (
                       <tr key={a.agent_id ?? i} className="border-b border-[#F5F5F7] last:border-0 hover:bg-[#FAFAFA]">
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-2.5">
@@ -400,6 +437,7 @@ export default function MetricsPage() {
           onClose={() => setShowBudgetModal(false)}
         />
       )}
+      </div>
     </div>
   )
 }

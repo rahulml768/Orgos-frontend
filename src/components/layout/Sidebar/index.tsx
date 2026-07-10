@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { clearAuthSession } from '@/lib/auth/session'
 import { useAuthStore } from '@/stores/auth.store'
@@ -10,8 +10,12 @@ import { useChatStore } from '@/stores/chat.store'
 import { clearPageCache } from '@/lib/pageCache'
 import { beginRouteLoad } from '@/components/layout/RouteLoader'
 import { ROUTES } from '@/lib/constants'
+import { X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { can, isDepartmentAuthority, NAV_PERMISSIONS, canAccessMetrics } from '@/lib/auth/permissions'
+
+// When true, the sidebar renders as an icon-only rail.
+const CollapseContext = createContext(false)
 
 // ── SVG icons ─────────────────────────────────────────────────────────────────
 
@@ -113,6 +117,16 @@ function IconHiring({ active }: { active: boolean }) {
       <rect x="1.5" y="4" width="11" height="8" rx="1.5" stroke="currentColor" strokeWidth="1.3"/>
       <path d="M5 4V3a2 2 0 0 1 4 0v1" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
       <path d="M5 8h4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+    </svg>
+  )
+}
+
+function IconMarketplace({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <path d="M2 5.5h10l-.6 6a1 1 0 0 1-1 .9H3.6a1 1 0 0 1-1-.9L2 5.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="M1.5 5.5 3 2h8l1.5 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="M5.5 8v1.5M8.5 8v1.5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
     </svg>
   )
 }
@@ -225,26 +239,38 @@ function NavItem({
   label,
   icon,
   badge,
+  onNavigate,
 }: {
   href: string
   label: string
   icon: React.ReactNode
   badge?: number
+  onNavigate?: () => void
 }) {
   const pathname = usePathname()
+  const collapsed = useContext(CollapseContext)
   const active = pathname === href || pathname.startsWith(href + '/')
   return (
     <Link
       href={href}
-      className={`mb-px flex w-full items-center gap-2 rounded-lg px-2.5 py-1.75 text-left text-[12.5px] transition-all duration-100 ${
+      onClick={onNavigate}
+      title={collapsed ? label : undefined}
+      className={`mb-px flex w-full items-center rounded-md py-1.5 text-left text-[13px] transition-colors duration-100 ${
+        collapsed ? 'justify-center px-0' : 'gap-2 px-2.5'
+      } ${
         active
-          ? 'bg-white font-semibold text-[#0D0D0D] shadow-[0_1px_3px_rgba(0,0,0,.06)]'
-          : 'font-medium text-[#6B7280] hover:bg-[#F0F0F2]'
+          ? 'bg-[#f5f6f8] font-medium text-[#323338]'
+          : 'font-normal text-[#676879] hover:bg-[#f5f6f8] hover:text-[#323338]'
       }`}
     >
-      {icon}
-      <span className={active ? 'font-semibold' : 'font-medium'}>{label}</span>
-      {badge !== undefined && badge > 0 && (
+      <span className="relative flex shrink-0 items-center justify-center">
+        {icon}
+        {collapsed && badge !== undefined && badge > 0 && (
+          <span className="absolute -right-1.5 -top-1.5 h-2 w-2 rounded-full bg-[#EF4444]" />
+        )}
+      </span>
+      {!collapsed && <span className="min-w-0 truncate">{label}</span>}
+      {!collapsed && badge !== undefined && badge > 0 && (
         <span className="ml-auto rounded-full bg-[#EF4444] px-1.75 py-px text-[10px] font-bold text-white">
           {badge}
         </span>
@@ -265,6 +291,17 @@ function NavSection({
   children: React.ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)
+  const collapsed = useContext(CollapseContext)
+  // In the icon rail there's no room for a header — show items directly, with a
+  // subtle divider above the group.
+  if (collapsed) {
+    return (
+      <div>
+        <div className="mx-2.5 my-1.5 border-t border-[#e6e9ef]" />
+        {children}
+      </div>
+    )
+  }
   return (
     <div>
       <button
@@ -272,7 +309,7 @@ function NavSection({
         onClick={() => setOpen(o => !o)}
         className="flex w-full items-center justify-between px-2.5 pb-0.75 pt-2.5"
       >
-        <span className="text-[9.5px] font-bold uppercase tracking-[0.7px] text-[#C4C4CC]">{label}</span>
+        <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#9aa0b3]">{label}</span>
         <IconChevron open={open} />
       </button>
       {open && <div>{children}</div>}
@@ -280,9 +317,27 @@ function NavSection({
   )
 }
 
+// ── Static group header (non-collapsible) ──────────────────────────────────────
+
+function NavGroupHeader({ label }: { label: string }) {
+  const collapsed = useContext(CollapseContext)
+  if (collapsed) return <div className="mx-2.5 my-1.5 border-t border-[#e6e9ef]" />
+  return (
+    <p className="px-2.5 pb-0.75 pt-3 text-[11px] font-medium uppercase tracking-[0.05em] text-[#9aa0b3]">
+      {label}
+    </p>
+  )
+}
+
 // ── Sidebar ────────────────────────────────────────────────────────────────────
 
-export default function Sidebar() {
+export default function Sidebar({
+  mobileOpen = false,
+  onClose,
+}: {
+  mobileOpen?: boolean
+  onClose?: () => void
+}) {
   const pathname = usePathname()
   const router = useRouter()
   const { getToken } = useAuthToken()
@@ -292,6 +347,19 @@ export default function Sidebar() {
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const createSession = useChatStore(s => s.createSession)
+
+  // Icon-rail collapse (desktop only), persisted per browser.
+  const [collapsed, setCollapsed] = useState(false)
+  useEffect(() => {
+    try { setCollapsed(localStorage.getItem('orgos_sidebar_collapsed') === '1') } catch {}
+  }, [])
+  const toggleCollapsed = () =>
+    setCollapsed(c => {
+      const next = !c
+      try { localStorage.setItem('orgos_sidebar_collapsed', next ? '1' : '0') } catch {}
+      return next
+    })
+  const isRail = collapsed && !mobileOpen
 
   const handleNewChat = async () => {
     // Show the bar immediately — createSession() is a network round trip, and
@@ -323,6 +391,7 @@ export default function Sidebar() {
   const isSettings = pathname === ROUTES.SETTINGS || pathname.startsWith(ROUTES.SETTINGS + '/')
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
   const isHiring = pathname === ROUTES.HIRING || pathname.startsWith(ROUTES.HIRING + '/')
+  const isMarketplace = pathname === ROUTES.MARKETPLACE || pathname.startsWith(ROUTES.MARKETPLACE + '/')
   const isWorkflow = pathname.startsWith('/workflows')
   const isOrchestrator = pathname.startsWith(ROUTES.ORCHESTRATOR)
   const isPlanner = pathname.startsWith(ROUTES.PLANNER)
@@ -337,6 +406,9 @@ export default function Sidebar() {
     return can(workspaceAccess, perm)
   }
 
+  const hasWorkspaceGroup = showNav('departments') || showNav('work') || showNav('approvals') || showNav('documents')
+  const hasPeopleGroup = showNav('team') || showNav('hiring')
+  const hasSetupGroup = showNav('integrations') || showNav('settings')
   const hasAiOps = showNav('orchestrator') || showNav('workflows') || showNav('planner')
   const hasComms = showNav('discussions') || showNav('agentChat')
   const hasConfigure = showNav('aiModels') || canAccessMetrics(workspaceAccess)
@@ -346,65 +418,126 @@ export default function Sidebar() {
   const configureOpen = isAiModels || isMetrics
 
   return (
-    <aside className="flex h-screen w-65 shrink-0 flex-col overflow-hidden border-r border-[#EBEBED] bg-[#FAFAFA]">
+    <CollapseContext.Provider value={isRail}>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation menu"
+          className="fixed inset-0 z-40 bg-black/50 md:hidden"
+          onClick={onClose}
+        />
+      )}
+    <aside
+      className={[
+        'scrollbar-none flex h-full flex-col overflow-hidden border-r border-[#e6e9ef] bg-white',
+        mobileOpen
+          ? 'fixed inset-y-0 left-0 z-50 h-[100dvh] w-[min(280px,92vw)] shadow-xl'
+          : isRail ? 'relative h-full w-16 shrink-0' : 'relative h-full w-[260px] shrink-0',
+      ].join(' ')}
+    >
 
-      {/* Logo */}
-      <div className="px-4 pb-3.5 pt-5">
-        <OrgOsLogo />
+      {/* Logo + collapse toggle */}
+      <div className={`flex items-center gap-2 pb-3.5 pt-5 ${isRail ? 'flex-col px-2' : 'justify-between px-4'}`}>
+        {isRail ? (
+          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#0D0D0D]">
+            <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+              <rect x="2" y="6" width="14" height="10" rx="2.5" stroke="white" strokeWidth="1.4" />
+              <circle cx="6.5" cy="10" r="1.5" fill="white" />
+              <circle cx="11.5" cy="10" r="1.5" fill="white" />
+              <path d="M6.5 13h5" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
+              <line x1="9" y1="6" x2="9" y2="3.5" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
+              <circle cx="9" cy="3" r="1.2" fill="white" />
+            </svg>
+          </div>
+        ) : (
+          <OrgOsLogo />
+        )}
+        {mobileOpen ? (
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E8E8EC] text-[#72727E] md:hidden"
+            aria-label="Close menu"
+          >
+            <X size={16} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#323338] md:flex"
+          >
+            {isRail ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+          </button>
+        )}
       </div>
 
       {/* New Chat button */}
       {showNav('alexChat') && (
-        <div className="px-2.5 pb-2">
+        <div className={isRail ? 'px-2 pb-2' : 'px-2.5 pb-2'}>
           <button
             type="button"
             onClick={handleNewChat}
-            className="flex w-full cursor-pointer items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-white px-3 py-2.25 text-[13px] font-semibold text-[#3F3F46] shadow-[0_1px_2px_rgba(0,0,0,.04)] transition-all hover:border-[#D0D0D4] hover:bg-[#F8F8FA]"
+            title={isRail ? 'New chat' : undefined}
+            className={`flex w-full cursor-pointer items-center rounded-md border border-[#e6e9ef] bg-white text-[13px] font-medium text-[#323338] transition hover:bg-[#f5f6f8] ${
+              isRail ? 'justify-center px-0 py-2' : 'gap-2 px-3 py-2'
+            }`}
           >
             <IconPlus />
-            New chat
+            {!isRail && 'New chat'}
           </button>
-        </div>
+          </div>
       )}
 
       {/* Nav */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <nav className="border-t border-[#EBEBED] px-2.5 py-1.5">
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+        <nav className="border-t border-[#e6e9ef] px-2.5 py-1.5">
           {showNav('dashboard') && (
-            <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} />
+            <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} onNavigate={onClose} />
           )}
+
+          {hasWorkspaceGroup && <NavGroupHeader label="Workspace" />}
           {showNav('departments') && (
-            <NavItem href={ROUTES.DEPARTMENTS} label="Departments" icon={<IconDepts active={isDepts} />} />
+            <NavItem href={ROUTES.DEPARTMENTS} label="Departments" icon={<IconDepts active={isDepts} />} onNavigate={onClose} />
           )}
           {(showNav('work') || showNav('approvals')) && (
-            <NavItem href={ROUTES.WORK} label="Work" icon={<IconWork active={isWork} />} />
+            <NavItem href={ROUTES.WORK} label="Work" icon={<IconWork active={isWork} />} onNavigate={onClose} />
           )}
           {showNav('documents') && (
-            <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} />
+            <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} onNavigate={onClose} />
           )}
-          {showNav('integrations') && (
-            <NavItem href={ROUTES.INTEGRATIONS} label="Integrations" icon={<IconIntegrations active={isIntegrations} />} />
-          )}
-          {showNav('settings') && (
-            <NavItem href={ROUTES.SETTINGS} label="Settings" icon={<IconSettings active={isSettings} />} />
-          )}
+
+          {hasPeopleGroup && <NavGroupHeader label="People" />}
           {showNav('team') && (
-            <NavItem href={ROUTES.TEAM} label="Invitations" icon={<IconTeam active={isTeam} />} />
+            <NavItem href={ROUTES.TEAM} label="Invitations" icon={<IconTeam active={isTeam} />} onNavigate={onClose} />
           )}
           {showNav('hiring') && (
-            <NavItem href={ROUTES.HIRING} label="Hiring" icon={<IconHiring active={isHiring} />} />
+            <NavItem href={ROUTES.HIRING} label="Hiring" icon={<IconHiring active={isHiring} />} onNavigate={onClose} />
+          )}
+          {showNav('hiring') && (
+            <NavItem href={ROUTES.MARKETPLACE} label="Marketplace" icon={<IconMarketplace active={isMarketplace} />} onNavigate={onClose} />
+          )}
+
+          {hasSetupGroup && <NavGroupHeader label="Setup" />}
+          {showNav('integrations') && (
+            <NavItem href={ROUTES.INTEGRATIONS} label="Integrations" icon={<IconIntegrations active={isIntegrations} />} onNavigate={onClose} />
+          )}
+          {showNav('settings') && (
+            <NavItem href={ROUTES.SETTINGS} label="Settings" icon={<IconSettings active={isSettings} />} onNavigate={onClose} />
           )}
 
           {hasAiOps && (
             <NavSection label="AI Operations" defaultOpen={aiOpsOpen}>
               {showNav('orchestrator') && (
-                <NavItem href={ROUTES.ORCHESTRATOR} label="Orchestrator" icon={<IconOrchestrator active={isOrchestrator} />} />
+                <NavItem href={ROUTES.ORCHESTRATOR} label="Orchestrator" icon={<IconOrchestrator active={isOrchestrator} />} onNavigate={onClose} />
               )}
               {showNav('workflows') && (
-                <NavItem href={ROUTES.WORKFLOW_EDITOR} label="Workflows" icon={<IconWorkflow active={isWorkflow} />} />
+                <NavItem href={ROUTES.WORKFLOW_EDITOR} label="Workflows" icon={<IconWorkflow active={isWorkflow} />} onNavigate={onClose} />
               )}
               {showNav('planner') && (
-                <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} />
+                <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} onNavigate={onClose} />
               )}
             </NavSection>
           )}
@@ -412,10 +545,10 @@ export default function Sidebar() {
           {hasComms && (
             <NavSection label="Communication" defaultOpen={commsOpen}>
               {showNav('discussions') && (
-                <NavItem href={ROUTES.DISCUSSIONS} label="Discussions" icon={<IconDiscussions active={isDiscussions} />} />
+                <NavItem href={ROUTES.DISCUSSIONS} label="Discussions" icon={<IconDiscussions active={isDiscussions} />} onNavigate={onClose} />
               )}
               {showNav('agentChat') && (
-                <NavItem href={ROUTES.AGENT_CHAT} label="Agent Chat" icon={<IconAgentChat active={isAgentChat} />} />
+                <NavItem href={ROUTES.AGENT_CHAT} label="Agent Chat" icon={<IconAgentChat active={isAgentChat} />} onNavigate={onClose} />
               )}
             </NavSection>
           )}
@@ -423,10 +556,10 @@ export default function Sidebar() {
           {hasConfigure && (
             <NavSection label="Configure" defaultOpen={configureOpen}>
               {showNav('aiModels') && (
-                <NavItem href={ROUTES.AI_MODELS} label="AI Models" icon={<IconAiModels active={isAiModels} />} />
+                <NavItem href={ROUTES.AI_MODELS} label="AI Models" icon={<IconAiModels active={isAiModels} />} onNavigate={onClose} />
               )}
               {canAccessMetrics(workspaceAccess) && (
-                <NavItem href={ROUTES.METRICS} label="Metrics" icon={<IconMetrics active={isMetrics} />} />
+                <NavItem href={ROUTES.METRICS} label="Metrics" icon={<IconMetrics active={isMetrics} />} onNavigate={onClose} />
               )}
             </NavSection>
           )}
@@ -434,33 +567,56 @@ export default function Sidebar() {
       </div>
 
       {/* Workspace badge */}
-      {activeWorkspace && (
-        <div className="mx-2.5 mb-2 shrink-0 rounded-[9px] border border-[#E8E8EC] bg-white px-3 py-2.5">
-          <p className="mb-0.5 text-[9.5px] font-bold uppercase tracking-[0.6px] text-[#9CA3AF]">Workspace</p>
-          <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{activeWorkspace.name}</p>
+      {activeWorkspace && !isRail && (
+        <div className="mx-2.5 mb-2 shrink-0 rounded-lg border border-[#e6e9ef] bg-white px-3 py-2">
+          <p className="mb-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-[#9aa0b3]">Workspace</p>
+          <p className="truncate text-[13px] font-medium text-[#323338]">{activeWorkspace.name}</p>
         </div>
       )}
 
       {/* User profile */}
-      <div className="shrink-0 border-t border-[#EBEBED] p-2.5">
-        <div className="flex items-center gap-2.5 px-2 pb-1.5 pt-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D0D0D] text-[11px] font-bold text-white">
-            {initials}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{firstName} {lastName}</p>
-            <p className="truncate text-[11px] text-[#9CA3AF]">{userProfile?.email ?? ''}</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="flex w-full items-center gap-1.5 rounded-[7px] px-2 py-1.5 text-[12px] font-medium text-[#9CA3AF] transition-all hover:bg-[#F0F0F2] hover:text-[#374151]"
-        >
-          <IconSignOut />
-          Sign out
-        </button>
+      <div className={`shrink-0 border-t border-[#e6e9ef] ${isRail ? 'flex flex-col items-center gap-1 p-2' : 'p-2.5'}`}>
+        {isRail ? (
+          <>
+            <div
+              title={`${firstName} ${lastName}`.trim()}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D0D0D] text-[11px] font-bold text-white"
+            >
+              {initials}
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title="Sign out"
+              aria-label="Sign out"
+              className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[#9CA3AF] transition-all hover:bg-[#F0F0F2] hover:text-[#374151]"
+            >
+              <IconSignOut />
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="flex items-center gap-2.5 px-2 pb-1.5 pt-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D0D0D] text-[11px] font-bold text-white">
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium text-[#323338]">{firstName} {lastName}</p>
+                <p className="truncate text-[12px] text-[#676879]">{userProfile?.email ?? ''}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="flex w-full items-center gap-1.5 rounded-[7px] px-2 py-1.5 text-[12px] font-medium text-[#9CA3AF] transition-all hover:bg-[#F0F0F2] hover:text-[#374151]"
+            >
+              <IconSignOut />
+              Sign out
+            </button>
+          </>
+        )}
       </div>
     </aside>
+    </CollapseContext.Provider>
   )
 }

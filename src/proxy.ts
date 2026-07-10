@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
+// Auth entry points that must stay reachable without a session.
 const PUBLIC_PREFIXES = ['/login', '/signup']
 
+// Public marketing site (root domain). These render for everyone; the home
+// route additionally redirects logged-in visitors to their dashboard.
+const MARKETING_PREFIXES = ['/product', '/pricing', '/ai-departments', '/marketplace-agents']
+
+// Exact public paths (home + crawler files).
+const PUBLIC_EXACT = new Set(['/', '/robots.txt', '/sitemap.xml'])
+
 function isPublic(pathname: string) {
-  return PUBLIC_PREFIXES.some(p => pathname === p || pathname.startsWith(`${p}/`))
+  if (PUBLIC_EXACT.has(pathname)) return true
+  return [...PUBLIC_PREFIXES, ...MARKETING_PREFIXES].some(
+    p => pathname === p || pathname.startsWith(`${p}/`),
+  )
 }
 
 export default function proxy(request: NextRequest) {

@@ -1,14 +1,18 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { workApi, type WorkspaceSummary } from '@/lib/api/work.api'
 import { ROUTES } from '@/lib/constants'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
+import { scrollPage, pageContainer, pagePad, btnSecondary } from '@/components/layout/responsive'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 import {
   Briefcase, Loader2, RefreshCw, ChevronRight, Presentation, ShieldAlert,
 } from 'lucide-react'
@@ -28,14 +32,16 @@ export default function WorkPage() {
   const showAlex = canAccessAlex(workspaceAccess)
   const deptLabel = (workspaceAccess?.departments ?? []).map(d => d.name).filter(Boolean).join(' · ')
   const searchParams = useSearchParams()
+  const router = useRouter()
   const tab = (searchParams.get('tab') as TabId) || 'active'
   const CK = `work:${tab}:${workspaceId}`
   const cached = getPageCache<WorkspaceSummary[]>(CK)
   const [items, setItems] = useState<WorkspaceSummary[]>(cached ?? [])
   const [loading, setLoading] = useState(!cached)
+  const [search, setSearch] = useState('')
+  const [deptFilter, setDeptFilter] = useState('all')
 
   const load = useCallback(async () => {
-    // Show this tab's cached items instantly; spinner only when nothing cached.
     const c = getPageCache<WorkspaceSummary[]>(CK)
     if (c) setItems(c)
     else setLoading(true)
@@ -56,76 +62,97 @@ export default function WorkPage() {
 
   const needsApprovalCount = items.filter(i => i.needs_approval).length
 
+  const deptOptions = useMemo(() => {
+    const names = [...new Set(items.map(i => i.department_name).filter(Boolean))] as string[]
+    return [
+      { value: 'all', label: 'All departments' },
+      { value: '__approval__', label: 'Needs approval' },
+      ...names.map(n => ({ value: n, label: n })),
+    ]
+  }, [items])
+
+  const filteredItems = useMemo(() => {
+    return items.filter(item => {
+      if (deptFilter === '__approval__' && !item.needs_approval) return false
+      if (deptFilter !== 'all' && deptFilter !== '__approval__' && item.department_name !== deptFilter) return false
+      return matchSearch(search, item.title, item.preview, item.department_name, item.assigned_to)
+    })
+  }, [items, search, deptFilter])
+
   return (
-    <div className="min-h-full bg-gray-50">
-      <div className="border-b border-gray-100 bg-white px-8 py-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Work</h1>
-            <p className="mt-0.5 text-sm text-gray-500">
-              {deptLabel
-                ? `${deptLabel} — deliverables and approvals for your department`
-                : 'Active workspaces — deliverables, approvals, and linked chat in one place'}
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => load()}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 hover:bg-gray-50"
-          >
-            <RefreshCw size={14} /> Refresh
+    <div className={scrollPage}>
+      <PageHeader
+        icon={<Briefcase size={15} />}
+        title="Work"
+        subtitle={
+          deptLabel
+            ? `${deptLabel} — deliverables & approvals`
+            : 'Deliverables, approvals, and linked chat'
+        }
+        actions={
+          <button type="button" onClick={() => load()} className={btnSecondary}>
+            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+            Refresh
           </button>
-        </div>
+        }
+      />
 
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {TABS.map(t => (
-            <Link
-              key={t.id}
-              href={`${ROUTES.WORK}?tab=${t.id}`}
-              className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${
-                tab === t.id
-                  ? 'bg-gray-900 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-              }`}
-            >
-              {t.label}
-              {t.id === 'active' && needsApprovalCount > 0 && (
-                <span className="ml-1.5 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
-                  {needsApprovalCount}
-                </span>
-              )}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <div className={`${pageContainer} ${pagePad}`}>
+          <PageListToolbar
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search work…"
+            statusFilter={{
+              value: tab,
+              onChange: v => router.push(`${ROUTES.WORK}?tab=${v}`),
+              ariaLabel: 'Status',
+              options: TABS.map(t => ({
+                value: t.id,
+                label: t.id === 'active' && needsApprovalCount > 0 ? `Active (${needsApprovalCount})` : t.label,
+              })),
+            }}
+            filterValue={deptFilter}
+            onFilterChange={setDeptFilter}
+            filterOptions={deptOptions}
+            filterAriaLabel="Filter work"
+          />
 
-      <div className="mx-auto max-w-3xl px-6 py-8">
         {loading ? (
-          <div className="flex justify-center py-20">
-            <Loader2 className="animate-spin text-gray-400" size={24} />
+          <div className="flex justify-center py-16">
+            <Loader2 className="animate-spin text-[#9CA3AF]" size={22} />
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-gray-200 bg-white px-8 py-16 text-center">
-            <Briefcase className="mx-auto text-gray-300" size={32} />
-            <p className="mt-3 text-sm font-medium text-gray-700">
-              {tab === 'active' ? 'No active work right now' : 'Nothing here yet'}
+          <div className="rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-14 text-center">
+            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[11px] bg-[#F4F4F5]">
+              <Briefcase size={18} className="text-[#9CA3AF]" />
+            </div>
+            <p className="text-[13px] font-semibold text-[#0D0D0D]">
+              {tab === 'active' ? 'No active work' : tab === 'done' ? 'Nothing completed yet' : 'No workspaces yet'}
             </p>
-            <p className="mt-1 text-sm text-gray-500">
-              {tab === 'active' ? 'No active work right now' : 'Nothing here yet'}
-              {deptLabel && ` in ${deptLabel}`}.
-              {showAlex && (
+            <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-[#9CA3AF]">
+              {deptLabel && `Nothing in ${deptLabel} right now. `}
+              {showAlex ? (
                 <>
-                  {' '}Start in{' '}
-                  <Link href={ROUTES.CHAT} className="text-[#E8915A] underline">Chat with Alex</Link>
+                  Start in{' '}
+                  <Link href={ROUTES.CHAT} className="font-medium text-[#0D0D0D] underline">
+                    Chat with Alex
+                  </Link>
                   {' '}— a workspace opens when the team delivers.
                 </>
+              ) : (
+                'Workspaces appear here when your team delivers.'
               )}
             </p>
           </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-14 text-center">
+            <p className="text-[13px] font-semibold text-[#0D0D0D]">No matches</p>
+            <p className="mt-1 text-[12px] text-[#9CA3AF]">Try a different search or filter.</p>
+          </div>
         ) : (
-          <ul className="space-y-3">
-            {items.map(item => (
-              <WorkspaceCard key={item.id} item={item} />
+          <ul className="divide-y divide-[#e6e9ef] overflow-hidden rounded-lg border border-[#e6e9ef] bg-white">
+            {filteredItems.map(item => (
+              <WorkspaceRow key={item.id} item={item} />
             ))}
           </ul>
         )}
@@ -134,36 +161,43 @@ export default function WorkPage() {
   )
 }
 
-function WorkspaceCard({ item }: { item: WorkspaceSummary }) {
+function WorkspaceRow({ item }: { item: WorkspaceSummary }) {
+  const Icon = item.slide_count > 0 ? Presentation : Briefcase
+
   return (
     <li>
       <Link
         href={`${ROUTES.WORK}/${item.id}`}
-        className="group flex items-start gap-4 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm transition hover:border-[#E8915A]/40 hover:shadow-md"
+        className="group flex items-center gap-3 px-4 py-3 transition hover:bg-[#f5f6f8] sm:px-5"
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1A1F36] text-[#E8915A]">
-          {item.slide_count > 0 ? <Presentation size={18} /> : <Briefcase size={18} />}
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#e6e9ef] bg-white text-[#676879]">
+          <Icon size={14} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-[15px] font-semibold text-gray-900 group-hover:text-[#1A1F36]">
+            <h2 className="truncate text-[13px] font-medium text-[#323338]">
               {item.title}
             </h2>
             {item.needs_approval && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
-                <ShieldAlert size={10} /> Needs approval
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+                <ShieldAlert size={9} /> Approval
+              </span>
+            )}
+            {item.workspace_status === 'done' && (
+              <span className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-semibold text-[#72727E]">
+                Done
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-gray-500">
+          <p className="mt-0.5 truncate text-[11.5px] text-[#9CA3AF]">
             {[item.department_name, item.assigned_to].filter(Boolean).join(' · ')}
             {item.slide_count > 0 && ` · ${item.slide_count} slides`}
           </p>
           {item.preview && (
-            <p className="mt-2 line-clamp-2 text-sm text-gray-600">{item.preview}</p>
+            <p className="mt-1 line-clamp-1 text-[12px] text-[#6B7280]">{item.preview}</p>
           )}
         </div>
-        <ChevronRight size={18} className="mt-2 shrink-0 text-gray-300 group-hover:text-gray-500" />
+        <ChevronRight size={15} className="shrink-0 text-[#C4C4CC] group-hover:text-[#9CA3AF]" />
       </Link>
     </li>
   )

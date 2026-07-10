@@ -65,9 +65,9 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-hidden lg:flex-row">
       {/* ── Left panel ── */}
-      <div className="flex w-110 min-w-110 shrink-0 flex-col justify-center bg-white px-12">
+      <div className="flex w-full flex-col justify-center bg-white px-6 py-10 sm:px-10 lg:w-[440px] lg:shrink-0 lg:px-12">
         <div className="mb-12">
           <OrgOsLogo />
         </div>
@@ -164,7 +164,7 @@ export default function SignupPage() {
       </div>
 
       {/* ── Right dark panel ── */}
-      <div className="relative flex flex-1 flex-col justify-center overflow-hidden bg-[#0A0A0A] px-18 py-16">
+      <div className="relative hidden flex-1 flex-col justify-center overflow-hidden bg-[#0A0A0A] px-8 py-12 lg:flex lg:px-18 lg:py-16">
         <div className="auth-dot-grid pointer-events-none absolute inset-0" />
 
         <div className="relative z-10">

@@ -330,13 +330,13 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#fafafa]">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-[#fafafa]">
 
       {/* ── LEFT ── */}
       <div className="flex w-full flex-col bg-white shadow-sm lg:w-[52%] xl:w-[50%]">
 
         {/* Logo + step label */}
-        <div className="flex items-center justify-between px-8 pt-7 pb-1 lg:px-12">
+        <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900 shadow-sm shadow-gray-200">
               <Bot size={16} className="text-white" />
@@ -349,7 +349,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-8 pt-5 pb-6 lg:px-12">
+        <div className="flex-1 overflow-y-auto px-4 pt-5 pb-6 sm:px-8 lg:px-12">
 
           {step === 1 && (
             <Step1
@@ -386,7 +386,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Bottom nav */}
-        <div className="flex items-center justify-between border-t border-gray-100 bg-white/90 px-8 py-4 backdrop-blur lg:px-12">
+        <div className="flex items-center justify-between border-t border-gray-100 bg-white/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
             {step > 1 && step < 4 ? (
               <button

@@ -12,6 +12,7 @@ import { isDepartmentAuthority } from '@/lib/auth/permissions'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { collectConnectFromAction, suggestionsFromMessage } from '@/lib/chat/connectSuggestions'
+import { appPage } from '@/components/layout/responsive'
 
 interface AgentDef {
   id: string
@@ -244,6 +245,7 @@ export default function AgentChatPage() {
   const [streamSuggestions, setStreamSuggestions] = useState<ConnectSuggestion[]>([])
   const [typingStatus, setTypingStatus] = useState('')
   const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
+  const [mobileAgentList, setMobileAgentList] = useState(true)
   const sessionMap = useRef<Record<string, string>>({})
   const bottomRef = useRef<HTMLDivElement>(null)
 
@@ -363,6 +365,7 @@ export default function AgentChatPage() {
     setInput('')
     setStreamText('')
     setStreamSuggestions([])
+    setMobileAgentList(false)
     void loadMessages(agent)
   }
 
@@ -506,11 +509,11 @@ export default function AgentChatPage() {
   }
 
   return (
-    <div className="flex h-full overflow-hidden bg-[#F8F8FA]">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-[#EBEBED] bg-white">
-        <div className="border-b border-[#EBEBED] px-4 py-4">
-          <h1 className="text-[14px] font-extrabold tracking-[-0.3px] text-[#0D0D0D]">Agent Chat</h1>
-          <p className="mt-0.5 text-[11.5px] text-[#72727E]">Chat directly with AI employees</p>
+    <div className={appPage}>
+      <aside className={`flex w-full shrink-0 flex-col border-r border-[#e6e9ef] bg-white sm:w-64 ${mobileAgentList ? 'flex' : 'hidden'} md:flex`}>
+        <div className="border-b border-[#e6e9ef] px-4 py-3.5">
+          <h1 className="text-[15px] font-semibold tracking-[-0.01em] text-[#323338]">Agent Chat</h1>
+          <p className="mt-0.5 text-[13px] text-[#676879]">Chat directly with AI employees</p>
         </div>
 
         <div className="flex-1 overflow-y-auto p-2">
@@ -526,7 +529,7 @@ export default function AgentChatPage() {
                 type="button"
                 onClick={() => selectAgent(agent)}
                 className={`mb-px flex w-full items-center gap-2.5 rounded-[9px] px-2.5 py-2 text-left transition ${
-                  activeAgent.id === agent.id ? 'bg-[#F4F4F5]' : 'hover:bg-[#F8F8FA]'
+                  activeAgent.id === agent.id ? 'bg-[#f5f6f8]' : 'hover:bg-[#f5f6f8]'
                 }`}
               >
                 <div className="relative shrink-0">
@@ -547,8 +550,15 @@ export default function AgentChatPage() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex shrink-0 items-center gap-3 border-b border-[#EBEBED] bg-white px-6 py-4">
+      <div className={`flex min-w-0 flex-1 flex-col ${!mobileAgentList ? 'flex' : 'hidden'} md:flex`}>
+        <div className="flex shrink-0 items-center gap-3 border-b border-[#EBEBED] bg-white px-4 py-3 sm:px-6 sm:py-4">
+          <button
+            type="button"
+            onClick={() => setMobileAgentList(true)}
+            className="rounded-md px-2 py-1 text-[12px] font-semibold text-[#72727E] hover:bg-[#F4F4F5] md:hidden"
+          >
+            ← Agents
+          </button>
           <div className="relative shrink-0">
             <div className={`flex h-10 w-10 items-center justify-center rounded-[11px] text-[13px] font-bold text-white ${activeAgent.color}`}>
               {activeAgent.initials}
@@ -571,7 +581,7 @@ export default function AgentChatPage() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6">
           {loadingMessages ? (
             <div className="flex justify-center py-12">
               <Loader2 size={22} className="animate-spin text-[#9CA3AF]" />
@@ -632,7 +642,7 @@ export default function AgentChatPage() {
           )}
         </div>
 
-        <div className="shrink-0 px-6 pb-6 pt-2">
+        <div className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
           <div className="mx-auto max-w-2xl">
             {!activeAgent.isAlex && (
               <div className="mb-2 flex gap-2">

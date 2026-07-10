@@ -1,7 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
+import { scrollPage } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 interface ModelDef {
   id: string
@@ -75,6 +78,23 @@ const SPEED_COLOR: Record<string, string> = {
 export default function AiModelsPage() {
   const [models, setModels] = useState(MODELS)
   const [activeModel, setActiveModel] = useState(MODELS[0])
+  const [search, setSearch] = useState('')
+  const [providerFilter, setProviderFilter] = useState('all')
+
+  const providerOptions = useMemo(() => {
+    const providers = [...new Set(models.map(m => m.provider))].sort()
+    return [
+      { value: 'all', label: 'All providers' },
+      ...providers.map(p => ({ value: p, label: p })),
+    ]
+  }, [models])
+
+  const filteredModels = useMemo(() => {
+    return models.filter(m => {
+      if (providerFilter !== 'all' && m.provider !== providerFilter) return false
+      return matchSearch(search, m.name, m.provider, m.description, m.useCase)
+    })
+  }, [models, search, providerFilter])
 
   const toggleActive = (id: string) => {
     setModels(prev => prev.map(m => ({ ...m, active: m.id === id })))
@@ -83,8 +103,8 @@ export default function AiModelsPage() {
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-[#F8F8FA]">
-      <div className="mx-auto max-w-[900px] px-8 py-8">
+    <div className={scrollPage}>
+      <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">AI Models</h1>
@@ -105,10 +125,25 @@ export default function AiModelsPage() {
           </span>
         </div>
 
+        <PageListToolbar
+          className="mb-4"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search models…"
+          filterValue={providerFilter}
+          onFilterChange={setProviderFilter}
+          filterOptions={providerOptions}
+          filterAriaLabel="Filter by provider"
+        />
+
         {/* Model list */}
         <div className="space-y-3">
           <p className="text-[11px] font-bold uppercase tracking-[0.6px] text-[#9CA3AF]">Available models</p>
-          {models.map(model => (
+          {filteredModels.length === 0 ? (
+            <div className="rounded-[14px] border border-dashed border-[#E8E8EC] bg-white py-12 text-center text-[13px] text-[#9CA3AF]">
+              No models match your search.
+            </div>
+          ) : filteredModels.map(model => (
             <div
               key={model.id}
               className={`rounded-[14px] border bg-white p-5 transition ${

@@ -10,6 +10,7 @@ import {
   type DiscussionMessage,
 } from '@/lib/api/discussions.api'
 import { MarkdownText } from '@/components/ui/MarkdownText'
+import { appPage } from '@/components/layout/responsive'
 import { PromptDialog } from '@/components/ui/PromptDialog'
 
 const DEPT_COLORS: Record<string, string> = {
@@ -60,6 +61,7 @@ export default function DiscussionsPage() {
   const [newChannelOpen, setNewChannelOpen] = useState(false)
   const [channelCreating, setChannelCreating] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [mobileChannels, setMobileChannels] = useState(true)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const loadChannels = useCallback(async () => {
@@ -167,11 +169,11 @@ export default function DiscussionsPage() {
     .join(' ')
 
   return (
-    <div className="flex h-full overflow-hidden bg-[#F8F8FA]">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-[#EBEBED] bg-white">
+    <div className={appPage}>
+      <aside className={`flex w-full shrink-0 flex-col border-r border-[#EBEBED] bg-white sm:w-64 ${mobileChannels ? 'flex' : 'hidden'} md:flex`}>
         <div className="border-b border-[#EBEBED] p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
-            <h1 className="text-[14px] font-extrabold tracking-[-0.3px] text-[#0D0D0D]">Discussions</h1>
+            <h1 className="text-[15px] font-semibold tracking-[-0.01em] text-[#323338]">Discussions</h1>
             <button
               type="button"
               title="Refresh channels"
@@ -181,14 +183,14 @@ export default function DiscussionsPage() {
               <RefreshCw size={13} className={loadingChannels ? 'animate-spin' : ''} />
             </button>
           </div>
-          <div className="flex items-center gap-2 rounded-[9px] border border-[#E8E8EC] bg-[#F8F8FA] px-3 py-2">
-            <Search size={13} className="shrink-0 text-[#9CA3AF]" />
+          <div className="flex items-center gap-2 rounded-md border border-[#e6e9ef] bg-[#f5f6f8] px-3 py-1.5">
+            <Search size={13} className="shrink-0 text-[#9aa0b3]" />
             <input
               type="text"
               placeholder="Search channels…"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              className="w-full bg-transparent text-[12.5px] text-[#0D0D0D] outline-none placeholder:text-[#9CA3AF]"
+              className="w-full bg-transparent text-[13px] text-[#323338] outline-none placeholder:text-[#9aa0b3]"
             />
           </div>
         </div>
@@ -210,7 +212,7 @@ export default function DiscussionsPage() {
               <button
                 key={ch.id}
                 type="button"
-                onClick={() => setActiveChannel(ch)}
+                onClick={() => { setActiveChannel(ch); setMobileChannels(false) }}
                 className={`mb-px flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-2 text-left transition ${
                   activeChannel?.id === ch.id
                     ? 'bg-[#F4F4F5] text-[#0D0D0D]'
@@ -234,7 +236,7 @@ export default function DiscussionsPage() {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className={`flex min-w-0 flex-1 flex-col ${!mobileChannels && activeChannel ? 'flex' : 'hidden'} md:flex`}>
         {error && (
           <div className="shrink-0 border-b border-amber-200 bg-amber-50 px-6 py-2 text-[12px] text-amber-900">
             {error}
@@ -243,8 +245,15 @@ export default function DiscussionsPage() {
 
         {activeChannel ? (
           <>
-            <div className="flex shrink-0 items-center gap-3 border-b border-[#EBEBED] bg-white px-6 py-4">
-              <Hash size={15} className="text-[#9CA3AF]" />
+            <div className="flex shrink-0 items-center gap-3 border-b border-[#EBEBED] bg-white px-4 py-3 sm:px-6 sm:py-4">
+              <button
+                type="button"
+                onClick={() => setMobileChannels(true)}
+                className="rounded-md px-2 py-1 text-[12px] font-semibold text-[#72727E] hover:bg-[#F4F4F5] md:hidden"
+              >
+                ← Channels
+              </button>
+              <Hash size={15} className="hidden text-[#9CA3AF] sm:block" />
               <div>
                 <p className="text-[14px] font-bold text-[#0D0D0D]">{activeChannel.name}</p>
                 <p className="text-[11px] text-[#72727E]">{deptLabel}</p>
@@ -262,7 +271,7 @@ export default function DiscussionsPage() {
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5 sm:px-6 sm:py-6">
               {loadingMessages ? (
                 <div className="flex justify-center py-12">
                   <Loader2 size={22} className="animate-spin text-[#9CA3AF]" />

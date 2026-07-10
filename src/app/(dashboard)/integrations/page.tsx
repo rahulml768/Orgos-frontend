@@ -16,6 +16,7 @@ import { useIntegrationPermissionsStore } from '@/stores/integration-permissions
 import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
+import { appPage } from '@/components/layout/responsive'
 
 type CatalogCache = {
   connectors: CatalogConnector[]
@@ -40,6 +41,12 @@ export default function IntegrationsPage() {
   const [loadingConnections, setLoadingConnections] = useState(!catalogCache)
   const [actions, setActions] = useState<CatalogAction[]>([])
   const [loadingActions, setLoadingActions] = useState(false)
+  const [mobileList, setMobileList] = useState(true)
+
+  const selectConnector = (id: string) => {
+    setSelectedId(id)
+    setMobileList(false)
+  }
 
   const { connecting, errors, connect, disconnect } = useIntegrationConnect(
     connectedProviders,
@@ -158,10 +165,10 @@ export default function IntegrationsPage() {
   const isConnected = selected ? connectedProviders.has(selected.id) : false
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-white">
-      <div className="shrink-0 border-b border-gray-100 px-8 pt-6 pb-0">
-        <h1 className="text-[22px] font-semibold text-gray-900">Customize</h1>
-        <div className="mt-5 flex gap-8">
+    <div className={`${appPage} bg-white`}>
+      <div className="shrink-0 border-b border-[#e6e9ef] bg-white px-4 pt-4 pb-0 sm:px-6 lg:px-8">
+        <h1 className="text-[15px] font-semibold text-[#323338]">Customize</h1>
+        <div className="mt-4 flex gap-6 overflow-x-auto sm:mt-5 sm:gap-8">
           {([
             ['connectors', 'Connectors'],
             ['external', 'External Tools'],
@@ -175,6 +182,7 @@ export default function IntegrationsPage() {
                 if (first) setSelectedId(first.id)
                 setSearch('')
                 setActionSearch('')
+                setMobileList(true)
               }}
               className={`border-b-2 pb-3 text-sm font-medium transition ${
                 tab === id
@@ -188,8 +196,8 @@ export default function IntegrationsPage() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-[340px] shrink-0 flex-col border-r border-gray-100">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
+        <div className={`w-full shrink-0 flex-col border-b border-gray-100 md:max-h-none md:w-[min(340px,40%)] md:border-b-0 md:border-r ${mobileList ? 'flex min-h-0 flex-1' : 'hidden'} md:flex`}>
           <div className="border-b border-gray-100 p-4">
             <div className="relative">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -216,7 +224,7 @@ export default function IntegrationsPage() {
                     items={connected}
                     selectedId={selectedId}
                     connectedProviders={connectedProviders}
-                    onSelect={setSelectedId}
+                    onSelect={selectConnector}
                   />
                 )}
 
@@ -226,16 +234,25 @@ export default function IntegrationsPage() {
                   items={notConnected}
                   selectedId={selectedId}
                   connectedProviders={connectedProviders}
-                  onSelect={setSelectedId}
+                  onSelect={selectConnector}
                 />
               </>
             )}
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        <div className={`min-w-0 flex-1 flex-col overflow-y-auto ${!mobileList && selected ? 'flex' : 'hidden'} md:flex`}>
           {selected ? (
             <>
+              <div className="flex shrink-0 items-center gap-2 border-b border-gray-100 px-4 py-3 md:hidden">
+                <button
+                  type="button"
+                  onClick={() => setMobileList(true)}
+                  className="rounded-md px-2 py-1 text-[12px] font-semibold text-gray-500 hover:bg-gray-50"
+                >
+                  ← {tab === 'connectors' ? 'Connectors' : 'Tools'}
+                </button>
+              </div>
               <ConnectorHeader
                 connector={selected}
                 isConnected={isConnected}
@@ -246,7 +263,7 @@ export default function IntegrationsPage() {
                 onDisconnect={() => disconnect(selected.id, selected.pipedream_app)}
               />
 
-              <div className="border-b border-gray-100 px-8 py-5">
+              <div className="border-b border-gray-100 px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base font-semibold text-gray-900">Actions</h2>
@@ -267,7 +284,7 @@ export default function IntegrationsPage() {
                 </div>
               </div>
 
-              <div className="px-8 py-2">
+              <div className="px-4 py-2 sm:px-6 lg:px-8">
                 {loadingActions ? (
                   <div className="flex items-center justify-center py-10 text-sm text-gray-400">
                     <Loader2 size={16} className="mr-2 animate-spin" />
@@ -399,8 +416,8 @@ function ConnectorHeader({
   onDisconnect: () => void
 }) {
   return (
-    <div className="border-b border-gray-100 px-8 py-6">
-      <div className="flex items-start gap-4">
+    <div className="border-b border-gray-100 px-4 py-4 sm:px-6 lg:px-8 lg:py-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <ConnectorIcon
           iconSlug={connector.icon_slug}
           brandColor={connector.brand_color}
@@ -425,7 +442,7 @@ function ConnectorHeader({
         </div>
 
         {!isExternal && (
-          <div className="shrink-0">
+          <div className="shrink-0 sm:ml-auto">
             {isConnected ? (
               <button
                 type="button"
@@ -464,7 +481,7 @@ function ActionRow({
   onChange: (p: ActionPermission) => void
 }) {
   return (
-    <div className="flex items-center gap-4 border-b border-gray-50 py-4 last:border-0">
+    <div className="flex flex-col gap-3 border-b border-gray-50 py-4 last:border-0 sm:flex-row sm:items-center sm:gap-4">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-gray-900">{name}</p>
         <p className="text-xs text-gray-400">{description || '—'}</p>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState, useRef, useMemo } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import Link from 'next/link'
 import { dashboardApi } from '@/lib/api/dashboard.api'
@@ -14,6 +14,9 @@ import type { Approval, DashboardData } from '@/types'
 import { RefreshCw } from 'lucide-react'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { PromptDialog } from '@/components/ui/PromptDialog'
+import { scrollPage, pageContainer, pagePad, statValue } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 const INTRO_LINES = [
   "Hey — I'm Alex, your Chief of Staff here.",
@@ -53,6 +56,8 @@ export default function DashboardPage() {
   const [briefingError, setBriefingError] = useState('')
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
   const [rejectTarget, setRejectTarget] = useState<Approval | null>(null)
+  const [search, setSearch] = useState('')
+  const [sectionFilter, setSectionFilter] = useState('all')
 
   // CEO intro animation
   const [shownLines, setShownLines] = useState<string[]>([])
@@ -190,9 +195,26 @@ export default function DashboardPage() {
   const approvals   = data?.pending_approvals ?? []
   const tasks       = data?.recent_tasks ?? []
 
+  const filteredDepartments = useMemo(() => {
+    if (sectionFilter !== 'all' && sectionFilter !== 'departments') return []
+    return departments.filter(d => matchSearch(search, d.name))
+  }, [departments, search, sectionFilter])
+
+  const filteredTasks = useMemo(() => {
+    if (sectionFilter !== 'all' && sectionFilter !== 'tasks') return []
+    return tasks.filter(t => matchSearch(search, t.title, t.department_name, t.status))
+  }, [tasks, search, sectionFilter])
+
+  const filteredApprovals = useMemo(() => {
+    if (sectionFilter !== 'all' && sectionFilter !== 'approvals') return []
+    return approvals.filter(a => matchSearch(search, a.title, a.department_name, a.type))
+  }, [approvals, search, sectionFilter])
+
+  const showDashboardToolbar = !loading && (departments.length > 0 || tasks.length > 0 || approvals.length > 0)
+
   const STATS = [
     {
-      label: 'Departments', value: data?.stats.active_departments ?? 0,
+      label: 'Departments', short: 'Depts', value: data?.stats.active_departments ?? 0,
       icon: (
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <rect x="1.5" y="4" width="11" height="9" rx="1.2" stroke="#374151" strokeWidth="1.4"/>
@@ -202,7 +224,7 @@ export default function DashboardPage() {
       ), bg: 'bg-[#F3F4F6]',
     },
     {
-      label: 'AI Employees', value: data?.stats.ai_employees ?? 0,
+      label: 'AI Employees', short: 'AI team', value: data?.stats.ai_employees ?? 0,
       icon: (
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <circle cx="7" cy="4.5" r="2.5" stroke="#3B82F6" strokeWidth="1.4"/>
@@ -211,7 +233,7 @@ export default function DashboardPage() {
       ), bg: 'bg-[#EFF6FF]',
     },
     {
-      label: 'Pending Approvals', value: data?.stats.pending_approvals ?? 0,
+      label: 'Pending Approvals', short: 'Approvals', value: data?.stats.pending_approvals ?? 0,
       icon: (
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke="#F59E0B" strokeWidth="1.4" strokeLinejoin="round"/>
@@ -219,7 +241,7 @@ export default function DashboardPage() {
       ), bg: 'bg-[#FFFBEB]',
     },
     {
-      label: 'Tasks In Progress', value: data?.stats.tasks_in_progress ?? 0,
+      label: 'Tasks In Progress', short: 'In progress', value: data?.stats.tasks_in_progress ?? 0,
       icon: (
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
           <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="#22C55E" strokeWidth="1.4"/>
@@ -230,28 +252,28 @@ export default function DashboardPage() {
   ]
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="max-w-[1100px] px-8 py-7">
+    <div className={scrollPage}>
+      <div className={`${pageContainer} ${pagePad}`}>
 
         {/* Header */}
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="mb-1 text-[20px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">
+        <div className="mb-4 flex flex-col gap-3 sm:mb-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="mb-0.5 break-words text-[15px] font-semibold leading-tight tracking-[-0.01em] text-[#323338]">
               {greeting}{firstName ? `, ${firstName}` : ''} 👋
             </h1>
-            <p className="text-[13px] text-[#72727E]">
+            <p className="text-[13px] leading-snug text-[#676879]">
               {activeWorkspace?.name ?? 'Your workspace'} · AI teams are active and running
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-auto">
             {(data?.stats.pending_approvals ?? 0) > 0 ? (
               <Link
                 href={`${ROUTES.WORK}?tab=active`}
-                className="flex items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 transition hover:bg-[#FEF3C7]"
+                className="flex max-w-full items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3 py-1.5 transition hover:bg-[#FEF3C7]"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-                <span className="text-[12px] font-semibold text-[#B45309]">
-                  {data?.stats.pending_approvals} approval{data!.stats.pending_approvals === 1 ? '' : 's'} waiting
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59E0B]" />
+                <span className="text-[11px] font-semibold text-[#B45309] sm:text-[12px]">
+                  {data?.stats.pending_approvals} waiting
                 </span>
               </Link>
             ) : (
@@ -263,6 +285,24 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {showDashboardToolbar && (
+          <PageListToolbar
+            className="mb-5"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search departments, work, approvals…"
+            filterValue={sectionFilter}
+            onFilterChange={setSectionFilter}
+            filterOptions={[
+              { value: 'all', label: 'All sections' },
+              { value: 'departments', label: 'Departments' },
+              { value: 'tasks', label: 'Recent work' },
+              { value: 'approvals', label: 'Approvals' },
+            ]}
+            filterAriaLabel="Filter dashboard section"
+          />
+        )}
+
         {error && (
           <div className="mb-5 rounded-[10px] border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
             {error} — <button type="button" onClick={() => window.location.reload()} className="underline">retry</button>
@@ -271,8 +311,8 @@ export default function DashboardPage() {
 
         {/* CEO Assistant — owners/admins only (chat.alex permission) */}
         {showAlex ? (
-        <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
-          <div className="flex items-start gap-3.5">
+        <div className="mb-4 rounded-lg border border-[#e6e9ef] bg-white p-4 sm:p-5">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-3.5">
             {/* Avatar */}
             <div className="relative shrink-0">
               <div className="flex h-11 w-11 items-center justify-center rounded-[12px] bg-[#F0F0F3]">
@@ -283,16 +323,16 @@ export default function DashboardPage() {
 
             <div className="min-w-0 flex-1">
               <div className="mb-2.5 flex items-center gap-2">
-                <span className="text-[13px] font-extrabold text-[#0D0D0D]">Alex</span>
+                <span className="text-[13px] font-semibold text-[#323338]">Alex</span>
                 <span className="rounded-full bg-[#F3F4F6] px-[9px] py-0.5 text-[10.5px] font-semibold text-[#6B7280]">CEO Assistant</span>
               </div>
 
               <div className="mb-4 flex min-h-[56px] flex-col gap-[5px]">
                 {shownLines.map((line, i) => (
-                  <p key={i} className="animate-fade-up text-[14px] leading-[1.6] text-[#374151]">{line}</p>
+                  <p key={i} className="animate-fade-up text-[13px] leading-[1.6] text-[#323338]">{line}</p>
                 ))}
                 {typingLine && (
-                  <p className="text-[14px] leading-[1.6] text-[#374151]">
+                  <p className="text-[13px] leading-[1.6] text-[#323338]">
                     {typingLine}
                     <span className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-[#9CA3AF] align-middle" />
                   </p>
@@ -305,7 +345,7 @@ export default function DashboardPage() {
                     <Link
                       key={q}
                       href={ROUTES.CHAT}
-                      className="rounded-full border border-[#E8E8EC] bg-white px-3.5 py-[7px] text-[12px] font-semibold text-[#374151] transition hover:border-[#D0D0D4] hover:bg-[#F8F8FA]"
+                      className="max-w-full rounded-full border border-[#e6e9ef] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#374151] transition hover:border-[#D0D0D4] hover:bg-[#f5f6f8] sm:px-3.5 sm:py-[7px] sm:text-[12px]"
                     >
                       {q}
                     </Link>
@@ -316,7 +356,7 @@ export default function DashboardPage() {
 
             <Link
               href={ROUTES.CHAT}
-              className="flex shrink-0 items-center gap-1.5 rounded-[9px] bg-[#0D0D0D] px-3.5 py-2 text-[12px] font-bold text-white transition hover:bg-[#262626]"
+              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] bg-[#0D0D0D] px-3.5 py-2 text-[12px] font-bold text-white transition hover:bg-[#262626] sm:w-auto"
             >
               <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
                 <path d="M2 11L11 2M11 2H5M11 2v6" stroke="white" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
@@ -326,18 +366,18 @@ export default function DashboardPage() {
           </div>
         </div>
         ) : (
-        <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
+        <div className="mb-4 rounded-lg border border-[#e6e9ef] bg-white p-4 sm:p-5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">Your department</p>
-          <h2 className="mt-1 text-[18px] font-extrabold text-[#0D0D0D]">
+          <h2 className="mt-1 text-[15px] font-semibold text-[#323338]">
             {deptNames.length > 0 ? deptNames.join(' · ') : 'Team workspace'}
           </h2>
-          <p className="mt-2 max-w-xl text-[14px] leading-relaxed text-[#72727E]">
+          <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#676879]">
             Review deliverables, approve work, and chat with your AI employees — all scoped to your department.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
               href={ROUTES.DEPARTMENTS}
-              className="rounded-full border border-[#E8E8EC] bg-white px-3.5 py-[7px] text-[12px] font-semibold text-[#374151] transition hover:bg-[#F8F8FA]"
+              className="rounded-full border border-[#e6e9ef] bg-white px-3.5 py-[7px] text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8]"
             >
               View AI team
             </Link>
@@ -353,16 +393,16 @@ export default function DashboardPage() {
 
         {/* Daily Briefing — Alex for full access; dept snapshot for managers */}
         {showAlex ? (
-        <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+        <div className="mb-4 rounded-lg border border-[#e6e9ef] bg-white p-4 sm:p-5">
+          <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F3F4F6]">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                   <path d="M7 1.5l1.3 3.2 3.2.4-2.3 2.3.6 3.2L7 9l-2.8 1.6.6-3.2-2.3-2.3 3.2-.4L7 1.5z" stroke="#374151" strokeWidth="1.2" strokeLinejoin="round"/>
                 </svg>
               </div>
               <div>
-                <p className="text-[13px] font-extrabold text-[#0D0D0D]">Daily Briefing</p>
+                <p className="text-[13px] font-semibold text-[#323338]">Daily Briefing</p>
                 <p className="text-[11px] text-[#9CA3AF]">
                   {briefing?.sent_at
                     ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
@@ -374,7 +414,7 @@ export default function DashboardPage() {
               type="button"
               onClick={() => void refreshBriefing()}
               disabled={briefingLoading}
-              className="flex items-center gap-1.5 rounded-[9px] border border-[#E8E8EC] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] transition hover:bg-[#F8F8FA] disabled:opacity-50"
+              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50 sm:w-auto"
             >
               <RefreshCw size={12} className={briefingLoading ? 'animate-spin' : ''} />
               {briefing ? 'Refresh' : 'Generate'}
@@ -405,8 +445,8 @@ export default function DashboardPage() {
           )}
         </div>
         ) : (
-        <div className="mb-5 rounded-2xl border border-[#E8E8EC] bg-white p-5 shadow-[0_1px_4px_rgba(0,0,0,.04)]">
-          <p className="text-[13px] font-extrabold text-[#0D0D0D]">Department snapshot</p>
+        <div className="mb-4 rounded-lg border border-[#e6e9ef] bg-white p-4 sm:p-5">
+          <p className="text-[13px] font-semibold text-[#323338]">Department snapshot</p>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#374151]">
             {(data?.stats.pending_approvals ?? 0) > 0
               ? `You have ${data!.stats.pending_approvals} approval${data!.stats.pending_approvals === 1 ? '' : 's'} waiting in ${deptNames[0] ?? 'your department'}.`
@@ -415,25 +455,28 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* Stats */}
-        <div className="mb-5 grid grid-cols-4 gap-3">
+        {/* Stats — 2 cols on phone, 4 on desktop */}
+        <div className="mb-5 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
           {STATS.map(s => (
-            <div key={s.label} className="rounded-[12px] border border-[#E8E8EC] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,.04)]">
-              <div className={`mb-3.5 flex h-8 w-8 items-center justify-center rounded-lg ${s.bg}`}>
+            <div key={s.label} className="min-w-0 rounded-lg border border-[#e6e9ef] bg-white p-3 sm:p-3.5">
+              <div className={`mb-2 flex h-7 w-7 items-center justify-center rounded-lg sm:mb-3 sm:h-8 sm:w-8 ${s.bg}`}>
                 {s.icon}
               </div>
               {loading ? (
-                <div className="mb-0.5 h-7 w-10 animate-pulse rounded-md bg-[#F3F4F6]" />
+                <div className="mb-0.5 h-6 w-10 animate-pulse rounded-md bg-[#F3F4F6] sm:h-7" />
               ) : (
-                <p className="mb-0.5 text-[24px] font-extrabold tracking-[-0.6px] text-[#0D0D0D]">{s.value}</p>
+                <p className={`mb-0.5 ${statValue}`}>{s.value}</p>
               )}
-              <p className="text-[12px] font-medium text-[#72727E]">{s.label}</p>
+              <p className="text-[11px] font-medium leading-tight text-[#676879] sm:text-[12px]">
+                <span className="sm:hidden">{s.short}</span>
+                <span className="hidden sm:inline">{s.label}</span>
+              </p>
             </div>
           ))}
         </div>
 
-        {/* Lower grid */}
-        <div className="grid grid-cols-[1fr_300px] gap-4">
+        {/* Lower grid — single column until wide desktop */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
 
           {/* Left col */}
           <div className="flex flex-col gap-4">
@@ -442,24 +485,26 @@ export default function DashboardPage() {
             <DashCard title="AI Departments" href={ROUTES.DEPARTMENTS}>
               {loading ? <SkeletonRows rows={3} /> : departments.length === 0 ? (
                 <EmptyState message="No departments yet" hint="Complete onboarding to install your AI teams" />
+              ) : filteredDepartments.length === 0 ? (
+                <EmptyState message="No matches" hint="Try a different search or filter" />
               ) : (
                 <div className="flex flex-col gap-0.5">
-                  {departments.slice(0, 6).map((dept, i) => {
+                  {filteredDepartments.slice(0, 6).map((dept, i) => {
                     const bgClasses = ['bg-[#EC4899]', 'bg-[#22C55E]', 'bg-[#3B82F6]', 'bg-[#F59E0B]', 'bg-[#8B5CF6]']
                     const initials = dept.name.slice(0, 2).toUpperCase()
                     const bgCls = bgClasses[i % bgClasses.length]
                     return (
-                      <div key={dept.id} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 transition hover:bg-[#F8F8FA]">
+                      <div key={dept.id} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:gap-2.5 sm:px-2.5">
                         <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[9px] font-bold text-white ${bgCls}`}>
                           {initials}
                         </div>
-                        <div className="flex-1">
-                          <p className="text-[13px] font-semibold text-[#0D0D0D]">{dept.name}</p>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-semibold text-[#323338]">{dept.name}</p>
                           <p className="text-[11px] text-[#9CA3AF]">{dept.employee_count ?? 0} AI employees</p>
                         </div>
-                        <div className="flex items-center gap-[5px]">
+                        <div className="flex shrink-0 items-center gap-[5px]">
                           <div className="h-[5px] w-[5px] rounded-full bg-[#22C55E]" />
-                          <span className="text-[11px] font-medium text-[#16A34A]">Active</span>
+                          <span className="hidden text-[11px] font-medium text-[#16A34A] sm:inline">Active</span>
                         </div>
                       </div>
                     )
@@ -472,14 +517,18 @@ export default function DashboardPage() {
             <DashCard title="Recent Work" href={`${ROUTES.WORK}?tab=all`}>
               {loading ? <SkeletonRows rows={4} /> : tasks.length === 0 ? (
                 <EmptyState message="No tasks yet" hint="AI departments will create tasks automatically" />
+              ) : filteredTasks.length === 0 ? (
+                <EmptyState message="No matches" hint="Try a different search or filter" />
               ) : (
                 <div className="flex flex-col gap-0.5">
-                  {tasks.slice(0, 5).map(task => (
-                    <div key={task.id} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 transition hover:bg-[#F8F8FA]">
-                      <TaskDot status={task.status} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-[13px] font-medium text-[#0D0D0D]">{task.title}</p>
-                        <p className="text-[11px] text-[#9CA3AF]">{task.department_name ?? 'Unassigned'}</p>
+                  {filteredTasks.slice(0, 5).map(task => (
+                    <div key={task.id} className="flex min-w-0 flex-col gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:flex-row sm:items-center sm:gap-2.5 sm:px-2.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+                        <TaskDot status={task.status} />
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-[13px] font-medium text-[#323338] sm:truncate sm:line-clamp-none">{task.title}</p>
+                          <p className="truncate text-[11px] text-[#9CA3AF]">{task.department_name ?? 'Unassigned'}</p>
+                        </div>
                       </div>
                       <TaskPill status={task.status} />
                     </div>
@@ -489,30 +538,33 @@ export default function DashboardPage() {
             </DashCard>
           </div>
 
-          {/* Right col — Approvals */}
+          {/* Right col — Approvals (first on narrow screens) */}
+          <div className="order-first xl:order-none">
           <DashCard title="Pending Approvals" href={`${ROUTES.WORK}?tab=active`}>
             {loading ? <SkeletonRows rows={3} /> : approvals.length === 0 ? (
               <EmptyState message="All caught up" hint="No approvals waiting" />
+            ) : filteredApprovals.length === 0 ? (
+              <EmptyState message="No matches" hint="Try a different search or filter" />
             ) : (
               <div className="flex flex-col gap-2.5">
-                {approvals.slice(0, 6).map(ap => (
-                  <div key={ap.id} className="rounded-[10px] border border-[#FEF3C7] bg-[#FFFBEB] p-[13px]">
+                {filteredApprovals.slice(0, 6).map(ap => (
+                  <div key={ap.id} className="rounded-[10px] border border-[#FEF3C7] bg-[#FFFBEB] p-3 sm:p-[13px]">
                     <div className="mb-2 flex items-start gap-2">
                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="mt-px shrink-0">
                         <path d="M7 1.5L1.5 12.5h11L7 1.5Z" stroke="#F59E0B" strokeWidth="1.3" strokeLinejoin="round"/>
                         <path d="M7 6v3M7 10.5v.5" stroke="#F59E0B" strokeWidth="1.3" strokeLinecap="round"/>
                       </svg>
-                      <p className="text-[12.5px] font-semibold leading-snug text-[#0D0D0D]">{ap.title}</p>
+                      <p className="min-w-0 text-[12.5px] font-semibold leading-snug text-[#323338]">{ap.title}</p>
                     </div>
                     <p className="mb-2.5 pl-[22px] text-[11px] text-[#9CA3AF]">
                       {ap.department_name ?? 'General'} · {ap.type}
                     </p>
-                    <div className="flex gap-1.5">
+                    <div className="flex flex-col gap-1.5 sm:flex-row">
                       <button
                         type="button"
                         disabled={!!approvalBusy}
                         onClick={() => setRejectTarget(ap)}
-                        className="flex h-[30px] flex-1 items-center justify-center rounded-[7px] border border-[#E8E8EC] text-[11.5px] font-semibold text-[#6B7280] transition hover:bg-[#F8F8FA] disabled:opacity-50"
+                        className="flex h-[30px] flex-1 items-center justify-center rounded-[7px] border border-[#e6e9ef] text-[11.5px] font-semibold text-[#6B7280] transition hover:bg-[#f5f6f8] disabled:opacity-50"
                       >
                         Reject
                       </button>
@@ -530,6 +582,7 @@ export default function DashboardPage() {
               </div>
             )}
           </DashCard>
+          </div>
         </div>
       </div>
 
@@ -558,10 +611,10 @@ export default function DashboardPage() {
 
 function DashCard({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-[14px] border border-[#E8E8EC] bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,.04)]">
-      <div className="mb-3.5 flex items-center justify-between">
-        <h2 className="text-[13.5px] font-extrabold text-[#0D0D0D]">{title}</h2>
-        <Link href={href} className="flex items-center gap-[3px] text-[12px] font-semibold text-[#374151] hover:text-[#0D0D0D]">
+    <div className="min-w-0 overflow-hidden rounded-lg border border-[#e6e9ef] bg-white p-3.5 sm:p-4">
+      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-3.5">
+        <h2 className="truncate text-[13px] font-semibold text-[#323338] sm:text-[13.5px]">{title}</h2>
+        <Link href={href} className="flex shrink-0 items-center gap-[3px] text-[11px] font-semibold text-[#374151] hover:text-[#323338] sm:text-[12px]">
           View all
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
             <path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>

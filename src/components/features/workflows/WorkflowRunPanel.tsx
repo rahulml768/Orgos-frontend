@@ -146,7 +146,7 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
   const isFailed = live.status === 'failed' || live.status === 'cancelled'
 
   return (
-    <aside className="flex h-full w-[340px] shrink-0 flex-col border-l border-gray-100 bg-[#fafafa]">
+    <aside className="fixed inset-0 z-50 flex h-full w-full flex-col border-l border-gray-100 bg-[#fafafa] md:relative md:inset-auto md:z-auto md:w-[340px] md:shrink-0">
       <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <ListChecks size={16} className="shrink-0 text-violet-600" />

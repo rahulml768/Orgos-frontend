@@ -37,6 +37,7 @@ import {
 } from '@/components/features/chat/WebinarDeliverablePreview'
 import { stripDsmlMarkup, isDsmlNoise } from '@/lib/stripDsml'
 import { ROUTES } from '@/lib/constants'
+import { appPage } from '@/components/layout/responsive'
 import Link from 'next/link'
 import {
   Send, Paperclip, Smile, X,
@@ -964,7 +965,7 @@ export default function ChatPage() {
     || (activeSession?.loaded && activeSession.messages.length === 0 && !loading)
 
   return (
-    <div className="flex h-full overflow-hidden bg-[#F8F8FA]">
+    <div className={`${appPage} !bg-[#f6f7f9]`}>
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto">
@@ -987,7 +988,7 @@ export default function ChatPage() {
                 <WelcomeScreen />
               )
             ) : activeSession && activeSession.messages.length > 0 ? (
-              <div className="mx-auto max-w-2xl space-y-5 px-6 py-8">
+              <div className="mx-auto max-w-2xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
                 {activeSession.messages.map((m, i) => (
                   <Message
                     key={`${uid}-${i}`}
@@ -1052,7 +1053,7 @@ export default function ChatPage() {
           </div>
 
           {/* Input */}
-          <div className="shrink-0 px-6 pb-6 pt-2">
+          <div className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
             <div className="mx-auto max-w-2xl">
               {queued && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
@@ -1080,12 +1081,12 @@ export default function ChatPage() {
                   className="block w-full resize-none bg-transparent px-4 pt-3.5 pb-14 text-[15px] text-[#0D0D0D] outline-none placeholder:text-[#9CA3AF]"
                 />
 
-                <div className="absolute bottom-0 left-0 right-0 flex items-center gap-0.5 px-2.5 pb-2.5">
+                <div className="absolute bottom-0 left-0 right-0 flex items-center gap-0.5 overflow-x-auto px-2.5 pb-2.5">
                   <button type="button" title="Emoji" onClick={() => setShowEmoji(v => !v)} className="rounded-[8px] p-1.5 text-[#9CA3AF] transition hover:bg-[#F4F4F5] hover:text-[#72727E]">
                     <Smile size={15} />
                   </button>
                   {showEmoji && (
-                    <div className="absolute bottom-12 left-0 z-20 w-64 rounded-[14px] border border-[#E8E8EC] bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,.10)]">
+                    <div className="absolute bottom-12 left-0 right-0 z-20 max-w-[min(16rem,calc(100vw-2rem))] rounded-[14px] border border-[#E8E8EC] bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,.10)] sm:right-auto sm:w-64">
                       <div className="grid grid-cols-10 gap-0.5">
                         {EMOJIS.map(em => (
                           <button key={em} type="button" onClick={() => insertEmoji(em)} className="rounded-[6px] p-1 text-lg hover:bg-[#F4F4F5]">{em}</button>

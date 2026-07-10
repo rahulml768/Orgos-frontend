@@ -49,41 +49,48 @@
 }
 
 :root {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-jakarta), 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --orgos-accent: #171717;
-  --orgos-accent-hover: #262626;
-  --background: oklch(1 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --orgos-accent: #0073ea;
+  --orgos-accent-hover: #0060b9;
+  --orgos-text: #323338;
+  --orgos-text-secondary: #676879;
+  --orgos-text-muted: #9aa0b3;
+  --orgos-border: #e6e9ef;
+  --orgos-surface: #ffffff;
+  --orgos-surface-subtle: #f5f6f8;
+  --background: #ffffff;
+  --foreground: #323338;
+  --card: #ffffff;
+  --card-foreground: #323338;
+  --popover: #ffffff;
+  --popover-foreground: #323338;
+  --primary: #323338;
+  --primary-foreground: #ffffff;
+  --secondary: #f5f6f8;
+  --secondary-foreground: #323338;
+  --muted: #f5f6f8;
+  --muted-foreground: #676879;
+  --accent: #f5f6f8;
+  --accent-foreground: #323338;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #e6e9ef;
+  --input: #e6e9ef;
+  --ring: #c5c7d0;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --radius: 0.5rem;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #323338;
+  --sidebar-primary: #323338;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f5f6f8;
+  --sidebar-accent-foreground: #323338;
+  --sidebar-border: #e6e9ef;
+  --sidebar-ring: #c5c7d0;
 }
 
 .dark {
@@ -124,11 +131,24 @@
   * {
     @apply border-border outline-ring/50;
   }
-  body {
-    @apply bg-background text-foreground;
-  }
   html {
     @apply font-sans;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--orgos-text);
+    background: #ffffff;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+  h1, h2, h3, h4 {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--orgos-text);
   }
 }
 
@@ -182,3 +202,83 @@
 .bg-brand-apollo     { background-color: #1E1B4B; }
 .bg-brand-zendesk    { background-color: #03363D; }
 .bg-brand-stripe     { background-color: #635BFF; }
+
+/* Prevent horizontal page scroll on mobile */
+html {
+  width: 100%;
+  overflow-x: clip;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+body {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+#__next,
+body > div {
+  max-width: 100%;
+}
+
+/* Dashboard app shell — mobile must use full viewport width */
+.dashboard-shell {
+  width: 100%;
+  max-width: 100vw;
+  overflow: hidden;
+}
+
+.dashboard-shell-main {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* Contained horizontal scroll regions (kanban, calendar) */
+.scroll-region-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
+/* Scroll works (wheel / touch) but scrollbars stay hidden */
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Hide scrollbars across the app UI */
+body,
+body * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+body *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}

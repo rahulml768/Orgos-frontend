@@ -11,6 +11,7 @@ import { tasksApi } from '@/lib/api/tasks.api'
 import { departmentsApi, type DepartmentManager } from '@/lib/api/departments.api'
 import { clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
+import { scrollPage } from '@/components/layout/responsive'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { stripDsmlMarkup } from '@/lib/stripDsml'
 import {
@@ -160,8 +161,8 @@ export function WorkspaceDetailView({
   }
 
   return (
-    <div className="min-h-full bg-gray-50">
-      <div className="border-b border-gray-100 bg-white px-8 py-5">
+    <div className={scrollPage}>
+      <div className="border-b border-gray-100 bg-white px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
         <button
           type="button"
           onClick={() => router.push(ROUTES.WORK)}
@@ -201,7 +202,7 @@ export function WorkspaceDetailView({
         </div>
       </div>
 
-      <div className="mx-auto max-w-3xl space-y-6 px-6 py-8">
+      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {(workspace.pending_approvals ?? []).length > 0 && (
           <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">

@@ -52,9 +52,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-hidden lg:flex-row">
       {/* ── Left panel ── */}
-      <div className="flex w-110 min-w-110 shrink-0 flex-col justify-center bg-white px-12">
+      <div className="flex w-full flex-col justify-center bg-white px-6 py-10 sm:px-10 lg:w-[440px] lg:shrink-0 lg:px-12">
         <div className="mb-13">
           <OrgOsLogo />
         </div>
@@ -122,7 +122,7 @@ export default function LoginPage() {
       </div>
 
       {/* ── Right dark panel ── */}
-      <div className="relative flex flex-1 flex-col justify-center overflow-hidden bg-[#0A0A0A] px-18 py-16">
+      <div className="relative hidden flex-1 flex-col justify-center overflow-hidden bg-[#0A0A0A] px-8 py-12 lg:flex lg:px-18 lg:py-16">
         {/* Dot grid */}
         <div className="auth-dot-grid pointer-events-none absolute inset-0" />
         {/* Glow */}
@@ -131,16 +131,16 @@ export default function LoginPage() {
         <div className="relative z-10">
           <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-3.5 py-1.5">
             <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-            <span className="text-[11px] font-semibold uppercase tracking-[0.8px] text-white/45">AI Employees · Not Agents</span>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.8px] text-white/45">AI + Human · Orchestrated</span>
           </div>
 
           <h2 className="mb-5 text-[52px] font-extrabold leading-[1.04] tracking-[-1.8px]">
-            <span className="block text-white">Not agents.</span>
-            <span className="block text-[#444]">AI Employees.</span>
+            <span className="block text-white">Your whole team.</span>
+            <span className="block text-[#444]">One login away.</span>
           </h2>
 
           <p className="mb-11 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            Your AI team works alongside your people — in Marketing, Sales, Support and more. Not tools. Not chatbots. Real employees that get things done.
+            Marketing, Sales, Support, HR and Finance — AI employees that work alongside your people, orchestrated end-to-end, with you always in control.
           </p>
 
           {/* Integration pills */}

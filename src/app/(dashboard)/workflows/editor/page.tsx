@@ -9,6 +9,7 @@ import { workflowsApi } from '@/lib/api/workflows.api'
 import WorkflowPlanPanel from '@/components/features/workflows/WorkflowPlanPanel'
 import { createBlankPlan } from '@/components/features/workflows/WorkflowStepEditor'
 import { GitBranch, Loader2, Plus } from 'lucide-react'
+import { scrollPage } from '@/components/layout/responsive'
 
 const PLAN_STORAGE_KEY = 'orgos_workflow_editor_plan'
 
@@ -121,8 +122,8 @@ function WorkflowEditorContent() {
   }
 
   return (
-    <div className="min-h-full bg-gray-50/40">
-      <div className="border-b border-gray-100 bg-white px-8 py-5">
+    <div className={`${scrollPage} bg-gray-50/40`}>
+      <div className="border-b border-gray-100 bg-white px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100">
             <GitBranch size={18} className="text-violet-700" />
@@ -136,7 +137,7 @@ function WorkflowEditorContent() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-5xl gap-8 px-8 py-8 lg:grid-cols-[280px_1fr]">
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[280px_1fr] lg:gap-8 lg:px-8 lg:py-8">
         <aside className="space-y-4">
           <div>
             <label className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">

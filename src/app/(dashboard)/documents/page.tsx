@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
@@ -8,6 +8,9 @@ import { documentsApi, type CompanyDocument } from '@/lib/api/documents.api'
 import {
   FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen, ExternalLink, Presentation,
 } from 'lucide-react'
+import { scrollPage } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
 
@@ -107,6 +110,23 @@ export default function DocumentsPage() {
   const cached = getPageCache<CompanyDocument[]>(CK)
   const [docs, setDocs] = useState<CompanyDocument[]>(cached ?? [])
   const [loading, setLoading] = useState(!cached)
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
+
+  const typeOptions = useMemo(() => {
+    const types = [...new Set(docs.map(d => (d.file_type || 'other').toLowerCase()))].sort()
+    return [
+      { value: 'all', label: 'All types' },
+      ...types.map(t => ({ value: t, label: t.toUpperCase() })),
+    ]
+  }, [docs])
+
+  const filteredDocs = useMemo(() => {
+    return docs.filter(doc => {
+      if (typeFilter !== 'all' && (doc.file_type || 'other').toLowerCase() !== typeFilter) return false
+      return matchSearch(search, doc.name, doc.summary, doc.category, doc.file_type)
+    })
+  }, [docs, search, typeFilter])
 
   useEffect(() => {
     let cancelled = false
@@ -131,7 +151,8 @@ export default function DocumentsPage() {
   }, [accessToken])
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-8">
+    <div className={scrollPage}>
+    <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <div className="mb-6 flex items-center gap-3">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-900">
           <FileText size={18} className="text-white" />
@@ -143,6 +164,19 @@ export default function DocumentsPage() {
           </p>
         </div>
       </div>
+
+      {docs.length > 0 && (
+        <PageListToolbar
+          className="mb-5"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search documents…"
+          filterValue={typeFilter}
+          onFilterChange={setTypeFilter}
+          filterOptions={typeOptions}
+          filterAriaLabel="Filter by type"
+        />
+      )}
 
       {loading ? (
         <div className="flex items-center gap-2 py-16 text-sm text-gray-400">
@@ -158,13 +192,20 @@ export default function DocumentsPage() {
             and slide links are saved here automatically.
           </p>
         </div>
+      ) : filteredDocs.length === 0 ? (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 py-14 text-center">
+          <FolderOpen size={24} className="text-gray-300" />
+          <p className="mt-3 text-sm font-medium text-gray-600">No matches</p>
+          <p className="mt-1 text-xs text-gray-400">Try a different search or filter.</p>
+        </div>
       ) : (
         <div className="space-y-2">
-          {docs.map(d => (
+          {filteredDocs.map(d => (
             <DocumentRow key={d.id} doc={d} />
           ))}
         </div>
       )}
+    </div>
     </div>
   )
 }

@@ -13,6 +13,10 @@ import { useChatStore } from '@/stores/chat.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { MarkdownText } from '@/components/ui/MarkdownText'
+import { scrollPage, pageContainer, pagePad } from '@/components/layout/responsive'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 type ModalKind = 'status' | 'report' | 'standup' | null
 
@@ -60,6 +64,26 @@ export default function DepartmentsPage() {
   const [modal, setModal] = useState<ModalKind>(null)
   const [modalTitle, setModalTitle] = useState('')
   const [modalBody, setModalBody] = useState<ReactNode>(null)
+  const [search, setSearch] = useState('')
+  const [catalogFilter, setCatalogFilter] = useState('all')
+
+  const installedByName = useMemo(
+    () => new Map(departments.map(d => [d.name.trim().toLowerCase(), d])),
+    [departments]
+  )
+
+  const filteredDepartments = useMemo(() => {
+    return departments.filter(d => matchSearch(search, d.name, d.description))
+  }, [departments, search])
+
+  const filteredTemplates = useMemo(() => {
+    return templates.filter(tpl => {
+      const installed = installedByName.has(tpl.name.trim().toLowerCase())
+      if (catalogFilter === 'installed' && !installed) return false
+      if (catalogFilter === 'available' && installed) return false
+      return matchSearch(search, tpl.name, tpl.description)
+    })
+  }, [templates, search, catalogFilter, installedByName])
 
   const load = async () => {
     const token = await getToken()
@@ -89,11 +113,6 @@ export default function DepartmentsPage() {
       setLoading(false)
     }
   }
-
-  const installedByName = useMemo(
-    () => new Map(departments.map(d => [d.name.trim().toLowerCase(), d])),
-    [departments]
-  )
 
   useEffect(() => { void load() }, [accessToken])
 
@@ -195,7 +214,7 @@ export default function DepartmentsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#F8F8FA]">
+      <div className="flex h-full items-center justify-center bg-white">
         <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
       </div>
     )
@@ -203,24 +222,37 @@ export default function DepartmentsPage() {
 
   if (loadError) {
     return (
-      <div className="flex h-full items-center justify-center bg-[#F8F8FA]">
+      <div className="flex h-full items-center justify-center bg-white">
         <p className="text-[13px] text-red-500">{loadError}</p>
       </div>
     )
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-[#F8F8FA]">
-      <div className="mx-auto max-w-[1100px] px-8 py-8">
-        {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">AI Departments</h1>
-            <p className="mt-1 text-[13px] text-[#72727E]">Your AI team organized by function</p>
-          </div>
-          {/* "New Agent" manual-create modal temporarily removed — revisit later.
-              The CreateAgentModal component below is kept for when we re-enable it. */}
-        </div>
+    <div className={scrollPage}>
+      <PageHeader
+        title="AI Departments"
+        subtitle="Your AI team organized by function"
+        border
+      />
+      <div className={`${pageContainer} ${pagePad}`}>
+
+        {(departments.length > 0 || templates.length > 0) && (
+          <PageListToolbar
+            className="mb-6"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search departments…"
+            filterValue={catalogFilter}
+            onFilterChange={setCatalogFilter}
+            filterOptions={[
+              { value: 'all', label: 'All' },
+              { value: 'installed', label: 'Installed' },
+              { value: 'available', label: 'Available' },
+            ]}
+            filterAriaLabel="Filter catalog"
+          />
+        )}
 
         {departments.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[#E8E8EC] bg-white py-20 text-center">
@@ -230,21 +262,28 @@ export default function DepartmentsPage() {
             <p className="text-[14px] font-semibold text-[#0D0D0D]">No departments yet</p>
             <p className="mt-1 text-[13px] text-[#9CA3AF]">Create your first AI department to get started</p>
           </div>
+        ) : filteredDepartments.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[#E8E8EC] bg-white py-14 text-center">
+            <p className="text-[14px] font-semibold text-[#0D0D0D]">No departments match</p>
+            <p className="mt-1 text-[13px] text-[#9CA3AF]">Try a different search.</p>
+          </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-            {departments.map((dept, dIdx) => (
+            {filteredDepartments.map((dept, dIdx) => {
+              const origIdx = departments.findIndex(d => d.id === dept.id)
+              return (
               <DeptCard
                 key={dept.id}
                 dept={dept}
                 forecast={forecasts[dept.id] ?? null}
-                colorCls={DEPT_COLORS[dIdx % DEPT_COLORS.length]}
+                colorCls={DEPT_COLORS[(origIdx >= 0 ? origIdx : dIdx) % DEPT_COLORS.length]}
                 actionLoading={actionLoading}
                 onMessage={handleMessage}
                 onStatus={handleStatus}
                 onReport={handleReport}
                 onStandup={() => void handleStandup(dept)}
               />
-            ))}
+            )})}
           </div>
         )}
 
@@ -255,8 +294,14 @@ export default function DepartmentsPage() {
               <h2 className="text-[16px] font-bold text-[#0D0D0D]">All Departments</h2>
               <p className="mt-0.5 text-[13px] text-[#72727E]">Install a department to hire its AI team, or uninstall one you no longer need</p>
             </div>
+            {filteredTemplates.length === 0 ? (
+              <div className="rounded-[14px] border border-dashed border-[#E8E8EC] bg-white py-10 text-center text-[13px] text-[#9CA3AF]">
+                No catalog entries match your search.
+              </div>
+            ) : (
             <div className="overflow-hidden rounded-[14px] border border-[#E8E8EC] bg-white">
-              {templates.map((tpl, tIdx) => {
+              {filteredTemplates.map((tpl) => {
+                const tIdx = templates.findIndex(t => t.id === tpl.id)
                 const installedDept = installedByName.get(tpl.name.trim().toLowerCase())
                 const isInstalled = !!installedDept
                 return (
@@ -312,6 +357,7 @@ export default function DepartmentsPage() {
                 )
               })}
             </div>
+            )}
           </div>
         )}
       </div>

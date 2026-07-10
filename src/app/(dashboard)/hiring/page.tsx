@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useMemo } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import {
   hiringApi,
@@ -12,10 +12,15 @@ import {
   type HireType,
 } from '@/lib/api/hiring.api'
 import { departmentsApi, type DepartmentOverview } from '@/lib/api/departments.api'
+import { approvalsApi } from '@/lib/api/approvals.api'
 import {
   Briefcase, Users, Bot, DollarSign, Plus, RefreshCw, X,
   PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck,
 } from 'lucide-react'
+import { scrollPage, pageContainer, pagePad, btnSecondary, btnPrimary } from '@/components/layout/responsive'
+import { PageHeader } from '@/components/layout/PageHeader'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -70,6 +75,8 @@ export default function HiringPage() {
   const [flash, setFlash] = useState('')
   const [showNewReq, setShowNewReq] = useState(false)
   const [showNewListing, setShowNewListing] = useState(false)
+  const [search, setSearch] = useState('')
+  const [kindFilter, setKindFilter] = useState('all')
 
   const note = (m: string) => { setFlash(m); setTimeout(() => setFlash(''), 4000) }
 
@@ -126,6 +133,23 @@ export default function HiringPage() {
     }
   }
 
+  const approveHire = async (approvalId: string) => {
+    const token = await getToken()
+    if (!token || busy) return
+    setBusy(true)
+    try {
+      await approvalsApi.review(token, approvalId, 'approved')
+      note('Hire approved — you can deploy now')
+      await load()
+      if (selected) await loadPipeline(selected)
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
+      note(msg || 'Could not approve the hire')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const reject = async (candidateId: string, stage: string) => {
     const token = await getToken()
     if (!token || busy) return
@@ -162,98 +186,168 @@ export default function HiringPage() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
 
+  const selectedReq = reqs.find(r => r.id === selected) ?? null
+
+  const filteredReqs = useMemo(() => {
+    return reqs.filter(r => matchSearch(search, r.title, r.status, r.role_slug, r.hire_type))
+  }, [reqs, search])
+
+  const filteredListings = useMemo(() => {
+    return listings.filter(l => {
+      if (kindFilter !== 'all' && l.kind !== kindFilter) return false
+      return matchSearch(search, l.title, l.source, l.vendor, KIND_LABEL[l.kind])
+    })
+  }, [listings, search, kindFilter])
+
+  const filteredEntitlements = useMemo(() => {
+    return entitlements.filter(e => {
+      if (kindFilter !== 'all' && kindFilter !== 'external_agent') return false
+      return matchSearch(search, e.vendor, e.status)
+    })
+  }, [entitlements, search, kindFilter])
+
   return (
-    <div className="mx-auto max-w-[1200px] px-6 py-6">
-      <div className="mb-5 flex items-center justify-between">
-        <div>
-          <h1 className="text-[20px] font-bold text-[#0D0D0D]">Hiring</h1>
-          <p className="text-[12.5px] text-[#9CA3AF]">
-            Requisitions → sourcing → screening → interview → offer (your approval) → deploy → onboard.
-            Humans, AI agents and paid external agents run through the same pipeline.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button onClick={load}
-            className="flex items-center gap-1.5 rounded-[9px] border border-[#EBEBED] bg-white px-3 py-2 text-[12.5px] font-medium text-[#374151] hover:bg-[#FAFAFA]">
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
-          </button>
-          <button onClick={() => setShowNewReq(true)}
-            className="flex items-center gap-1.5 rounded-[9px] bg-[#0D0D0D] px-3 py-2 text-[12.5px] font-semibold text-white hover:bg-[#26262B]">
-            <Plus size={13} /> New requisition
-          </button>
-        </div>
-      </div>
+    <div className={scrollPage}>
+      <PageHeader
+        icon={<Briefcase size={15} />}
+        title="Hiring"
+        subtitle="Source → screen → interview → offer → deploy → onboard. Humans, AI agents, and paid externals share one pipeline."
+        actions={
+          <>
+            <button onClick={load} className={btnSecondary}>
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
+            </button>
+            <button onClick={() => setShowNewReq(true)} className={btnPrimary}>
+              <Plus size={13} /> New requisition
+            </button>
+          </>
+        }
+      />
+
+      <div className={`${pageContainer} ${pagePad}`}>
 
       {flash && (
-        <div className="mb-4 flex items-center gap-2 rounded-[9px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-[12.5px] text-emerald-800">
-          <ShieldCheck size={14} /> {flash}
+        <div className="mb-4 flex items-center gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12.5px] text-emerald-800">
+          <ShieldCheck size={14} className="shrink-0" /> {flash}
         </div>
       )}
 
+      {!loading && (reqs.length > 0 || listings.length > 0 || entitlements.length > 0) && (
+        <PageListToolbar
+          className="mb-4"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search requisitions, pool, externals…"
+          filterValue={kindFilter}
+          onFilterChange={setKindFilter}
+          filterOptions={[
+            { value: 'all', label: 'All types' },
+            { value: 'human', label: 'Human' },
+            { value: 'native_agent', label: 'AI agent' },
+            { value: 'external_agent', label: 'External agent' },
+          ]}
+          filterAriaLabel="Filter by hire type"
+        />
+      )}
+
       {/* Requisition tabs */}
-      <div className="mb-4 flex flex-wrap gap-2">
-        {reqs.map(r => (
-          <button key={r.id} onClick={() => setSelected(r.id)}
-            className={`flex items-center gap-2 rounded-[9px] border px-3 py-1.5 text-[12.5px] font-medium
-              ${selected === r.id ? 'border-[#0D0D0D] bg-[#0D0D0D] text-white' : 'border-[#EBEBED] bg-white text-[#374151] hover:bg-[#FAFAFA]'}`}>
-            <Briefcase size={12} /> {r.title}
-            <span className={`rounded-full border px-1.5 py-[1px] text-[10px] font-semibold ${selected === r.id ? 'border-white/30 bg-white/10 text-white' : statusPill(r.status)}`}>
-              {r.status}
-            </span>
-          </button>
-        ))}
-        {!loading && reqs.length === 0 && (
-          <p className="text-[12.5px] text-[#9CA3AF]">No requisitions yet — open one, or ask Harper (HR Director) in chat.</p>
-        )}
-      </div>
+      {filteredReqs.length > 0 && (
+        <div className="mb-4 overflow-x-auto">
+          <div className="inline-flex min-w-0 gap-1.5 rounded-[10px] border border-[#E8E8EC] bg-white p-1 shadow-[0_1px_3px_rgba(0,0,0,.03)]">
+            {filteredReqs.map(r => (
+              <button key={r.id} onClick={() => setSelected(r.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-[7px] px-3 py-1.5 text-[12px] font-medium transition ${
+                  selected === r.id
+                    ? 'bg-[#0D0D0D] text-white shadow-sm'
+                    : 'text-[#374151] hover:bg-[#F4F4F5]'
+                }`}>
+                <Briefcase size={11} className="shrink-0" />
+                <span className="max-w-[140px] truncate sm:max-w-none">{r.title}</span>
+                <span className={`rounded-full px-1.5 py-px text-[9.5px] font-semibold uppercase tracking-wide ${
+                  selected === r.id ? 'bg-white/15 text-white/90' : statusPill(r.status)
+                }`}>
+                  {r.status}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {!loading && reqs.length > 0 && filteredReqs.length === 0 && (
+        <div className="mb-5 rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-8 text-center">
+          <p className="text-[13px] font-semibold text-[#0D0D0D]">No requisitions match</p>
+        </div>
+      )}
+      {!loading && reqs.length === 0 && (
+        <div className="mb-5 rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-10 text-center">
+          <p className="text-[13px] font-semibold text-[#0D0D0D]">No open requisitions</p>
+          <p className="mt-1 text-[12px] text-[#9CA3AF]">Create one, or ask Harper (HR Director) in chat.</p>
+        </div>
+      )}
 
       {/* Pipeline board */}
       {pipeline && (
-        <div className="mb-6 overflow-x-auto rounded-[12px] border border-[#EBEBED] bg-white p-4">
-          <div className="flex min-w-[900px] gap-3">
+        <div className="mb-5 overflow-hidden rounded-[12px] border border-[#E8E8EC] bg-white shadow-[0_1px_3px_rgba(0,0,0,.04)]">
+          <div className="border-b border-[#F0F0F2] px-4 py-3">
+            <p className="text-[12px] font-semibold text-[#0D0D0D]">
+              Pipeline{selectedReq ? ` · ${selectedReq.title}` : ''}
+            </p>
+          </div>
+          <div className="overflow-x-auto p-3 sm:p-4">
+          <div className="flex min-w-[840px] gap-2.5">
             {STAGES.map(stage => {
               const cards = pipeline.candidates_by_stage[stage] || []
               return (
-                <div key={stage} className="w-[150px] flex-1">
-                  <p className="mb-2 text-[10.5px] font-bold uppercase tracking-[0.6px] text-[#9CA3AF]">
-                    {stage} <span className="text-[#C4C4CC]">({cards.length})</span>
+                <div key={stage} className="min-w-[110px] flex-1">
+                  <p className="mb-2 px-0.5 text-[10px] font-bold uppercase tracking-[0.5px] text-[#9CA3AF]">
+                    {stage} <span className="font-medium text-[#C4C4CC]">{cards.length}</span>
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {cards.map(c => (
-                      <div key={c.id} className="rounded-[9px] border border-[#EBEBED] bg-[#FAFAFA] p-2.5">
-                        <div className="mb-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D]">
-                          {kindIcon(c.kind)} {c.name}
+                      <div key={c.id} className="rounded-[9px] border border-[#EBEBED] bg-[#FAFAFA] p-2">
+                        <div className="mb-0.5 flex items-center gap-1 text-[12px] font-semibold text-[#0D0D0D]">
+                          <span className="text-[#9CA3AF]">{kindIcon(c.kind)}</span>
+                          <span className="truncate">{c.name}</span>
                         </div>
-                        <p className="text-[10.5px] text-[#9CA3AF]">
+                        <p className="text-[10px] text-[#9CA3AF]">
                           {KIND_LABEL[c.kind]}
-                          {c.screen != null && ` · screen ${c.screen}`}
-                          {c.interview != null && ` · interview ${c.interview}`}
+                          {c.screen != null && ` · ${c.screen}`}
+                          {c.interview != null && ` · ${c.interview}`}
                         </p>
                         {stage !== 'onboarded' && (
-                          <div className="mt-2 flex gap-1">
-                            <button disabled={busy} onClick={() => advance(c.id, stage)}
-                              className="flex flex-1 items-center justify-center gap-1 rounded-[7px] bg-[#0D0D0D] px-1.5 py-1 text-[10.5px] font-semibold text-white hover:bg-[#26262B] disabled:opacity-50">
-                              {stage === 'interviewed' ? 'Offer' : stage === 'offer' || stage === 'hired' ? 'Deploy' : stage === 'deployed' ? 'Onboard' : 'Advance'}
-                              <ArrowRight size={10} />
+                          <div className="mt-1.5 flex gap-1">
+                            {(stage === 'offer' || stage === 'hired') && selectedReq?.approval_id && (
+                              <button type="button" disabled={busy} onClick={() => approveHire(selectedReq!.approval_id!)}
+                                className="flex flex-1 items-center justify-center gap-0.5 rounded-[6px] bg-emerald-600 px-1 py-1 text-[10px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50">
+                                <ShieldCheck size={9} /> OK
+                              </button>
+                            )}
+                            <button type="button" disabled={busy} onClick={() => advance(c.id, stage)}
+                              className="flex flex-1 items-center justify-center gap-0.5 rounded-[6px] bg-[#0D0D0D] px-1 py-1 text-[10px] font-semibold text-white hover:bg-[#26262B] disabled:opacity-50">
+                              {stage === 'interviewed' ? 'Offer' : stage === 'offer' || stage === 'hired' ? 'Deploy' : stage === 'deployed' ? 'Onboard' : 'Next'}
+                              <ArrowRight size={9} />
                             </button>
                             {(stage === 'sourced' || stage === 'screened' || stage === 'interviewed') && (
                               <button disabled={busy} onClick={() => reject(c.id, stage)}
-                                className="rounded-[7px] border border-[#EBEBED] bg-white px-1.5 py-1 text-[10.5px] text-red-500 hover:bg-red-50 disabled:opacity-50">
-                                <X size={10} />
+                                className="rounded-[6px] border border-[#EBEBED] bg-white px-1 py-1 text-red-500 hover:bg-red-50 disabled:opacity-50">
+                                <X size={9} />
                               </button>
                             )}
                           </div>
                         )}
                       </div>
                     ))}
-                    {cards.length === 0 && <div className="rounded-[9px] border border-dashed border-[#EBEBED] p-3 text-center text-[10.5px] text-[#C4C4CC]">—</div>}
+                    {cards.length === 0 && (
+                      <div className="rounded-[8px] border border-dashed border-[#EBEBED] py-4 text-center text-[10px] text-[#C4C4CC]">—</div>
+                    )}
                   </div>
                 </div>
               )
             })}
           </div>
+          </div>
           {(pipeline.candidates_by_stage['rejected']?.length ?? 0) > 0 && (
-            <p className="mt-3 text-[11px] text-[#9CA3AF]">
+            <p className="border-t border-[#F0F0F2] px-4 py-2.5 text-[11px] text-[#9CA3AF]">
               Rejected: {pipeline.candidates_by_stage['rejected'].map(c => c.name).join(', ')}
             </p>
           )}
@@ -261,77 +355,87 @@ export default function HiringPage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Candidate pool / marketplace */}
-        <div className="rounded-[12px] border border-[#EBEBED] bg-white p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[14px] font-bold text-[#0D0D0D]">Candidate pool</h2>
+        {/* Candidate pool */}
+        <div className="overflow-hidden rounded-[12px] border border-[#E8E8EC] bg-white shadow-[0_1px_3px_rgba(0,0,0,.04)]">
+          <div className="flex items-center justify-between border-b border-[#F0F0F2] px-4 py-3">
+            <h2 className="text-[13px] font-semibold text-[#0D0D0D]">Candidate pool</h2>
             <button onClick={() => setShowNewListing(true)}
-              className="flex items-center gap-1 rounded-[8px] border border-[#EBEBED] px-2.5 py-1.5 text-[11.5px] font-medium text-[#374151] hover:bg-[#FAFAFA]">
-              <Plus size={12} /> Add listing
+              className="flex items-center gap-1 rounded-[7px] border border-[#E8E8EC] px-2 py-1 text-[11px] font-medium text-[#374151] hover:bg-[#FAFAFA]">
+              <Plus size={11} /> Add
             </button>
           </div>
-          <div className="space-y-2">
-            {listings.map(l => (
-              <div key={l.id} className="flex items-center justify-between rounded-[9px] border border-[#EBEBED] p-2.5">
-                <div>
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D]">
-                    {kindIcon(l.kind)} {l.title}
-                    <span className={`rounded-full border px-1.5 py-[1px] text-[10px] font-semibold ${statusPill(l.status)}`}>{l.status}</span>
+          <div className="divide-y divide-[#F5F5F7]">
+            {filteredListings.map(l => (
+              <div key={l.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[#9CA3AF]">{kindIcon(l.kind)}</span>
+                    <span className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{l.title}</span>
+                    <span className={`rounded-full border px-1.5 py-px text-[9.5px] font-semibold ${statusPill(l.status)}`}>{l.status}</span>
                   </div>
-                  <p className="text-[10.5px] text-[#9CA3AF]">
+                  <p className="mt-0.5 truncate text-[11px] text-[#9CA3AF]">
                     {KIND_LABEL[l.kind]} · {l.source || 'manual'}
                     {l.kind === 'external_agent' && ` · ${l.vendor ?? 'vendor?'} · ${fmtPrice(l)}`}
                   </p>
                 </div>
                 {l.status === 'open' && selected && (
                   <button onClick={() => addFromListing(l.id)}
-                    className="rounded-[8px] bg-[#0D0D0D] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#26262B]">
-                    Add to pipeline
+                    className="shrink-0 rounded-[7px] bg-[#0D0D0D] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#26262B]">
+                    Add
                   </button>
                 )}
               </div>
             ))}
+            {!loading && listings.length > 0 && filteredListings.length === 0 && (
+              <p className="px-4 py-8 text-center text-[12px] text-[#9CA3AF]">No listings match your search.</p>
+            )}
             {!loading && listings.length === 0 && (
-              <p className="py-4 text-center text-[12px] text-[#9CA3AF]">
-                Pool is empty. Quinn captures inbound replies here, or add a listing yourself.
+              <p className="px-4 py-8 text-center text-[12px] text-[#9CA3AF]">
+                Pool is empty. Quinn captures inbound replies, or add a listing.
               </p>
             )}
           </div>
         </div>
 
         {/* Paid external agents */}
-        <div className="rounded-[12px] border border-[#EBEBED] bg-white p-4">
-          <h2 className="mb-1 text-[14px] font-bold text-[#0D0D0D]">Paid external agents</h2>
-          <p className="mb-3 text-[11px] text-[#9CA3AF]">
-            Subscriptions you control. Paused agents refuse to run. Removing one deletes everything it learned.
-          </p>
-          <div className="space-y-2">
-            {entitlements.map(e => (
-              <div key={e.id} className="flex items-center justify-between rounded-[9px] border border-[#EBEBED] p-2.5">
-                <div>
-                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D]">
-                    <DollarSign size={12} /> {e.vendor ?? 'Vendor'}
-                    <span className={`rounded-full border px-1.5 py-[1px] text-[10px] font-semibold ${statusPill(e.status)}`}>{e.status}</span>
+        <div className="overflow-hidden rounded-[12px] border border-[#E8E8EC] bg-white shadow-[0_1px_3px_rgba(0,0,0,.04)]">
+          <div className="border-b border-[#F0F0F2] px-4 py-3">
+            <h2 className="text-[13px] font-semibold text-[#0D0D0D]">Paid external agents</h2>
+            <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+              Pause stops runs. Remove purges all memory.
+            </p>
+          </div>
+          <div className="divide-y divide-[#F5F5F7]">
+            {filteredEntitlements.map(e => (
+              <div key={e.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <DollarSign size={12} className="text-[#9CA3AF]" />
+                    <span className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{e.vendor ?? 'Vendor'}</span>
+                    <span className={`rounded-full border px-1.5 py-px text-[9.5px] font-semibold ${statusPill(e.status)}`}>{e.status}</span>
                   </div>
-                  <p className="text-[10.5px] text-[#9CA3AF]">{fmtPrice(e)} · since {new Date(e.started_at).toLocaleDateString()}</p>
+                  <p className="mt-0.5 text-[11px] text-[#9CA3AF]">{fmtPrice(e)} · since {new Date(e.started_at).toLocaleDateString()}</p>
                 </div>
                 {e.status !== 'cancelled' && (
-                  <div className="flex gap-1">
+                  <div className="flex shrink-0 gap-1">
                     {e.status === 'active' ? (
-                      <button title="Pause subscription" onClick={() => pauseResume(e.employee_id, 'paused')}
-                        className="rounded-[8px] border border-[#EBEBED] p-1.5 text-amber-600 hover:bg-amber-50"><PauseCircle size={14} /></button>
+                      <button title="Pause" onClick={() => pauseResume(e.employee_id, 'paused')}
+                        className="rounded-[7px] border border-[#E8E8EC] p-1.5 text-amber-600 hover:bg-amber-50"><PauseCircle size={14} /></button>
                     ) : (
-                      <button title="Resume subscription" onClick={() => pauseResume(e.employee_id, 'active')}
-                        className="rounded-[8px] border border-[#EBEBED] p-1.5 text-emerald-600 hover:bg-emerald-50"><PlayCircle size={14} /></button>
+                      <button title="Resume" onClick={() => pauseResume(e.employee_id, 'active')}
+                        className="rounded-[7px] border border-[#E8E8EC] p-1.5 text-emerald-600 hover:bg-emerald-50"><PlayCircle size={14} /></button>
                     )}
-                    <button title="Remove agent + purge its memory" onClick={() => removeExternal(e.employee_id)}
-                      className="rounded-[8px] border border-[#EBEBED] p-1.5 text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
+                    <button title="Remove" onClick={() => removeExternal(e.employee_id)}
+                      className="rounded-[7px] border border-[#E8E8EC] p-1.5 text-red-500 hover:bg-red-50"><Trash2 size={14} /></button>
                   </div>
                 )}
               </div>
             ))}
+            {!loading && entitlements.length > 0 && filteredEntitlements.length === 0 && (
+              <p className="px-4 py-8 text-center text-[12px] text-[#9CA3AF]">No external agents match your search.</p>
+            )}
             {!loading && entitlements.length === 0 && (
-              <p className="py-4 text-center text-[12px] text-[#9CA3AF]">No paid external agents hired yet.</p>
+              <p className="px-4 py-8 text-center text-[12px] text-[#9CA3AF]">No paid external agents yet.</p>
             )}
           </div>
         </div>
@@ -365,6 +469,7 @@ export default function HiringPage() {
           }}
         />
       )}
+    </div>
     </div>
   )
 }

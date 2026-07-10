@@ -1,14 +1,17 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthSync } from '@/hooks/useAuthSync'
 import { useChatInit } from '@/hooks/useChatInit'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useChatStore, groupSessionsByDate } from '@/stores/chat.store'
+import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 
-function ChatHistoryPanel() {
+function ChatHistoryPanel({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const pathname = usePathname()
   const { getToken } = useAuthToken()
   const sessions = useChatStore(s => s.sessions)
@@ -29,9 +32,38 @@ function ChatHistoryPanel() {
 
   if (!pathname.startsWith('/chat')) return null
 
+  // Collapsed: a slim rail with just the expand toggle.
+  if (!open) {
+    return (
+      <div className="hidden w-11 shrink-0 flex-col items-center border-r border-[#e6e9ef] bg-white py-2 md:flex">
+        <button
+          type="button"
+          onClick={onToggle}
+          title="Show chats"
+          aria-label="Show chat history"
+          className="flex h-8 w-8 items-center justify-center rounded-md text-[#676879] transition hover:bg-[#f5f6f8] hover:text-[#323338]"
+        >
+          <PanelLeftOpen size={17} />
+        </button>
+      </div>
+    )
+  }
+
   return (
-    <div className="flex w-52 shrink-0 flex-col overflow-hidden border-r border-[#EBEBED] bg-white">
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+    <div className="hidden w-52 shrink-0 flex-col overflow-hidden border-r border-[#e6e9ef] bg-white md:flex">
+      <div className="flex shrink-0 items-center justify-between px-2 pb-1 pt-2">
+        <span className="px-1 text-[10px] font-bold uppercase tracking-[0.5px] text-[#9CA3AF]">Chats</span>
+        <button
+          type="button"
+          onClick={onToggle}
+          title="Hide chats"
+          aria-label="Hide chat history"
+          className="flex h-7 w-7 items-center justify-center rounded-md text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#323338]"
+        >
+          <PanelLeftClose size={16} />
+        </button>
+      </div>
+      <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-2 py-2">
         {sessionsLoading ? (
           <p className="px-2 py-2 text-[12px] text-[#9CA3AF]">Loading…</p>
         ) : sessions.length === 0 ? (
@@ -96,13 +128,64 @@ function ChatHistoryPanel() {
 function DashboardContent({ children }: { children: React.ReactNode }) {
   useAuthSync()
   useChatInit()
+  const pathname = usePathname()
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+  // Chat thread list: collapsed by default, persisted per browser.
+  const [chatPanelOpen, setChatPanelOpen] = useState(false)
+
+  useEffect(() => {
+    try { setChatPanelOpen(localStorage.getItem('orgos_chat_panel') === '1') } catch {}
+  }, [])
+
+  const toggleChatPanel = () =>
+    setChatPanelOpen(o => {
+      const next = !o
+      try { localStorage.setItem('orgos_chat_panel', next ? '1' : '0') } catch {}
+      return next
+    })
+
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    document.body.style.overflow = mobileNavOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [mobileNavOpen])
+
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
-      <Sidebar />
-      <ChatHistoryPanel />
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-        {children}
-      </main>
+    <div className="dashboard-shell flex h-[100dvh] w-full overflow-hidden bg-white">
+      {/* Desktop sidebar — in document flow */}
+      <div className="hidden h-full shrink-0 md:flex">
+        <Sidebar mobileOpen={false} onClose={() => {}} />
+      </div>
+
+      {/* Main column — full width on mobile */}
+      <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
+        <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#e6e9ef] bg-white px-4 md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E8E8EC] text-[#374151]"
+            aria-label="Open navigation menu"
+          >
+            <Menu size={18} />
+          </button>
+          <OrgOsLogo />
+        </header>
+
+        <div className="flex min-h-0 min-w-0 w-full flex-1 overflow-hidden">
+          <ChatHistoryPanel open={chatPanelOpen} onToggle={toggleChatPanel} />
+          <main className="dashboard-shell-main flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden">
+            {children}
+          </main>
+        </div>
+      </div>
+
+      {/* Mobile drawer — overlay only, never squeezes content */}
+      {mobileNavOpen && (
+        <Sidebar mobileOpen onClose={() => setMobileNavOpen(false)} />
+      )}
     </div>
   )
 }

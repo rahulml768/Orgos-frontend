@@ -11,6 +11,7 @@ import {
   type CompanyProfileFormValues,
 } from '@/components/features/company/CompanyProfileFields'
 import { Settings, Loader2, Check, Shield } from 'lucide-react'
+import { scrollPage } from '@/components/layout/responsive'
 
 const EMPTY: CompanyProfileFormValues = {
   companyName: '',
@@ -153,8 +154,8 @@ export default function SettingsPage() {
   )
 
   return (
-    <div className="min-h-full bg-gray-50/40">
-      <div className="border-b border-gray-100 bg-white px-8 py-5">
+    <div className={`${scrollPage} bg-gray-50/40`}>
+      <div className="border-b border-gray-100 bg-white px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100">
             <Settings size={18} className="text-gray-700" />
@@ -168,7 +169,7 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-2xl px-8 py-8">
+      <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {loading ? (
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Loader2 size={16} className="animate-spin" />

@@ -1,10 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useMemo } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { departmentsApi, type DepartmentOverview } from '@/lib/api/departments.api'
 import { workflowsApi, type WorkflowRun, type AuditEntry } from '@/lib/api/workflows.api'
 import { Loader2, RefreshCw, Play, CheckCircle2, Clock, AlertCircle, Zap } from 'lucide-react'
+import { scrollPage } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 
 const DEPT_COLORS = [
   'bg-[#EC4899]', 'bg-[#22C55E]', 'bg-[#3B82F6]',
@@ -57,6 +60,8 @@ export default function OrchestratorPage() {
   const [audit, setAudit] = useState<AuditEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('all')
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true)
@@ -93,17 +98,36 @@ export default function OrchestratorPage() {
   const totalEmployees = departments.reduce((s, d) => s + d.employees.length, 0)
   const activeDepts = departments.filter(d => d.status === 'active').length
 
+  const filteredRuns = useMemo(() => {
+    return runs.filter(run => {
+      if (statusFilter !== 'all' && run.status !== statusFilter) return false
+      return matchSearch(search, run.template_name, run.status, run.id)
+    })
+  }, [runs, search, statusFilter])
+
+  const filteredAudit = useMemo(() => {
+    return audit.filter(entry =>
+      matchSearch(search, entry.summary, entry.actor_name, entry.action_type)
+    )
+  }, [audit, search])
+
+  const filteredDepartments = useMemo(() => {
+    return departments.filter(dept =>
+      matchSearch(search, dept.name, ...dept.employees.map(e => e.name), ...dept.employees.map(e => e.role))
+    )
+  }, [departments, search])
+
   return (
-    <div className="h-full overflow-y-auto bg-[#F8F8FA]">
-      <div className="mx-auto max-w-[1100px] px-8 py-7">
+    <div className={scrollPage}>
+      <div className="mx-auto w-full max-w-[1100px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
 
         {/* Header */}
-        <div className="mb-6 flex items-center justify-between">
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="mb-1 text-[20px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">Orchestrator</h1>
             <p className="text-[13px] text-[#72727E]">Monitor your AI teams and active workflows in real time</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <div className="flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3 py-1.5">
               <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
               <span className="text-[12px] font-semibold text-[#16A34A]">{activeDepts} dept{activeDepts !== 1 ? 's' : ''} active</span>
@@ -119,18 +143,38 @@ export default function OrchestratorPage() {
           </div>
         </div>
 
+        {!loading && (runs.length > 0 || audit.length > 0 || departments.length > 0) && (
+          <PageListToolbar
+            className="mb-5"
+            search={search}
+            onSearchChange={setSearch}
+            searchPlaceholder="Search runs, activity, team…"
+            filterValue={statusFilter}
+            onFilterChange={setStatusFilter}
+            filterOptions={[
+              { value: 'all', label: 'All runs' },
+              { value: 'running', label: 'Running' },
+              { value: 'in_progress', label: 'In progress' },
+              { value: 'completed', label: 'Completed' },
+              { value: 'failed', label: 'Failed' },
+              { value: 'error', label: 'Error' },
+            ]}
+            filterAriaLabel="Filter runs by status"
+          />
+        )}
+
         {loading ? (
           <div className="flex items-center justify-center py-24">
             <Loader2 size={22} className="animate-spin text-[#9CA3AF]" />
           </div>
         ) : (
-          <div className="grid grid-cols-[1fr_280px] gap-5">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_280px]">
 
             {/* Left col */}
             <div className="flex min-w-0 flex-col gap-5">
 
               {/* Stats row */}
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[
                   { label: 'AI Departments', value: departments.length, sub: `${activeDepts} active`, dot: '#22C55E' },
                   { label: 'AI Employees', value: totalEmployees, sub: 'across all depts', dot: '#3B82F6' },
@@ -158,7 +202,7 @@ export default function OrchestratorPage() {
                   </div>
                   {runs.length > 0 && (
                     <span className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[11px] font-semibold text-[#72727E]">
-                      {runs.length}
+                      {filteredRuns.length}
                     </span>
                   )}
                 </div>
@@ -171,9 +215,13 @@ export default function OrchestratorPage() {
                     <p className="text-[13px] font-medium text-[#9CA3AF]">No workflow runs yet</p>
                     <p className="mt-0.5 text-[11px] text-[#C4C4CC]">Start a workflow from the Workflows page</p>
                   </div>
+                ) : filteredRuns.length === 0 ? (
+                  <div className="py-10 text-center">
+                    <p className="text-[13px] text-[#9CA3AF]">No runs match your search</p>
+                  </div>
                 ) : (
                   <div className="divide-y divide-[#F4F4F5]">
-                    {runs.map(run => (
+                    {filteredRuns.map(run => (
                       <div key={run.id} className="flex items-center gap-4 px-5 py-3.5">
                         <RunStatusIcon status={run.status} />
                         <div className="min-w-0 flex-1">
@@ -221,9 +269,13 @@ export default function OrchestratorPage() {
                     <p className="text-[13px] text-[#9CA3AF]">No activity yet</p>
                     <p className="mt-0.5 text-[11px] text-[#C4C4CC]">Actions taken by your AI team will appear here</p>
                   </div>
+                ) : filteredAudit.length === 0 ? (
+                  <div className="py-10 text-center">
+                    <p className="text-[13px] text-[#9CA3AF]">No activity matches your search</p>
+                  </div>
                 ) : (
                   <div className="divide-y divide-[#F4F4F5]">
-                    {audit.map(entry => (
+                    {filteredAudit.map(entry => (
                       <div key={entry.id} className="flex items-start gap-3.5 px-5 py-3">
                         <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] bg-[#F4F4F5]">
                           <span className="text-[9px] font-bold text-[#72727E]">
@@ -263,12 +315,19 @@ export default function OrchestratorPage() {
                   <div className="py-8 text-center">
                     <p className="text-[12px] text-[#9CA3AF]">No departments installed</p>
                   </div>
+                ) : filteredDepartments.length === 0 ? (
+                  <div className="py-8 text-center">
+                    <p className="text-[12px] text-[#9CA3AF]">No team matches your search</p>
+                  </div>
                 ) : (
                   <div className="divide-y divide-[#F4F4F5]">
-                    {departments.map((dept, di) => (
+                    {filteredDepartments.map((dept, di) => {
+                      const origIdx = departments.findIndex(d => d.id === dept.id)
+                      const colorIdx = origIdx >= 0 ? origIdx : di
+                      return (
                       <div key={dept.id} className="px-4 py-3.5">
                         <div className="mb-2.5 flex items-center gap-2">
-                          <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[9px] font-bold text-white ${deptColor(di)}`}>
+                          <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-[9px] font-bold text-white ${deptColor(colorIdx)}`}>
                             {initials(dept.name)}
                           </div>
                           <p className="text-[12.5px] font-bold text-[#0D0D0D]">{dept.name}</p>
@@ -280,7 +339,7 @@ export default function OrchestratorPage() {
                         <div className="flex flex-col gap-1.5">
                           {dept.employees.map(emp => (
                             <div key={emp.id} className="flex items-center gap-2 rounded-[7px] px-2 py-1.5 hover:bg-[#F8F8FA]">
-                              <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-[8px] font-bold text-white ${deptColor(di)}`}>
+                              <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] text-[8px] font-bold text-white ${deptColor(colorIdx)}`}>
                                 {initials(emp.name)}
                               </div>
                               <div className="min-w-0 flex-1">
@@ -291,7 +350,7 @@ export default function OrchestratorPage() {
                           ))}
                         </div>
                       </div>
-                    ))}
+                    )})}
                   </div>
                 )}
               </div>

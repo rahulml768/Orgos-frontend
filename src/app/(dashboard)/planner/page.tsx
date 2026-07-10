@@ -6,6 +6,9 @@ import {
   Mail, Megaphone, FileText, Share2, Trash2, Ban,
 } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { appPage } from '@/components/layout/responsive'
+import { PageListToolbar } from '@/components/layout/PageListToolbar'
+import { matchSearch } from '@/lib/listSearch'
 import {
   calendarApi,
   type CalendarItem,
@@ -63,6 +66,7 @@ export default function PlannerPage() {
   const [loading, setLoading] = useState(true)
   const [selected, setSelected] = useState<CalendarItem | null>(null)
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined)
+  const [search, setSearch] = useState('')
   const [viewMode, setViewMode] = useState<ViewMode>('calendar')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
 
@@ -110,10 +114,14 @@ export default function PlannerPage() {
     return days
   }, [cursor])
 
-  const itemsForDay = (day: Date) =>
-    items.filter(i => i.scheduled_at && sameDay(new Date(i.scheduled_at), day))
+  const visibleItems = useMemo(() => {
+    return items.filter(i => matchSearch(search, i.title, i.author_name, i.platform, i.status))
+  }, [items, search])
 
-  const unscheduledDrafts = items.filter(i => !i.scheduled_at && i.status === 'draft')
+  const itemsForDay = (day: Date) =>
+    visibleItems.filter(i => i.scheduled_at && sameDay(new Date(i.scheduled_at), day))
+
+  const unscheduledDrafts = visibleItems.filter(i => !i.scheduled_at && i.status === 'draft')
 
   const updateItem = async (item: CalendarItem, patch: UpdateCalendarItemPayload) => {
     const token = await getToken()
@@ -144,16 +152,16 @@ export default function PlannerPage() {
   const markPublished = (item: CalendarItem) => updateItem(item, { status: 'published' })
   const cancelItem = (item: CalendarItem) => updateItem(item, { status: 'cancelled' })
 
-  const sortedItems = [...items].sort((a, b) => {
+  const sortedItems = [...visibleItems].sort((a, b) => {
     const ta = a.scheduled_at ? new Date(a.scheduled_at).getTime() : 0
     const tb = b.scheduled_at ? new Date(b.scheduled_at).getTime() : 0
     return ta - tb
   })
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#F8F8FA]">
+    <div className={appPage}>
       {/* Header */}
-      <div className="shrink-0 border-b border-[#EBEBED] bg-white px-6 py-4 md:px-8">
+      <div className="shrink-0 border-b border-[#EBEBED] bg-white px-4 py-4 sm:px-6 md:px-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#F4F4F5]">
@@ -193,22 +201,6 @@ export default function PlannerPage() {
               </button>
             </div>
 
-            {/* Status filter */}
-            {(['', 'draft', 'scheduled', 'published'] as const).map(s => (
-              <button
-                key={s || 'all'}
-                type="button"
-                onClick={() => setStatusFilter(s || undefined)}
-                className={`rounded-lg px-3 py-1.5 text-[11px] font-semibold capitalize transition ${
-                  (statusFilter || '') === s
-                    ? 'bg-gray-900 text-white'
-                    : 'border border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
-                }`}
-              >
-                {s || 'all'}
-              </button>
-            ))}
-
             {/* Month nav (calendar only) */}
             {viewMode === 'calendar' && (
               <div className="flex items-center rounded-lg border border-gray-200 bg-white">
@@ -235,6 +227,23 @@ export default function PlannerPage() {
             )}
           </div>
         </div>
+
+        <PageListToolbar
+          className="mt-4"
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder="Search calendar items…"
+          filterValue={statusFilter ?? 'all'}
+          onFilterChange={v => setStatusFilter(v === 'all' ? undefined : v)}
+          filterOptions={[
+            { value: 'all', label: 'All status' },
+            { value: 'draft', label: 'Draft' },
+            { value: 'scheduled', label: 'Scheduled' },
+            { value: 'published', label: 'Published' },
+            { value: 'cancelled', label: 'Cancelled' },
+          ]}
+          filterAriaLabel="Filter by status"
+        />
       </div>
 
       {/* Body */}
@@ -245,7 +254,8 @@ export default function PlannerPage() {
               <Loader2 className="animate-spin text-gray-400" size={24} />
             </div>
           ) : viewMode === 'calendar' ? (
-            <>
+            <div className="overflow-x-auto">
+            <div className="min-w-[560px]">
               <div className="mb-2 grid grid-cols-7 gap-1">
                 {WEEKDAYS.map(w => (
                   <div key={w} className="py-1 text-center text-[10px] font-bold uppercase text-gray-400">
@@ -287,7 +297,8 @@ export default function PlannerPage() {
                   )
                 })}
               </div>
-            </>
+            </div>
+            </div>
           ) : (
             /* List view */
             <div className="rounded-[11px] border border-[#EBEBED] bg-white">
@@ -298,7 +309,7 @@ export default function PlannerPage() {
               ) : (
                 <ul className="divide-y divide-[#F5F5F7]">
                   {sortedItems.map(item => (
-                    <li key={item.id} className="flex items-center gap-4 px-5 py-3.5 hover:bg-[#FAFAFA]">
+                    <li key={item.id} className="flex flex-col gap-2 px-4 py-3.5 hover:bg-[#FAFAFA] sm:flex-row sm:items-center sm:gap-4 sm:px-5">
                       <button
                         type="button"
                         onClick={() => setSelected(item)}
@@ -353,7 +364,7 @@ export default function PlannerPage() {
 
         {/* Drafts sidebar (calendar view only) */}
         {viewMode === 'calendar' && (
-          <aside className="hidden w-[280px] shrink-0 flex-col border-l border-gray-200 bg-white lg:flex">
+          <aside className="hidden w-[280px] shrink-0 flex-col border-l border-gray-200 bg-white md:flex">
             <div className="border-b border-gray-100 px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Drafts (no date)</p>
               <p className="text-[11px] text-gray-400">From Blake — assign a slot in chat</p>
