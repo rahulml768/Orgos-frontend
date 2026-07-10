@@ -13,7 +13,16 @@ import { scrollPage } from '@/components/layout/responsive'
 
 const PLAN_STORAGE_KEY = 'orgos_workflow_editor_plan'
 
+// useSearchParams() must sit inside a Suspense boundary during static export.
 export default function WorkflowEditorPage() {
+  return (
+    <Suspense fallback={null}>
+      <WorkflowEditorPageInner />
+    </Suspense>
+  )
+}
+
+function WorkflowEditorPageInner() {
   return (
     <Suspense
       fallback={(

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, useId, useCallback } from 'react'
+import { Suspense, useState, useRef, useEffect, useId, useCallback } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
@@ -175,7 +175,16 @@ async function readAttachedFileBlock(file: File): Promise<string> {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+// useSearchParams() must sit inside a Suspense boundary during static export.
 export default function ChatPage() {
+  return (
+    <Suspense fallback={null}>
+      <ChatPageInner />
+    </Suspense>
+  )
+}
+
+function ChatPageInner() {
   const { getToken } = useAuthToken()
   const router = useRouter()
   const searchParams = useSearchParams()

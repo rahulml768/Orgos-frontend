@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { Suspense, useState, useEffect, useCallback, useMemo } from 'react'
 import Link from 'next/link'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
@@ -25,7 +25,16 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id']
 
+// useSearchParams() must sit inside a Suspense boundary during static export.
 export default function WorkPage() {
+  return (
+    <Suspense fallback={null}>
+      <WorkPageInner />
+    </Suspense>
+  )
+}
+
+function WorkPageInner() {
   const { getToken, accessToken } = useAuthToken()
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const workspaceId = useAuthStore(s => s.activeWorkspace?.id) ?? 'ws'
