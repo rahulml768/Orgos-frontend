@@ -73,7 +73,7 @@ export default function DepartmentsPage() {
   )
 
   const filteredDepartments = useMemo(() => {
-    return departments.filter(d => matchSearch(search, d.name, d.description))
+    return departments.filter(d => matchSearch(search, d.name))
   }, [departments, search])
 
   const filteredTemplates = useMemo(() => {

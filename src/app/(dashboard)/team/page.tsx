@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Mail, UserPlus, Link2, RefreshCw, X, Check,
-  AlertCircle, Loader2,
+  AlertCircle, Loader2, ChevronDown,
 } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'

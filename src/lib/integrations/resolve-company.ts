@@ -8,7 +8,10 @@ export async function resolveCompanyId(token: string): Promise<string> {
   const me = await authApi.me(token)
   const ws = me.active_workspace
   if (ws?.companies?.id) {
-    useAuthStore.getState().setActiveWorkspace(ws.companies)
+    useAuthStore.getState().setActiveWorkspace({
+      created_at: new Date().toISOString(),
+      ...ws.companies,
+    })
     return ws.companies.id
   }
   if (ws?.active_company_id) {
@@ -16,6 +19,7 @@ export async function resolveCompanyId(token: string): Promise<string> {
       id: ws.active_company_id,
       name: 'Workspace',
       onboarding_completed: true,
+      created_at: new Date().toISOString(),
     })
     return ws.active_company_id
   }

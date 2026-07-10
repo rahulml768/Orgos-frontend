@@ -18,7 +18,7 @@ export function AuthMarketingPanel() {
       </div>
 
       <div className="relative z-10 flex flex-1 flex-col justify-center px-12 xl:px-16">
-        <OrgOsLogo size="md" className="[&_span:last-child]:text-white [&_span:first-child]:text-gray-300" />
+        <OrgOsLogo className="[&_span:last-child]:text-white [&_span:first-child]:text-gray-300" />
 
         <h2 className="mt-10 text-[38px] font-bold leading-[1.15] text-white">
           Multiple Agents

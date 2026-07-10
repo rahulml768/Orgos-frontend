@@ -380,7 +380,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 4 && <Step4Complete companyName={companyName} />}
+          {step === 4 && <Step4Complete companyName={profile.companyName} />}
 
           {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
         </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import type { WorkflowPlanStep } from '@/lib/api/chat.api'
+import type { WorkflowPlan, WorkflowPlanStep } from '@/lib/api/chat.api'
 import type { WorkflowRoleOption } from '@/lib/api/workflows.api'
 import {
   GripVertical,
