@@ -149,6 +149,7 @@ export interface WorkflowStarted {
   department_id: string
   department: string
   waiting_approval?: boolean
+  pending_approval_id?: string
   progress?: {
     total_steps?: number
     completed_steps?: number

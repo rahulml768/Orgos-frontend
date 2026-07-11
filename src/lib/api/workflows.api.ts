@@ -36,6 +36,7 @@ export interface WorkflowRun {
   phases?: WorkflowPhase[]
   audit_trail?: AuditEntry[]
   waiting_approval?: boolean
+  pending_approval_id?: string
   chat_session_id?: string
 }
 

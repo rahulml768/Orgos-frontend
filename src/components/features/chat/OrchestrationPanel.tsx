@@ -82,45 +82,45 @@ export function OrchestrationPanel({
   const renderNode = (node: OrchestrationNode, depth = 0) => (
     <div key={node.id}>
       <div
-        className="relative flex gap-3 border-b border-gray-50 py-2.5 last:border-0"
+        className="relative flex gap-3 border-b border-black/5 py-2.5 last:border-0"
         style={{ paddingLeft: depth * 14 }}
       >
         {depth > 0 && (
-          <span className="absolute left-1 top-0 h-full w-px bg-gray-200" aria-hidden />
+          <span className="absolute left-1 top-0 h-full w-px bg-[#E8E8EC]" aria-hidden />
         )}
         <div className="mt-0.5 shrink-0">
           {node.status === 'active' ? (
-            <Loader2 size={15} className="animate-spin text-gray-700" />
+            <Loader2 size={15} className="animate-spin text-[#8B5CF6]" />
           ) : (
-            <CheckCircle2 size={15} className="text-green-600" />
+            <CheckCircle2 size={15} className="text-[#22C55E]" />
           )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-sm font-semibold text-gray-900">{node.agent}</span>
+                <span className="text-[13px] font-semibold text-[#0D0D0D]">{node.agent}</span>
                 {node.role && (
-                  <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-600">
+                  <span className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-medium text-[#72727E]">
                     {roleLabel(node.role)}
                   </span>
                 )}
               </div>
               {node.department && (
-                <p className="mt-0.5 text-[11px] font-medium text-gray-500">{node.department}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-[#9CA3AF]">{node.department}</p>
               )}
             </div>
             <span className={`shrink-0 text-[11px] tabular-nums ${
-              node.status === 'active' ? 'font-medium text-gray-700' : 'text-gray-400'
+              node.status === 'active' ? 'font-medium text-[#72727E]' : 'text-[#C4C4CC]'
             }`}>
               {formatDuration(nodeElapsed(node))}
             </span>
           </div>
           {node.task && (
-            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-gray-500">{node.task}</p>
+            <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#72727E]">{node.task}</p>
           )}
           {node.status === 'active' && (
-            <p className="mt-1 text-[11px] text-gray-400">Working…</p>
+            <p className="mt-1 text-[11px] text-[#9CA3AF]">Working…</p>
           )}
         </div>
       </div>
@@ -129,13 +129,15 @@ export function OrchestrationPanel({
   )
 
   return (
-    <aside className="fixed inset-0 z-50 flex h-full w-full flex-col border-l border-gray-100 bg-[#fafafa] md:relative md:inset-auto md:z-auto md:w-[340px] md:shrink-0">
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
-        <div className="flex items-center gap-2">
-          <Users size={16} className="text-gray-600" />
-          <div>
-            <p className="text-sm font-semibold text-gray-900">Agent Team</p>
-            <p className="text-[11px] text-gray-500">
+    <aside className="fixed inset-0 z-50 flex h-full w-full flex-col border-l border-[#EBEBED] bg-[#FAFAFA] md:relative md:inset-auto md:z-auto md:w-[340px] md:shrink-0">
+      <div className="flex shrink-0 items-center justify-between border-b border-[#EBEBED] bg-white px-4 py-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F5F3FF]">
+            <Users size={15} className="text-[#8B5CF6]" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold text-[#0D0D0D]">Agent Team</p>
+            <p className="truncate text-[11px] text-[#9CA3AF]">
               {loading
                 ? activeCount > 0
                   ? `${activeCount} working · ${formatDuration(totalElapsed)} total`
@@ -149,36 +151,36 @@ export function OrchestrationPanel({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-lg p-1.5 text-gray-400 transition hover:bg-white hover:text-gray-600"
+          className="shrink-0 rounded-[8px] p-1.5 text-[#9CA3AF] transition hover:bg-[#F4F4F5] hover:text-[#72727E]"
           aria-label="Close panel"
         >
           <X size={16} />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-2">
+      <div className="flex-1 overflow-y-auto px-3 py-3">
         {nodes.length === 0 && steps.length === 0 ? (
           <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
             {loading ? (
               <>
-                <Loader2 size={24} className="animate-spin text-gray-400" />
-                <p className="mt-3 text-sm text-gray-500">Alex is coordinating your request…</p>
+                <Loader2 size={22} className="animate-spin text-[#8B5CF6]" />
+                <p className="mt-3 text-[13px] text-[#72727E]">Alex is coordinating your request…</p>
                 {totalElapsed > 0 && (
-                  <p className="mt-1 text-xs tabular-nums text-gray-400">{formatDuration(totalElapsed)}</p>
+                  <p className="mt-1 text-xs tabular-nums text-[#C4C4CC]">{formatDuration(totalElapsed)}</p>
                 )}
               </>
             ) : (
-              <p className="text-sm text-gray-400">Agent activity will appear here</p>
+              <p className="text-[13px] text-[#C4C4CC]">Agent activity will appear here</p>
             )}
           </div>
         ) : (
           <>
             {nodes.length > 0 && (
               <div className="mb-4">
-                <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   Orchestration
                 </p>
-                <div className="rounded-xl border border-gray-100 bg-white px-2 shadow-sm">
+                <div className="rounded-[12px] border border-[#EBEBED] bg-white px-2 shadow-sm">
                   {(roots.length > 0 ? roots : nodes).map(n => renderNode(n))}
                 </div>
               </div>
@@ -186,29 +188,29 @@ export function OrchestrationPanel({
 
             {steps.length > 0 && (
               <div>
-                <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                <p className="mb-2 px-1 text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
                   Activity
                 </p>
-                <ul className="space-y-0 rounded-xl border border-gray-100 bg-white shadow-sm">
+                <ul className="space-y-0 rounded-[12px] border border-[#EBEBED] bg-white shadow-sm">
                   {steps.map(step => (
                     <li
                       key={step.id}
-                      className="flex items-start justify-between gap-2 border-b border-gray-50 px-3 py-2.5 last:border-0"
+                      className="flex items-start justify-between gap-2 border-b border-black/5 px-3 py-2.5 last:border-0"
                     >
                       <div className="flex min-w-0 items-start gap-2">
                         {step.status === 'active' ? (
-                          <Loader2 size={13} className="mt-0.5 shrink-0 animate-spin text-gray-500" />
+                          <Loader2 size={13} className="mt-0.5 shrink-0 animate-spin text-[#8B5CF6]" />
                         ) : (
-                          <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-green-600" />
+                          <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-[#22C55E]" />
                         )}
                         <span className={`text-xs leading-relaxed ${
-                          step.status === 'active' ? 'text-gray-800' : 'text-gray-500'
+                          step.status === 'active' ? 'text-[#0D0D0D]' : 'text-[#72727E]'
                         }`}>
                           {step.label}
                         </span>
                       </div>
                       <span className={`shrink-0 text-[10px] tabular-nums ${
-                        step.status === 'active' ? 'font-medium text-gray-600' : 'text-gray-400'
+                        step.status === 'active' ? 'font-medium text-[#72727E]' : 'text-[#C4C4CC]'
                       }`}>
                         {formatDuration(stepElapsed(step))}
                       </span>
@@ -222,13 +224,13 @@ export function OrchestrationPanel({
       </div>
 
       {loading && (nodes.some(n => n.status === 'active') || steps.some(s => s.status === 'active')) && (
-        <div className="border-t border-gray-100 px-4 py-3">
-          <div className="flex items-center justify-between gap-2 text-xs text-gray-500">
+        <div className="shrink-0 border-t border-[#EBEBED] bg-white px-4 py-3">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#72727E]">
             <span className="flex items-center gap-2">
-              <ChevronRight size={12} className="text-gray-400" />
+              <ChevronRight size={12} className="text-[#9CA3AF]" />
               Work is moving through your AI team…
             </span>
-            <span className="tabular-nums font-medium text-gray-600">{formatDuration(totalElapsed)}</span>
+            <span className="tabular-nums font-medium text-[#0D0D0D]">{formatDuration(totalElapsed)}</span>
           </div>
         </div>
       )}

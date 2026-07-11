@@ -37,7 +37,6 @@ import {
 } from '@/components/features/chat/WebinarDeliverablePreview'
 import { stripDsmlMarkup, isDsmlNoise } from '@/lib/stripDsml'
 import { ROUTES } from '@/lib/constants'
-import { appPage } from '@/components/layout/responsive'
 import Link from 'next/link'
 import {
   Send, Paperclip, Smile, X,
@@ -974,7 +973,9 @@ function ChatPageInner() {
     || (activeSession?.loaded && activeSession.messages.length === 0 && !loading)
 
   return (
-    <div className={`${appPage} !bg-[#f6f7f9]`}>
+    // Row layout: the message column and the workflow/orchestration side
+    // panel (WorkflowRunPanel / OrchestrationPanel) sit side by side.
+    <div className="scrollbar-none flex h-full min-h-0 w-full min-w-0 flex-1 flex-row overflow-hidden bg-[#f6f7f9]">
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <div className="flex-1 overflow-y-auto">
