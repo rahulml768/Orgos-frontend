@@ -199,6 +199,7 @@ export default function SignupPage() {
           <p className="mb-12 max-w-90 text-[15px] leading-[1.75] text-white/38">
             Set up a complete AI organization in minutes. Marketing, Sales, Support — departments that run themselves so you can focus on growth.
           </p>
+          
 
           <div className="flex flex-col gap-4">
             {[
