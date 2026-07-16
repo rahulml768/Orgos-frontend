@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { dashboardApi } from '@/lib/api/dashboard.api'
 import { briefingsApi, type Briefing } from '@/lib/api/briefings.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
+import { metricsApi, type BudgetStatus } from '@/lib/api/metrics.api'
+import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { getPageCache, setPageCache, clearPageCache } from '@/lib/pageCache'
@@ -14,7 +16,7 @@ import type { Approval, DashboardData, Department, Task } from '@/types'
 import { RefreshCw } from 'lucide-react'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { PromptDialog } from '@/components/ui/PromptDialog'
-import { scrollPage, pageContainer, pagePad } from '@/components/layout/responsive'
+import { scrollPage, pagePad } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 
@@ -46,6 +48,8 @@ export default function DashboardPage() {
   const workspaceId = activeWorkspace?.id ?? 'ws'
   const CK_DATA = `dashboard:data:${workspaceId}`
   const CK_BRIEF = `dashboard:briefing:${workspaceId}`
+  const CK_BUDGET = `dashboard:budget:${workspaceId}`
+  const CK_FC = `dashboard:forecasts:${workspaceId}`
   const cachedData = getPageCache<DashboardData>(CK_DATA)
   const cachedBrief = getPageCache<Briefing>(CK_BRIEF)
   const [data, setData] = useState<DashboardData | null>(cachedData ?? null)
@@ -54,6 +58,9 @@ export default function DashboardPage() {
   const [briefing, setBriefing] = useState<Briefing | null>(cachedBrief ?? null)
   const [briefingLoading, setBriefingLoading] = useState(!cachedBrief)
   const [briefingError, setBriefingError] = useState('')
+  // Enhancements — best-effort, never block the page if they fail.
+  const [budget, setBudget] = useState<BudgetStatus | null>(getPageCache<BudgetStatus>(CK_BUDGET) ?? null)
+  const [forecasts, setForecasts] = useState<Record<string, DepartmentForecast>>(getPageCache<Record<string, DepartmentForecast>>(CK_FC) ?? {})
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
   const [rejectTarget, setRejectTarget] = useState<Approval | null>(null)
   const [search, setSearch] = useState('')
@@ -195,10 +202,47 @@ export default function DashboardPage() {
   const approvals   = data?.pending_approvals ?? []
   const tasks       = data?.recent_tasks ?? []
 
-  const filteredDepartments = useMemo(() => {
-    if (sectionFilter !== 'all' && sectionFilter !== 'departments') return []
-    return departments.filter(d => matchSearch(search, d.name))
-  }, [departments, search, sectionFilter])
+  // Monthly spend — from the budget endpoint. Best-effort: on failure the KPI
+  // simply doesn't appear.
+  useEffect(() => {
+    if (!isSignedIn) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const token = await getToken()
+        if (!token) return
+        const b = await metricsApi.getBudget(token)
+        if (!cancelled) { setBudget(b); setPageCache(CK_BUDGET, b) }
+      } catch { /* spend KPI stays hidden */ }
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, getToken])
+
+  // Per-department forecasts feed the performance bars + insights. Each call is
+  // guarded so one slow/failed department never blocks the rest.
+  const deptIds = departments.map(d => d.id).join(',')
+  useEffect(() => {
+    if (!isSignedIn || departments.length === 0) return
+    let cancelled = false
+    ;(async () => {
+      const token = await getToken()
+      if (!token) return
+      const entries = await Promise.all(
+        departments.map(async d => {
+          try { return [d.id, await forecastsApi.department(token, d.id)] as const }
+          catch { return null }
+        }),
+      )
+      if (cancelled) return
+      const map: Record<string, DepartmentForecast> = {}
+      for (const e of entries) if (e) map[e[0]] = e[1]
+      setForecasts(map)
+      setPageCache(CK_FC, map)
+    })()
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, getToken, deptIds])
 
   const filteredTasks = useMemo(() => {
     if (sectionFilter !== 'all' && sectionFilter !== 'tasks') return []
@@ -210,56 +254,67 @@ export default function DashboardPage() {
     return approvals.filter(a => matchSearch(search, a.title, a.department_name, a.type))
   }, [approvals, search, sectionFilter])
 
-  const showDashboardToolbar = !loading && (departments.length > 0 || tasks.length > 0 || approvals.length > 0)
+  const showDashboardToolbar = !loading && (tasks.length > 0 || approvals.length > 0)
 
-  // Secondary charts — each only appears when its data is actually meaningful.
+  // Each section only appears when its data is actually meaningful — never faked.
   const tasksWithDue = tasks.filter(t => t.due_date)
   const showOnTrack = !loading && tasksWithDue.length > 0
-  const showCapacity = !loading && departments.length >= 2
-  const showChartRow = showOnTrack || showCapacity
+  const hasForecasts = Object.keys(forecasts).length > 0
+  const insights = useMemo(() => buildInsights(departments, forecasts), [departments, forecasts])
+  const spend = budget ? usd(budget.used_cost_usd) : null
 
-  const STATS = [
+  // Monochrome KPI tiles — colour stays reserved for status, never decoration.
+  const ICON = '#334155'
+  const STATS: { label: string; short: string; value: number | string; icon: React.ReactNode }[] = [
     {
       label: 'Departments', short: 'Depts', value: data?.stats.active_departments ?? 0,
       icon: (
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <rect x="1.5" y="4" width="11" height="9" rx="1.2" stroke="#374151" strokeWidth="1.4"/>
-          <path d="M5 13V9h4v4" stroke="#374151" strokeWidth="1.3" strokeLinecap="round"/>
-          <path d="M5 4V3a2 2 0 0 1 4 0v1" stroke="#374151" strokeWidth="1.3"/>
+        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+          <rect x="1.5" y="4" width="11" height="9" rx="1.2" stroke={ICON} strokeWidth="1.4"/>
+          <path d="M5 13V9h4v4" stroke={ICON} strokeWidth="1.3" strokeLinecap="round"/>
+          <path d="M5 4V3a2 2 0 0 1 4 0v1" stroke={ICON} strokeWidth="1.3"/>
         </svg>
-      ), bg: 'bg-[#F3F4F6]',
+      ),
     },
     {
       label: 'AI Employees', short: 'AI team', value: data?.stats.ai_employees ?? 0,
       icon: (
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <circle cx="7" cy="4.5" r="2.5" stroke="#3B82F6" strokeWidth="1.4"/>
-          <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke="#3B82F6" strokeWidth="1.4" strokeLinecap="round"/>
+        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+          <circle cx="7" cy="4.5" r="2.5" stroke={ICON} strokeWidth="1.4"/>
+          <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke={ICON} strokeWidth="1.4" strokeLinecap="round"/>
         </svg>
-      ), bg: 'bg-[#EFF6FF]',
+      ),
+    },
+    {
+      label: 'Active Tasks', short: 'Tasks', value: data?.stats.tasks_in_progress ?? 0,
+      icon: (
+        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+          <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke={ICON} strokeWidth="1.4"/>
+          <path d="M4.5 7l2 2 3.5-3.5" stroke={ICON} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
+      ),
     },
     {
       label: 'Pending Approvals', short: 'Approvals', value: data?.stats.pending_approvals ?? 0,
       icon: (
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke="#F59E0B" strokeWidth="1.4" strokeLinejoin="round"/>
+        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+          <path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke={ICON} strokeWidth="1.4" strokeLinejoin="round"/>
         </svg>
-      ), bg: 'bg-[#FFFBEB]',
-    },
-    {
-      label: 'Tasks In Progress', short: 'In progress', value: data?.stats.tasks_in_progress ?? 0,
-      icon: (
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke="#22C55E" strokeWidth="1.4"/>
-          <path d="M4.5 7l2 2 3.5-3.5" stroke="#22C55E" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ), bg: 'bg-[#F0FDF4]',
+      ),
     },
   ]
+  if (spend) STATS.push({
+    label: 'Monthly Spend', short: 'Spend', value: spend,
+    icon: (
+      <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
+        <path d="M7 1.5v11M9.5 3.8C9.5 2.8 8.4 2 7 2S4.5 2.8 4.5 3.8 5.6 5.6 7 5.9 9.5 6.9 9.5 8s-1.1 1.8-2.5 1.8S4.5 9 4.5 8" stroke={ICON} strokeWidth="1.3" strokeLinecap="round"/>
+      </svg>
+    ),
+  })
 
   return (
     <div className={scrollPage}>
-      <div className={`${pageContainer} ${pagePad}`}>
+      <div className={`mx-auto w-full max-w-[1600px] ${pagePad}`}>
 
         {/* Header */}
         <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
@@ -301,7 +356,6 @@ export default function DashboardPage() {
             onFilterChange={setSectionFilter}
             filterOptions={[
               { value: 'all', label: 'All sections' },
-              { value: 'departments', label: 'Departments' },
               { value: 'tasks', label: 'Recent work' },
               { value: 'approvals', label: 'Approvals' },
             ]}
@@ -347,16 +401,29 @@ export default function DashboardPage() {
               </div>
 
               {animDone && (
-                <div className="flex flex-wrap gap-2">
-                  {['What should I focus on today?', 'How are my teams doing?', 'Help me plan next steps'].map(q => (
-                    <Link
-                      key={q}
-                      href={ROUTES.CHAT}
-                      className="max-w-full rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white/70 transition hover:border-white/25 hover:bg-white/10 hover:text-white sm:px-3.5 sm:py-[7px] sm:text-[12px]"
-                    >
-                      {q}
-                    </Link>
-                  ))}
+                <div className="flex flex-col gap-3">
+                  <Link
+                    href={ROUTES.CHAT}
+                    className="group flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 transition hover:border-white/20 hover:bg-white/[0.07]"
+                  >
+                    <span className="flex-1 truncate text-[12.5px] text-white/40">Ask anything… e.g. What should I focus on today?</span>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white transition group-hover:scale-105">
+                      <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
+                        <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#0D0D0D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                      </svg>
+                    </span>
+                  </Link>
+                  <div className="flex flex-wrap gap-2">
+                    {['What should I focus on today?', 'How are my teams doing?', 'Help me plan next steps'].map(q => (
+                      <Link
+                        key={q}
+                        href={ROUTES.CHAT}
+                        className="max-w-full rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white/70 transition hover:border-white/25 hover:bg-white/10 hover:text-white sm:px-3.5 sm:py-[7px] sm:text-[12px]"
+                      >
+                        {q}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -462,17 +529,17 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* Stats — 2 cols on phone, 4 on desktop */}
-        <div className="mb-5 grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+        {/* KPI row — up to 5 tiles wide */}
+        <div className={`mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 ${STATS.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
           {STATS.map(s => (
             <div key={s.label} className="hover-lift min-w-0 rounded-xl border border-[#eceef2] bg-white p-3.5 shadow-soft sm:p-4">
-              <div className={`mb-3 flex h-8 w-8 items-center justify-center rounded-[10px] sm:h-9 sm:w-9 ${s.bg}`}>
+              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#f1f2f4] sm:h-9 sm:w-9">
                 {s.icon}
               </div>
               {loading ? (
-                <div className="mb-1 h-7 w-12 animate-pulse rounded-md bg-[#F3F4F6] sm:h-8" />
+                <div className="mb-1 h-7 w-14 animate-pulse rounded-md bg-[#F3F4F6] sm:h-8" />
               ) : (
-                <p className="mb-0.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-[#111318] sm:text-[26px]">{s.value}</p>
+                <p className="mb-0.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-[#111318] tabular-nums sm:text-[26px]">{s.value}</p>
               )}
               <p className="text-[11px] font-medium leading-tight text-[#676879] sm:text-[12px]">
                 <span className="sm:hidden">{s.short}</span>
@@ -482,9 +549,9 @@ export default function DashboardPage() {
           ))}
         </div>
 
-        {/* Work overview — visual status composition of recent work */}
+        {/* Work overview + on-track */}
         {loading ? (
-          <div className="mb-5 rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
+          <div className="mb-4 rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
             <div className="mb-4 h-3.5 w-28 animate-pulse rounded bg-[#F3F4F6]" />
             <div className="h-3.5 w-full animate-pulse rounded-full bg-[#F3F4F6]" />
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -494,81 +561,53 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : tasks.length > 0 ? (
-          <WorkOverview tasks={tasks} />
+          <div className={`mb-4 grid items-start gap-4 ${showOnTrack ? 'xl:grid-cols-3' : 'grid-cols-1'}`}>
+            <div className={showOnTrack ? 'xl:col-span-2' : ''}>
+              <WorkOverview tasks={tasks} />
+            </div>
+            {showOnTrack && <OnTrackMeter tasks={tasks} />}
+          </div>
         ) : null}
 
-        {/* Secondary charts — capacity + on-track, side by side when both present */}
-        {showChartRow && (
-          <div className={`mb-5 grid gap-4 ${showOnTrack && showCapacity ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
-            {showOnTrack && <OnTrackMeter tasks={tasks} />}
-            {showCapacity && <TeamCapacity departments={departments} />}
+        {/* Departments — performance + capacity */}
+        {!loading && departments.length > 0 && (
+          <div className={`mb-4 grid items-start gap-4 ${hasForecasts ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
+            {hasForecasts && <DepartmentPerformance departments={departments} forecasts={forecasts} />}
+            <TeamCapacity departments={departments} />
           </div>
         )}
 
-        {/* Lower grid — single column until wide desktop */}
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+        {/* AI insights — derived from live department forecasts */}
+        {!loading && insights.length > 0 && <AiInsights insights={insights} />}
 
-          {/* Left col */}
-          <div className="flex flex-col gap-4">
+        {/* Detail — recent work + approvals */}
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 
-            {/* Departments */}
-            <DashCard title="AI Departments" href={ROUTES.DEPARTMENTS}>
-              {loading ? <SkeletonRows rows={3} /> : departments.length === 0 ? (
-                <EmptyState message="No departments yet" hint="Complete onboarding to install your AI teams" />
-              ) : filteredDepartments.length === 0 ? (
-                <EmptyState message="No matches" hint="Try a different search or filter" />
-              ) : (
-                <div className="flex flex-col gap-0.5">
-                  {filteredDepartments.slice(0, 6).map((dept, i) => {
-                    const bgClasses = ['bg-[#EC4899]', 'bg-[#22C55E]', 'bg-[#3B82F6]', 'bg-[#F59E0B]', 'bg-[#8B5CF6]']
-                    const initials = dept.name.slice(0, 2).toUpperCase()
-                    const bgCls = bgClasses[i % bgClasses.length]
-                    return (
-                      <div key={dept.id} className="flex min-w-0 items-center gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:gap-2.5 sm:px-2.5">
-                        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[9px] font-bold text-white ${bgCls}`}>
-                          {initials}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-[13px] font-semibold text-[#323338]">{dept.name}</p>
-                          <p className="text-[11px] text-[#9CA3AF]">{dept.employee_count ?? 0} AI employees</p>
-                        </div>
-                        <div className="flex shrink-0 items-center gap-[5px]">
-                          <div className="h-[5px] w-[5px] rounded-full bg-[#22C55E]" />
-                          <span className="hidden text-[11px] font-medium text-[#16A34A] sm:inline">Active</span>
-                        </div>
+          {/* Recent Work */}
+          <DashCard title="Recent Work" href={`${ROUTES.WORK}?tab=all`}>
+            {loading ? <SkeletonRows rows={6} /> : tasks.length === 0 ? (
+              <EmptyState message="No tasks yet" hint="AI departments will create tasks automatically" />
+            ) : filteredTasks.length === 0 ? (
+              <EmptyState message="No matches" hint="Try a different search or filter" />
+            ) : (
+              <div className="flex flex-col gap-0.5">
+                {filteredTasks.slice(0, 6).map(task => (
+                  <div key={task.id} className="flex min-w-0 flex-col gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:flex-row sm:items-center sm:gap-2.5 sm:px-2.5">
+                    <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
+                      <TaskDot status={task.status} />
+                      <div className="min-w-0 flex-1">
+                        <p className="line-clamp-2 text-[13px] font-medium text-[#323338] sm:truncate sm:line-clamp-none">{task.title}</p>
+                        <p className="truncate text-[11px] text-[#9CA3AF]">{task.department_name ?? 'Unassigned'}</p>
                       </div>
-                    )
-                  })}
-                </div>
-              )}
-            </DashCard>
-
-            {/* Recent Tasks */}
-            <DashCard title="Recent Work" href={`${ROUTES.WORK}?tab=all`}>
-              {loading ? <SkeletonRows rows={4} /> : tasks.length === 0 ? (
-                <EmptyState message="No tasks yet" hint="AI departments will create tasks automatically" />
-              ) : filteredTasks.length === 0 ? (
-                <EmptyState message="No matches" hint="Try a different search or filter" />
-              ) : (
-                <div className="flex flex-col gap-0.5">
-                  {filteredTasks.slice(0, 5).map(task => (
-                    <div key={task.id} className="flex min-w-0 flex-col gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:flex-row sm:items-center sm:gap-2.5 sm:px-2.5">
-                      <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
-                        <TaskDot status={task.status} />
-                        <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 text-[13px] font-medium text-[#323338] sm:truncate sm:line-clamp-none">{task.title}</p>
-                          <p className="truncate text-[11px] text-[#9CA3AF]">{task.department_name ?? 'Unassigned'}</p>
-                        </div>
-                      </div>
-                      <TaskPill status={task.status} />
                     </div>
-                  ))}
-                </div>
-              )}
-            </DashCard>
-          </div>
+                    <TaskPill status={task.status} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </DashCard>
 
-          {/* Right col — Approvals (first on narrow screens) */}
+          {/* Approvals (first on narrow screens) */}
           <div className="order-first xl:order-none">
           <DashCard title="Pending Approvals" href={`${ROUTES.WORK}?tab=active`}>
             {loading ? <SkeletonRows rows={3} /> : approvals.length === 0 ? (
@@ -658,7 +697,7 @@ function WorkOverview({ tasks }: { tasks: Task[] }) {
   const doneCount = tasks.filter(t => t.status === 'done').length
 
   return (
-    <div className="mb-5 rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
+    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
       <div className="mb-4 flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Work overview</h2>
@@ -700,8 +739,8 @@ function WorkOverview({ tasks }: { tasks: Task[] }) {
 }
 
 // Team capacity — AI employees per department. Magnitude comparison: thin bars,
-// single blue hue stepped darker for the larger teams, value labelled at the end.
-const CAP_RAMP = ['#1D4ED8', '#2563EB', '#3B82F6', '#60A5FA', '#93C5FD']
+// slate stepped darker for the larger teams, value labelled at the end.
+const CAP_RAMP = ['#0F172A', '#1E293B', '#334155', '#475569', '#64748B']
 
 function TeamCapacity({ departments }: { departments: Department[] }) {
   const rows = departments
@@ -761,6 +800,130 @@ function OnTrackMeter({ tasks }: { tasks: Task[] }) {
         <span className="font-bold text-[#16A34A]">{onTrack}</span> on track
         {overdue > 0 && <> · <span className="font-bold text-[#DC2626]">{overdue}</span> overdue</>}
       </p>
+    </div>
+  )
+}
+
+// Format a USD amount for a KPI tile.
+function usd(n: number): string {
+  if (!Number.isFinite(n)) return '$0'
+  return `$${Math.round(n).toLocaleString('en-US')}`
+}
+
+// Department performance — success-rate bars from live forecasts, slate ramp,
+// with a trend arrow (status colour, paired with a title so it's never colour-alone).
+function TrendChip({ trend }: { trend: DepartmentForecast['trend'] }) {
+  if (trend === 'improving') return <span title="Improving" className="text-[11px] font-bold text-[#16A34A]">▲</span>
+  if (trend === 'declining') return <span title="Declining" className="text-[11px] font-bold text-[#DC2626]">▼</span>
+  return <span title="Stable" className="text-[12px] font-bold text-[#9CA3AF]">→</span>
+}
+
+function DepartmentPerformance({ departments, forecasts }: { departments: Department[]; forecasts: Record<string, DepartmentForecast> }) {
+  const rows = departments
+    .map(d => ({ name: d.name, fc: forecasts[d.id] }))
+    .filter((r): r is { name: string; fc: DepartmentForecast } => !!r.fc)
+    .map(r => {
+      const raw = r.fc.success_rate
+      const pct = Math.max(0, Math.min(100, Math.round(raw <= 1 ? raw * 100 : raw)))
+      return { name: r.name, pct, trend: r.fc.trend }
+    })
+    .sort((a, b) => b.pct - a.pct)
+
+  if (rows.length === 0) return null
+
+  return (
+    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
+      <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Department performance</h2>
+          <p className="mt-0.5 text-[12px] text-[#676879]">Success rate · this week</p>
+        </div>
+        <Link href={ROUTES.METRICS} className="group flex shrink-0 items-center gap-[3px] rounded-full px-2 py-1 text-[11px] font-semibold text-[#676879] transition hover:bg-[#f5f6f8] hover:text-[#111318] sm:text-[12px]">
+          Report
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="transition-transform group-hover:translate-x-0.5">
+            <path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </Link>
+      </div>
+      <div className="flex flex-col gap-3.5">
+        {rows.map((r, i) => (
+          <div key={r.name} className="grid grid-cols-[84px_1fr_auto] items-center gap-3 sm:grid-cols-[110px_1fr_auto]">
+            <span className="truncate text-[12.5px] font-semibold text-[#323338]" title={r.name}>{r.name}</span>
+            <div className="h-2.5 w-full rounded-full bg-[#eef0f3]">
+              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(4, r.pct)}%`, backgroundColor: CAP_RAMP[Math.min(i, CAP_RAMP.length - 1)] }} />
+            </div>
+            <div className="flex items-center justify-end gap-1.5">
+              <TrendChip trend={r.trend} />
+              <span className="w-9 text-right text-[12.5px] font-bold tabular-nums text-[#111318]">{r.pct}%</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// AI insights — plain-language read of the forecast signals. Every line maps to a
+// real field (trend / bottleneck / success rate); nothing is invented.
+type Insight = { tone: 'good' | 'warn' | 'info'; title: string; sub: string }
+
+function buildInsights(departments: Department[], forecasts: Record<string, DepartmentForecast>): Insight[] {
+  const out: Insight[] = []
+  for (const d of departments) {
+    const fc = forecasts[d.id]
+    if (!fc) continue
+    const sr = Math.round(fc.success_rate <= 1 ? fc.success_rate * 100 : fc.success_rate)
+    if (fc.trend === 'declining') out.push({ tone: 'warn', title: `${d.name} is trending down`, sub: `${sr}% success rate — worth a look` })
+    else if (fc.trend === 'improving') out.push({ tone: 'good', title: `${d.name} is improving`, sub: `${sr}% success rate and climbing` })
+    if (fc.bottleneck_role) out.push({ tone: 'warn', title: `${d.name}: ${fc.bottleneck_role} is the bottleneck`, sub: 'Slowing throughput this week' })
+    if (sr >= 85 && fc.trend !== 'declining') out.push({ tone: 'good', title: `${d.name} is performing well`, sub: `${sr}% success rate` })
+  }
+  const seen = new Set<string>()
+  const deduped: Insight[] = []
+  for (const i of out) if (!seen.has(i.title)) { seen.add(i.title); deduped.push(i) }
+  return deduped.slice(0, 6)
+}
+
+function InsightIcon({ tone }: { tone: Insight['tone'] }) {
+  const m = {
+    good: { bg: 'bg-[#F0FDF4]', fg: '#16A34A' },
+    warn: { bg: 'bg-[#FFFBEB]', fg: '#D97706' },
+    info: { bg: 'bg-[#f1f2f4]', fg: '#475569' },
+  }[tone]
+  return (
+    <span className={`mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${m.bg}`}>
+      <svg width="11" height="11" viewBox="0 0 12 12" fill="none">
+        {tone === 'good' && <path d="M2.5 6.4l2.2 2.2 4.8-5" stroke={m.fg} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>}
+        {tone === 'warn' && <><path d="M6 1.8l4.8 8.4H1.2L6 1.8Z" stroke={m.fg} strokeWidth="1.3" strokeLinejoin="round"/><path d="M6 5v2.4M6 9v.3" stroke={m.fg} strokeWidth="1.3" strokeLinecap="round"/></>}
+        {tone === 'info' && <path d="M6 2.2v7.6M2.2 6h7.6" stroke={m.fg} strokeWidth="1.3" strokeLinecap="round"/>}
+      </svg>
+    </span>
+  )
+}
+
+function AiInsights({ insights }: { insights: Insight[] }) {
+  return (
+    <div className="mb-4 rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
+      <div className="mb-3.5 flex items-center gap-2">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f1f2f4]">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+            <path d="M7 1.5l1.3 3.2 3.2.4-2.3 2.3.6 3.2L7 9l-2.8 1.6.6-3.2-2.3-2.3 3.2-.4L7 1.5z" stroke="#334155" strokeWidth="1.2" strokeLinejoin="round"/>
+          </svg>
+        </div>
+        <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">AI insights</h2>
+        <span className="ml-0.5 rounded-full bg-[#f1f2f4] px-2 py-0.5 text-[10.5px] font-semibold text-[#676879]">Live</span>
+      </div>
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+        {insights.map((ins, i) => (
+          <div key={i} className="flex items-start gap-2.5 rounded-xl border border-[#eceef2] bg-[#fafbfc] p-3">
+            <InsightIcon tone={ins.tone} />
+            <div className="min-w-0">
+              <p className="text-[12.5px] font-semibold leading-snug text-[#111318]">{ins.title}</p>
+              <p className="mt-0.5 text-[11.5px] leading-snug text-[#676879]">{ins.sub}</p>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
