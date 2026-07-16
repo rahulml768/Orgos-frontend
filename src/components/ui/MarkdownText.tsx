@@ -25,49 +25,143 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   return nodes
 }
 
+// Any line belonging to a pipe table. Deliberately does NOT require the closing "|":
+// text streams in a character at a time, so the row being typed right now is always
+// half-written. Demanding a complete row makes every in-progress row fail the match and
+// fall through to plain text — which is why a streaming table showed its last line as
+// raw "| Built-in features| Event loop, modu". Accept the partial row and render it in
+// the table; the next token completes it.
+const TABLE_LINE = /^\s*\|/
+// The separator under the header: |---|:--:|
+const TABLE_DIVIDER = /^\s*\|[\s:|-]+\|?\s*$/
+
+const splitRow = (line: string): string[] =>
+  line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map(c => c.trim())
+
+function Table({ head, body, keyPrefix }: { head: string[]; body: string[][]; keyPrefix: string }) {
+  // Wide comparison tables must scroll inside their own box — never push the chat
+  // column sideways.
+  return (
+    <div className="my-2 overflow-x-auto rounded-[10px] border border-[#E8E8EC]">
+      <table className="w-full border-collapse text-[13.5px]">
+        <thead>
+          <tr className="bg-[#FAFAFA]">
+            {head.map((cell, i) => (
+              <th
+                key={`${keyPrefix}-h${i}`}
+                className="border-b border-[#E8E8EC] px-3 py-2 text-left font-semibold text-[#0D0D0D]"
+              >
+                {renderInline(cell, `${keyPrefix}-h${i}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {body.map((row, r) => (
+            <tr key={`${keyPrefix}-r${r}`} className="border-b border-[#F4F4F5] last:border-0">
+              {row.map((cell, c) => (
+                <td key={`${keyPrefix}-r${r}c${c}`} className="px-3 py-2 align-top text-[#3F3F46]">
+                  {renderInline(cell, `${keyPrefix}-r${r}c${c}`)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
 export function MarkdownText({ content, className }: { content: string; className?: string }) {
   const lines = content.split('\n')
-  return (
-    <div className={`space-y-1.5 ${className ?? ''}`}>
-      {lines.map((raw, i) => {
-        const line = raw.trimEnd()
-        if (!line.trim()) return <div key={i} className="h-1.5" />
 
-        const numMatch = line.match(/^\s*(\d+)\.\s+(.*)$/)
-        if (numMatch) {
-          return (
-            <div key={i} className="flex gap-2.5">
-              <span className="shrink-0 font-semibold text-gray-400">{numMatch[1]}.</span>
-              <span className="flex-1 text-gray-700">{renderInline(numMatch[2], `l${i}`)}</span>
-            </div>
-          )
-        }
+  // Pull out pipe tables first. Without this a table renders as a wall of literal "|"
+  // characters — which is exactly what a reader sees as broken output.
+  const blocks: React.ReactNode[] = []
+  const plain: { line: string; i: number }[] = []
 
-        const bulletMatch = line.match(/^\s*[-•*]\s+(.*)$/)
-        if (bulletMatch) {
-          return (
-            <div key={i} className="flex gap-2.5">
-              <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400" />
-              <span className="flex-1 text-gray-700">{renderInline(bulletMatch[1], `l${i}`)}</span>
-            </div>
-          )
-        }
+  const flushPlain = () => {
+    for (const { line, i } of plain) blocks.push(renderLine(line, i))
+    plain.length = 0
+  }
 
-        const headingMatch = line.match(/^#{1,4}\s+(.*)$/)
-        if (headingMatch) {
-          return (
-            <p key={i} className="pt-1 text-[15px] font-semibold text-gray-900">
-              {renderInline(headingMatch[1], `l${i}`)}
-            </p>
-          )
-        }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trimEnd()
 
-        return (
-          <p key={i} className="text-gray-700">
-            {renderInline(line, `l${i}`)}
-          </p>
+    // Any run of consecutive lines starting with "|" is a table. We don't wait for the
+    // |---| divider to prove it: mid-stream the divider hasn't arrived yet, and holding
+    // out for it is what let raw pipes leak onto the screen. First line is the header,
+    // dividers are dropped, the rest are rows — so the table builds up row by row as the
+    // answer types itself out.
+    if (TABLE_LINE.test(line)) {
+      flushPlain()
+      const rows: string[][] = []
+      let j = i
+      for (; j < lines.length && TABLE_LINE.test(lines[j].trimEnd()); j++) {
+        const raw = lines[j].trimEnd()
+        if (TABLE_DIVIDER.test(raw)) continue
+        rows.push(splitRow(raw))
+      }
+      if (rows.length > 0) {
+        const head = rows[0]
+        // Pad the row still being typed out to the header's width, so the table doesn't
+        // visibly reflow its columns with every token that lands.
+        const body = rows.slice(1).map(r =>
+          r.length < head.length ? [...r, ...Array(head.length - r.length).fill('')] : r,
         )
-      })}
-    </div>
+        blocks.push(<Table key={`t${i}`} head={head} body={body} keyPrefix={`t${i}`} />)
+      }
+      i = j - 1
+      continue
+    }
+    plain.push({ line, i })
+  }
+  flushPlain()
+
+  return <div className={`space-y-1.5 ${className ?? ''}`}>{blocks}</div>
+}
+
+function renderLine(raw: string, i: number): React.ReactNode {
+  const line = raw.trimEnd()
+  if (!line.trim()) return <div key={i} className="h-1.5" />
+
+  const numMatch = line.match(/^\s*(\d+)\.\s+(.*)$/)
+  if (numMatch) {
+    return (
+      <div key={i} className="flex gap-2.5">
+        <span className="shrink-0 font-semibold text-gray-400">{numMatch[1]}.</span>
+        <span className="flex-1 text-gray-700">{renderInline(numMatch[2], `l${i}`)}</span>
+      </div>
+    )
+  }
+
+  const bulletMatch = line.match(/^\s*[-•*]\s+(.*)$/)
+  if (bulletMatch) {
+    return (
+      <div key={i} className="flex gap-2.5">
+        <span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400" />
+        <span className="flex-1 text-gray-700">{renderInline(bulletMatch[1], `l${i}`)}</span>
+      </div>
+    )
+  }
+
+  const headingMatch = line.match(/^#{1,4}\s+(.*)$/)
+  if (headingMatch) {
+    return (
+      <p key={i} className="pt-1 text-[15px] font-semibold text-gray-900">
+        {renderInline(headingMatch[1], `l${i}`)}
+      </p>
+    )
+  }
+
+  return (
+    <p key={i} className="text-gray-700">
+      {renderInline(line, `l${i}`)}
+    </p>
   )
 }

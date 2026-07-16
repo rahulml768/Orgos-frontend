@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
@@ -18,6 +19,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -83,15 +85,25 @@ export default function LoginPage() {
               <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">Password</span>
               <span className="cursor-pointer text-[12px] text-[#72727E] hover:text-[#0D0D0D]">Forgot password?</span>
             </div>
-            <input
-              type="password"
-              placeholder="Enter your password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              required
-              suppressHydrationWarning
-              className="h-10 w-full rounded-[10px] border-[1.5px] border-[#E8E8EC] bg-white px-3.5 text-[13.5px] text-[#0D0D0D] outline-none transition focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.07)]"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Enter your password"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                required
+                suppressHydrationWarning
+                className="h-10 w-full rounded-[10px] border-[1.5px] border-[#E8E8EC] bg-white pl-3.5 pr-10 text-[13.5px] text-[#0D0D0D] outline-none transition focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.07)]"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[7px] text-[#A1A1AA] transition hover:bg-[#F4F4F5] hover:text-[#0D0D0D]"
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
           </div>
 
           {error && <p className="text-[13px] text-red-500">{error}</p>}

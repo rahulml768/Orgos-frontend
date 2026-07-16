@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
@@ -19,8 +20,15 @@ function apiErrorMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-const inputCls =
-  'h-10 w-full rounded-[10px] border-[1.5px] border-[#E8E8EC] bg-white px-3.5 text-[13.5px] text-[#0D0D0D] outline-none transition focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.07)]'
+// Base + ring kept apart: Tailwind picks conflicting utilities by stylesheet order,
+// not attribute order, so an error border must replace the default rather than follow it.
+const inputBase =
+  'h-10 w-full rounded-[10px] border-[1.5px] bg-white px-3.5 text-[13.5px] text-[#0D0D0D] outline-none transition'
+const ringOk = 'border-[#E8E8EC] focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.07)]'
+const ringError = 'border-[#EF4444] focus:border-[#EF4444] focus:shadow-[0_0_0_3px_rgba(239,68,68,.10)]'
+
+const inputCls = `${inputBase} ${ringOk}`
+const fieldCls = (hasError?: boolean) => `${inputBase} ${hasError ? ringError : ringOk}`
 
 export default function SignupPage() {
   const router = useRouter()
@@ -33,6 +41,7 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [emailExists, setEmailExists] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -102,43 +111,53 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Email */}
+          {/* Email — flagged red on the server's EMAIL_EXISTS reply */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">Work email</span>
             <input
               type="email"
               placeholder="name@company.com"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={e => { setEmail(e.target.value); setEmailExists(false) }}
               required
               suppressHydrationWarning
-              className={inputCls}
+              aria-invalid={emailExists ? 'true' : 'false'}
+              className={fieldCls(emailExists)}
             />
+            {emailExists && (
+              <p className="text-[11.5px] font-medium text-[#EF4444]">
+                This email is already registered.{' '}
+                <Link href={ROUTES.LOGIN} className="font-bold text-[#0D0D0D] underline">Sign in instead</Link>
+              </p>
+            )}
           </div>
 
           {/* Password */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">Password</span>
-            <input
-              type="password"
-              placeholder="Min. 8 characters"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              minLength={8}
-              required
-              suppressHydrationWarning
-              className={inputCls}
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Min. 8 characters"
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                minLength={8}
+                required
+                suppressHydrationWarning
+                className={`${inputCls} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(v => !v)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-1 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-[7px] text-[#A1A1AA] transition hover:bg-[#F4F4F5] hover:text-[#0D0D0D]"
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
           </div>
 
           {error && <p className="text-[13px] text-red-500">{error}</p>}
-
-          {emailExists && (
-            <div className="rounded-[10px] border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-700">
-              Email already registered.{' '}
-              <Link href={ROUTES.LOGIN} className="font-bold text-[#0D0D0D] underline">Sign in instead</Link>
-            </div>
-          )}
 
           {/* Submit */}
           <button

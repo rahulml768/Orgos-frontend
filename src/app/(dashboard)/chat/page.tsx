@@ -10,6 +10,7 @@ import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
+import { approvalsApi } from '@/lib/api/approvals.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { departmentsApi } from '@/lib/api/departments.api'
 import {
@@ -24,6 +25,7 @@ import {
 import WorkflowPlanPanel from '@/components/features/workflows/WorkflowPlanPanel'
 import WorkflowRunPanel from '@/components/features/workflows/WorkflowRunPanel'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
+import { VisualizationCard } from '@/components/features/chat/visualizations/VisualizationCard'
 import { ConnectToolCard } from '@/components/features/chat/ConnectToolCard'
 import { collectConnectFromAction } from '@/lib/chat/connectSuggestions'
 import {
@@ -45,6 +47,7 @@ import {
   CheckCircle2, XCircle, RefreshCw,
   Database, Zap, Loader2, Download, FileText, FileSpreadsheet, ExternalLink,
   Maximize2, Briefcase, ChevronDown,
+  Copy, Check, ThumbsUp, ThumbsDown,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -113,6 +116,9 @@ const FILE_CONTENT_CAP = 60_000 // chars — keeps large sheets from blowing the
 // Markers the transcript parser recognises to render a file chip / image preview.
 const FILE_BLOCK_RE = /📎 Attached file: (.+?)\n```([\w-]*)\n([\s\S]*?)\n```/g
 const IMG_BLOCK_RE = /📷 Attached image: (.+?)\n⟦IMGDATA:([\s\S]+?)⟧/g
+// The raw base64 spreadsheet blob must never render in the user's own bubble — collapse
+// it to a clean chip line. (The backend strips it before the message is ever persisted.)
+const SHEET_BLOCK_RE = /📊 Attached spreadsheet: (.+?)\n⟦SHEETDATA:[\s\S]+?⟧/g
 
 // Downscale an image to a max dimension and re-encode as JPEG so we don't ship a
 // multi-MB base64 blob. The backend turns this into a text description via vision.
@@ -144,6 +150,16 @@ function imageToScaledDataUrl(file: File, maxDim = 1280): Promise<string> {
   })
 }
 
+const SHEET_FILE_RE = /\.(xlsx?|xlsm|csv|tsv)$/i
+
+async function fileToBase64(file: File): Promise<string> {
+  const buf = await file.arrayBuffer()
+  const bytes = new Uint8Array(buf)
+  let bin = ''
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])
+  return btoa(bin)
+}
+
 async function readAttachedFileBlock(file: File): Promise<string> {
   if (file.type.startsWith('image/')) {
     try {
@@ -151,6 +167,17 @@ async function readAttachedFileBlock(file: File): Promise<string> {
       return `\n\n📷 Attached image: ${file.name}\n⟦IMGDATA:${dataUrl}⟧`
     } catch {
       return `\n\n📷 Attached image: ${file.name}`
+    }
+  }
+  // Spreadsheets (Excel + CSV) go up as raw bytes so the backend can parse them with
+  // pandas. Excel is binary and was previously refused outright; CSV used to be pasted
+  // inline as text and truncated at 60k — both now route through the same real parse.
+  if (SHEET_FILE_RE.test(file.name)) {
+    try {
+      const b64 = await fileToBase64(file)
+      return `\n\n📊 Attached spreadsheet: ${file.name}\n⟦SHEETDATA:${b64}⟧`
+    } catch {
+      return `\n\n📎 Attached file: ${file.name} (couldn't read the spreadsheet)`
     }
   }
   const isText =
@@ -208,6 +235,7 @@ function ChatPageInner() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [streamDraft, setStreamDraft] = useState('')
+  const [liveStatus, setLiveStatus] = useState('')
   const [agentSteps, setAgentSteps] = useState<AgentStep[]>([])
   const [orchNodes, setOrchNodes] = useState<OrchestrationNode[]>([])
   const [orchOpen, setOrchOpen] = useState(false)
@@ -230,6 +258,9 @@ function ChatPageInner() {
   const uid = useId()
 
   const pushAgentStatus = (message: string) => {
+    // Live label next to the typing dots — the user sees WHAT Alex is doing
+    // (Thinking / Writing response / Checking approvals) instead of bare dots.
+    setLiveStatus(message)
     // Plain status (Reading / Thinking / Writing) does NOT open the Agent Team
     // panel — that's reserved for real delegation/orchestration work.
     setAgentSteps(prev => applyActivityEvent(prev, message, () => {
@@ -366,6 +397,7 @@ function ChatPageInner() {
   const resetStreamUi = () => {
     streamAccRef.current = ''
     setStreamDraft('')
+    setLiveStatus('')
   }
 
   const actionStatusLabel = (action: Record<string, unknown>): string | null => {
@@ -826,14 +858,40 @@ function ChatPageInner() {
       await refreshSessionsStore(token)
 
     } catch (e) {
-      const msg = e instanceof Error ? e.message : "I'm having trouble connecting right now. Please try again."
       const partial = streamAccRef.current.trim()
       resetStreamUi()
       finishOrchestration()
-      updateSession(targetId, [
-        ...baseMessages,
-        { role: 'assistant', content: partial || msg },
-      ])
+
+      // The stream died — but the WORK may not have. The backend persists whatever it
+      // finished (a specialist's deliverable is saved before the reply is even written),
+      // so ask the server what actually landed before assuming anything was lost. Redoing
+      // a delegation that already ran costs the user minutes and gets them a different
+      // answer to the one they were promised.
+      let recovered = false
+      try {
+        const rows = await chatApi.getSessionMessages(token, targetId)
+        const serverAssistant = rows.filter(r => r.role === 'assistant').length
+        const localAssistant = baseMessages.filter(m => m.role === 'assistant').length
+        if (serverAssistant > localAssistant) {
+          await loadSessionMessagesStore(token, targetId)
+          recovered = true
+        }
+      } catch {
+        // couldn't reach the server either — fall through to the retry prompt
+      }
+
+      if (!recovered) {
+        updateSession(targetId, [
+          ...baseMessages,
+          {
+            role: 'assistant',
+            content: partial
+              ? `${partial}\n\n_(The connection dropped before I finished.)_`
+              : "The connection dropped before I could finish — nothing was lost, and nothing ran.",
+            failed_message: messageText,
+          },
+        ])
+      }
     } finally {
       setLoading(false)
       setTimeout(() => inputRef.current?.focus(), 50)
@@ -861,6 +919,35 @@ function ChatPageInner() {
       setSavedMsgIndices(prev => new Set(prev).add(key))
     } catch {
       // silent
+    }
+  }
+
+  // Re-run a message whose stream died. The failed bubble and the original user turn are
+  // dropped first, so the retry replays that exact request — rather than the user typing
+  // "do it again", which Alex reads as a brand-new instruction and starts the whole job
+  // over from nothing.
+  const retryFailed = async (text: string, failedIndex: number) => {
+    if (loading || !sessionId) return
+    const token = await getToken()
+    if (!token) return
+    const session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+    if (!session) return
+    // Everything before the user turn that failed (which sits just above the error).
+    const kept = session.messages.slice(0, Math.max(0, failedIndex - 1))
+    const baseMessages = [...kept, { role: 'user' as const, content: text }]
+    updateSession(sessionId, baseMessages)
+    await runAgentStream(token, sessionId, baseMessages, text)
+  }
+
+  // Feedback goes to Alex's learning memory, not a metrics counter — a thumbs-down on
+  // an answer that missed becomes a lesson she carries into the next one.
+  const sendFeedback = async (verdict: 'up' | 'down', content: string) => {
+    try {
+      const token = await getToken()
+      if (!token) return
+      await chatApi.sendFeedback(token, verdict, content, currentSessionId)
+    } catch {
+      // silent — the UI has already acknowledged the click
     }
   }
 
@@ -998,7 +1085,7 @@ function ChatPageInner() {
                 <WelcomeScreen />
               )
             ) : activeSession && activeSession.messages.length > 0 ? (
-              <div className="mx-auto max-w-2xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
+              <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
                 {activeSession.messages.map((m, i) => (
                   <Message
                     key={`${uid}-${i}`}
@@ -1010,6 +1097,8 @@ function ChatPageInner() {
                       if (sessionId) void resumeAfterConnect(sessionId, provider)
                     }}
                     onSave={m.role === 'assistant' && !m.streaming ? () => saveToMemory(m.content, `${uid}-${i}`) : undefined}
+                    onFeedback={(verdict) => void sendFeedback(verdict, m.content)}
+                    onRetry={(text) => void retryFailed(text, i)}
                     onExecute={async (provider, actionName, props) => {
                       const token = await getToken()
                       if (!token) return { success: false, error: 'Not authenticated' }
@@ -1050,7 +1139,7 @@ function ChatPageInner() {
                   />
                 )}
                 {loading && !streamDraft && (!orchOpen || agentSteps.length === 0) && (
-                  <TypingIndicator />
+                  <TypingIndicator label={liveStatus} />
                 )}
                 {loading && !streamDraft && orchOpen && agentSteps.length > 0 && (
                   <AgentActivity steps={agentSteps} />
@@ -1064,7 +1153,7 @@ function ChatPageInner() {
 
           {/* Input */}
           <div className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
-            <div className="mx-auto max-w-2xl">
+            <div className="mx-auto max-w-3xl">
               {queued && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
                   <Loader2 size={13} className="animate-spin shrink-0" />
@@ -1735,6 +1824,8 @@ function Message({
   onDynamicTeamDecision,
   onApproveProposal,
   onQuickReply,
+  onFeedback,
+  onRetry,
 }: {
   msg: ExtendedMessage
   saved?: boolean
@@ -1748,10 +1839,13 @@ function Message({
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
   onApproveProposal?: (proposal: ActionTaken) => Promise<void>
   onQuickReply?: (text: string) => void
+  onFeedback?: (verdict: 'up' | 'down') => void
+  onRetry?: (text: string) => void
 }) {
   const isUser = msg.role === 'user'
   const [hover, setHover] = useState(false)
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
+  const vizActions = (msg.actions ?? []).filter(a => a.type === 'visualization' && a.spec)
   const generatedAssets = assetsFromActions(msg.actions)
   const deliverableFiles = filesFromActions(msg.actions)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
@@ -1760,6 +1854,11 @@ function Message({
   const workspaceId = workspaceIdFromActions(msg.actions)
   const clarifyOptions =
     msg.actions?.find(a => a.type === 'needs_clarification' && (a.options?.length ?? 0) > 0)?.options ?? null
+  // Offered only after real work landed. A clarification already asks the user something,
+  // so never stack both — the question wins.
+  const nextStepOptions = clarifyOptions
+    ? null
+    : msg.actions?.find(a => a.type === 'next_steps' && (a.options?.length ?? 0) > 0)?.options ?? null
   const dynamicTeamAction = msg.actions?.find(
     a => a.type === 'cross_department_coordinated' && (a.created?.length ?? 0) > 0
   ) ?? null
@@ -1789,17 +1888,24 @@ function Message({
           )}
         </div>
 
-        {onSave && (
+        {!isUser && msg.failed_message && onRetry && (
           <button
             type="button"
-            onClick={onSave}
-            title={saved ? 'Saved' : 'Save to memory'}
-            className={`absolute -right-8 top-2 rounded-[6px] p-1 transition ${
-              hover || saved ? 'opacity-100' : 'opacity-0'
-            } ${saved ? 'text-[#0D0D0D]' : 'text-[#C4C4C8] hover:text-[#72727E]'}`}
+            onClick={() => onRetry(msg.failed_message!)}
+            className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#E8E8EC] bg-white px-3 py-1.5 text-[13px] font-medium text-[#3F3F46] transition hover:border-[#0D0D0D] hover:bg-[#F4F4F5]"
           >
-            {saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+            <RefreshCw size={13} /> Retry
           </button>
+        )}
+
+        {!isUser && !msg.streaming && !msg.failed_message && (
+          <MessageActions
+            content={msg.content}
+            saved={saved}
+            visible={hover || !!saved}
+            onSave={onSave}
+            onFeedback={onFeedback}
+          />
         )}
 
         <div className="mt-2 space-y-2">
@@ -1810,6 +1916,9 @@ function Message({
               ))}
             </div>
           )}
+          {vizActions.map((a, i) => (
+            <VisualizationCard key={`viz-${i}`} spec={a.spec} />
+          ))}
           {!isUser && clarifyOptions && (
             <ClarifyOptions options={clarifyOptions} onQuickReply={onQuickReply} />
           )}
@@ -1873,6 +1982,9 @@ function Message({
             </>
           )}
           <DeliverableFiles files={deliverableFiles} />
+          {!isUser && nextStepOptions && (
+            <ClarifyOptions options={nextStepOptions} onQuickReply={onQuickReply} />
+          )}
         </div>
       </div>
     </div>
@@ -1899,9 +2011,11 @@ function tokenizeFiles(text: string): ContentPart[] {
   return parts
 }
 
-function MessageContent({ content }: { content: string }) {
+function MessageContent({ content: rawContent }: { content: string }) {
   // Render "📷 Attached image: …⟦IMGDATA:…⟧" as a preview and "📎 Attached file:
   // …```…```" as a collapsible chip; everything else is normal markdown.
+  // Collapse the spreadsheet blob to a chip line first so its base64 never shows.
+  const content = rawContent.replace(SHEET_BLOCK_RE, (_m, name) => `📊 **${name}** _(spreadsheet)_`)
   const parts: ContentPart[] = []
   let last = 0
   const imgRe = new RegExp(IMG_BLOCK_RE)
@@ -2260,6 +2374,11 @@ function WorkflowRunChip({
   started: WorkflowStarted
   onOpen: () => void
 }) {
+  const { getToken } = useAuthToken()
+  const [busy, setBusy] = useState<'approved' | 'rejected' | null>(null)
+  const [reviewed, setReviewed] = useState<'approved' | 'rejected' | null>(null)
+  const [err, setErr] = useState(false)
+
   const isDone = started.status === 'completed'
   const isFailed = started.status === 'failed' || started.status === 'cancelled'
   // Paused waiting on a human decision (e.g. approve spend) — nothing is actually
@@ -2267,32 +2386,81 @@ function WorkflowRunChip({
   const isWaiting = !isDone && !isFailed && !!started.waiting_approval
   const isRunning = !isDone && !isFailed && !isWaiting
 
+  // Approve/reject right here in chat. The approval id may not be on the message
+  // payload, so fetch the fresh run to get it before reviewing — self-contained,
+  // doesn't depend on the side panel being open.
+  const review = async (decision: 'approved' | 'rejected') => {
+    if (busy) return
+    setBusy(decision)
+    setErr(false)
+    try {
+      const token = await getToken()
+      if (!token) return
+      let approvalId = started.pending_approval_id
+      if (!approvalId) {
+        const run = await workflowsApi.getRun(token, started.run_id)
+        approvalId = run.pending_approval_id
+      }
+      if (!approvalId) { setErr(true); return }
+      await approvalsApi.review(token, approvalId, decision)
+      setReviewed(decision)
+    } catch {
+      setErr(true)
+    } finally {
+      setBusy(null)
+    }
+  }
+
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className={`flex w-full max-w-sm items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition hover:opacity-90 ${
-        isDone ? 'border-green-200 bg-green-50' :
-        isFailed ? 'border-red-200 bg-red-50' :
-        isWaiting ? 'border-amber-200 bg-amber-50' :
-        'border-violet-200 bg-violet-50'
-      }`}
-    >
-      {isWaiting ? (
-        <ShieldCheck size={15} className="text-amber-600" />
-      ) : (
-        <ListChecks size={15} className={isDone ? 'text-green-600' : isFailed ? 'text-red-500' : 'text-violet-600'} />
+    <div className="w-full max-w-sm">
+      <button
+        type="button"
+        onClick={onOpen}
+        className={`flex w-full items-center gap-2 rounded-xl border px-4 py-2.5 text-left transition hover:opacity-90 ${
+          isDone ? 'border-green-200 bg-green-50' :
+          isFailed ? 'border-red-200 bg-red-50' :
+          isWaiting ? 'border-amber-200 bg-amber-50' :
+          'border-violet-200 bg-violet-50'
+        }`}
+      >
+        {isWaiting ? (
+          <ShieldCheck size={15} className="text-amber-600" />
+        ) : (
+          <ListChecks size={15} className={isDone ? 'text-green-600' : isFailed ? 'text-red-500' : 'text-violet-600'} />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
+          <p className="text-[11px] text-neutral-500">
+            {isDone ? 'Complete' : isFailed ? 'Stopped' :
+             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved — resuming…' : 'Rejected') : 'Needs your approval') :
+             'Running — tap to view live progress →'}
+          </p>
+        </div>
+        {isRunning && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
+      </button>
+
+      {isWaiting && !reviewed && (
+        <div className="mt-1.5 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => void review('approved')}
+            disabled={busy !== null}
+            className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#0D0D0D] text-[12px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50"
+          >
+            {busy === 'approved' ? <Loader2 size={13} className="animate-spin" /> : 'Approve & continue'}
+          </button>
+          <button
+            type="button"
+            onClick={() => void review('rejected')}
+            disabled={busy !== null}
+            className="flex h-8 items-center justify-center rounded-lg border border-[#E8E8EC] px-3 text-[12px] font-semibold text-[#6B7280] transition hover:bg-[#F8F8FA] disabled:opacity-50"
+          >
+            Reject
+          </button>
+        </div>
       )}
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
-        <p className="text-[11px] text-neutral-500">
-          {isDone ? 'Complete' : isFailed ? 'Stopped' :
-           isWaiting ? 'Waiting for your approval — tap to review →' :
-           'Running — tap to view live progress →'}
-        </p>
-      </div>
-      {isRunning && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
-    </button>
+      {err && <p className="mt-1 text-[11px] text-red-500">Couldn&apos;t submit — tap the card to review.</p>}
+    </div>
   )
 }
 
@@ -2513,14 +2681,103 @@ function AgentActivity({ steps }: { steps: AgentStep[] }) {
 
 // ─── Typing indicator ─────────────────────────────────────────────────────────
 
-function TypingIndicator() {
+function MessageActions({
+  content,
+  saved,
+  visible,
+  onSave,
+  onFeedback,
+}: {
+  content: string
+  saved?: boolean
+  visible: boolean
+  onSave?: () => void
+  onFeedback?: (verdict: 'up' | 'down') => void
+}) {
+  const [copied, setCopied] = useState(false)
+  const [verdict, setVerdict] = useState<'up' | 'down' | null>(null)
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(content)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    } catch {
+      /* clipboard blocked (insecure origin / denied) — nothing useful to say */
+    }
+  }
+
+  // Feedback is not a rating widget: it feeds Alex's learning memory, so a thumbs-down
+  // on the same kind of answer twice is something she can actually act on.
+  const rate = (v: 'up' | 'down') => {
+    if (verdict) return
+    setVerdict(v)
+    onFeedback?.(v)
+  }
+
+  const btn =
+    'rounded-[6px] p-1 text-[#C4C4C8] transition hover:bg-[#F4F4F5] hover:text-[#3F3F46]'
+
+  return (
+    <div
+      className={`mt-1.5 flex items-center gap-0.5 transition ${
+        visible || copied || verdict ? 'opacity-100' : 'opacity-0'
+      }`}
+    >
+      <button type="button" onClick={copy} title={copied ? 'Copied' : 'Copy'} className={btn}>
+        {copied ? <Check size={14} className="text-[#0D0D0D]" /> : <Copy size={14} />}
+      </button>
+      <button
+        type="button"
+        onClick={() => rate('up')}
+        title="Good answer"
+        className={`${btn} ${verdict === 'up' ? 'text-[#0D0D0D]' : ''}`}
+      >
+        <ThumbsUp size={14} />
+      </button>
+      <button
+        type="button"
+        onClick={() => rate('down')}
+        title="Not helpful — Alex will remember"
+        className={`${btn} ${verdict === 'down' ? 'text-[#0D0D0D]' : ''}`}
+      >
+        <ThumbsDown size={14} />
+      </button>
+      {onSave && (
+        <button
+          type="button"
+          onClick={onSave}
+          title={saved ? 'Saved to memory' : 'Save to memory'}
+          className={`${btn} ${saved ? 'text-[#0D0D0D]' : ''}`}
+        >
+          {saved ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function TypingIndicator({ label }: { label?: string }) {
+  // A running count of how long they've been waiting. The wait is real; a ticking number
+  // reads as work in progress, where a frozen spinner reads as a hang.
+  const [elapsed, setElapsed] = useState(0)
+  useEffect(() => {
+    const startedAt = Date.now()
+    const id = setInterval(() => setElapsed((Date.now() - startedAt) / 1000), 100)
+    return () => clearInterval(id)
+  }, [])
+
   return (
     <div className="flex items-start gap-3">
       <RobotAvatar />
-      <div className="flex items-center gap-1 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3.5">
-        {(['bounce-dot-0', 'bounce-dot-1', 'bounce-dot-2'] as const).map(cls => (
-          <span key={cls} className={`h-1.5 w-1.5 rounded-full bg-[#C4C4C8] ${cls}`} />
-        ))}
+      <div className="flex items-center gap-2 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3.5">
+        <span className="flex items-center gap-1">
+          {(['bounce-dot-0', 'bounce-dot-1', 'bounce-dot-2'] as const).map(cls => (
+            <span key={cls} className={`h-1.5 w-1.5 rounded-full bg-[#C4C4C8] ${cls}`} />
+          ))}
+        </span>
+        <span className="text-[12px] text-[#9CA3AF]">{label || 'Thinking'}…</span>
+        <span className="text-[12px] tabular-nums text-[#C4C4C8]">{elapsed.toFixed(1)}s</span>
       </div>
     </div>
   )

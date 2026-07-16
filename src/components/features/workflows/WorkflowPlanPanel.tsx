@@ -74,12 +74,27 @@ function PhasesPreview({ plan }: { plan: WorkflowPlan }) {
   )
 }
 
+// The backend can send input values as numbers/objects, but the form + all the
+// .trim() checks assume strings. Coerce everything to a string at the source.
+function toStringInputs(inputs: Record<string, unknown> | undefined | null): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const [k, v] of Object.entries(inputs ?? {})) {
+    out[k] = v == null ? '' : typeof v === 'string' ? v : String(v)
+  }
+  return out
+}
+
 function planIntakeFields(plan: WorkflowPlan): WorkflowInputField[] {
   if (plan.missing_fields?.length) return plan.missing_fields
-  const inputs = plan.inputs ?? {}
-  return (plan.input_specs ?? []).filter(
-    f => f.required && !(inputs[f.key] ?? '').trim(),
-  )
+  // inputs is typed Record<string,string> but the backend can send numbers/objects,
+  // so guard the type before calling .trim() (a bare number/object would crash it).
+  const inputs = (plan.inputs ?? {}) as Record<string, unknown>
+  return (plan.input_specs ?? []).filter(f => {
+    if (!f.required) return false
+    const v = inputs[f.key]
+    if (v == null) return true                      // missing
+    return typeof v === 'string' && v.trim() === '' // empty string = missing
+  })
 }
 
 function apiErrorMessage(e: unknown): string {
@@ -110,13 +125,13 @@ export default function WorkflowPlanPanel({
   const [done, setDone] = useState(false)
   const [savedMsg, setSavedMsg] = useState('')
   const intakeFields = planIntakeFields(plan)
-  const [inputValues, setInputValues] = useState<Record<string, string>>(() => ({
-    ...(initialPlan.inputs ?? {}),
-  }))
+  const [inputValues, setInputValues] = useState<Record<string, string>>(
+    () => toStringInputs(initialPlan.inputs),
+  )
 
   useEffect(() => {
     setPlan(initialPlan)
-    setInputValues({ ...(initialPlan.inputs ?? {}) })
+    setInputValues(toStringInputs(initialPlan.inputs))
   }, [initialPlan])
 
   useEffect(() => {

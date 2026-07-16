@@ -204,5 +204,6 @@ export function runToWorkflowStarted(
     progress: run.progress,
     phases: run.phases,
     waiting_approval: run.waiting_approval ?? run.status === 'waiting_approval',
+    pending_approval_id: run.pending_approval_id,
   }
 }

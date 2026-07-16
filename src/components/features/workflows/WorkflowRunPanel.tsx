@@ -2,14 +2,44 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ListChecks, Loader2, X, XCircle } from 'lucide-react'
-import type { WorkflowPhase, WorkflowStarted } from '@/lib/api/chat.api'
+import type { WorkflowPhase, WorkflowPlanStep, WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi } from '@/lib/api/workflows.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { PromptDialog } from '@/components/ui/PromptDialog'
 
+function formatDuration(ms: number) {
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`
+  if (ms < 60_000) return `${(ms / 1000).toFixed(1)}s`
+  const m = Math.floor(ms / 60_000)
+  const s = ((ms % 60_000) / 1000).toFixed(0)
+  return `${m}m ${s}s`
+}
+
+function useLiveClock(active: boolean) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!active) return
+    const id = setInterval(() => setNow(Date.now()), 500)
+    return () => clearInterval(id)
+  }, [active])
+  return now
+}
+
+function stepElapsedMs(step: WorkflowPlanStep, now: number): number | null {
+  if (step.duration_ms != null && (step.status === 'done' || step.status === 'failed')) {
+    return step.duration_ms
+  }
+  if ((step.status === 'running' || step.status === 'waiting') && step.started_at) {
+    const t = Date.parse(step.started_at)
+    if (!Number.isNaN(t)) return Math.max(0, now - t)
+  }
+  return null
+}
+
 function stepStatusIcon(status: string) {
   if (status === 'done') return <CheckCircle2 size={12} className="text-[#22C55E]" />
+  if (status === 'running') return <Loader2 size={12} className="animate-spin text-[#8B5CF6]" />
   if (status === 'waiting') return <span className="text-[10px] text-[#D97706]">⏸</span>
   if (status === 'failed') return <XCircle size={12} className="text-[#EF4444]" />
   return <span className="flex h-3 w-3 items-center justify-center rounded-full border-2 border-[#E8E8EC]" />
@@ -31,11 +61,16 @@ function phaseRing(status: string) {
   return 'border-[#E8E8EC] bg-white'
 }
 
-function PhasesList({ phases }: { phases: WorkflowPhase[] }) {
+function PhasesList({ phases, now }: { phases: WorkflowPhase[]; now: number }) {
   const sorted = [...phases].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
   return (
     <div className="space-y-2">
-      {sorted.map((phase, pidx) => (
+      {sorted.map((phase, pidx) => {
+        const working = (phase.steps ?? [])
+          .filter(s => s.status === 'running' && s.kind !== 'approval')
+          .map(s => s.agent_name ?? s.role?.replace(/_/g, ' '))
+          .filter(Boolean)
+        return (
         // Phase ids can recur non-contiguously — combine with order for a unique key.
         <div key={`${phase.id}-${phase.order ?? pidx}`} className={`rounded-[12px] border px-3.5 py-3 transition-colors ${phaseRing(phase.status)}`}>
           <div className="flex items-center gap-2.5">
@@ -46,23 +81,44 @@ function PhasesList({ phases }: { phases: WorkflowPhase[] }) {
             <div className="min-w-0 flex-1">
               <p className="text-[12.5px] font-semibold text-[#0D0D0D]">{phase.name}</p>
               {phase.status === 'running' && (
-                <p className="text-[10px] font-medium text-[#8B5CF6]">In progress…</p>
+                <p className="text-[10px] font-medium text-[#8B5CF6]">
+                  {working.length > 0 ? `${working.join(', ')} working…` : 'In progress…'}
+                </p>
               )}
             </div>
           </div>
           {(phase.steps?.length ?? 0) > 0 && (
             <div className="mt-2.5 space-y-1.5 border-t border-black/5 pt-2.5 pl-8">
-              {phase.steps!.map((step, sidx) => (
+              {phase.steps!.map((step, sidx) => {
+                const elapsed = stepElapsedMs(step, now)
+                return (
                 <div key={step.id ?? `s-${sidx}`} className="flex items-start gap-2">
                   <span className="mt-0.5 shrink-0">
                     {stepStatusIcon(step.status ?? 'pending')}
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-medium text-[#374151]">
-                      {step.kind === 'approval'
-                        ? step.title ?? 'Your approval'
-                        : step.agent_name ?? step.role?.replace(/_/g, ' ')}
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-[11px] font-medium text-[#374151]">
+                        {step.kind === 'approval'
+                          ? step.title ?? 'Your approval'
+                          : step.agent_name ?? step.role?.replace(/_/g, ' ')}
+                      </p>
+                      {elapsed != null && (
+                        <span className={`shrink-0 text-[10px] tabular-nums ${
+                          step.status === 'running' || step.status === 'waiting'
+                            ? 'font-medium text-[#72727E]'
+                            : 'text-[#C4C4CC]'
+                        }`}>
+                          {formatDuration(elapsed)}
+                        </span>
+                      )}
+                    </div>
+                    {step.status === 'running' && step.kind !== 'approval' && (
+                      <p className="text-[10px] text-[#8B5CF6]">Working…</p>
+                    )}
+                    {step.status === 'waiting' && step.kind === 'approval' && (
+                      <p className="text-[10px] text-[#D97706]">Waiting for you</p>
+                    )}
                     {(step.task_preview || step.summary) && (
                       <p className="truncate text-[10px] text-[#9CA3AF]">
                         {step.summary ?? step.task_preview}
@@ -70,11 +126,13 @@ function PhasesList({ phases }: { phases: WorkflowPhase[] }) {
                     )}
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
@@ -95,10 +153,25 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
   // Latest live value, so polling can merge without a functional setState (which
   // must stay pure — calling onUpdate inside it would setState the parent mid-render).
   const liveRef = useRef(started)
+  // Poll sequence guard — a slow response must not overwrite a newer one
+  // (e.g. the pre-approve snapshot landing after the post-approve refresh).
+  const pollSeqRef = useRef(0)
 
   useEffect(() => {
-    setLive(started)
-    liveRef.current = started
+    // Parent often re-passes a payload persisted at start time (no approval id,
+    // stale phases) — merge instead of replace so polling gains aren't lost.
+    const prev = liveRef.current
+    const next: WorkflowStarted = prev.run_id === started.run_id
+      ? {
+          ...prev,
+          ...started,
+          progress: started.progress ?? prev.progress,
+          phases: started.phases ?? prev.phases,
+          pending_approval_id: started.pending_approval_id ?? prev.pending_approval_id,
+        }
+      : started
+    liveRef.current = next
+    setLive(next)
   }, [started])
 
   const refresh = useCallback(async () => {
@@ -106,16 +179,21 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
     if (!runId) return
     const token = await getToken()
     if (!token) return
+    const seq = ++pollSeqRef.current
     try {
       const run = await workflowsApi.getRun(token, runId)
+      if (seq !== pollSeqRef.current) return  // a newer refresh already landed
       const base = liveRef.current
+      const stillWaiting = run.status === 'waiting_approval'
       const next: WorkflowStarted = {
         ...base,
         status: run.status,
         progress: run.progress ?? base.progress,
         phases: run.phases ?? base.phases,
-        waiting_approval: run.status === 'waiting_approval',
-        pending_approval_id: run.pending_approval_id,
+        waiting_approval: stillWaiting,
+        // Keep the known id if one response omits it while the gate is still open.
+        pending_approval_id: run.pending_approval_id
+          ?? (stillWaiting ? base.pending_approval_id : undefined),
       }
       liveRef.current = next
       setLive(next)
@@ -127,13 +205,21 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
   }, [getToken, onUpdate])
 
   const reviewApproval = async (status: 'approved' | 'rejected', feedback?: string) => {
-    const approvalId = live.pending_approval_id
-    if (!approvalId) return
     setApprovalBusy(status)
     setApprovalError(null)
     try {
       const token = await getToken()
       if (!token) return
+      // The id may not have reached the panel yet — resolve it from the run itself.
+      let approvalId = liveRef.current.pending_approval_id
+      if (!approvalId && liveRef.current.run_id) {
+        const run = await workflowsApi.getRun(token, liveRef.current.run_id)
+        approvalId = run.pending_approval_id
+      }
+      if (!approvalId) {
+        setApprovalError('Approval not ready yet — try again in a moment.')
+        return
+      }
       await approvalsApi.review(token, approvalId, status, feedback)
       await refresh()
       setShowRejectDialog(false)
@@ -178,6 +264,16 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
 
   const isDone = live.status === 'completed'
   const isFailed = live.status === 'failed' || live.status === 'cancelled'
+  const isActive = !isDone && !isFailed
+  const now = useLiveClock(isActive)
+
+  // Total elapsed = earliest step start → now (or sum of durations once finished).
+  const allSteps = (live.phases ?? []).flatMap(p => p.steps ?? [])
+  const startTimes = allSteps
+    .map(s => (s.started_at ? Date.parse(s.started_at) : Number.NaN))
+    .filter(t => !Number.isNaN(t))
+  const runStartedAt = startTimes.length > 0 ? Math.min(...startTimes) : null
+  const totalElapsed = runStartedAt != null && isActive ? Math.max(0, now - runStartedAt) : null
 
   return (
     <aside className="fixed inset-0 z-50 flex h-full w-full flex-col border-l border-[#EBEBED] bg-[#FAFAFA] md:relative md:inset-auto md:z-auto md:w-[340px] md:shrink-0">
@@ -204,10 +300,19 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 py-3">
-        {!isDone && !isFailed && (
-          <div className="mb-3 flex items-center gap-2 rounded-[10px] border border-[#DDD6FE] bg-[#FAF9FF] px-3 py-2.5">
-            <Loader2 size={14} className="animate-spin text-[#8B5CF6]" />
-            <p className="text-[12px] font-medium text-[#6D28D9]">Workflow running…</p>
+        {isActive && (
+          <div className="mb-3 flex items-center justify-between gap-2 rounded-[10px] border border-[#DDD6FE] bg-[#FAF9FF] px-3 py-2.5">
+            <span className="flex items-center gap-2">
+              <Loader2 size={14} className="animate-spin text-[#8B5CF6]" />
+              <p className="text-[12px] font-medium text-[#6D28D9]">
+                {live.status === 'waiting_approval' ? 'Waiting on your review' : 'Workflow running…'}
+              </p>
+            </span>
+            {totalElapsed != null && (
+              <span className="shrink-0 text-[11px] font-medium tabular-nums text-[#8B5CF6]">
+                {formatDuration(totalElapsed)}
+              </span>
+            )}
           </div>
         )}
 
@@ -226,38 +331,32 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
         )}
 
         {(live.phases?.length ?? 0) > 0 ? (
-          <PhasesList phases={live.phases!} />
+          <PhasesList phases={live.phases!} now={now} />
         ) : (
           <p className="text-[13px] text-[#9CA3AF]">Loading progress…</p>
         )}
 
-        {live.waiting_approval && !isDone && (
+        {live.waiting_approval && !isDone && !isFailed && (
           <div className="mt-3 rounded-[10px] border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2.5">
-            <p className="text-[11px] font-medium text-[#92400E]">
-              {live.pending_approval_id
-                ? 'Approval needed to continue.'
-                : 'Waiting for approval — refreshing…'}
-            </p>
-            {live.pending_approval_id && (
-              <div className="mt-2 flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => void reviewApproval('approved')}
-                  disabled={approvalBusy !== null}
-                  className="flex h-7 flex-1 items-center justify-center rounded-[7px] bg-[#0D0D0D] text-[11.5px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50"
-                >
-                  {approvalBusy === 'approved' ? <Loader2 size={12} className="animate-spin" /> : 'Approve'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowRejectDialog(true)}
-                  disabled={approvalBusy !== null}
-                  className="flex h-7 flex-1 items-center justify-center rounded-[7px] border border-[#E8E8EC] bg-white text-[11.5px] font-semibold text-[#6B7280] transition hover:bg-[#F8F8FA] disabled:opacity-50"
-                >
-                  Reject
-                </button>
-              </div>
-            )}
+            <p className="text-[11px] font-medium text-[#92400E]">Approval needed to continue.</p>
+            <div className="mt-2 flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => void reviewApproval('approved')}
+                disabled={approvalBusy !== null}
+                className="flex h-7 flex-1 items-center justify-center rounded-[7px] bg-[#0D0D0D] text-[11.5px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50"
+              >
+                {approvalBusy === 'approved' ? <Loader2 size={12} className="animate-spin" /> : 'Approve'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowRejectDialog(true)}
+                disabled={approvalBusy !== null}
+                className="flex h-7 flex-1 items-center justify-center rounded-[7px] border border-[#E8E8EC] bg-white text-[11.5px] font-semibold text-[#6B7280] transition hover:bg-[#F8F8FA] disabled:opacity-50"
+              >
+                Reject
+              </button>
+            </div>
             {approvalError && (
               <p className="mt-1.5 text-[10.5px] text-[#B91C1C]">{approvalError}</p>
             )}

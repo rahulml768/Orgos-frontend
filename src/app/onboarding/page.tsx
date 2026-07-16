@@ -4,8 +4,9 @@ import { useState, useEffect } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useRouter } from 'next/navigation'
 import {
-  Bot, BarChart2, Users, Headphones, Building2, Globe,
+  Bot, Users, Headphones, Building2,
   ChevronRight, Check, Search, Briefcase, TrendingUp, Link2, Loader2,
+  Megaphone, Wallet, Sparkles, MessageSquare, AlertCircle, type LucideIcon,
 } from 'lucide-react'
 import axios from 'axios'
 import { createFrontendClient } from '@pipedream/sdk/browser'
@@ -15,6 +16,7 @@ import {
   CompanyProfileFields,
   profileToPayload,
   type CompanyProfileFormValues,
+  type ProfileFieldErrors,
 } from '@/components/features/company/CompanyProfileFields'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { useAuthStore } from '@/stores/auth.store'
@@ -44,100 +46,78 @@ const PROVIDER_META: Record<string, { slug: string; color: string }> = {
 // ─── Step 1 options ───────────────────────────────────────────────────────────
 
 const INDUSTRIES = [
-  { id: 'marketing',  label: 'Marketing & Advertising', icon: <TrendingUp size={14} />, color: 'bg-pink-100 text-pink-600' },
-  { id: 'sales',      label: 'Sales & Revenue',          icon: <BarChart2 size={14} />,  color: 'bg-green-100 text-green-600' },
-  { id: 'technology', label: 'Technology',               icon: <Bot size={14} />,        color: 'bg-blue-100 text-blue-600' },
-  { id: 'ecommerce',  label: 'E-commerce & Retail',      icon: <Building2 size={14} />,  color: 'bg-orange-100 text-orange-600' },
-  { id: 'operations', label: 'Operations',               icon: <Briefcase size={14} />,  color: 'bg-gray-100 text-gray-900' },
-  { id: 'support',    label: 'Customer Support',         icon: <Headphones size={14} />, color: 'bg-cyan-100 text-cyan-600' },
-  { id: 'finance',    label: 'Financial Services',       icon: <Globe size={14} />,      color: 'bg-yellow-100 text-yellow-600' },
-  { id: 'other',      label: 'Other',                    icon: <Briefcase size={14} />,  color: 'bg-gray-100 text-gray-500' },
+  { id: 'marketing',  label: 'Marketing & Advertising', icon: <Megaphone size={14} />,  color: 'bg-[#FDF2F8] text-[#DB2777]' },
+  { id: 'sales',      label: 'Sales & Revenue',          icon: <TrendingUp size={14} />, color: 'bg-[#ECFDF5] text-[#059669]' },
+  { id: 'technology', label: 'Technology',               icon: <Bot size={14} />,        color: 'bg-[#EFF6FF] text-[#2563EB]' },
+  { id: 'ecommerce',  label: 'E-commerce & Retail',      icon: <Building2 size={14} />,  color: 'bg-[#FFF7ED] text-[#EA580C]' },
+  { id: 'operations', label: 'Operations',               icon: <Briefcase size={14} />,  color: 'bg-[#F4F4F5] text-[#3F3F46]' },
+  { id: 'support',    label: 'Customer Support',         icon: <Headphones size={14} />, color: 'bg-[#ECFEFF] text-[#0891B2]' },
+  { id: 'finance',    label: 'Financial Services',       icon: <Wallet size={14} />,     color: 'bg-[#FFFBEB] text-[#D97706]' },
+  { id: 'other',      label: 'Other',                    icon: <Sparkles size={14} />,   color: 'bg-[#F5F3FF] text-[#7C3AED]' },
 ]
 
-const DEPT_RELEVANCE: Record<string, string[]> = {
-  sales:      ['Sales', 'Marketing', 'Finance'],
-  marketing:  ['Marketing', 'Sales', 'Product'],
-  technology: ['Engineering', 'Product', 'Sales', 'Marketing', 'Support'],
-  ecommerce:  ['Sales', 'Marketing', 'Support', 'Operations', 'Finance'],
-  operations: ['Operations', 'Finance', 'HR & People'],
-  support:    ['Support', 'Operations'],
-  finance:    ['Finance', 'Sales', 'Legal'],
-  other:      ['HR & People', 'Operations', 'Legal'],
-}
-
 const PROVIDER_LABEL: Record<string, string> = {
-  gmail:       'Gmail',
-  slack:       'Slack',
-  hubspot:     'HubSpot',
-  salesforce:  'Salesforce',
-  linkedin:    'LinkedIn',
-  apollo:      'Apollo',
-  zendesk:     'Zendesk',
-  stripe:      'Stripe',
-  intercom:    'Intercom',
-  meta_ads:    'Meta Ads',
-  google_ads:  'Google Ads',
+  hubspot:    'HubSpot',
+  linkedin:   'LinkedIn',
+  meta_ads:   'Meta Ads',
+  google_ads: 'Google Ads',
 }
 
-const ROLE_LABEL: Record<string, string> = {
-  sales_director:           'Sales Director',
-  sdr:                      'SDR',
-  account_executive:        'Account Executive',
-  sales_analyst:            'Sales Analyst',
-  marketing_director:       'Marketing Director',
-  seo_specialist:           'SEO Specialist',
-  content_specialist:       'Content Specialist',
-  support_lead:             'Support Lead',
-  customer_success_manager: 'CSM',
-  technical_support_specialist: 'Tech Support',
-  hr_director:              'HR Director',
-  talent_acquisition_specialist: 'Talent',
-  cfo:                      'CFO',
-  financial_analyst:        'Financial Analyst',
-  product_manager:          'Product Manager',
-  ux_researcher:            'UX Researcher',
-  engineering_lead:         'Eng Lead',
-  devops_engineer:          'DevOps',
-  legal_counsel:            'Legal Counsel',
-  operations_manager:       'Ops Manager',
-  business_analyst:         'Business Analyst',
+/** snake_case → Title Case. Covers every role/provider without a lookup table. */
+function prettyLabel(value: string): string {
+  return (value || '')
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase())
 }
 
-// ─── Dept helpers ─────────────────────────────────────────────────────────────
+const providerLabel = (p: string) => PROVIDER_LABEL[p] ?? prettyLabel(p)
 
-function deptIcon(name: string) {
-  const n = name.toLowerCase()
-  if (n.includes('ceo') || n.includes('assist')) return <Bot size={17} className="text-white" />
-  if (n.includes('market'))  return <TrendingUp size={17} className="text-white" />
-  if (n.includes('sales'))   return <BarChart2 size={17} className="text-white" />
-  if (n.includes('support')) return <Headphones size={17} className="text-white" />
-  if (n.includes('hr') || n.includes('people')) return <Users size={17} className="text-white" />
-  if (n.includes('finance')) return <Globe size={17} className="text-white" />
-  if (n.includes('product') || n.includes('engineer')) return <Bot size={17} className="text-white" />
-  if (n.includes('legal'))   return <Briefcase size={17} className="text-white" />
-  if (n.includes('operat'))  return <Building2 size={17} className="text-white" />
-  return <Briefcase size={17} className="text-white" />
+// ─── Dept visual identity ─────────────────────────────────────────────────────
+// One tinted look per team — soft surface + a saturated icon, so the cards read as
+// a set instead of a row of loud colour blocks.
+
+interface DeptStyle { Icon: LucideIcon; tile: string; icon: string; dot: string }
+
+const DEPT_STYLES: { match: (n: string) => boolean; style: DeptStyle }[] = [
+  {
+    match: n => n.includes('market'),
+    style: { Icon: Megaphone, tile: 'bg-[#FDF2F8]', icon: 'text-[#DB2777]', dot: 'bg-[#DB2777]' },
+  },
+  {
+    match: n => n.includes('sales') || n.includes('revenue'),
+    style: { Icon: TrendingUp, tile: 'bg-[#ECFDF5]', icon: 'text-[#059669]', dot: 'bg-[#059669]' },
+  },
+  {
+    match: n => n.includes('finance') || n.includes('account'),
+    style: { Icon: Wallet, tile: 'bg-[#FFFBEB]', icon: 'text-[#D97706]', dot: 'bg-[#D97706]' },
+  },
+  {
+    match: n => n.includes('hr') || n.includes('people') || n.includes('talent'),
+    style: { Icon: Users, tile: 'bg-[#EFF6FF]', icon: 'text-[#2563EB]', dot: 'bg-[#2563EB]' },
+  },
+  {
+    match: n => n.includes('support') || n.includes('success'),
+    style: { Icon: Headphones, tile: 'bg-[#ECFEFF]', icon: 'text-[#0891B2]', dot: 'bg-[#0891B2]' },
+  },
+]
+
+const DEFAULT_DEPT_STYLE: DeptStyle = {
+  Icon: Sparkles, tile: 'bg-[#F5F3FF]', icon: 'text-[#7C3AED]', dot: 'bg-[#7C3AED]',
 }
 
-function deptColor(name: string) {
-  const n = name.toLowerCase()
-  if (n.includes('ceo'))     return 'bg-gray-900'
-  if (n.includes('market'))  return 'bg-pink-500'
-  if (n.includes('sales'))   return 'bg-green-500'
-  if (n.includes('support')) return 'bg-blue-500'
-  if (n.includes('hr') || n.includes('people')) return 'bg-amber-500'
-  if (n.includes('finance')) return 'bg-yellow-500'
-  if (n.includes('product')) return 'bg-gray-700'
-  if (n.includes('engineer'))return 'bg-cyan-600'
-  if (n.includes('legal'))   return 'bg-slate-600'
-  if (n.includes('operat'))  return 'bg-orange-500'
-  return 'bg-gray-500'
+function deptStyle(name: string): DeptStyle {
+  const n = (name || '').toLowerCase()
+  return DEPT_STYLES.find(d => d.match(n))?.style ?? DEFAULT_DEPT_STYLE
 }
 
-function relevanceScore(template: DepartmentTemplate, industries: string[]): number {
-  return industries.reduce((score, ind) => {
-    return score + ((DEPT_RELEVANCE[ind] ?? []).includes(template.name) ? 1 : 0)
-  }, 0)
+function DeptTile({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
+  const { Icon, tile, icon } = deptStyle(name)
+  const box = size === 'sm' ? 'h-8 w-8 rounded-[8px]' : 'h-10 w-10 rounded-[10px]'
+  return (
+    <span className={`flex shrink-0 items-center justify-center ${box} ${tile}`}>
+      <Icon size={size === 'sm' ? 15 : 18} className={icon} strokeWidth={2.2} />
+    </span>
+  )
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -176,6 +156,10 @@ export default function OnboardingPage() {
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // Per-field validation shown inline (red border + message) instead of one
+  // anonymous line at the bottom that doesn't say WHICH field is missing.
+  const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({})
+  const [deptError, setDeptError] = useState('')
 
   // Invited team members skip company setup — only founders go through onboarding.
   useEffect(() => {
@@ -244,15 +228,39 @@ export default function OnboardingPage() {
   }, [step, getToken, profile.companyName, industries, profile.companySize])
 
   const toggleIndustry = (id: string) => {
+    setFieldErrors(prev => ({ ...prev, industry: undefined }))
     setIndustries(prev =>
       prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
     )
   }
 
+  /** Editing a flagged field clears its error immediately — no need to re-submit to see it go. */
+  const updateProfile = <K extends keyof CompanyProfileFormValues>(
+    key: K, value: CompanyProfileFormValues[K],
+  ) => {
+    setProfile(prev => ({ ...prev, [key]: value }))
+    setFieldErrors(prev => (prev[key] ? { ...prev, [key]: undefined } : prev))
+  }
+
+  const validateStep1 = (): ProfileFieldErrors => {
+    const errs: ProfileFieldErrors = {}
+    if (!profile.companyName.trim()) errs.companyName = 'Company name is required'
+    if (!profile.website.trim()) errs.website = 'Website is required'
+    if (industries.length === 0) errs.industry = 'Pick at least one industry'
+    return errs
+  }
+
   const handleStep1 = async () => {
-    if (!profile.companyName.trim()) { setError('Company name is required.'); return }
-    if (!profile.website.trim()) { setError('Company website is required.'); return }
-    if (industries.length === 0) { setError('Please select at least one industry.'); return }
+    const errs = validateStep1()
+    setFieldErrors(errs)
+    if (Object.keys(errs).length > 0) {
+      setError('')
+      // Bring the first offending field into view — the form scrolls.
+      document
+        .querySelector('[aria-invalid="true"]')
+        ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
     setError('')
     setLoading(true)
     try {
@@ -270,7 +278,12 @@ export default function OnboardingPage() {
   }
 
   const handleStep2 = async () => {
-    if (selectedIds.length === 0) { setError('Please select at least one department.'); return }
+    if (selectedIds.length === 0) {
+      setDeptError('Pick at least one team to get started')
+      setError('')
+      return
+    }
+    setDeptError('')
     setError('')
     setLoading(true)
     try {
@@ -301,14 +314,9 @@ export default function OnboardingPage() {
     router.push(ROUTES.DASHBOARD)
   }
 
-  const sortedTemplates = aiRecommended.size > 0
-    ? templates
-    : [...templates].sort((a, b) => {
-        const diff = relevanceScore(b, industries) - relevanceScore(a, industries)
-        return diff !== 0 ? diff : a.name.localeCompare(b.name)
-      })
-
-  const filteredTemplates = sortedTemplates.filter(t =>
+  // Order comes from the AI ranking when available, else the catalog's own
+  // display_order — no local relevance heuristic to keep in sync with the backend.
+  const filteredTemplates = templates.filter(t =>
     t.name.toLowerCase().includes(templateSearch.toLowerCase()) ||
     t.description.toLowerCase().includes(templateSearch.toLowerCase())
   )
@@ -330,20 +338,20 @@ export default function OnboardingPage() {
   }
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-[#fafafa]">
+    <div className="flex h-[100dvh] w-full overflow-hidden bg-white">
 
       {/* ── LEFT ── */}
-      <div className="flex w-full flex-col bg-white shadow-sm lg:w-[52%] xl:w-[50%]">
+      <div className="flex w-full flex-col bg-white lg:w-[52%] xl:w-[50%]">
 
         {/* Logo + step label */}
         <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-900 shadow-sm shadow-gray-200">
-              <Bot size={16} className="text-white" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#0D0D0D]">
+              <Bot size={17} className="text-white" />
             </div>
-            <span className="text-base font-bold tracking-tight text-gray-900">OrgOS</span>
+            <span className="text-[16px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">OrgOS</span>
           </div>
-          <span className="text-xs font-medium text-gray-400">
+          <span className="rounded-full bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-semibold text-[#52525B]">
             Step {step} of {TOTAL_STEPS} · {STEP_LABELS[step - 1]}
           </span>
         </div>
@@ -354,9 +362,10 @@ export default function OnboardingPage() {
           {step === 1 && (
             <Step1
               profile={profile}
-              setProfile={setProfile}
+              updateProfile={updateProfile}
               industries={industries}
               toggleIndustry={toggleIndustry}
+              errors={fieldErrors}
             />
           )}
 
@@ -364,11 +373,12 @@ export default function OnboardingPage() {
             <Step2
               templates={filteredTemplates}
               selectedIds={selectedIds}
-              setSelectedIds={setSelectedIds}
+              setSelectedIds={ids => { setSelectedIds(ids); if (ids.length > 0) setDeptError('') }}
               search={templateSearch}
               setSearch={setTemplateSearch}
               loading={loadingTemplates}
               aiRecommended={aiRecommended}
+              deptError={deptError}
             />
           )}
 
@@ -382,17 +392,23 @@ export default function OnboardingPage() {
 
           {step === 4 && <Step4Complete companyName={profile.companyName} />}
 
-          {error && <p className="mt-4 text-sm text-red-500">{error}</p>}
+          {/* Server/network failures only — missing fields are flagged on the field itself. */}
+          {error && (
+            <div className="mt-4 flex items-start gap-2 rounded-[10px] border-[1.5px] border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5">
+              <AlertCircle size={14} className="mt-0.5 shrink-0 text-[#EF4444]" />
+              <p className="text-[12.5px] font-medium text-[#B91C1C]">{error}</p>
+            </div>
+          )}
         </div>
 
         {/* Bottom nav */}
-        <div className="flex items-center justify-between border-t border-gray-100 bg-white/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
+        <div className="flex items-center justify-between border-t border-[#EBEBED] bg-white/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
             {step > 1 && step < 4 ? (
               <button
                 type="button"
                 onClick={() => { setStep(s => s - 1); setError('') }}
-                className="rounded-lg px-3 py-2 text-sm font-medium text-gray-500 transition hover:bg-gray-50 hover:text-gray-800"
+                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#72727E] transition hover:bg-[#F4F4F5] hover:text-[#0D0D0D]"
               >
                 Back
               </button>
@@ -406,12 +422,13 @@ export default function OnboardingPage() {
             type="button"
             onClick={stepHandler}
             disabled={loading}
-            className="flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-gray-200 transition hover:bg-gray-800 disabled:opacity-60"
+            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#0D0D0D] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-60"
           >
+            {loading && <Loader2 size={14} className="animate-spin" />}
             {loading
-              ? (step === 4 ? 'Launching...' : 'Saving...')
+              ? (step === 4 ? 'Launching…' : 'Saving…')
               : step === 4
-              ? 'Launch Dashboard'
+              ? 'Launch dashboard'
               : 'Continue'}
             {!loading && <ChevronRight size={15} />}
           </button>
@@ -428,9 +445,9 @@ export default function OnboardingPage() {
 
 function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-7 max-w-xl">
-      <h1 className="text-[28px] font-bold leading-tight tracking-tight text-gray-900">{title}</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-gray-500">{subtitle}</p>
+    <div className="mb-6 max-w-xl">
+      <h1 className="text-[26px] font-extrabold leading-[1.15] tracking-[-0.7px] text-[#0D0D0D]">{title}</h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#72727E]">{subtitle}</p>
     </div>
   )
 }
@@ -439,16 +456,13 @@ function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
 
 interface Step1Props {
   profile: CompanyProfileFormValues
-  setProfile: React.Dispatch<React.SetStateAction<CompanyProfileFormValues>>
+  updateProfile: <K extends keyof CompanyProfileFormValues>(key: K, value: CompanyProfileFormValues[K]) => void
   industries: string[]
   toggleIndustry: (id: string) => void
+  errors: ProfileFieldErrors
 }
 
-function Step1({ profile, setProfile, industries, toggleIndustry }: Step1Props) {
-  const onChange = <K extends keyof CompanyProfileFormValues>(key: K, value: CompanyProfileFormValues[K]) => {
-    setProfile(prev => ({ ...prev, [key]: value }))
-  }
-
+function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: Step1Props) {
   return (
     <div className="max-w-xl">
       <StepHeader
@@ -457,10 +471,12 @@ function Step1({ profile, setProfile, industries, toggleIndustry }: Step1Props) 
       />
       <CompanyProfileFields
         values={profile}
-        onChange={onChange}
+        onChange={updateProfile}
         industries={industries}
         onToggleIndustry={toggleIndustry}
         industryOptions={INDUSTRIES}
+        errors={errors}
+        markRequired
       />
     </div>
   )
@@ -476,9 +492,12 @@ interface Step2Props {
   setSearch: (v: string) => void
   loading: boolean
   aiRecommended: Set<string>
+  deptError: string
 }
 
-function Step2({ templates, selectedIds, setSelectedIds, search, setSearch, loading, aiRecommended }: Step2Props) {
+function Step2({
+  templates, selectedIds, setSelectedIds, search, setSearch, loading, aiRecommended, deptError,
+}: Step2Props) {
   const toggle = (id: string) => {
     setSelectedIds(
       selectedIds.includes(id)
@@ -494,104 +513,118 @@ function Step2({ templates, selectedIds, setSelectedIds, search, setSearch, load
     <div className="max-w-xl">
       <StepHeader
         title="Choose your AI departments"
-        subtitle="Pick the teams you want to hire. Each comes with specialized agents and tool integrations."
+        subtitle="These are the teams OrgOS ships fully staffed — each one arrives with trained agents and its tool integrations."
       />
 
       <div className="relative">
-        <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A1A1AA]" />
         <input
           type="text"
-          placeholder="Search departments..."
+          placeholder="Search departments…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="h-11 w-full rounded-xl border border-gray-200 bg-white pl-11 pr-4 text-sm outline-none transition focus:border-gray-300 focus:ring-2 focus:ring-gray-100"
+          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#E8E8EC] bg-white pl-10 pr-4 text-[13.5px] text-[#0D0D0D] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.06)]"
         />
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="mt-4 flex items-center gap-2 rounded-xl bg-gray-50 px-4 py-2.5">
-          <Check size={14} className="text-gray-900" />
-          <span className="text-sm font-medium text-gray-800">
-            {selectedIds.length} department{selectedIds.length > 1 ? 's' : ''} selected
+        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#0D0D0D]/10 bg-[#FAFAFA] px-3.5 py-2.5">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0D0D0D]">
+            <Check size={11} className="text-white" strokeWidth={3} />
+          </span>
+          <span className="text-[13px] font-semibold text-[#0D0D0D]">
+            {selectedIds.length} team{selectedIds.length > 1 ? 's' : ''} selected
           </span>
         </div>
       )}
 
-      <div className="mt-4 space-y-3">
+      {deptError && (
+        <p className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-[#EF4444]">
+          <AlertCircle size={13} />
+          {deptError}
+        </p>
+      )}
+
+      <div className={`mt-3.5 space-y-2.5 ${
+        deptError ? 'rounded-[16px] p-2 ring-[1.5px] ring-[#EF4444]/45' : ''
+      }`}>
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 size={24} className="animate-spin text-gray-900" />
+            <Loader2 size={22} className="animate-spin text-[#0D0D0D]" />
           </div>
         ) : templates.length === 0 ? (
-          <p className="py-12 text-center text-sm text-gray-400">No departments found.</p>
+          <p className="py-12 text-center text-[13px] text-[#A1A1AA]">No departments match that search.</p>
         ) : (
           templates.map(t => {
             const selected = selectedIds.includes(t.id)
             const recommended = hasRecommended && isRecommended(t)
             const employees = t.department_template_employees ?? []
             const integrations = t.department_template_integrations ?? []
-            const colorCls = deptColor(t.name)
+            const { tile, icon, dot } = deptStyle(t.name)
 
             return (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => toggle(t.id)}
-                className={`group flex w-full flex-col rounded-2xl border text-left transition-all ${
+                className={`group flex w-full flex-col rounded-[14px] border-[1.5px] text-left transition-all ${
                   selected
-                    ? 'border-gray-400 bg-gray-50/50 shadow-sm ring-2 ring-gray-100'
-                    : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
+                    ? 'border-[#0D0D0D] bg-white shadow-[0_0_0_3px_rgba(13,13,13,.05)]'
+                    : 'border-[#E8E8EC] bg-white hover:border-[#C4C4CC]'
                 }`}
               >
-                <div className="flex items-start gap-4 p-4">
-                  <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl shadow-sm ${colorCls}`}>
-                    {deptIcon(t.name)}
-                  </div>
+                <div className="flex items-start gap-3.5 p-4">
+                  <DeptTile name={t.name} />
+
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className={`text-[15px] font-semibold ${selected ? 'text-gray-900' : 'text-gray-900'}`}>
+                      <p className="text-[14.5px] font-bold tracking-[-0.2px] text-[#0D0D0D]">
                         {t.name}
                       </p>
                       {recommended && (
-                        <span className="rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-gray-900">
-                          Recommended
+                        <span className={`inline-flex items-center gap-1 rounded-full ${tile} px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.4px] ${icon}`}>
+                          <span className={`h-1 w-1 rounded-full ${dot}`} />
+                          Best fit
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-sm leading-relaxed text-gray-500">{t.description}</p>
-                    <div className="mt-2.5 flex flex-wrap gap-2 text-xs text-gray-400">
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#72727E]">{t.description}</p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       {employees.length > 0 && (
-                        <span className="rounded-md bg-gray-100 px-2 py-1 font-medium text-gray-600">
+                        <span className="rounded-[6px] bg-[#F4F4F5] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {employees.length} AI agent{employees.length > 1 ? 's' : ''}
                         </span>
                       )}
                       {integrations.length > 0 && (
-                        <span className="rounded-md bg-gray-100 px-2 py-1 font-medium text-gray-600">
+                        <span className="rounded-[6px] bg-[#F4F4F5] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {integrations.length} integration{integrations.length > 1 ? 's' : ''}
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${
-                    selected ? 'border-gray-900 bg-gray-900' : 'border-gray-300 group-hover:border-gray-400'
+
+                  <span className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition ${
+                    selected
+                      ? 'border-[#0D0D0D] bg-[#0D0D0D]'
+                      : 'border-[#D4D4D8] group-hover:border-[#0D0D0D]'
                   }`}>
                     {selected && <Check size={12} className="text-white" strokeWidth={3} />}
-                  </div>
+                  </span>
                 </div>
 
                 {selected && (employees.length > 0 || integrations.length > 0) && (
-                  <div className="border-t border-gray-100/80 px-4 py-3">
+                  <div className="border-t border-[#F1F1F3] px-4 py-3">
                     {employees.length > 0 && (
-                      <div className="mb-2.5 flex flex-wrap gap-1.5">
+                      <div className="mb-2 flex flex-wrap gap-1.5">
                         {employees.map((emp, i) => (
                           <span
                             key={i}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-gray-600 ring-1 ring-gray-100"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#EBEBED] bg-white px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
-                            <span className={`flex h-4 w-4 items-center justify-center rounded-full ${colorCls} text-[8px] font-bold text-white`}>
+                            <span className={`flex h-4 w-4 items-center justify-center rounded-full ${dot} text-[8px] font-bold text-white`}>
                               {emp.name?.[0] ?? '?'}
                             </span>
-                            {ROLE_LABEL[emp.role] ?? emp.role}
+                            {prettyLabel(emp.role)}
                           </span>
                         ))}
                       </div>
@@ -601,13 +634,9 @@ function Step2({ templates, selectedIds, setSelectedIds, search, setSearch, load
                         {integrations.map(intg => (
                           <span
                             key={intg.id}
-                            className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-medium ${
-                              intg.is_required
-                                ? 'bg-gray-100 text-gray-800'
-                                : 'bg-gray-100 text-gray-600'
-                            }`}
+                            className="inline-flex items-center rounded-full bg-[#F4F4F5] px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
-                            {PROVIDER_LABEL[intg.provider] ?? intg.provider}
+                            {providerLabel(intg.provider)}
                           </span>
                         ))}
                       </div>
@@ -619,6 +648,22 @@ function Step2({ templates, selectedIds, setSelectedIds, search, setSearch, load
           })
         )}
       </div>
+
+      {/* The catalog is deliberately small — anything else is built on demand. */}
+      {!loading && (
+        <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F5F3FF]">
+            <MessageSquare size={16} className="text-[#7C3AED]" strokeWidth={2.2} />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[13px] font-bold text-[#0D0D0D]">Need a team that isn&apos;t here?</p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#72727E]">
+              Just ask Alex — &ldquo;add a legal team&rdquo; or &ldquo;I need a product designer&rdquo; — and
+              he builds the department and its agents around how you actually work.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -745,38 +790,36 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
       />
 
       {totalTools > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gray-100">
-            <Link2 size={16} className="text-gray-900" />
-          </div>
+        <div className="mb-5 flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white">
+            <Link2 size={16} className="text-[#0D0D0D]" />
+          </span>
           <div>
-            <p className="text-sm font-semibold text-gray-800">
+            <p className="text-[13.5px] font-bold text-[#0D0D0D]">
               {connectedCount} of {totalTools} connected
             </p>
-            <p className="text-xs text-gray-500">Skip any tool and connect from Integrations later</p>
+            <p className="text-[12px] text-[#72727E]">Skip any tool — you can connect it later from Integrations</p>
           </div>
         </div>
       )}
 
       {totalTools === 0 ? (
-        <div className="rounded-2xl border border-dashed border-gray-200 bg-gray-50 px-6 py-10 text-center">
-          <p className="text-sm text-gray-500">No integrations for your selected departments.</p>
-          <p className="mt-1 text-xs text-gray-400">You can add tools anytime from the Integrations page.</p>
+        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#E8E8EC] bg-[#FAFAFA] px-6 py-10 text-center">
+          <p className="text-[13px] text-[#72727E]">No integrations needed for the teams you picked.</p>
+          <p className="mt-1 text-[12px] text-[#A1A1AA]">You can add tools anytime from the Integrations page.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {deptIntegrations.map(({ dept, integrations }) => (
-            <div key={dept.id} className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-              <div className="flex items-center gap-3 border-b border-gray-100 bg-gray-50/80 px-4 py-3">
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${deptColor(dept.name)}`}>
-                  {deptIcon(dept.name)}
-                </div>
-                <p className="text-sm font-semibold text-gray-800">{dept.name}</p>
+            <div key={dept.id} className="overflow-hidden rounded-[14px] border-[1.5px] border-[#E8E8EC] bg-white">
+              <div className="flex items-center gap-2.5 border-b border-[#F1F1F3] bg-[#FAFAFA] px-4 py-3">
+                <DeptTile name={dept.name} size="sm" />
+                <p className="text-[13.5px] font-bold tracking-[-0.2px] text-[#0D0D0D]">{dept.name}</p>
               </div>
 
-              <div className="divide-y divide-gray-100">
+              <div className="divide-y divide-[#F1F1F3]">
                 {integrations.map(intg => {
-                  const label = PROVIDER_LABEL[intg.provider] ?? intg.provider
+                  const label = providerLabel(intg.provider)
                   const meta = PROVIDER_META[intg.provider] ?? { slug: intg.provider, color: '#374151' }
                   const connected = connectedProviders.has(intg.provider)
                   const isConnecting = connecting === intg.provider
@@ -810,16 +853,17 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
                         <button
                           type="button"
                           onClick={() => handleDisconnect(intg.provider)}
-                          className="shrink-0 rounded-lg bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 ring-1 ring-green-200 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-200"
+                          className="group/btn shrink-0 rounded-[8px] bg-[#F0FDF4] px-3 py-1.5 text-[11.5px] font-bold text-[#15803D] ring-1 ring-[#BBF7D0] transition hover:bg-[#FEF2F2] hover:text-[#B91C1C] hover:ring-[#FECACA]"
                         >
-                          Connected
+                          <span className="group-hover/btn:hidden">Connected</span>
+                          <span className="hidden group-hover/btn:inline">Disconnect</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={() => handleConnect(intg.provider)}
                           disabled={isConnecting}
-                          className="shrink-0 flex items-center gap-1.5 rounded-lg bg-gray-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
+                          className="flex shrink-0 items-center gap-1.5 rounded-[8px] bg-[#0D0D0D] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-60"
                         >
                           {isConnecting && <Loader2 size={12} className="animate-spin" />}
                           {isConnecting ? 'Connecting…' : 'Connect'}
@@ -843,27 +887,35 @@ function Step4Complete({ companyName }: { companyName: string }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
       <div className="relative">
-        <div className="absolute inset-0 rounded-3xl bg-gray-400/20 blur-2xl" />
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl bg-gray-900 shadow-xl shadow-gray-200">
+        <div className="absolute inset-0 rounded-3xl bg-[#22C55E]/20 blur-2xl" />
+        <div className="relative flex h-20 w-20 items-center justify-center rounded-[20px] bg-[#0D0D0D]">
           <Check size={32} className="text-white" strokeWidth={2.5} />
         </div>
       </div>
-      <h1 className="mt-6 text-[28px] font-bold tracking-tight text-gray-900">You&apos;re all set!</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-gray-500">
-        <span className="font-semibold text-gray-800">{companyName || 'Your company'}</span> is ready.
-        Your AI departments are being activated.
+      <h1 className="mt-6 text-[26px] font-extrabold tracking-[-0.7px] text-[#0D0D0D]">You&apos;re all set</h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#72727E]">
+        <span className="font-bold text-[#0D0D0D]">{companyName || 'Your company'}</span> is ready —
+        your AI teams are coming online now.
       </p>
 
-      <div className="mt-8 w-full space-y-2.5 text-left">
-        {['Workspace created', 'Departments installed', 'AI agents configured'].map(item => (
-          <div key={item} className="flex items-center gap-3 rounded-xl border border-gray-100 bg-white px-4 py-3 shadow-sm">
-            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-green-500">
-              <Check size={12} className="text-white" strokeWidth={3} />
-            </div>
-            <span className="text-sm font-medium text-gray-700">{item}</span>
+      <div className="mt-8 w-full space-y-2 text-left">
+        {[
+          'Workspace created',
+          'Departments installed',
+          'AI agents configured',
+        ].map(item => (
+          <div key={item} className="flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E8E8EC] bg-white px-4 py-3">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#22C55E]">
+              <Check size={11} className="text-white" strokeWidth={3} />
+            </span>
+            <span className="text-[13px] font-semibold text-[#3F3F46]">{item}</span>
           </div>
         ))}
       </div>
+
+      <p className="mt-6 text-[12.5px] leading-relaxed text-[#A1A1AA]">
+        Need another team later? Ask Alex and he&apos;ll build it for you.
+      </p>
     </div>
   )
 }
@@ -876,12 +928,12 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
       {Array.from({ length: total }).map((_, i) => (
         <div
           key={i}
-          className={`rounded-full transition-all duration-300 ${
+          className={`h-1.5 rounded-full transition-all duration-300 ${
             i + 1 === current
-              ? 'h-2 w-6 bg-gray-900'
+              ? 'w-6 bg-[#0D0D0D]'
               : i + 1 < current
-              ? 'h-2 w-2 bg-gray-300'
-              : 'h-2 w-2 bg-gray-200'
+              ? 'w-1.5 bg-[#0D0D0D]/30'
+              : 'w-1.5 bg-[#E8E8EC]'
           }`}
         />
       ))}
@@ -965,11 +1017,11 @@ function StripeIcon() {
 }
 
 const FLOATING_ICONS = [
-  { label: 'Gmail',      icon: <GmailIcon />,      bg: 'bg-brand-white border border-gray-200', pos: 'top-[10%] left-[10%]',  size: 'h-11 w-11' },
+  { label: 'Gmail',      icon: <GmailIcon />,      bg: 'bg-brand-white', pos: 'top-[10%] left-[10%]',  size: 'h-11 w-11' },
   { label: 'Slack',      icon: <SlackIcon />,       bg: 'bg-brand-slack',                        pos: 'top-[7%] left-[62%]',   size: 'h-10 w-10' },
   { label: 'HubSpot',    icon: <HubSpotIcon />,     bg: 'bg-brand-hubspot',                      pos: 'top-[26%] left-[80%]',  size: 'h-11 w-11' },
   { label: 'LinkedIn',   icon: <LinkedInIcon />,    bg: 'bg-brand-linkedin',                     pos: 'top-[58%] left-[8%]',   size: 'h-11 w-11' },
-  { label: 'Notion',     icon: <NotionIcon />,      bg: 'bg-brand-white border border-gray-200', pos: 'top-[78%] left-[28%]',  size: 'h-10 w-10' },
+  { label: 'Notion',     icon: <NotionIcon />,      bg: 'bg-brand-white', pos: 'top-[78%] left-[28%]',  size: 'h-10 w-10' },
   { label: 'Salesforce', icon: <SalesforceIcon />,  bg: 'bg-brand-salesforce',                   pos: 'top-[44%] left-[83%]',  size: 'h-10 w-10' },
   { label: 'Apollo',     icon: <ApolloIcon />,      bg: 'bg-brand-apollo',                       pos: 'top-[71%] left-[73%]',  size: 'h-10 w-10' },
   { label: 'Zendesk',    icon: <ZendeskIcon />,     bg: 'bg-brand-zendesk',                      pos: 'top-[20%] left-[38%]',  size: 'h-9 w-9'   },
@@ -977,9 +1029,9 @@ const FLOATING_ICONS = [
 ]
 
 const PANEL_COPY = [
-  { title: 'Your AI Organization\nstarts here',    sub: 'Set up your workspace in minutes.' },
-  { title: 'Hire AI teams\nfor every role',        sub: 'Each department comes pre-loaded with specialized agents.' },
-  { title: 'Connect your tools\nfor smarter work', sub: 'Your AI teams work best when connected to the tools you already use.' },
+  { title: 'Your AI organization\nstarts here',    sub: 'The more your teams know about the business, the better they work.' },
+  { title: 'Hire fully staffed\nAI teams',         sub: 'Each department arrives with trained agents. Need another? Alex builds it on request.' },
+  { title: 'Connect the tools\nyou already use',   sub: 'Your teams draft without them — they publish, send and sync with them.' },
   { title: "You're ready\nto launch",              sub: 'Your AI organization is live.' },
 ]
 
@@ -987,40 +1039,41 @@ function RightPanel({ step }: { step: number }) {
   const { title, sub } = PANEL_COPY[step - 1]
 
   return (
-    <div className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-gray-50 via-gray-50 to-gray-100 lg:flex">
+    <div className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-[#0A0A0A] lg:flex">
 
-      <div className="pointer-events-none absolute inset-0 opacity-30 bg-[image:radial-gradient(circle,#c4b5fd_1px,transparent_1px)] bg-[size:28px_28px]" />
+      {/* Same dot grid the auth pages use, so signup → onboarding feels like one flow. */}
+      <div className="auth-dot-grid pointer-events-none absolute inset-0" />
 
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-200/40 blur-[90px]" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.06] blur-[100px]" />
 
       {FLOATING_ICONS.map(logo => (
         <div
           key={logo.label}
-          className={`absolute flex items-center justify-center rounded-2xl shadow-md transition-transform duration-700 hover:scale-105 ${logo.bg} ${logo.pos} ${logo.size}`}
+          className={`absolute flex items-center justify-center rounded-2xl shadow-lg shadow-black/40 ring-1 ring-white/10 transition-transform duration-700 hover:scale-105 ${logo.bg} ${logo.pos} ${logo.size}`}
         >
           {logo.icon}
         </div>
       ))}
 
-      <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full bg-white shadow-xl shadow-gray-100/80 ring-1 ring-gray-100">
-        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-900 shadow-lg shadow-gray-300/50">
-          <Bot size={28} className="text-white" />
+      <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full bg-white/[0.06] ring-1 ring-white/10">
+        <div className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-white">
+          <Bot size={28} className="text-[#0A0A0A]" />
         </div>
       </div>
 
       <div className="relative z-10 mt-8 max-w-sm px-8 text-center">
-        <h2 className="whitespace-pre-line text-2xl font-bold leading-snug tracking-tight text-gray-800">
+        <h2 className="whitespace-pre-line text-[26px] font-extrabold leading-[1.2] tracking-[-0.8px] text-white">
           {title}
         </h2>
-        <p className="mt-2 text-[15px] leading-relaxed text-gray-500">{sub}</p>
+        <p className="mt-2.5 text-[14px] leading-relaxed text-white/40">{sub}</p>
       </div>
 
       <div className="absolute bottom-10 flex gap-2">
         {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
           <div
             key={i}
-            className={`rounded-full transition-all duration-300 ${
-              i + 1 === step ? 'h-2 w-7 bg-gray-500' : i + 1 < step ? 'h-2 w-2 bg-gray-300' : 'h-2 w-2 bg-gray-200/80'
+            className={`h-1.5 rounded-full transition-all duration-300 ${
+              i + 1 === step ? 'w-7 bg-white' : i + 1 < step ? 'w-1.5 bg-white/35' : 'w-1.5 bg-white/12'
             }`}
           />
         ))}

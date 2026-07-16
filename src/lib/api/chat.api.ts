@@ -52,9 +52,13 @@ export interface ActionTaken {
   summary?: string
   needs_execution?: boolean
   task?: string
-  // needs_clarification
+  // needs_clarification, and next_steps (moves offered after work lands — same shape,
+  // rendered as the same tappable chips)
   question?: string
   options?: string[]
+  // visualization — canonical spec built by the backend (validated again client-side)
+  viz_type?: string
+  spec?: Record<string, unknown>
 }
 
 export interface PendingAction {
@@ -92,7 +96,7 @@ export interface WorkflowIntake {
 
 export interface WorkflowPlanStep {
   id?: string
-  kind: 'agent' | 'approval'
+  kind: 'agent' | 'approval' | 'discussion' | 'review'
   role?: string
   agent_name?: string
   title?: string
@@ -101,6 +105,8 @@ export interface WorkflowPlanStep {
   parallel_group?: string
   status?: 'pending' | 'running' | 'done' | 'waiting' | 'failed'
   summary?: string
+  started_at?: string | null
+  duration_ms?: number | null
 }
 
 export interface WorkflowPhase {
@@ -214,6 +220,10 @@ export interface ExtendedChatMessage extends ChatMessage {
   workflow_intake?: WorkflowIntake | null
   workflow_plan?: WorkflowPlan | null
   workflow_started?: WorkflowStarted | null
+  // Set when a run died mid-stream: the message the user sent, so Retry can re-send that
+  // exact text instead of making them re-type it (or type "do it again", which the agent
+  // reads as a fresh instruction and re-runs the whole job from scratch).
+  failed_message?: string
 }
 
 function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
@@ -276,6 +286,16 @@ export const chatApi = {
   saveMemory: async (token: string, content: string, sessionId?: string): Promise<void> => {
     const client = createApiClient(token)
     await client.post('/chat/memory', { content, session_id: sessionId ?? null })
+  },
+
+  sendFeedback: async (
+    token: string,
+    verdict: 'up' | 'down',
+    content: string,
+    sessionId?: string,
+  ): Promise<void> => {
+    const client = createApiClient(token)
+    await client.post('/chat/feedback', { verdict, content, session_id: sessionId ?? null })
   },
 
   streamMessage: async (

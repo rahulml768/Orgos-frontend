@@ -15,11 +15,40 @@ export function formatTagInput(tags: string[] | undefined): string {
   return (tags ?? []).join(', ')
 }
 
-export const inputClass =
-  'h-11 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200'
+// Split into base + state ring: Tailwind resolves conflicting utilities by stylesheet
+// order, not attribute order, so an error border must REPLACE the default one rather
+// than be appended after it.
+const inputBase =
+  'h-11 w-full rounded-[10px] border-[1.5px] bg-white px-3.5 text-[13.5px] text-[#0D0D0D] outline-none transition placeholder:text-[#A1A1AA]'
+const textareaBase =
+  'w-full resize-none rounded-[10px] border-[1.5px] bg-white px-3.5 py-3 text-[13.5px] leading-relaxed text-[#0D0D0D] outline-none transition placeholder:text-[#A1A1AA]'
 
-export const textareaClass =
-  'w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-gray-400 focus:ring-2 focus:ring-gray-200'
+const ringOk =
+  'border-[#E8E8EC] focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.06)]'
+const ringError =
+  'border-[#EF4444] focus:border-[#EF4444] focus:shadow-[0_0_0_3px_rgba(239,68,68,.10)]'
+
+export const inputClass = `${inputBase} ${ringOk}`
+export const textareaClass = `${textareaBase} ${ringOk}`
+
+const fieldInput = (hasError?: boolean) => `${inputBase} ${hasError ? ringError : ringOk}`
+const fieldTextarea = (hasError?: boolean) => `${textareaBase} ${hasError ? ringError : ringOk}`
+
+const labelClass = 'text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]'
+const hintClass = 'text-[11px] text-[#A1A1AA]'
+
+/** Red asterisk shown on fields the user must fill before continuing. */
+function Required() {
+  return <span className="ml-0.5 text-[#EF4444]">*</span>
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null
+  return <p className="text-[11.5px] font-medium text-[#EF4444]">{message}</p>
+}
+
+/** Which fields a screen requires — keys map to CompanyProfileFormValues. */
+export type ProfileFieldErrors = Partial<Record<keyof CompanyProfileFormValues | 'industry', string>>
 
 export interface CompanyProfileFormValues {
   companyName: string
@@ -40,6 +69,10 @@ interface CompanyProfileFieldsProps {
   industries?: string[]
   onToggleIndustry?: (id: string) => void
   industryOptions?: { id: string; label: string; icon: ReactNode; color: string }[]
+  /** Per-field messages — a present key paints that field red. */
+  errors?: ProfileFieldErrors
+  /** Marks name/website/industry with a * (onboarding requires them; settings doesn't). */
+  markRequired?: boolean
 }
 
 export function CompanyProfileFields({
@@ -49,60 +82,81 @@ export function CompanyProfileFields({
   industries,
   onToggleIndustry,
   industryOptions,
+  errors,
+  markRequired = false,
 }: CompanyProfileFieldsProps) {
+  const err = (key: keyof ProfileFieldErrors) => errors?.[key]
+
   return (
     <div className="space-y-6">
       {showName && (
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-gray-700">Company name</label>
+          <label className={labelClass}>
+            Company name{markRequired && <Required />}
+          </label>
           <input
             type="text"
             placeholder="Acme Inc."
             value={values.companyName}
             onChange={e => onChange('companyName', e.target.value)}
-            className={inputClass}
+            aria-invalid={err('companyName') ? 'true' : 'false'}
+            className={fieldInput(!!err('companyName'))}
           />
+          <FieldError message={err('companyName')} />
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-gray-700">Website</label>
+          <label className={labelClass}>
+            Website{markRequired && <Required />}
+          </label>
           <input
             type="url"
             placeholder="https://acme.com"
             value={values.website}
             onChange={e => onChange('website', e.target.value)}
-            className={inputClass}
+            aria-invalid={err('website') ? 'true' : 'false'}
+            className={fieldInput(!!err('website'))}
           />
+          <FieldError message={err('website')} />
         </div>
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-gray-700">Team size</label>
+          <label className={labelClass}>Team size</label>
           <input
             type="text"
             placeholder="e.g. 11–50"
             value={values.companySize}
             onChange={e => onChange('companySize', e.target.value)}
-            className={inputClass}
+            className={fieldInput(!!err('companySize'))}
           />
+          <FieldError message={err('companySize')} />
         </div>
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-semibold text-gray-700">What does your company do?</label>
+        <label className={labelClass}>What does your company do?</label>
         <textarea
           rows={3}
           placeholder="Brief description of your product, service, and target customers…"
           value={values.about}
           onChange={e => onChange('about', e.target.value)}
-          className={textareaClass}
+          aria-invalid={err('about') ? 'true' : 'false'}
+          className={fieldTextarea(!!err('about'))}
         />
+        <FieldError message={err('about')} />
       </div>
 
       {industryOptions && onToggleIndustry && industries && (
         <div className="space-y-3">
-          <label className="text-xs font-semibold text-gray-700">Industry</label>
-          <div className="grid grid-cols-2 gap-2.5">
+          <label className={labelClass}>
+            Industry{markRequired && <Required />}
+          </label>
+          <div
+            className={`grid grid-cols-2 gap-2.5 ${
+              err('industry') ? 'rounded-[12px] p-2 ring-[1.5px] ring-[#EF4444]/45' : ''
+            }`}
+          >
             {industryOptions.map(ind => {
               const selected = industries.includes(ind.id)
               return (
@@ -110,28 +164,29 @@ export function CompanyProfileFields({
                   key={ind.id}
                   type="button"
                   onClick={() => onToggleIndustry(ind.id)}
-                  className={`flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition ${
+                  className={`flex items-center gap-2.5 rounded-[10px] border-[1.5px] px-3 py-2.5 text-left transition ${
                     selected
-                      ? 'border-gray-400 bg-gray-50/80 ring-1 ring-gray-100'
-                      : 'border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50'
+                      ? 'border-[#0D0D0D] bg-[#FAFAFA] shadow-[0_0_0_3px_rgba(13,13,13,.05)]'
+                      : 'border-[#E8E8EC] bg-white hover:border-[#C4C4CC] hover:bg-[#FCFCFD]'
                   }`}
                 >
-                  <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${ind.color}`}>
+                  <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] ${ind.color}`}>
                     {ind.icon}
                   </span>
-                  <span className={`text-sm font-medium ${selected ? 'text-gray-900' : 'text-gray-700'}`}>
+                  <span className={`text-[13px] font-semibold ${selected ? 'text-[#0D0D0D]' : 'text-[#52525B]'}`}>
                     {ind.label}
                   </span>
                 </button>
               )
             })}
           </div>
+          <FieldError message={err('industry')} />
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-gray-700">Target audience</label>
+          <label className={labelClass}>Target audience</label>
           <input
             type="text"
             placeholder="CTOs, SMB founders, e-commerce brands…"
@@ -139,10 +194,10 @@ export function CompanyProfileFields({
             onChange={e => onChange('targetAudience', e.target.value)}
             className={inputClass}
           />
-          <p className="text-[11px] text-gray-400">Comma-separated</p>
+          <p className={hintClass}>Comma-separated</p>
         </div>
         <div className="space-y-2">
-          <label className="text-xs font-semibold text-gray-700">Target markets</label>
+          <label className={labelClass}>Target markets</label>
           <input
             type="text"
             placeholder="US, India, Europe…"
@@ -150,12 +205,12 @@ export function CompanyProfileFields({
             onChange={e => onChange('targetMarkets', e.target.value)}
             className={inputClass}
           />
-          <p className="text-[11px] text-gray-400">Comma-separated</p>
+          <p className={hintClass}>Comma-separated</p>
         </div>
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-semibold text-gray-700">Competitors</label>
+        <label className={labelClass}>Competitors</label>
         <input
           type="text"
           placeholder="HubSpot, Salesforce, Notion…"
@@ -163,11 +218,11 @@ export function CompanyProfileFields({
           onChange={e => onChange('competitors', e.target.value)}
           className={inputClass}
         />
-        <p className="text-[11px] text-gray-400">Comma-separated — helps AI teams research your market</p>
+        <p className={hintClass}>Comma-separated — helps AI teams research your market</p>
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-semibold text-gray-700">Business goals</label>
+        <label className={labelClass}>Business goals</label>
         <input
           type="text"
           placeholder="Lead generation, brand awareness, SEO growth…"
@@ -175,11 +230,11 @@ export function CompanyProfileFields({
           onChange={e => onChange('goals', e.target.value)}
           className={inputClass}
         />
-        <p className="text-[11px] text-gray-400">Comma-separated</p>
+        <p className={hintClass}>Comma-separated</p>
       </div>
 
       <div className="space-y-2">
-        <label className="text-xs font-semibold text-gray-700">
+        <label className={labelClass}>
           Company documents & notes
         </label>
         <textarea
