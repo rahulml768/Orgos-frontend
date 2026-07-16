@@ -20,8 +20,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
   return fallback
 }
 
-// Base + ring kept apart: Tailwind picks conflicting utilities by stylesheet order,
-// not attribute order, so an error border must replace the default rather than follow it.
+
 const inputBase =
   'h-10 w-full rounded-[10px] border-[1.5px] bg-white px-3.5 text-[13.5px] text-[#0D0D0D] outline-none transition'
 const ringOk = 'border-[#E8E8EC] focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.07)]'
@@ -194,7 +193,7 @@ export default function SignupPage() {
 
           <h2 className="mb-5 text-[48px] font-extrabold leading-[1.06] tracking-[-1.6px]">
             <span className="block text-white">Hire your first</span>
-            <span className="block text-[#444]">AI employee today.</span>
+            <span className="block text-[#444]">AI department today.</span>
           </h2>
 
           <p className="mb-12 max-w-90 text-[15px] leading-[1.75] text-white/38">
