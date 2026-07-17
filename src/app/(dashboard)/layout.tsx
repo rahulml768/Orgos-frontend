@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { Loader2, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthSync } from '@/hooks/useAuthSync'
 import { useChatInit } from '@/hooks/useChatInit'
@@ -19,7 +19,35 @@ function ChatHistoryPanel({ open, onToggle }: { open: boolean; onToggle: () => v
   const sessionsLoadingMore = useChatStore(s => s.sessionsLoadingMore)
   const hasMoreSessions = useChatStore(s => s.hasMoreSessions)
   const loadMoreSessions = useChatStore(s => s.loadMoreSessions)
+  const generatingSessionIds = useChatStore(s => s.generatingSessionIds)
   const { today: todaySessions, older: olderSessions } = groupSessionsByDate(sessions)
+
+  // A chat still writing its reply keeps a spinner on its row, so leaving the tab
+  // doesn't look like the answer was dropped — it's still coming, over there.
+  const renderRow = (s: { id: string; title: string }) => {
+    const generating = generatingSessionIds.includes(s.id)
+    return (
+      <Link
+        key={s.id}
+        href={`/chat/${s.id}`}
+        title={generating ? `${s.title?.trim() || 'New chat'} — replying…` : (s.title?.trim() || 'New chat')}
+        className={`mb-px flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.75 text-[12.5px] font-medium transition-colors duration-100 ${
+          activeSessionId === s.id
+            ? 'bg-[#EEEEF0] text-[#374151]'
+            : 'text-[#374151] hover:bg-[#F0F0F2]'
+        }`}
+      >
+        <span className="min-w-0 flex-1 truncate">{s.title?.trim() || 'New chat'}</span>
+        {generating && (
+          <Loader2
+            size={12}
+            aria-label="Replying"
+            className="shrink-0 animate-spin text-[#9CA3AF]"
+          />
+        )}
+      </Link>
+    )
+  }
 
   const handleLoadMore = async () => {
     const token = await getToken()
@@ -73,39 +101,13 @@ function ChatHistoryPanel({ open, onToggle }: { open: boolean; onToggle: () => v
             {todaySessions.length > 0 && (
               <div className="mb-1">
                 <p className="px-2 pb-0.5 pt-1 text-[10px] font-bold uppercase tracking-[0.5px] text-[#9CA3AF]">Today</p>
-                {todaySessions.map(s => (
-                  <Link
-                    key={s.id}
-                    href={`/chat/${s.id}`}
-                    title={s.title?.trim() || 'New chat'}
-                    className={`mb-px block truncate rounded-[7px] px-2.5 py-1.75 text-[12.5px] font-medium transition-colors duration-100 ${
-                      activeSessionId === s.id
-                        ? 'bg-[#EEEEF0] text-[#374151]'
-                        : 'text-[#374151] hover:bg-[#F0F0F2]'
-                    }`}
-                  >
-                    {s.title?.trim() || 'New chat'}
-                  </Link>
-                ))}
+                {todaySessions.map(renderRow)}
               </div>
             )}
             {olderSessions.length > 0 && (
               <div>
                 <p className="px-2 pb-0.5 pt-2 text-[10px] font-bold uppercase tracking-[0.5px] text-[#9CA3AF]">Older</p>
-                {olderSessions.map(s => (
-                  <Link
-                    key={s.id}
-                    href={`/chat/${s.id}`}
-                    title={s.title?.trim() || 'New chat'}
-                    className={`mb-px block truncate rounded-[7px] px-2.5 py-1.75 text-[12.5px] font-medium transition-colors duration-100 ${
-                      activeSessionId === s.id
-                        ? 'bg-[#EEEEF0] text-[#374151]'
-                        : 'text-[#374151] hover:bg-[#F0F0F2]'
-                    }`}
-                  >
-                    {s.title?.trim() || 'New chat'}
-                  </Link>
-                ))}
+                {olderSessions.map(renderRow)}
               </div>
             )}
             {hasMoreSessions && (

@@ -220,6 +220,9 @@ function ChatPageInner() {
   const sessionId = Array.isArray(raw) ? raw[0] : (raw as string | undefined) ?? null
 
   const sessions = useChatStore(s => s.sessions)
+  const setGenerating = useChatStore(s => s.setGenerating)
+  const appendStreamDraft = useChatStore(s => s.appendStreamDraft)
+  const clearStreamDraft = useChatStore(s => s.clearStreamDraft)
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const alexAllowed = canAccessAlex(workspaceAccess)
   const sessionsLoading = useChatStore(s => s.sessionsLoading)
@@ -234,7 +237,6 @@ function ChatPageInner() {
 
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [streamDraft, setStreamDraft] = useState('')
   const [liveStatus, setLiveStatus] = useState('')
   const [agentSteps, setAgentSteps] = useState<AgentStep[]>([])
   const [orchNodes, setOrchNodes] = useState<OrchestrationNode[]>([])
@@ -252,7 +254,6 @@ function ChatPageInner() {
   const fileRef = useRef<HTMLInputElement>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const streamAccRef = useRef('')
   const stepIdRef = useRef(0)
   const prevLoadingRef = useRef(false)
   const uid = useId()
@@ -389,14 +390,18 @@ function ChatPageInner() {
     setWorkflowPanelRun(null)
   }, [hydrateWorkflowRun])
 
-  const appendStreamToken = (chunk: string) => {
-    streamAccRef.current += chunk
-    setStreamDraft(prev => prev + chunk)
+  const appendStreamToken = (targetId: string, chunk: string) => {
+    appendStreamDraft(targetId, chunk)
   }
 
-  const resetStreamUi = () => {
-    streamAccRef.current = ''
-    setStreamDraft('')
+  /** The text streamed so far for `targetId`, read synchronously. Replaces the old
+   *  streamAccRef: a ref only ever held the draft for whichever chat happened to be
+   *  mounted, so switching chats mid-reply lost it. */
+  const streamAccFor = (targetId: string) =>
+    useChatStore.getState().streamDrafts[targetId] ?? ''
+
+  const resetStreamUi = (targetId: string) => {
+    clearStreamDraft(targetId)
     setLiveStatus('')
   }
 
@@ -461,6 +466,14 @@ function ChatPageInner() {
 
 
   const activeSession = sessionId ? sessions.find(s => s.id === sessionId) ?? null : null
+  // Draft + generating state come from the store keyed by THIS session, so walking back
+  // into a chat mid-reply picks the stream up exactly where it is rather than showing
+  // an empty thread until the run lands.
+  const streamDraft = useChatStore(s => (sessionId ? s.streamDrafts[sessionId] ?? '' : ''))
+  const sessionGenerating = useChatStore(
+    s => (sessionId ? s.generatingSessionIds.includes(sessionId) : false),
+  )
+  const showTyping = loading || sessionGenerating
   const isEmployeeChat = activeSession?.sessionKind === 'employee'
 
   useEffect(() => {
@@ -490,7 +503,7 @@ function ChatPageInner() {
   // Auto-scroll on new message / streaming
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [activeSession?.messages, loading, streamDraft, agentSteps])
+  }, [activeSession?.messages, showTyping, streamDraft, agentSteps])
 
   // Side panel when switching to a chat with an active workflow
   useEffect(() => {
@@ -685,7 +698,7 @@ function ChatPageInner() {
     const session = useChatStore.getState().sessions.find(s => s.id === targetId)
     const baseMessages = [...(session?.messages ?? [])]
 
-    resetStreamUi()
+    resetStreamUi(targetId)
     beginOrchestration()
     setLoading(true)
 
@@ -699,7 +712,7 @@ function ChatPageInner() {
         targetId,
         provider,
         (chunk) => {
-          appendStreamToken(chunk)
+          appendStreamToken(targetId, chunk)
         },
         (action) => {
           const t = (action as { type: string }).type
@@ -723,11 +736,11 @@ function ChatPageInner() {
       )
 
       const reply = assistantReplyFromStream(
-        streamAccRef.current,
+        streamAccFor(targetId),
         collectedActions,
         connectSuggestions,
       )
-      resetStreamUi()
+      resetStreamUi(targetId)
       finishOrchestration()
 
       if (reply || collectedActions.length > 0 || connectSuggestions.length > 0) {
@@ -747,7 +760,7 @@ function ChatPageInner() {
       await refreshSessionsStore(token)
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not resume after connecting.'
-      resetStreamUi()
+      resetStreamUi(targetId)
       finishOrchestration()
       updateSession(targetId, [
         ...baseMessages,
@@ -765,9 +778,13 @@ function ChatPageInner() {
     messageText: string,
     runOpts?: { confirmAgentCreation?: boolean },
   ) => {
-    resetStreamUi()
+    resetStreamUi(targetId)
     beginOrchestration()
     setLoading(true)
+    // `loading` only describes the chat on screen. Mark the SESSION too, so its row in
+    // the history panel can show a spinner once you've navigated somewhere else — the
+    // reply keeps streaming into the store either way.
+    setGenerating(targetId, true)
 
     let gotTokens = false
 
@@ -785,7 +802,7 @@ function ChatPageInner() {
         targetId,
         (chunk) => {
           if (chunk?.trim()) gotTokens = true
-          appendStreamToken(chunk)
+          appendStreamToken(targetId, chunk)
         },
         (action) => {
           const t = (action as { type: string }).type
@@ -817,12 +834,12 @@ function ChatPageInner() {
       )
 
       const reply = assistantReplyFromStream(
-        streamAccRef.current,
+        streamAccFor(targetId),
         collectedActions,
         connectSuggestions,
       )
 
-      resetStreamUi()
+      resetStreamUi(targetId)
       finishOrchestration()
 
       const hasSideEffects = collectedActions.length > 0
@@ -858,8 +875,8 @@ function ChatPageInner() {
       await refreshSessionsStore(token)
 
     } catch (e) {
-      const partial = streamAccRef.current.trim()
-      resetStreamUi()
+      const partial = streamAccFor(targetId).trim()
+      resetStreamUi(targetId)
       finishOrchestration()
 
       // The stream died — but the WORK may not have. The backend persists whatever it
@@ -894,6 +911,7 @@ function ChatPageInner() {
       }
     } finally {
       setLoading(false)
+      setGenerating(targetId, false)
       setTimeout(() => inputRef.current?.focus(), 50)
     }
   }
@@ -1085,7 +1103,10 @@ function ChatPageInner() {
                 <WelcomeScreen />
               )
             ) : activeSession && activeSession.messages.length > 0 ? (
-              <div className="mx-auto max-w-3xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
+              // max-w-4xl, not 3xl: 768px left a canyon of dead space either side on a
+              // wide screen. The composer below must carry the same width or the input
+              // drifts out of the thread's column.
+              <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
                 {activeSession.messages.map((m, i) => (
                   <Message
                     key={`${uid}-${i}`}
@@ -1138,10 +1159,10 @@ function ChatPageInner() {
                     connectedProviders={connectedProviders}
                   />
                 )}
-                {loading && !streamDraft && (!orchOpen || agentSteps.length === 0) && (
+                {showTyping && !streamDraft && (!orchOpen || agentSteps.length === 0) && (
                   <TypingIndicator label={liveStatus} />
                 )}
-                {loading && !streamDraft && orchOpen && agentSteps.length > 0 && (
+                {showTyping && !streamDraft && orchOpen && agentSteps.length > 0 && (
                   <AgentActivity steps={agentSteps} />
                 )}
                 <div ref={bottomRef} />
@@ -1153,7 +1174,7 @@ function ChatPageInner() {
 
           {/* Input */}
           <div className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
-            <div className="mx-auto max-w-3xl">
+            <div className="mx-auto max-w-4xl">
               {queued && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
                   <Loader2 size={13} className="animate-spin shrink-0" />

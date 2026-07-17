@@ -6,7 +6,6 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { clearAuthSession } from '@/lib/auth/session'
 import { useAuthStore } from '@/stores/auth.store'
-import { useChatStore } from '@/stores/chat.store'
 import { clearPageCache } from '@/lib/pageCache'
 import { beginRouteLoad } from '@/components/layout/RouteLoader'
 import { ROUTES } from '@/lib/constants'
@@ -346,7 +345,6 @@ export default function Sidebar({
   const userProfile = useAuthStore(s => s.userProfile)
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
-  const createSession = useChatStore(s => s.createSession)
 
   // Icon-rail collapse (desktop only), persisted per browser.
   const [collapsed, setCollapsed] = useState(false)
@@ -361,15 +359,18 @@ export default function Sidebar({
     })
   const isRail = collapsed && !mobileOpen
 
-  const handleNewChat = async () => {
-    // Show the bar immediately — createSession() is a network round trip, and
-    // otherwise the button just sat there frozen with no feedback until it
-    // resolved and the URL changed.
+  const handleNewChat = () => {
+    // Just open an empty thread — do NOT create the session yet.
+    //
+    // This used to call createSession() on click, which wrote a row titled "New Chat"
+    // the moment the button was pressed. Open the app, click around, change your mind:
+    // every one of those left a permanent empty "New Chat" in the history. send() already
+    // creates the session lazily on the first message (and titles it from that message),
+    // so a chat now appears in the list only once it actually contains something.
+    //
+    // Bonus: no network round trip, so the empty thread opens instantly.
     beginRouteLoad()
-    const token = await getToken()
-    if (!token) return
-    const id = await createSession(token)
-    if (id) router.push(`/chat/${id}`)
+    router.push('/chat')
   }
 
   const handleSignOut = () => {

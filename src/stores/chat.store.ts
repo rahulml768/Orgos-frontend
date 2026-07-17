@@ -27,9 +27,21 @@ interface ChatStore {
   companyScopeId: string | null
   documentsEnabled: boolean
   autoMode: boolean
+  /** Sessions with a reply in flight. Lives here, not in the chat page, because the
+   *  point is to be visible AFTER you navigate away from that chat — a `loading` flag
+   *  in the page can only describe the chat you're currently looking at. */
+  generatingSessionIds: string[]
+  /** Partial reply text per session, keyed by session id. Same reason: held in the page
+   *  it died the moment you switched chats, so coming back mid-reply showed an empty
+   *  thread until the run finished. Keyed by session so two chats can stream at once
+   *  without bleeding into each other. */
+  streamDrafts: Record<string, string>
 
   setDocumentsEnabled: (enabled: boolean) => void
   setAutoMode: (enabled: boolean) => void
+  setGenerating: (sessionId: string, generating: boolean) => void
+  appendStreamDraft: (sessionId: string, chunk: string) => void
+  clearStreamDraft: (sessionId: string) => void
   initSessions: (token: string) => Promise<void>
   setCompanyScope: (companyId: string | null) => void
   refreshSessions: (token: string) => Promise<void>
@@ -87,10 +99,44 @@ export const useChatStore = create<ChatStore>()(
       companyScopeId: null,
       documentsEnabled: true,
       autoMode: true,
+      generatingSessionIds: [],
+      streamDrafts: {},
 
       setDocumentsEnabled: (enabled) => set({ documentsEnabled: enabled }),
 
       setAutoMode: (enabled) => set({ autoMode: enabled }),
+
+      setGenerating: (sessionId, generating) => {
+        if (!sessionId) return
+        set(state => {
+          const has = state.generatingSessionIds.includes(sessionId)
+          if (generating === has) return state          // no-op keeps referential equality
+          return {
+            generatingSessionIds: generating
+              ? [...state.generatingSessionIds, sessionId]
+              : state.generatingSessionIds.filter(id => id !== sessionId),
+          }
+        })
+      },
+
+      appendStreamDraft: (sessionId, chunk) => {
+        if (!sessionId || !chunk) return
+        set(state => ({
+          streamDrafts: {
+            ...state.streamDrafts,
+            [sessionId]: (state.streamDrafts[sessionId] ?? '') + chunk,
+          },
+        }))
+      },
+
+      clearStreamDraft: (sessionId) => {
+        if (!sessionId) return
+        set(state => {
+          if (!(sessionId in state.streamDrafts)) return state
+          const { [sessionId]: _dropped, ...rest } = state.streamDrafts
+          return { streamDrafts: rest }
+        })
+      },
 
       setCompanyScope: (companyId) => {
         if (!companyId) return
@@ -106,11 +152,11 @@ export const useChatStore = create<ChatStore>()(
         if (get().initialized) return
         set({ sessionsLoading: true })
         try {
-          let page = await chatApi.getSessions(token, SESSIONS_PAGE_SIZE, 0).catch(() => null)
-          if (page && page.sessions.length === 0) {
-            const created = await chatApi.createSession(token).catch(() => null)
-            if (created) page = { sessions: [created], total: 1, has_more: false }
-          }
+          // No session is created here. A brand-new user opening the app used to get an
+          // empty "New Chat" row written for them before they'd typed a word; send()
+          // creates the session on the first message and titles it from that message, so
+          // an empty history should just look empty.
+          const page = await chatApi.getSessions(token, SESSIONS_PAGE_SIZE, 0).catch(() => null)
           set(state => {
             const prevMap = new Map(state.sessions.map(s => [s.id, s]))
             return {
