@@ -171,6 +171,122 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .dept-card { padding: 24px !important; }
 }
 
+/* ── Demo request page ────────────────────────────────────────────────── */
+.orgos-site .demo-page {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 64px;
+  align-items: start;
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 140px 24px 96px;
+}
+.orgos-site .demo-page__intro h1 {
+  font-size: clamp(32px, 4vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin: 0 0 20px;
+  text-wrap: balance;
+}
+.orgos-site .demo-page__intro p {
+  color: #a1a1a1;
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 0 0 28px;
+  max-width: 46ch;
+}
+.orgos-site .demo-page__points { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.orgos-site .demo-page__points li {
+  color: #d4d4d4;
+  font-size: 15px;
+  padding-left: 26px;
+  position: relative;
+}
+.orgos-site .demo-page__points li::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 7px;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: #3B82F6;
+  box-shadow: 0 0 12px rgba(59, 130, 246, .7);
+}
+
+.orgos-site .demo-form {
+  display: grid;
+  gap: 18px;
+  background: rgba(255, 255, 255, .025);
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 16px;
+  padding: 32px;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.orgos-site .demo-form__row { display: grid; gap: 7px; }
+.orgos-site .demo-form label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #b4b4b4;
+  letter-spacing: .01em;
+}
+.orgos-site .demo-form input,
+.orgos-site .demo-form textarea {
+  width: 100%;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  transition: border-color .18s ease, background .18s ease;
+}
+.orgos-site .demo-form input::placeholder,
+.orgos-site .demo-form textarea::placeholder { color: #5c5c5c; }
+.orgos-site .demo-form input:focus-visible,
+.orgos-site .demo-form textarea:focus-visible {
+  outline: none;
+  border-color: #3B82F6;
+  background: rgba(59, 130, 246, .06);
+}
+.orgos-site .demo-form textarea { resize: vertical; min-height: 84px; }
+
+.orgos-site .demo-form__submit {
+  margin-top: 4px;
+  background: #fff;
+  color: #060606;
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 20px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.orgos-site .demo-form__submit:hover:not(:disabled) { transform: translateY(-1px); }
+.orgos-site .demo-form__submit:disabled { opacity: .55; cursor: default; }
+
+.orgos-site .demo-form__error { color: #F87171; font-size: 14px; margin: 0; }
+.orgos-site .demo-form__note { color: #6b6b6b; font-size: 12.5px; margin: 0; line-height: 1.5; }
+
+/* Honeypot: off-screen rather than display:none — some bots skip hidden fields. */
+.orgos-site .demo-form__hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px; height: 1px;
+  overflow: hidden;
+}
+
+.orgos-site .demo-form--done {
+  text-align: left;
+  padding: 40px 32px;
+}
+.orgos-site .demo-form--done h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.01em; }
+.orgos-site .demo-form--done p { margin: 0; color: #a1a1a1; font-size: 15px; }
+
+@media (max-width: 900px) {
+  .orgos-site .demo-page { grid-template-columns: 1fr; gap: 40px; padding: 110px 20px 72px; }
+}
+
 /* responsive */
 @media (max-width: 900px) {
   .orgos-site .site-nav-links { display: none !important; }
