@@ -14,6 +14,8 @@ export interface DepartmentEmployeeRow {
   field?: string
   system_prompt?: string
   is_active: boolean
+  /** Portrait slug assigned by the backend (app/data/agent_avatars.py). */
+  avatar?: string
 }
 
 export interface CreateAgentRequest {

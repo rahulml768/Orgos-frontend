@@ -12,7 +12,7 @@ import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useChatStore } from '@/stores/chat.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
-import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
+import { agentAvatar, avatarFromSlug, agentProfile, alexAvatar } from '@/lib/agentAvatars'
 import { ROUTES } from '@/lib/constants'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { scrollPage, pageContainer, pagePad } from '@/components/layout/responsive'
@@ -51,11 +51,13 @@ function getInitials(name: string) {
 // A real portrait when we can match the agent to one, initials otherwise. Cards used to
 // be a wall of two-letter monograms; a face makes the team read as people at a glance.
 function AgentAvatar({
-  name, role, size = 28, radius = 7, colorCls,
+  name, role, avatar, size = 28, radius = 7, colorCls,
 }: {
-  name: string; role?: string; size?: number; radius?: number; colorCls: string
+  name: string; role?: string; avatar?: string; size?: number; radius?: number; colorCls: string
 }) {
-  const src = agentAvatar(name, role)
+  // Backend-assigned slug is authoritative (knows custom/renamed agents); the role guess
+  // is a fallback for data that predates the field; initials are the last resort.
+  const src = avatarFromSlug(avatar) ?? agentAvatar(name, role)
   const [failed, setFailed] = useState(false)
   const dims = { width: size, height: size, borderRadius: radius }
   if (src && !failed) {
@@ -274,26 +276,31 @@ export default function DepartmentsPage() {
         {/* Alex — the CEO sits above the org, because that is how the product works: you
             brief one chief of staff and the departments below are who the work lands on. */}
         {!loading && departments.length > 0 && (
-          <div className="hero-dark shadow-soft-lg relative mb-6 overflow-hidden rounded-2xl border border-white/[0.07] p-5 sm:p-6">
-            <div className="auth-dot-grid pointer-events-none absolute inset-0 opacity-70" />
+          <div className="relative mb-6 overflow-hidden rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
+            {/* A soft violet wash on the right keeps Alex feeling like the "command" card
+                without a heavy dark block. */}
+            <div
+              className="pointer-events-none absolute inset-y-0 right-0 w-2/3"
+              style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(139,92,246,.10), transparent 60%)' }}
+            />
             <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
               <img
                 src={alexAvatar}
                 alt=""
-                className="h-14 w-14 shrink-0 rounded-2xl border border-white/15 object-cover sm:h-16 sm:w-16"
+                className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-[#8B5CF6]/25 sm:h-16 sm:w-16"
               />
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-center gap-2">
-                  <span className="text-[15px] font-bold text-white">Alex</span>
-                  <span className="rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-semibold text-white/55">
+                  <span className="text-[15px] font-bold text-[#111318]">Alex</span>
+                  <span className="rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
                     Chief of Staff
                   </span>
                 </div>
-                <p className="max-w-xl text-[13px] leading-relaxed text-white/55">
+                <p className="max-w-xl text-[13px] leading-relaxed text-[#676879]">
                   Brief Alex once and the work lands on the right department below — Alex picks
                   who does it, keeps the context, and brings back finished work.
                 </p>
-                <p className="mt-2 text-[11.5px] font-medium text-white/35">
+                <p className="mt-2 text-[11.5px] font-medium text-[#9aa0b3]">
                   Routing {departments.length} department{departments.length === 1 ? '' : 's'} ·{' '}
                   {departments.reduce((n, d) => n + d.employees.length, 0)} AI employees
                 </p>
@@ -301,11 +308,11 @@ export default function DepartmentsPage() {
               <button
                 type="button"
                 onClick={() => router.push(ROUTES.CHAT)}
-                className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-white px-4 py-2.5 text-[12.5px] font-bold text-[#0D0D0D] shadow-soft transition hover:bg-white/90 sm:w-auto"
+                className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[12.5px] font-bold text-white shadow-soft transition hover:bg-[#262626] sm:w-auto"
               >
                 Brief Alex
                 <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                  <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#0D0D0D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
             </div>
@@ -343,7 +350,7 @@ export default function DepartmentsPage() {
             <p className="mt-1 text-[13px] text-[#9CA3AF]">Try a different search.</p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 grid-cols-1">
             {filteredDepartments.map((dept, dIdx) => {
               const origIdx = departments.findIndex(d => d.id === dept.id)
               return (
@@ -412,7 +419,7 @@ export default function DepartmentsPage() {
                               key={e.id}
                               className="-ml-2 inline-flex overflow-hidden rounded-full ring-2 ring-white first:ml-0"
                             >
-                              <AgentAvatar name={e.name} role={e.role} size={28} radius={999} colorCls={EMP_COLORS[i % EMP_COLORS.length]} />
+                              <AgentAvatar name={e.name} role={e.role} avatar={e.avatar} size={28} radius={999} colorCls={EMP_COLORS[i % EMP_COLORS.length]} />
                             </span>
                           ))}
                           {roster.length > 6 && (
@@ -509,8 +516,8 @@ function DeptCard({
   onStandup: () => void
 }) {
   const initials = getInitials(dept.name)
-  const visibleEmployees = dept.employees.slice(0, 5)
-  const extra = dept.employees.length - 5
+  const visibleEmployees = dept.employees.slice(0, 9)
+  const extra = dept.employees.length - 9
   const managers = dept.managers ?? []
   const [showAll, setShowAll] = useState(false)
   const canViewAll = extra > 0 || managers.length > 0
@@ -581,55 +588,61 @@ function DeptCard({
 
       <div className="border-t border-[#F4F4F5]" />
 
-      {/* Employee list */}
+      {/* Employee cards — each says what the specialist actually does, and now uses the
+          full panel width instead of a cramped single column. */}
       <div className="flex-1 p-4">
         {visibleEmployees.length === 0 ? (
           <p className="text-[12px] text-[#9CA3AF]">No employees yet</p>
         ) : (
-          <div className="space-y-2">
-            {visibleEmployees.map((emp, eIdx) => (
-              <div key={emp.id} className="group flex items-center gap-2.5">
-                <AgentAvatar name={emp.name} role={emp.role} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
-                  <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {visibleEmployees.map((emp, eIdx) => {
+              const blurb = agentProfile(emp.name, emp.role)?.owns
+              return (
+              <div key={emp.id} className="group flex flex-col rounded-xl border border-[#eceef2] bg-white p-3 transition hover:border-[#d6d9e0] hover:shadow-soft">
+                <div className="flex items-center gap-2.5">
+                  <AgentAvatar name={emp.name} role={emp.role} avatar={emp.avatar} size={34} radius={9} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
+                    <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+                  </div>
                 </div>
-                <div className="flex shrink-0 gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                {blurb && (
+                  <p className="mt-2 text-[11.5px] leading-snug text-[#8b8f9e] line-clamp-2">{blurb}</p>
+                )}
+                <div className="mt-auto flex items-center gap-1 pt-2.5">
                   <button
                     type="button"
-                    title="Status"
                     onClick={() => onStatus(emp.id, emp.name)}
                     disabled={actionLoading === `status-${emp.id}`}
-                    className="rounded-[6px] p-1 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#0D0D0D] disabled:opacity-40"
+                    className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#374151] disabled:opacity-40"
                   >
-                    <Activity size={12} />
+                    <Activity size={12} /> Status
                   </button>
                   <button
                     type="button"
-                    title="Report"
                     onClick={() => onReport(emp.id, emp.name)}
                     disabled={actionLoading === `report-${emp.id}`}
-                    className="rounded-[6px] p-1 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#0D0D0D] disabled:opacity-40"
+                    className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#374151] disabled:opacity-40"
                   >
-                    <FileText size={12} />
+                    <FileText size={12} /> Report
                   </button>
                   <button
                     type="button"
                     title="Message"
                     onClick={() => onMessage(emp.id)}
                     disabled={actionLoading === `msg-${emp.id}`}
-                    className="rounded-[6px] p-1 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#0D0D0D] disabled:opacity-40"
+                    className="ml-auto rounded-[6px] p-1 text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#0D0D0D] disabled:opacity-40"
                   >
-                    <MessageCircle size={12} />
+                    <MessageCircle size={13} />
                   </button>
                 </div>
               </div>
-            ))}
+            )})}
             {canViewAll && (
               <button
                 type="button"
                 onClick={() => setShowAll(true)}
-                className="pl-9 text-[11px] font-medium text-[#6366F1] hover:underline"
+                className="flex items-center justify-center rounded-xl border border-dashed border-[#e0e2e8] p-3 text-[12px] font-semibold text-[#6366F1] transition hover:bg-[#f5f6f8]"
               >
                 {extra > 0 ? `+${extra} more` : `View all ${totalMembers} members`}
               </button>
@@ -684,7 +697,7 @@ function DeptCard({
               <div className="space-y-2">
                 {dept.employees.map((emp, eIdx) => (
                   <div key={emp.id} className="flex items-center gap-2.5">
-                    <AgentAvatar name={emp.name} role={emp.role} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
+                    <AgentAvatar name={emp.name} role={emp.role} avatar={emp.avatar} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
                       <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
