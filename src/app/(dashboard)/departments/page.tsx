@@ -20,7 +20,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 
-type ModalKind = 'status' | 'report' | 'standup' | null
+type ModalKind = 'status' | 'report' | 'standup' | 'team' | null
 
 const DEPT_COLORS = [
   'bg-[#EC4899]',
@@ -156,6 +156,43 @@ export default function DepartmentsPage() {
     setModal(kind); setModalTitle(title); setModalBody(body)
   }
   const closeModal = () => { setModal(null); setModalTitle(''); setModalBody(null) }
+
+  // See exactly who a department hires — names, roles and what each one does — BEFORE
+  // installing it. The catalog previously only teased faces + a count.
+  const openTeamModal = (tpl: DepartmentTemplate, isInstalled: boolean) => {
+    const roster = tpl.department_template_employees ?? []
+    openModal(
+      'team',
+      `${tpl.name} — ${roster.length} specialist${roster.length === 1 ? '' : 's'}`,
+      <div>
+        <p className="mb-4 text-[13px] leading-relaxed text-[#676879]">{tpl.description}</p>
+        <div className="space-y-3">
+          {roster.map((e, i) => {
+            const owns = agentProfile(e.name, e.role)?.owns
+            return (
+              <div key={e.id} className="flex items-start gap-3">
+                <AgentAvatar name={e.name} role={e.role} avatar={e.avatar} size={38} radius={10} colorCls={EMP_COLORS[i % EMP_COLORS.length]} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-[#0D0D0D]">{e.name}</p>
+                  <p className="text-[11.5px] text-[#72727E]">{(e.role || '').replace(/_/g, ' ')}</p>
+                  {owns && <p className="mt-0.5 text-[11.5px] leading-snug text-[#9aa0b3]">{owns}</p>}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+        {!isInstalled && (
+          <button
+            type="button"
+            onClick={() => { closeModal(); void handleInstall(tpl.id) }}
+            className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#262626]"
+          >
+            <Plus size={14} /> Install {tpl.name}
+          </button>
+        )}
+      </div>,
+    )
+  }
 
   const handleInstall = async (templateId: string) => {
     const token = await getToken()
@@ -406,13 +443,18 @@ export default function DepartmentsPage() {
                             </span>
                           )}
                         </div>
-                        <p className="mt-0.5 text-[12px] leading-snug text-[#72727E] line-clamp-2">{tpl.description}</p>
+                        <p className="mt-0.5 text-[12px] leading-snug text-[#72727E]">{tpl.description}</p>
                       </div>
                     </div>
 
-                    {/* The team you'd hire — faces make "install a department" concrete. */}
+                    {/* The team you'd hire — click to see every specialist and what they do
+                        BEFORE installing (works for installed depts too). */}
                     {roster.length > 0 && (
-                      <div className="mt-4 flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => openTeamModal(tpl, isInstalled)}
+                        className="group/team mt-4 flex w-full items-center gap-2.5 rounded-xl px-1 py-1 text-left transition hover:bg-[#f5f6f8]"
+                      >
                         <div className="flex items-center">
                           {roster.slice(0, 6).map((e, i) => (
                             <span
@@ -428,10 +470,16 @@ export default function DepartmentsPage() {
                             </span>
                           )}
                         </div>
-                        <span className="text-[11.5px] font-medium text-[#9aa0b3]">
+                        <span className="flex-1 text-[11.5px] font-medium text-[#9aa0b3]">
                           {roster.length} specialist{roster.length === 1 ? '' : 's'}
                         </span>
-                      </div>
+                        <span className="flex shrink-0 items-center gap-0.5 text-[11.5px] font-semibold text-[#6366F1]">
+                          View team
+                          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="transition-transform group-hover/team:translate-x-0.5">
+                            <path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        </span>
+                      </button>
                     )}
 
                     <div className="mt-4 flex-1" />
