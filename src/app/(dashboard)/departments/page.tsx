@@ -12,6 +12,8 @@ import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useChatStore } from '@/stores/chat.store'
 import { useAuthStore } from '@/stores/auth.store'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
+import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
+import { ROUTES } from '@/lib/constants'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { scrollPage, pageContainer, pagePad } from '@/components/layout/responsive'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -44,6 +46,38 @@ const EMP_COLORS = [
 
 function getInitials(name: string) {
   return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+}
+
+// A real portrait when we can match the agent to one, initials otherwise. Cards used to
+// be a wall of two-letter monograms; a face makes the team read as people at a glance.
+function AgentAvatar({
+  name, role, size = 28, radius = 7, colorCls,
+}: {
+  name: string; role?: string; size?: number; radius?: number; colorCls: string
+}) {
+  const src = agentAvatar(name, role)
+  const [failed, setFailed] = useState(false)
+  const dims = { width: size, height: size, borderRadius: radius }
+  if (src && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small fixed avatar, versioned path
+      <img
+        src={src}
+        alt=""
+        onError={() => setFailed(true)}
+        className="shrink-0 object-cover"
+        style={dims}
+      />
+    )
+  }
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center text-[10px] font-bold ${colorCls}`}
+      style={dims}
+    >
+      {getInitials(name)}
+    </div>
+  )
 }
 
 export default function DepartmentsPage() {
@@ -237,6 +271,47 @@ export default function DepartmentsPage() {
       />
       <div className={`${pageContainer} ${pagePad}`}>
 
+        {/* Alex — the CEO sits above the org, because that is how the product works: you
+            brief one chief of staff and the departments below are who the work lands on. */}
+        {!loading && departments.length > 0 && (
+          <div className="hero-dark shadow-soft-lg relative mb-6 overflow-hidden rounded-2xl border border-white/[0.07] p-5 sm:p-6">
+            <div className="auth-dot-grid pointer-events-none absolute inset-0 opacity-70" />
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+              <img
+                src={alexAvatar}
+                alt=""
+                className="h-14 w-14 shrink-0 rounded-2xl border border-white/15 object-cover sm:h-16 sm:w-16"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="mb-1 flex items-center gap-2">
+                  <span className="text-[15px] font-bold text-white">Alex</span>
+                  <span className="rounded-full border border-white/10 bg-white/[0.06] px-2 py-0.5 text-[10.5px] font-semibold text-white/55">
+                    Chief of Staff
+                  </span>
+                </div>
+                <p className="max-w-xl text-[13px] leading-relaxed text-white/55">
+                  Brief Alex once and the work lands on the right department below — Alex picks
+                  who does it, keeps the context, and brings back finished work.
+                </p>
+                <p className="mt-2 text-[11.5px] font-medium text-white/35">
+                  Routing {departments.length} department{departments.length === 1 ? '' : 's'} ·{' '}
+                  {departments.reduce((n, d) => n + d.employees.length, 0)} AI employees
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push(ROUTES.CHAT)}
+                className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-white px-4 py-2.5 text-[12.5px] font-bold text-[#0D0D0D] shadow-soft transition hover:bg-white/90 sm:w-auto"
+              >
+                Brief Alex
+                <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
+                  <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#0D0D0D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        )}
+
         {(departments.length > 0 || templates.length > 0) && (
           <PageListToolbar
             className="mb-6"
@@ -299,58 +374,82 @@ export default function DepartmentsPage() {
                 No catalog entries match your search.
               </div>
             ) : (
-            <div className="overflow-hidden rounded-[14px] border border-[#E8E8EC] bg-white">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {filteredTemplates.map((tpl) => {
                 const tIdx = templates.findIndex(t => t.id === tpl.id)
                 const installedDept = installedByName.get(tpl.name.trim().toLowerCase())
                 const isInstalled = !!installedDept
+                const roster = tpl.department_template_employees ?? []
+                const colorCls = DEPT_COLORS[tIdx % DEPT_COLORS.length]
                 return (
                   <div
                     key={tpl.id}
-                    className="flex items-center gap-3 border-b border-[#F4F4F5] px-4 py-3 last:border-b-0"
+                    className="hover-lift flex flex-col rounded-2xl border border-[#eceef2] bg-white p-4 shadow-soft"
                   >
-                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] text-[12px] font-extrabold text-white ${DEPT_COLORS[tIdx % DEPT_COLORS.length]}`}>
-                      {getInitials(tpl.name)}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-[13.5px] font-semibold text-[#0D0D0D]">{tpl.name}</p>
-                        {isInstalled && (
-                          <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
-                            Installed
-                          </span>
-                        )}
+                    <div className="flex items-start gap-3">
+                      <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-extrabold text-white ${colorCls}`}>
+                        {getInitials(tpl.name)}
                       </div>
-                      <p className="truncate text-[11.5px] text-[#72727E]">{tpl.description}</p>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className="truncate text-[14px] font-bold text-[#111318]">{tpl.name}</p>
+                          {isInstalled && (
+                            <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
+                              Installed
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-[12px] leading-snug text-[#72727E] line-clamp-2">{tpl.description}</p>
+                      </div>
                     </div>
+
+                    {/* The team you'd hire — faces make "install a department" concrete. */}
+                    {roster.length > 0 && (
+                      <div className="mt-4 flex items-center gap-2.5">
+                        <div className="flex items-center">
+                          {roster.slice(0, 6).map((e, i) => (
+                            <span
+                              key={e.id}
+                              className="-ml-2 inline-flex overflow-hidden rounded-full ring-2 ring-white first:ml-0"
+                            >
+                              <AgentAvatar name={e.name} role={e.role} size={28} radius={999} colorCls={EMP_COLORS[i % EMP_COLORS.length]} />
+                            </span>
+                          ))}
+                          {roster.length > 6 && (
+                            <span className="-ml-2 flex h-7 w-7 items-center justify-center rounded-full bg-[#F1F2F4] text-[10px] font-bold text-[#72727E] ring-2 ring-white">
+                              +{roster.length - 6}
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[11.5px] font-medium text-[#9aa0b3]">
+                          {roster.length} specialist{roster.length === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="mt-4 flex-1" />
+
                     {isInstalled ? (
                       <button
                         type="button"
                         onClick={() => void handleUninstall(installedDept.id, tpl.name)}
                         disabled={uninstallingId === installedDept.id}
-                        className="shrink-0 rounded-[9px] border border-[#FCA5A5] px-3 py-1.5 text-[12px] font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-40"
+                        className="flex items-center justify-center gap-1.5 rounded-[10px] border border-[#e6e9ef] px-3 py-2 text-[12.5px] font-semibold text-[#6B7280] transition hover:border-[#FCA5A5] hover:bg-red-50 hover:text-red-600 disabled:opacity-40"
                       >
-                        {uninstallingId === installedDept.id ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          'Uninstall'
-                        )}
+                        {uninstallingId === installedDept.id
+                          ? <Loader2 size={13} className="animate-spin" />
+                          : 'Uninstall'}
                       </button>
                     ) : (
                       <button
                         type="button"
                         onClick={() => void handleInstall(tpl.id)}
                         disabled={installingId === tpl.id}
-                        className="flex shrink-0 items-center justify-center gap-1.5 rounded-[9px] bg-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#262626] disabled:opacity-40"
+                        className="flex items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-40"
                       >
-                        {installingId === tpl.id ? (
-                          <Loader2 size={13} className="animate-spin" />
-                        ) : (
-                          <>
-                            <Plus size={12} />
-                            Install
-                          </>
-                        )}
+                        {installingId === tpl.id
+                          ? <Loader2 size={13} className="animate-spin" />
+                          : <><Plus size={13} /> Install department</>}
                       </button>
                     )}
                   </div>
@@ -490,9 +589,7 @@ function DeptCard({
           <div className="space-y-2">
             {visibleEmployees.map((emp, eIdx) => (
               <div key={emp.id} className="group flex items-center gap-2.5">
-                <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[10px] font-bold ${EMP_COLORS[eIdx % EMP_COLORS.length]}`}>
-                  {getInitials(emp.name)}
-                </div>
+                <AgentAvatar name={emp.name} role={emp.role} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
                   <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
@@ -587,9 +684,7 @@ function DeptCard({
               <div className="space-y-2">
                 {dept.employees.map((emp, eIdx) => (
                   <div key={emp.id} className="flex items-center gap-2.5">
-                    <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] text-[10px] font-bold ${EMP_COLORS[eIdx % EMP_COLORS.length]}`}>
-                      {getInitials(emp.name)}
-                    </div>
+                    <AgentAvatar name={emp.name} role={emp.role} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
                       <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
