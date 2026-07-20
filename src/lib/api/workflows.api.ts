@@ -37,7 +37,18 @@ export interface WorkflowRun {
   audit_trail?: AuditEntry[]
   waiting_approval?: boolean
   pending_approval_id?: string
+  /** Work produced so far, surfaced at an approval gate so it can be reviewed
+   *  before approving (backend: engine._pending_review_items). */
+  pending_review?: WorkflowReviewItem[]
   chat_session_id?: string
+}
+
+export interface WorkflowReviewItem {
+  step_id?: string
+  role?: string
+  agent?: string
+  title?: string
+  output: string
 }
 
 export interface TakeoverContextStep {
@@ -205,5 +216,6 @@ export function runToWorkflowStarted(
     phases: run.phases,
     waiting_approval: run.waiting_approval ?? run.status === 'waiting_approval',
     pending_approval_id: run.pending_approval_id,
+    pending_review: run.pending_review,
   }
 }

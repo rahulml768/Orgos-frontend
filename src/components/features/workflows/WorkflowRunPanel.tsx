@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ListChecks, Loader2, X, XCircle } from 'lucide-react'
 import type { WorkflowPhase, WorkflowPlanStep, WorkflowStarted } from '@/lib/api/chat.api'
-import { workflowsApi } from '@/lib/api/workflows.api'
+import { workflowsApi, type WorkflowReviewItem } from '@/lib/api/workflows.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { PromptDialog } from '@/components/ui/PromptDialog'
+import { MarkdownText } from '@/components/ui/MarkdownText'
+import { agentAvatar } from '@/lib/agentAvatars'
 
 function formatDuration(ms: number) {
   if (ms < 1000) return `${Math.max(0, Math.round(ms))}ms`
@@ -59,6 +61,56 @@ function phaseRing(status: string) {
   if (status === 'waiting') return 'border-[#FDE68A] bg-[#FFFBEB]'
   if (status === 'failed') return 'border-[#FECACA] bg-[#FEF2F2]'
   return 'border-[#E8E8EC] bg-white'
+}
+
+// A single produced deliverable, shown at the approval gate so the founder reads
+// the actual work (post copy, report) before approving — not just the gate title.
+function ReviewCard({ item }: { item: WorkflowReviewItem }) {
+  const [open, setOpen] = useState(false)
+  const [imgOk, setImgOk] = useState(true)
+  const src = agentAvatar(item.agent ?? null, item.role ?? null)
+  const label = item.agent || (item.role ?? '').replace(/_/g, ' ') || 'Team'
+  const initials = label.slice(0, 2).toUpperCase()
+  const isLong = item.output.length > 300
+
+  return (
+    <div className="rounded-[10px] border border-[#EBEBED] bg-white px-3 py-2.5">
+      <div className="mb-1.5 flex items-center gap-2">
+        {src && imgOk ? (
+          <img
+            src={src}
+            alt=""
+            className="h-6 w-6 shrink-0 rounded-full object-cover"
+            onError={() => setImgOk(false)}
+          />
+        ) : (
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EEF2FF] text-[9px] font-semibold text-[#6366F1]">
+            {initials}
+          </span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-[11px] font-semibold capitalize text-[#374151]">{label}</p>
+          {item.title && <p className="truncate text-[10px] text-[#9CA3AF]">{item.title}</p>}
+        </div>
+      </div>
+      <div
+        className={`overflow-hidden text-[11.5px] leading-relaxed text-[#4B5563] ${
+          !open && isLong ? 'max-h-28' : ''
+        }`}
+      >
+        <MarkdownText content={item.output} />
+      </div>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="mt-1 text-[10.5px] font-semibold text-[#8B5CF6] hover:underline"
+        >
+          {open ? 'Show less' : 'Show full'}
+        </button>
+      )}
+    </div>
+  )
 }
 
 function PhasesList({ phases, now }: { phases: WorkflowPhase[]; now: number }) {
@@ -168,6 +220,7 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
           progress: started.progress ?? prev.progress,
           phases: started.phases ?? prev.phases,
           pending_approval_id: started.pending_approval_id ?? prev.pending_approval_id,
+          pending_review: started.pending_review ?? prev.pending_review,
         }
       : started
     liveRef.current = next
@@ -194,6 +247,10 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
         // Keep the known id if one response omits it while the gate is still open.
         pending_approval_id: run.pending_approval_id
           ?? (stillWaiting ? base.pending_approval_id : undefined),
+        // Same for the produced work — keep showing it while the gate is open.
+        pending_review: stillWaiting
+          ? (run.pending_review ?? base.pending_review)
+          : undefined,
       }
       liveRef.current = next
       setLive(next)
@@ -334,6 +391,19 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
           <PhasesList phases={live.phases!} now={now} />
         ) : (
           <p className="text-[13px] text-[#9CA3AF]">Loading progress…</p>
+        )}
+
+        {live.waiting_approval && !isDone && !isFailed && (live.pending_review?.length ?? 0) > 0 && (
+          <div className="mt-3">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
+              Review what the team made
+            </p>
+            <div className="space-y-2">
+              {live.pending_review!.map((item, i) => (
+                <ReviewCard key={item.step_id ?? i} item={item} />
+              ))}
+            </div>
+          </div>
         )}
 
         {live.waiting_approval && !isDone && !isFailed && (

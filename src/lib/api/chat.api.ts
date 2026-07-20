@@ -156,6 +156,8 @@ export interface WorkflowStarted {
   department: string
   waiting_approval?: boolean
   pending_approval_id?: string
+  /** Work produced so far, surfaced at an approval gate for review before approving. */
+  pending_review?: import('./workflows.api').WorkflowReviewItem[]
   progress?: {
     total_steps?: number
     completed_steps?: number

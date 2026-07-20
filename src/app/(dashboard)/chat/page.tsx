@@ -1195,7 +1195,7 @@ function ChatPageInner() {
                   <TypingIndicator label={liveStatus} avatar={assistantAvatar} />
                 )}
                 {showTyping && !streamDraft && orchNodes.length > 0 && (
-                  <AgentTeamCards nodes={orchNodes} />
+                  <AgentTeamCards nodes={orchNodes} assistantAvatar={assistantAvatar} />
                 )}
                 <div ref={bottomRef} />
               </div>
@@ -2437,13 +2437,16 @@ function WorkflowPhasesList({
                       ? <span className="flex h-3 w-3 items-center justify-center rounded-full border-2 border-violet-300" />
                       : phaseStatusIcon(step.status ?? 'pending')}
                   </span>
-                  <div className="min-w-0">
-                    {step.kind === 'approval' ? (
+                  {step.kind === 'approval' ? (
+                    <div className="min-w-0">
                       <p className="text-[11px] font-medium text-amber-800">
                         {step.title ?? 'Your approval'}
                       </p>
-                    ) : (
-                      <>
+                    </div>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-2">
+                      <NodeFace name={step.agent_name ?? ''} role={step.role} />
+                      <div className="min-w-0">
                         <p className="text-[11px] font-medium text-neutral-800">
                           {step.agent_name ?? step.role?.replace(/_/g, ' ')}
                         </p>
@@ -2452,9 +2455,9 @@ function WorkflowPhasesList({
                             {step.summary ?? step.task_preview}
                           </p>
                         )}
-                      </>
-                    )}
-                  </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -2532,7 +2535,7 @@ function WorkflowRunChip({
           <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
           <p className="text-[11px] text-neutral-500">
             {isDone ? 'Complete' : isFailed ? 'Stopped' :
-             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved — resuming…' : 'Rejected') : 'Needs your approval') :
+             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved — resuming…' : 'Rejected') : 'Needs your approval — tap to review the work') :
              'Running — tap to view live progress →'}
           </p>
         </div>
