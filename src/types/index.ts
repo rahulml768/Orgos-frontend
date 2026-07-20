@@ -71,6 +71,10 @@ export interface Approval {
   department_name?: string
   created_by?: string
   created_at: string
+  reviewed_by_user_id?: string | null
+  reviewer_name?: string | null
+  reviewed_at?: string | null
+  feedback?: string | null
   payload?: Record<string, unknown>
 }
 

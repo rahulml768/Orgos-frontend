@@ -23,6 +23,7 @@ import {
   type OrchestrationNode,
   type ActivityStep,
 } from '@/components/features/chat/OrchestrationPanel'
+import { AgentTeamCards } from '@/components/features/chat/AgentTeamCards'
 import WorkflowPlanPanel from '@/components/features/workflows/WorkflowPlanPanel'
 import WorkflowRunPanel from '@/components/features/workflows/WorkflowRunPanel'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
@@ -1186,11 +1187,15 @@ function ChatPageInner() {
                     assistantAvatar={assistantAvatar}
                   />
                 )}
-                {showTyping && !streamDraft && (!orchOpen || agentSteps.length === 0) && (
+                {/* Once agents are named, the chat shows WHO is working as cards; the
+                    step-by-step trail stays in the orchestration panel instead of being
+                    printed twice. Before anyone is picked, the typing line still carries
+                    the "reading / thinking" phase. */}
+                {showTyping && !streamDraft && orchNodes.length === 0 && (
                   <TypingIndicator label={liveStatus} avatar={assistantAvatar} />
                 )}
-                {showTyping && !streamDraft && orchOpen && agentSteps.length > 0 && (
-                  <AgentActivity steps={agentSteps} avatar={assistantAvatar} />
+                {showTyping && !streamDraft && orchNodes.length > 0 && (
+                  <AgentTeamCards nodes={orchNodes} />
                 )}
                 <div ref={bottomRef} />
               </div>
@@ -2741,35 +2746,6 @@ function PageLoader() {
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
-    </div>
-  )
-}
-
-// ─── Live agent activity (Cursor-style) ─────────────────────────────────────
-
-function AgentActivity({ steps, avatar }: { steps: AgentStep[]; avatar?: string }) {
-  return (
-    <div className="flex items-start gap-3">
-      <RobotAvatar src={avatar} />
-      <div className="min-w-0 flex-1 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3">
-        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
-          Alex is working
-        </p>
-        <ul className="space-y-2">
-          {steps.map(step => (
-            <li key={step.id} className="flex items-start gap-2.5 text-[14px]">
-              {step.status === 'active' ? (
-                <span className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
-              ) : (
-                <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-green-600" />
-              )}
-              <span className={step.status === 'active' ? 'text-[#0D0D0D]' : 'text-[#9CA3AF]'}>
-                {step.label}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   )
 }

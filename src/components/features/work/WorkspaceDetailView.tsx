@@ -26,8 +26,17 @@ import {
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import {
-  ArrowLeft, CheckCircle2, Loader2, MessageSquare, ShieldCheck, Sparkles, XCircle,
+  ArrowLeft, CheckCircle2, History, Loader2, MessageSquare, ShieldCheck, Sparkles, XCircle,
 } from 'lucide-react'
+
+function fmtDecidedAt(iso?: string | null) {
+  if (!iso) return null
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleString('en-IN', {
+    day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit',
+  })
+}
 
 export function WorkspaceDetailView({
   workspace,
@@ -134,6 +143,13 @@ export function WorkspaceDetailView({
   })
   const delegations = workspace.output?.delegations ?? []
   const chatId = workspace.chat_session_id
+  // Coming back to a workspace after the call was made should still show the call:
+  // who decided, when, and why — newest first.
+  const decidedApprovals = (workspace.approvals ?? [])
+    .filter(a => a.status === 'approved' || a.status === 'rejected')
+    .sort((a, b) =>
+      new Date(b.reviewed_at ?? b.created_at).getTime()
+      - new Date(a.reviewed_at ?? a.created_at).getTime())
 
   const reviewApproval = async (approvalId: string, status: 'approved' | 'rejected') => {
     setApprovalBusy(approvalId)
@@ -263,6 +279,44 @@ export function WorkspaceDetailView({
                     </button>
                   </div>
                 </li>
+                )
+              })}
+            </ul>
+          </section>
+        )}
+
+        {decidedApprovals.length > 0 && (
+          <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-gray-900">
+              <History size={16} className="text-gray-400" /> Decisions
+            </h2>
+            <ul className="mt-3 space-y-3">
+              {decidedApprovals.map(a => {
+                const approved = a.status === 'approved'
+                const when = fmtDecidedAt(a.reviewed_at)
+                const who = a.reviewer_name
+                return (
+                  <li key={a.id} className="flex gap-3 border-t border-gray-50 pt-3 first:border-0 first:pt-0">
+                    {approved
+                      ? <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-green-600" />
+                      : <XCircle size={16} className="mt-0.5 shrink-0 text-red-500" />}
+                    <div className="min-w-0">
+                      <p className="text-sm text-gray-900">
+                        <span className={`font-semibold ${approved ? 'text-green-700' : 'text-red-600'}`}>
+                          {approved ? 'Approved' : 'Rejected'}
+                        </span>
+                        {' · '}{a.title}
+                      </p>
+                      <p className="mt-0.5 text-xs text-gray-500">
+                        {[who, when].filter(Boolean).join(' · ') || 'Reviewer not recorded'}
+                      </p>
+                      {a.feedback && (
+                        <p className="mt-1.5 border-l-2 border-gray-200 pl-2.5 text-xs italic text-gray-600">
+                          {a.feedback}
+                        </p>
+                      )}
+                    </div>
+                  </li>
                 )
               })}
             </ul>
