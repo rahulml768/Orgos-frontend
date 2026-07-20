@@ -2,6 +2,32 @@
 
 import { useEffect, useState } from 'react'
 import { CheckCircle2, ChevronRight, Loader2, X, Users } from 'lucide-react'
+import { agentAvatar } from '@/lib/agentAvatars'
+
+/** The agent's face with its live status pinned to the corner — you can see WHO is
+ *  working, not just that something is. Falls back to initials when we have no portrait. */
+function AgentFace({ name, role, status }: { name: string; role?: string; status: 'active' | 'done' }) {
+  const src = agentAvatar(name, role)
+  const [failed, setFailed] = useState(false)
+  const initials = (name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  return (
+    <span className="relative block h-7 w-7 shrink-0">
+      {src && !failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- small fixed avatar
+        <img src={src} alt="" onError={() => setFailed(true)} className="h-7 w-7 rounded-[8px] object-cover" />
+      ) : (
+        <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-[#F0F0F3] text-[9px] font-bold text-[#72727E]">
+          {initials}
+        </span>
+      )}
+      <span className="absolute -bottom-1 -right-1 flex h-[15px] w-[15px] items-center justify-center rounded-full bg-white">
+        {status === 'active'
+          ? <Loader2 size={11} className="animate-spin text-[#8B5CF6]" />
+          : <CheckCircle2 size={12} className="text-[#22C55E]" />}
+      </span>
+    </span>
+  )
+}
 
 export interface OrchestrationNode {
   id: string
@@ -89,11 +115,7 @@ export function OrchestrationPanel({
           <span className="absolute left-1 top-0 h-full w-px bg-[#E8E8EC]" aria-hidden />
         )}
         <div className="mt-0.5 shrink-0">
-          {node.status === 'active' ? (
-            <Loader2 size={15} className="animate-spin text-[#8B5CF6]" />
-          ) : (
-            <CheckCircle2 size={15} className="text-[#22C55E]" />
-          )}
+          <AgentFace name={node.agent} role={node.role} status={node.status} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
@@ -105,6 +127,13 @@ export function OrchestrationPanel({
                     {roleLabel(node.role)}
                   </span>
                 )}
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                  node.status === 'active'
+                    ? 'bg-[#F5F3FF] text-[#7C3AED]'
+                    : 'bg-[#F0FDF4] text-[#16A34A]'
+                }`}>
+                  {node.status === 'active' ? 'running' : 'done'}
+                </span>
               </div>
               {node.department && (
                 <p className="mt-0.5 text-[11px] font-medium text-[#9CA3AF]">{node.department}</p>
@@ -118,9 +147,6 @@ export function OrchestrationPanel({
           </div>
           {node.task && (
             <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#72727E]">{node.task}</p>
-          )}
-          {node.status === 'active' && (
-            <p className="mt-1 text-[11px] text-[#9CA3AF]">Working…</p>
           )}
         </div>
       </div>

@@ -1640,8 +1640,18 @@ function workSectionsFromActions(actions?: ActionTaken[], replyText = ''): WorkS
     if (text.length < 60 || isDsmlNoise(body)) return
     // Skip if the reply already shows this content (Alex copies the deliverable
     // verbatim into its message) — otherwise the same thing renders twice.
+    //
+    // Sampling only the FIRST 140 chars missed the common case: the deliverable opens
+    // with its own preamble ("Here's the LinkedIn draft you can post…") that the reply
+    // doesn't repeat, while the actual post body below it is identical. Probe a few
+    // windows through the body so a shared middle still counts as a duplicate.
     const bodyNorm = _normForMatch(text)
-    if (replyNorm && bodyNorm && replyNorm.includes(bodyNorm.slice(0, 140))) return
+    if (replyNorm && bodyNorm.length >= 80) {
+      const probes = [0, Math.floor(bodyNorm.length * 0.25), Math.floor(bodyNorm.length * 0.5)]
+        .map(o => bodyNorm.slice(o, o + 120))
+        .filter(p => p.length >= 80)
+      if (probes.some(p => replyNorm.includes(p))) return
+    }
     const key = `${title}:${text.slice(0, 120)}`
     if (seen.has(key)) return
     seen.add(key)
