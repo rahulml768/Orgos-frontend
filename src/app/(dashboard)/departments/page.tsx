@@ -701,59 +701,65 @@ function DeptCard({
 
       {showAll && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px]"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4 backdrop-blur-[2px]"
           onClick={() => setShowAll(false)}
         >
           <div
-            className="max-h-[80vh] w-full max-w-[440px] overflow-y-auto rounded-[16px] border border-[#EBEBED] bg-white p-6 shadow-xl"
+            className="max-h-[82vh] w-full max-w-[640px] overflow-y-auto rounded-2xl border border-[#EBEBED] bg-white p-6 shadow-[0_16px_50px_rgba(0,0,0,.16)]"
             onClick={e => e.stopPropagation()}
           >
-            <div className="mb-4 flex items-start justify-between">
-              <div>
-                <h2 className="text-[15px] font-semibold text-[#0D0D0D]">{dept.name} — all members</h2>
-                <p className="mt-0.5 text-[12px] text-[#9CA3AF]">
-                  {dept.employees.length} AI · {managers.length} human
+            <div className="mb-5 flex items-start gap-3">
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-extrabold text-white ${colorCls}`}>
+                {initials}
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[16px] font-bold text-[#111318]">{dept.name}</h2>
+                <p className="mt-0.5 text-[12px] text-[#9aa0b3]">
+                  {dept.employees.length} AI specialist{dept.employees.length === 1 ? '' : 's'}
+                  {managers.length > 0 && ` · ${managers.length} ${managers.length === 1 ? 'person' : 'people'}`}
                 </p>
               </div>
-              <button type="button" aria-label="Close" onClick={() => setShowAll(false)} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5]">
+              <button type="button" aria-label="Close" onClick={() => setShowAll(false)} className="rounded-lg p-1.5 text-[#9CA3AF] transition hover:bg-[#F4F4F5]">
                 <X size={16} />
               </button>
             </div>
 
             {managers.length > 0 && (
-              <div className="mb-4">
+              <div className="mb-5">
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#9CA3AF]">People</p>
-                <div className="space-y-2">
+                <div className="grid gap-2.5 sm:grid-cols-2">
                   {managers.map((m, i) => (
-                    <div key={m.user_id || `mgr-${i}`} className="flex items-center gap-2.5">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[7px] bg-[#111827] text-[10px] font-bold text-white">
+                    <div key={m.user_id || `mgr-${i}`} className="flex items-center gap-2.5 rounded-xl border border-[#eceef2] p-3">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[9px] bg-[#111827] text-[11px] font-bold text-white">
                         {getInitials(m.name)}
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{m.name}</p>
-                        <p className="truncate text-[11px] text-[#72727E]">{roleLabel(m)}</p>
+                        <p className="truncate text-[11px] text-[#72727E]">{roleLabel(m)} · You</p>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[#EEF2FF] px-2 py-0.5 text-[10px] font-semibold text-[#4F46E5]">Human</span>
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
-            <div>
-              <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#9CA3AF]">AI employees</p>
-              <div className="space-y-2">
-                {dept.employees.map((emp, eIdx) => (
-                  <div key={emp.id} className="flex items-center gap-2.5">
-                    <AgentAvatar name={emp.name} role={emp.role} avatar={emp.avatar} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
-                      <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-wide text-[#9CA3AF]">AI specialists</p>
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              {dept.employees.map((emp, eIdx) => {
+                const owns = agentProfile(emp.name, emp.role)?.owns
+                return (
+                  <div key={emp.id} className="flex flex-col rounded-xl border border-[#eceef2] p-3">
+                    <div className="flex items-center gap-2.5">
+                      <AgentAvatar name={emp.name} role={emp.role} avatar={emp.avatar} size={34} radius={9} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
+                        <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+                      </div>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#F0FDF4] px-2 py-0.5 text-[10px] font-semibold text-[#16A34A]">AI</span>
+                    {owns && <p className="mt-2 text-[11.5px] leading-snug text-[#9aa0b3] line-clamp-2">{owns}</p>}
                   </div>
-                ))}
-              </div>
+                )
+              })}
             </div>
           </div>
         </div>

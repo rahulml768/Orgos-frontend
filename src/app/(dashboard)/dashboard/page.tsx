@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { getPageCache, setPageCache, clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
+import { alexAvatar } from '@/lib/agentAvatars'
 import type { Approval, DashboardData, Department, Task } from '@/types'
 import { RefreshCw } from 'lucide-react'
 import { MarkdownText } from '@/components/ui/MarkdownText'
@@ -25,20 +26,6 @@ const INTRO_LINES = [
   "I keep a pulse on your teams, priorities, and what's moving at the company.",
   "Tell me what you're working on — I'll help you figure out the next move.",
 ]
-
-// ── OrgOS robot icon (matches design) ────────────────────────────────────────
-function OrgOsIcon({ size = 20, stroke = '#374151' }: { size?: number; stroke?: string }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 18 18" fill="none">
-      <rect x="2" y="6" width="14" height="10" rx="2.5" stroke={stroke} strokeWidth="1.4"/>
-      <circle cx="6.5" cy="10" r="1.5" fill={stroke}/>
-      <circle cx="11.5" cy="10" r="1.5" fill={stroke}/>
-      <path d="M6.5 13h5" stroke={stroke} strokeWidth="1.2" strokeLinecap="round"/>
-      <line x1="9" y1="6" x2="9" y2="3.5" stroke={stroke} strokeWidth="1.4" strokeLinecap="round"/>
-      <circle cx="9" cy="3" r="1.2" fill={stroke}/>
-    </svg>
-  )
-}
 
 export default function DashboardPage() {
   const { getToken, isSignedIn } = useAuthToken()
@@ -371,31 +358,34 @@ export default function DashboardPage() {
 
         {/* CEO Assistant — owners/admins only (chat.alex permission) */}
         {showAlex ? (
-        <div className="hero-dark shadow-soft-lg relative mb-4 overflow-hidden rounded-2xl border border-white/[0.07] p-5 sm:p-6">
-          <div className="auth-dot-grid pointer-events-none absolute inset-0 opacity-70" />
+        <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
+          {/* Soft violet wash instead of a dark block — keeps Alex as the hero, lighter. */}
+          <div
+            className="pointer-events-none absolute inset-y-0 right-0 w-2/3"
+            style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(139,92,246,.09), transparent 60%)' }}
+          />
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
-            {/* Avatar */}
+            {/* Avatar — Alex's real portrait */}
             <div className="relative shrink-0">
-              <div className="flex h-11 w-11 items-center justify-center rounded-[13px] border border-white/10 bg-white/[0.06]">
-                <OrgOsIcon size={20} stroke="#E5E7EB" />
-              </div>
-              <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-[#0d0d0f] bg-[#22C55E]" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
+              <img src={alexAvatar} alt="" className="h-11 w-11 rounded-[13px] object-cover ring-2 ring-[#8B5CF6]/25" />
+              <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
 
             <div className="min-w-0 flex-1">
               <div className="mb-2.5 flex items-center gap-2">
-                <span className="text-[13.5px] font-semibold text-white">Alex</span>
-                <span className="rounded-full border border-white/10 bg-white/[0.06] px-[9px] py-0.5 text-[10.5px] font-semibold text-white/55">CEO Assistant</span>
+                <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
+                <span className="rounded-full bg-[#F5F3FF] px-[9px] py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">CEO Assistant</span>
               </div>
 
               <div className="mb-4 flex min-h-[56px] flex-col gap-[5px]">
                 {shownLines.map((line, i) => (
-                  <p key={i} className="animate-fade-up text-[13px] leading-[1.6] text-white/75">{line}</p>
+                  <p key={i} className="animate-fade-up text-[13px] leading-[1.6] text-[#374151]">{line}</p>
                 ))}
                 {typingLine && (
-                  <p className="text-[13px] leading-[1.6] text-white/75">
+                  <p className="text-[13px] leading-[1.6] text-[#374151]">
                     {typingLine}
-                    <span className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-white/50 align-middle" />
+                    <span className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-[#9CA3AF] align-middle" />
                   </p>
                 )}
               </div>
@@ -404,12 +394,12 @@ export default function DashboardPage() {
                 <div className="flex flex-col gap-3">
                   <Link
                     href={ROUTES.CHAT}
-                    className="group flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-2.5 transition hover:border-white/20 hover:bg-white/[0.07]"
+                    className="group flex items-center gap-2.5 rounded-xl border border-[#e6e9ef] bg-[#f6f7f9] px-3.5 py-2.5 transition hover:border-[#d6d9e0] hover:bg-[#f0f1f4]"
                   >
-                    <span className="flex-1 truncate text-[12.5px] text-white/40">Ask anything… e.g. What should I focus on today?</span>
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white transition group-hover:scale-105">
+                    <span className="flex-1 truncate text-[12.5px] text-[#9aa0b3]">Ask anything… e.g. What should I focus on today?</span>
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0D0D0D] transition group-hover:scale-105">
                       <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
-                        <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#0D0D0D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                        <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
                       </svg>
                     </span>
                   </Link>
@@ -418,7 +408,7 @@ export default function DashboardPage() {
                       <Link
                         key={q}
                         href={ROUTES.CHAT}
-                        className="max-w-full rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white/70 transition hover:border-white/25 hover:bg-white/10 hover:text-white sm:px-3.5 sm:py-[7px] sm:text-[12px]"
+                        className="max-w-full rounded-full border border-[#e6e9ef] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#374151] transition hover:border-[#d0d0d4] hover:bg-[#f5f6f8] sm:px-3.5 sm:py-[7px] sm:text-[12px]"
                       >
                         {q}
                       </Link>
@@ -430,10 +420,10 @@ export default function DashboardPage() {
 
             <Link
               href={ROUTES.CHAT}
-              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-white px-4 py-2.5 text-[12px] font-bold text-[#0D0D0D] shadow-soft transition hover:bg-white/90 sm:w-auto"
+              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[12px] font-bold text-white shadow-soft transition hover:bg-[#262626] sm:w-auto"
             >
               <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                <path d="M2 11L11 2M11 2H5M11 2v6" stroke="#0D0D0D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                <path d="M2 11L11 2M11 2H5M11 2v6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
               Open chat
             </Link>

@@ -8,6 +8,7 @@ import { canAccessAlex } from '@/lib/auth/permissions'
 import { useChatStore } from '@/stores/chat.store'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { MarkdownText } from '@/components/ui/MarkdownText'
+import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
 import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
@@ -475,6 +476,11 @@ function ChatPageInner() {
   )
   const showTyping = loading || sessionGenerating
   const isEmployeeChat = activeSession?.sessionKind === 'employee'
+  // The face the assistant wears in this thread: the specialist you're chatting with in
+  // an employee session, otherwise Alex. Passed down to every AI bubble + typing indicator.
+  const assistantAvatar = isEmployeeChat
+    ? (agentAvatar(activeSession?.employeeName, activeSession?.employeeRole) ?? undefined)
+    : alexAvatar
 
   useEffect(() => {
     if (sessionsLoading) return
@@ -1151,19 +1157,21 @@ function ChatPageInner() {
                         : undefined
                     }
                     onQuickReply={(t) => { void send(t) }}
+                    assistantAvatar={assistantAvatar}
                   />
                 ))}
                 {streamDraft && (
                   <Message
                     msg={{ role: 'assistant', content: streamDraft, streaming: true }}
                     connectedProviders={connectedProviders}
+                    assistantAvatar={assistantAvatar}
                   />
                 )}
                 {showTyping && !streamDraft && (!orchOpen || agentSteps.length === 0) && (
-                  <TypingIndicator label={liveStatus} />
+                  <TypingIndicator label={liveStatus} avatar={assistantAvatar} />
                 )}
                 {showTyping && !streamDraft && orchOpen && agentSteps.length > 0 && (
-                  <AgentActivity steps={agentSteps} />
+                  <AgentActivity steps={agentSteps} avatar={assistantAvatar} />
                 )}
                 <div ref={bottomRef} />
               </div>
@@ -1815,7 +1823,19 @@ function DeliverableFiles({ files }: { files: DeliverableFile[] }) {
 
 // ─── Robot avatar (AI messages) ──────────────────────────────────────────────
 
-function RobotAvatar() {
+function RobotAvatar({ src }: { src?: string }) {
+  const [failed, setFailed] = useState(false)
+  if (src && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- small fixed chat avatar
+      <img
+        src={src}
+        alt=""
+        onError={() => setFailed(true)}
+        className="h-8 w-8 shrink-0 rounded-[9px] object-cover"
+      />
+    )
+  }
   return (
     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F0F0F3]">
       <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
@@ -1847,10 +1867,12 @@ function Message({
   onQuickReply,
   onFeedback,
   onRetry,
+  assistantAvatar,
 }: {
   msg: ExtendedMessage
   saved?: boolean
   connectedProviders: Set<string>
+  assistantAvatar?: string
   onConnected?: (provider: string) => void
   onSave?: () => void
   onExecute?: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
@@ -1896,7 +1918,7 @@ function Message({
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
-      {!isUser && <RobotAvatar />}
+      {!isUser && <RobotAvatar src={assistantAvatar} />}
       <div className={`relative ${isUser ? 'max-w-[78%]' : 'min-w-0 flex-1'}`}>
         <div className={`text-[15px] leading-[1.65] ${
           isUser
@@ -2673,10 +2695,10 @@ function PageLoader() {
 
 // ─── Live agent activity (Cursor-style) ─────────────────────────────────────
 
-function AgentActivity({ steps }: { steps: AgentStep[] }) {
+function AgentActivity({ steps, avatar }: { steps: AgentStep[]; avatar?: string }) {
   return (
     <div className="flex items-start gap-3">
-      <RobotAvatar />
+      <RobotAvatar src={avatar} />
       <div className="min-w-0 flex-1 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3">
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">
           Alex is working
@@ -2778,7 +2800,7 @@ function MessageActions({
   )
 }
 
-function TypingIndicator({ label }: { label?: string }) {
+function TypingIndicator({ label, avatar }: { label?: string; avatar?: string }) {
   // A running count of how long they've been waiting. The wait is real; a ticking number
   // reads as work in progress, where a frozen spinner reads as a hang.
   const [elapsed, setElapsed] = useState(0)
@@ -2790,7 +2812,7 @@ function TypingIndicator({ label }: { label?: string }) {
 
   return (
     <div className="flex items-start gap-3">
-      <RobotAvatar />
+      <RobotAvatar src={avatar} />
       <div className="flex items-center gap-2 rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3.5">
         <span className="flex items-center gap-1">
           {(['bounce-dot-0', 'bounce-dot-1', 'bounce-dot-2'] as const).map(cls => (
