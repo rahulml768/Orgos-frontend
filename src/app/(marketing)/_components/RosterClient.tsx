@@ -103,6 +103,10 @@ export function RosterClient() {
               <div className="agent-card__meta">
                 <span className="agent-card__name">{agent.name}</span>
                 <span className="agent-card__role">{agent.role}</span>
+                <span className="agent-card__more">
+                  Show details
+                  <span className="agent-card__arrow" aria-hidden="true">→</span>
+                </span>
               </div>
             </button>
           ))}

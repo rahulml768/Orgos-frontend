@@ -10,6 +10,15 @@ import { BrowserFrame, DashboardMock, OrchestratorMock, TeamMock, HiringMock } f
 
 const ACCENT = { pink: '#EC4899', green: '#22C55E', blue: '#3B82F6', amber: '#F59E0B', purple: '#8B5CF6' }
 
+// The specialists one launch-blog brief actually flows through — shown so "Alex hands
+// it to the team" is a thing you SEE, not just a claim. Slugs/accents match agentRoster.
+const HANDOFF = [
+  { slug: 'reese', name: 'Reese', role: 'Finds the keyword', accent: '#F3D9A4' },
+  { slug: 'blake', name: 'Blake', role: 'Writes the post', accent: '#C7E3C0' },
+  { slug: 'sage', name: 'Sage', role: 'Builds the page', accent: '#F5C6CB' },
+  { slug: 'noa', name: 'Noa', role: 'Reports what worked', accent: '#BFDCC9' },
+] as const
+
 function Check({ color = '#22C55E' }: { color?: string }) {
   return (
     <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
@@ -290,6 +299,53 @@ export function HomeClient() {
                 Meet the whole team →
               </Link>
               <span className="alex-band__note">25 specialists across 3 departments</span>
+            </div>
+          </div>
+        </div>
+
+        {/* The hand-off, made visible: one brief flows through Alex to the specialists
+            it needs and comes back done. Says "engages the team" better than any bullet. */}
+        <div className="alex-flow reveal reveal-d2" aria-label="How Alex routes one brief to the team">
+          <div className="alex-flow__brief">
+            <span className="alex-flow__tag">You say</span>
+            <p>“Write &amp; publish a launch blog post.”</p>
+          </div>
+
+          <span className="alex-flow__arrow" aria-hidden="true">→</span>
+
+          <div className="alex-flow__hub">
+            {/* eslint-disable-next-line @next/next/no-img-element -- small decorative avatar */}
+            <img src={avatarUrl('alex')} alt="" width={46} height={46} />
+            <div>
+              <p>Alex routes it</p>
+              <span>picks who, briefs them</span>
+            </div>
+          </div>
+
+          <span className="alex-flow__arrow" aria-hidden="true">→</span>
+
+          <div className="alex-flow__team">
+            {HANDOFF.map((a, i) => (
+              <div
+                key={a.slug}
+                className="alex-flow__agent"
+                style={{ ['--accent' as string]: a.accent, animationDelay: `${i * 0.09}s` }}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- small decorative avatar */}
+                <img src={avatarUrl(a.slug)} alt="" width={40} height={40} />
+                <span className="alex-flow__agent-name">{a.name}</span>
+                <span className="alex-flow__agent-role">{a.role}</span>
+              </div>
+            ))}
+          </div>
+
+          <span className="alex-flow__arrow" aria-hidden="true">→</span>
+
+          <div className="alex-flow__done">
+            <Check color="#22C55E" />
+            <div>
+              <p>Finished work back</p>
+              <span>not a to-do list</span>
             </div>
           </div>
         </div>
