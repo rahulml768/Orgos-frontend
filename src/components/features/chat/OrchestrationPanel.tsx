@@ -224,11 +224,9 @@ export function OrchestrationPanel({
                       className="flex items-start justify-between gap-2 border-b border-black/5 px-3 py-2.5 last:border-0"
                     >
                       <div className="flex min-w-0 items-start gap-2">
-                        {step.status === 'active' ? (
-                          <Loader2 size={13} className="mt-0.5 shrink-0 animate-spin text-[#8B5CF6]" />
-                        ) : (
-                          <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-[#22C55E]" />
-                        )}
+                        {/* A step that names an agent shows that agent's face — you can
+                            scan who did what instead of reading every line. */}
+                        <StepIcon label={step.label} status={step.status} />
                         <span className={`text-xs leading-relaxed ${
                           step.status === 'active' ? 'text-[#0D0D0D]' : 'text-[#72727E]'
                         }`}>
@@ -345,6 +343,27 @@ function agentKeyFromLabel(label: string): string | null {
     return null
   }
   return head
+}
+
+/** Avatar when the step names an agent, otherwise the plain status icon. */
+function StepIcon({ label, status }: { label: string; status: 'active' | 'done' }) {
+  const key = agentKeyFromLabel(label)
+  const src = key ? agentAvatar(key) : null
+  const [failed, setFailed] = useState(false)
+  if (src && !failed) {
+    return (
+      <span className="relative mt-0.5 block h-[18px] w-[18px] shrink-0">
+        {/* eslint-disable-next-line @next/next/no-img-element -- tiny fixed avatar */}
+        <img src={src} alt="" onError={() => setFailed(true)} className="h-[18px] w-[18px] rounded-[5px] object-cover" />
+        {status === 'active' && (
+          <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-full border border-white bg-[#8B5CF6]" />
+        )}
+      </span>
+    )
+  }
+  return status === 'active'
+    ? <Loader2 size={13} className="mt-0.5 shrink-0 animate-spin text-[#8B5CF6]" />
+    : <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-[#22C55E]" />
 }
 
 function isAgentProgressLabel(label: string): boolean {

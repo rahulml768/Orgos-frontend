@@ -48,7 +48,7 @@ import {
   CheckCircle2, XCircle, RefreshCw,
   Database, Zap, Loader2, Download, FileText, FileSpreadsheet, ExternalLink,
   Maximize2, Briefcase, ChevronDown,
-  Copy, Check, ThumbsUp, ThumbsDown,
+  Copy, Check, ThumbsUp, ThumbsDown, Users,
 } from 'lucide-react'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -1173,6 +1173,24 @@ function ChatPageInner() {
                 {showTyping && !streamDraft && orchOpen && agentSteps.length > 0 && (
                   <AgentActivity steps={agentSteps} avatar={assistantAvatar} />
                 )}
+                {/* Once the run finishes the panel can be dismissed — and then there was
+                    no way back to it, so who actually did the work became invisible.
+                    Offer the trail back until the next message replaces it. */}
+                {!orchOpen && !showTyping && orchNodes.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setOrchOpen(true)}
+                    className="group flex items-center gap-2 self-start rounded-full border border-[#E8E8EC] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#72727E] shadow-sm transition hover:border-[#d6d9e0] hover:text-[#0D0D0D]"
+                  >
+                    <span className="flex -space-x-1.5">
+                      {orchNodes.slice(0, 3).map(n => (
+                        <NodeFace key={n.id} name={n.agent} role={n.role} />
+                      ))}
+                    </span>
+                    See who did what
+                    <Users size={12} className="text-[#9CA3AF] transition group-hover:text-[#0D0D0D]" />
+                  </button>
+                )}
                 <div ref={bottomRef} />
               </div>
             ) : (
@@ -1832,6 +1850,29 @@ function DeliverableFiles({ files }: { files: DeliverableFile[] }) {
 }
 
 // ─── Robot avatar (AI messages) ──────────────────────────────────────────────
+
+/** Tiny stacked face for the "see who did what" pill. */
+function NodeFace({ name, role }: { name: string; role?: string }) {
+  const src = agentAvatar(name, role)
+  const [failed, setFailed] = useState(false)
+  const initials = (name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
+  if (src && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- tiny fixed avatar
+      <img
+        src={src}
+        alt=""
+        onError={() => setFailed(true)}
+        className="h-[18px] w-[18px] rounded-full object-cover ring-2 ring-white"
+      />
+    )
+  }
+  return (
+    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#F0F0F3] text-[8px] font-bold text-[#72727E] ring-2 ring-white">
+      {initials}
+    </span>
+  )
+}
 
 function RobotAvatar({ src }: { src?: string }) {
   const [failed, setFailed] = useState(false)
