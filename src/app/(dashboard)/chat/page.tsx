@@ -1088,7 +1088,26 @@ function ChatPageInner() {
     // panel (WorkflowRunPanel / OrchestrationPanel) sit side by side.
     <div className="scrollbar-none flex h-full min-h-0 w-full min-w-0 flex-1 flex-row overflow-hidden bg-[#f6f7f9]">
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        {/* Persistent way back to the run's trail. Pinned rather than inline because the
+            question "who actually did this?" comes up after scrolling, and an in-flow
+            pill scrolls away with the message it belonged to. */}
+        {!orchOpen && !workflowPanelRun && orchNodes.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setOrchOpen(true)}
+            title="See who did what"
+            className="group absolute right-4 top-3 z-20 inline-flex items-center gap-2 rounded-full border border-[#E8E8EC] bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#72727E] shadow-sm backdrop-blur transition hover:border-[#d6d9e0] hover:text-[#0D0D0D]"
+          >
+            <span className="flex -space-x-1.5">
+              {orchNodes.slice(0, 3).map(n => (
+                <NodeFace key={n.id} name={n.agent} role={n.role} />
+              ))}
+            </span>
+            Agent Team
+            <Users size={12} className="text-[#9CA3AF] transition group-hover:text-[#0D0D0D]" />
+          </button>
+        )}
         <div className="flex-1 overflow-y-auto">
           {sessionsLoading ? (
             <div className="flex h-full items-center justify-center">
@@ -1172,24 +1191,6 @@ function ChatPageInner() {
                 )}
                 {showTyping && !streamDraft && orchOpen && agentSteps.length > 0 && (
                   <AgentActivity steps={agentSteps} avatar={assistantAvatar} />
-                )}
-                {/* Once the run finishes the panel can be dismissed — and then there was
-                    no way back to it, so who actually did the work became invisible.
-                    Offer the trail back until the next message replaces it. */}
-                {!orchOpen && !showTyping && orchNodes.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setOrchOpen(true)}
-                    className="group flex items-center gap-2 self-start rounded-full border border-[#E8E8EC] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#72727E] shadow-sm transition hover:border-[#d6d9e0] hover:text-[#0D0D0D]"
-                  >
-                    <span className="flex -space-x-1.5">
-                      {orchNodes.slice(0, 3).map(n => (
-                        <NodeFace key={n.id} name={n.agent} role={n.role} />
-                      ))}
-                    </span>
-                    See who did what
-                    <Users size={12} className="text-[#9CA3AF] transition group-hover:text-[#0D0D0D]" />
-                  </button>
                 )}
                 <div ref={bottomRef} />
               </div>
