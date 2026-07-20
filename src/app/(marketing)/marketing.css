@@ -171,6 +171,468 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .dept-card { padding: 24px !important; }
 }
 
+/* ── Agent roster ─────────────────────────────────────────────────────── */
+.orgos-site .roster { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 120px 32px 110px; }
+.orgos-site .roster__title {
+  font-size: clamp(38px, 5.4vw, 68px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  margin: 14px 0 22px;
+}
+.orgos-site .roster__title-dim { color: rgba(255, 255, 255, .24); }
+.orgos-site .roster__lede {
+  font-size: 17.5px; line-height: 1.75; color: rgba(255, 255, 255, .42);
+  max-width: 62ch; margin: 0 0 64px;
+}
+
+/* ── Homepage: meet Alex ──────────────────────────────────────────────── */
+.orgos-site .alex-band {
+  position: relative;
+  padding: 110px 40px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  overflow: hidden;
+}
+/* One soft violet wash so the band separates from the sections either side without
+   needing a hard divider. */
+.orgos-site .alex-band::before {
+  content: '';
+  position: absolute; top: -160px; left: 50%; transform: translateX(-50%);
+  width: 900px; height: 500px;
+  background: radial-gradient(ellipse, rgba(139, 92, 246, .10), transparent 68%);
+  pointer-events: none;
+}
+.orgos-site .alex-band__inner {
+  position: relative; z-index: 1;
+  max-width: 1120px; margin: 0 auto;
+  display: grid; grid-template-columns: 320px 1fr; gap: 72px; align-items: center;
+}
+
+.orgos-site .alex-band__portrait { position: relative; }
+.orgos-site .alex-band__portrait img {
+  width: 100%; height: auto; display: block;
+  border-radius: 26px;
+  border: 1px solid rgba(139, 92, 246, .3);
+  box-shadow: 0 24px 70px rgba(139, 92, 246, .16);
+}
+/* A slow breathing ring — Alex is the one who is always on, and the page can say that
+   without a line of copy. */
+.orgos-site .alex-band__pulse {
+  position: absolute; inset: -14px;
+  border: 1px solid rgba(139, 92, 246, .28);
+  border-radius: 34px;
+  animation: alexPulse 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes alexPulse {
+  0%, 100% { opacity: .5; transform: scale(1); }
+  50%      { opacity: .9; transform: scale(1.015); }
+}
+
+.orgos-site .alex-band__title {
+  font-size: clamp(32px, 3.9vw, 50px);
+  font-weight: 800; letter-spacing: -.032em; line-height: 1.08;
+  margin: 14px 0 20px;
+}
+.orgos-site .alex-band__lede {
+  font-size: 17px; line-height: 1.75; color: rgba(255, 255, 255, .44);
+  max-width: 58ch; margin: 0 0 34px;
+}
+
+.orgos-site .alex-band__points {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 18px 32px; margin: 0 0 34px;
+}
+.orgos-site .alex-band__point { display: flex; gap: 10px; align-items: flex-start; }
+.orgos-site .alex-band__point svg { margin-top: 4px; flex-shrink: 0; }
+.orgos-site .alex-band__point p {
+  font-size: 14.5px; font-weight: 600; color: #fff; margin: 0 0 3px;
+}
+.orgos-site .alex-band__point span {
+  font-size: 13px; color: rgba(255, 255, 255, .38); line-height: 1.5;
+}
+
+.orgos-site .alex-band__actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.orgos-site .alex-band__cta {
+  display: inline-block; background: #fff; color: #060606;
+  padding: 13px 24px; border-radius: 10px;
+  font-size: 15px; font-weight: 600; text-decoration: none;
+  transition: transform .18s ease;
+}
+.orgos-site .alex-band__cta:hover { transform: translateY(-1px); }
+.orgos-site .alex-band__note { font-size: 13.5px; color: rgba(255, 255, 255, .3); }
+
+@media (max-width: 900px) {
+  .orgos-site .alex-band { padding: 76px 22px; }
+  .orgos-site .alex-band__inner { grid-template-columns: 1fr; gap: 36px; }
+  .orgos-site .alex-band__portrait { max-width: 220px; }
+  .orgos-site .alex-band__points { grid-template-columns: 1fr; gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .alex-band__pulse { animation: none; }
+}
+
+/* ── Chief of staff: the featured seat ────────────────────────────────── */
+/* Wider and quieter than the grid below it. The roster is a wall of faces; this is
+   one person, given the room that says "start with them". */
+.orgos-site .chief {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 40px;
+  align-items: start;
+  background: linear-gradient(135deg, rgba(139, 92, 246, .07), rgba(255, 255, 255, .02));
+  border: 1px solid rgba(139, 92, 246, .22);
+  border-radius: 24px;
+  padding: 36px;
+  margin: 0 0 40px;
+}
+.orgos-site .chief__portrait {
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(139, 92, 246, .3);
+  aspect-ratio: 1;
+}
+.orgos-site .chief__portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.orgos-site .chief__eyebrow {
+  font-size: 11.5px; letter-spacing: .09em; text-transform: uppercase;
+  color: #A78BFA; font-weight: 600;
+}
+.orgos-site .chief__body h2 {
+  font-size: 34px; letter-spacing: -.025em; margin: 10px 0 12px; font-weight: 700;
+}
+.orgos-site .chief__role { font-size: 19px; font-weight: 500; color: rgba(255, 255, 255, .45); }
+.orgos-site .chief__tagline {
+  font-size: 17px; line-height: 1.65; color: rgba(255, 255, 255, .68);
+  margin: 0 0 30px; max-width: 60ch;
+}
+
+.orgos-site .chief__grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 22px 34px; margin: 0 0 30px;
+}
+.orgos-site .chief__item h3 {
+  font-size: 14.5px; font-weight: 650; margin: 0 0 6px; color: #fff;
+}
+.orgos-site .chief__item p {
+  font-size: 14px; line-height: 1.6; color: rgba(255, 255, 255, .5); margin: 0;
+}
+.orgos-site .chief__cta {
+  display: inline-block; background: #fff; color: #060606;
+  padding: 12px 22px; border-radius: 9px;
+  font-size: 15px; font-weight: 600; text-decoration: none;
+}
+
+/* A line that literally shows the handoff, so the grid below reads as consequence
+   rather than as a second, unrelated list. */
+.orgos-site .chief__handoff {
+  display: flex; align-items: center; gap: 16px;
+  margin: 0 0 26px;
+  color: rgba(255, 255, 255, .3); font-size: 13.5px;
+}
+.orgos-site .chief__handoff::after {
+  content: ''; flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(139, 92, 246, .35), transparent);
+}
+
+@media (max-width: 860px) {
+  .orgos-site .chief { grid-template-columns: 1fr; gap: 26px; padding: 26px; }
+  .orgos-site .chief__portrait { max-width: 200px; }
+  .orgos-site .chief__grid { grid-template-columns: 1fr; gap: 18px; }
+}
+
+.orgos-site .roster__tabs { display: flex; gap: 8px; margin: 0 0 30px; flex-wrap: wrap; }
+.orgos-site .roster__tab {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 16px; border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  background: transparent; color: rgba(255, 255, 255, .55);
+  font-size: 14px; transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.orgos-site .roster__tab:hover { color: #fff; border-color: rgba(255, 255, 255, .22); }
+.orgos-site .roster__tab--on {
+  color: #060606; background: #fff; border-color: #fff; font-weight: 600;
+}
+.orgos-site .roster__tab-count {
+  font-size: 12px; opacity: .55;
+  padding: 1px 7px; border-radius: 999px; background: rgba(128, 128, 128, .22);
+}
+.orgos-site .roster__tab--on .roster__tab-count { background: rgba(0, 0, 0, .1); opacity: .6; }
+
+.orgos-site .roster__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 18px;
+}
+
+/* The portrait is the card. Name and role sit under it as a caption, so the grid reads
+   as faces first — which is the whole point of giving these agents faces at all. */
+.orgos-site .agent-card {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, .07);
+  background: rgba(255, 255, 255, .02);
+  border-radius: 18px;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  color: inherit;
+  transition: transform .22s cubic-bezier(.16,1,.3,1), border-color .22s ease;
+}
+.orgos-site .agent-card:hover { transform: translateY(-4px); border-color: var(--accent); }
+.orgos-site .agent-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.orgos-site .agent-card__portrait { position: relative; aspect-ratio: 1; overflow: hidden; }
+.orgos-site .agent-card__portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.orgos-site .agent-card__meta { display: block; padding: 15px 16px 17px; }
+.orgos-site .agent-card__name {
+  display: block; font-size: 17px; font-weight: 650; letter-spacing: -.01em; margin-bottom: 3px;
+}
+.orgos-site .agent-card__role { display: block; font-size: 12.5px; color: var(--accent); opacity: .85; }
+
+/* The director gets a quiet marker rather than a bigger card — hierarchy without
+   breaking the grid rhythm. */
+.orgos-site .agent-card--lead { border-color: rgba(255, 255, 255, .16); }
+.orgos-site .agent-card--lead .agent-card__name::after {
+  content: 'Leads the team';
+  display: block; font-size: 11px; font-weight: 500;
+  color: rgba(255, 255, 255, .3); letter-spacing: .02em; margin-top: 2px;
+}
+
+/* ── Agent detail ─────────────────────────────────────────────────────── */
+.orgos-site .agent-modal {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(0, 0, 0, .72);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  display: grid; place-items: center; padding: 24px;
+  animation: rosterFade .18s ease;
+}
+@keyframes rosterFade { from { opacity: 0 } to { opacity: 1 } }
+
+.orgos-site .agent-modal__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 0;
+  width: min(860px, 100%);
+  max-height: 88vh;
+  overflow: auto;
+  background: #0C0C0C;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 22px;
+  animation: rosterRise .24s cubic-bezier(.16,1,.3,1);
+}
+@keyframes rosterRise { from { transform: translateY(12px); opacity: .6 } to { transform: none; opacity: 1 } }
+
+.orgos-site .agent-modal__portrait { background: var(--accent); }
+.orgos-site .agent-modal__portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.orgos-site .agent-modal__body { padding: 38px 38px 34px; }
+.orgos-site .agent-modal__role {
+  font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent);
+}
+.orgos-site .agent-modal__body h2 {
+  font-size: 34px; letter-spacing: -.025em; margin: 8px 0 14px;
+}
+.orgos-site .agent-modal__owns {
+  font-size: 16.5px; line-height: 1.65; color: rgba(255, 255, 255, .62); margin: 0 0 30px;
+}
+.orgos-site .agent-modal__body h3 {
+  font-size: 12.5px; letter-spacing: .06em; text-transform: uppercase;
+  color: rgba(255, 255, 255, .38); margin: 0 0 14px;
+}
+.orgos-site .agent-modal__body ul { list-style: none; padding: 0; margin: 0 0 32px; display: grid; gap: 11px; }
+.orgos-site .agent-modal__body li {
+  position: relative; padding-left: 20px;
+  font-size: 15.5px; line-height: 1.6; color: rgba(255, 255, 255, .82);
+}
+.orgos-site .agent-modal__body li::before {
+  content: ''; position: absolute; left: 0; top: 9px;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+}
+.orgos-site .agent-modal__cta {
+  display: inline-block; background: #fff; color: #060606;
+  padding: 12px 20px; border-radius: 9px; font-size: 14.5px; font-weight: 600; text-decoration: none;
+}
+.orgos-site .agent-modal__close {
+  position: absolute; top: 14px; right: 16px; z-index: 2;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(0, 0, 0, .45); color: #fff;
+  font-size: 20px; line-height: 1;
+}
+.orgos-site .agent-modal__close:hover { background: rgba(255, 255, 255, .12); }
+
+@media (max-width: 720px) {
+  .orgos-site .agent-modal__panel { grid-template-columns: 1fr; }
+  .orgos-site .agent-modal__portrait { aspect-ratio: 16 / 10; }
+  .orgos-site .agent-modal__body { padding: 26px 24px 28px; }
+  .orgos-site .roster { padding: 100px 20px 80px; }
+  .orgos-site .roster__grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+}
+
+/* ── Landing page (lead magnet / offer pages) ─────────────────────────── */
+.orgos-site .lp { max-width: 1080px; margin: 0 auto; padding: 130px 24px 90px; }
+.orgos-site .lp__hero { max-width: 760px; margin: 0 0 56px; }
+.orgos-site .lp__hero h1 {
+  font-size: clamp(34px, 4.6vw, 52px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  margin: 0 0 18px;
+  text-wrap: balance;
+}
+.orgos-site .lp__subhead { font-size: 19px; line-height: 1.6; color: #a8a8a8; margin: 0; }
+
+.orgos-site .lp__grid {
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  gap: 64px;
+  align-items: start;
+}
+.orgos-site .lp__section { margin-bottom: 34px; }
+.orgos-site .lp__section h2 {
+  font-size: 22px; letter-spacing: -.01em; margin: 0 0 10px; color: #fff;
+}
+.orgos-site .lp__section p { color: #c4c4c4; font-size: 16px; line-height: 1.7; margin: 0; }
+
+.orgos-site .lp__trust {
+  list-style: none; padding: 0; margin: 0 0 34px;
+  display: flex; flex-wrap: wrap; gap: 10px;
+}
+.orgos-site .lp__trust li {
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13.5px;
+  color: #b4b4b4;
+}
+
+.orgos-site .lp__objections h2 { font-size: 22px; margin: 0 0 20px; }
+.orgos-site .lp__objection { margin-bottom: 22px; }
+.orgos-site .lp__objection h3 { font-size: 16px; margin: 0 0 6px; color: #e4e4e4; }
+.orgos-site .lp__objection p { color: #9d9d9d; font-size: 15px; line-height: 1.65; margin: 0; }
+
+/* The form stays in view while the copy scrolls — it is the page's whole purpose. */
+.orgos-site .lp__form { position: sticky; top: 100px; }
+
+@media (max-width: 940px) {
+  .orgos-site .lp__grid { grid-template-columns: 1fr; gap: 40px; }
+  .orgos-site .lp__form { position: static; }
+}
+
+/* ── Blog ─────────────────────────────────────────────────────────────── */
+.orgos-site .blog-index { max-width: 760px; margin: 0 auto; padding: 140px 24px 96px; }
+.orgos-site .blog-index__head h1 {
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+.orgos-site .blog-index__head p { color: #a1a1a1; font-size: 17px; margin: 0 0 48px; }
+.orgos-site .blog-index__empty { color: #6b6b6b; }
+
+.orgos-site .blog-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.orgos-site .blog-card a {
+  display: block;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 14px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .2s ease, background .2s ease;
+}
+.orgos-site .blog-card a:hover {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .02);
+}
+.orgos-site .blog-card h2 { font-size: 21px; margin: 0 0 8px; letter-spacing: -.01em; }
+.orgos-site .blog-card p { color: #a1a1a1; font-size: 15px; line-height: 1.55; margin: 0 0 12px; }
+.orgos-site .blog-card__meta { color: #5f5f5f; font-size: 13px; }
+
+.orgos-site .blog-post { max-width: 680px; margin: 0 auto; padding: 120px 24px 96px; }
+.orgos-site .blog-post__back {
+  color: #8a8a8a; font-size: 14px; text-decoration: none;
+}
+.orgos-site .blog-post__back:hover { color: #fff; }
+.orgos-site .blog-post__head { margin: 28px 0 40px; }
+.orgos-site .blog-post__head h1 {
+  font-size: clamp(30px, 4.2vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 14px;
+  text-wrap: balance;
+}
+.orgos-site .blog-post__meta { color: #6b6b6b; font-size: 14px; margin: 0; }
+.orgos-site .blog-post__image {
+  width: 100%; height: auto;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, .08);
+  margin: 0 0 40px;
+  display: block;
+}
+
+/* Long-form reading: ~68 characters a line, generous leading. */
+.orgos-site .blog-post__body { font-size: 17px; line-height: 1.75; color: #d9d9d9; }
+.orgos-site .blog-post__body h2 {
+  font-size: 26px; letter-spacing: -.01em; margin: 48px 0 16px; color: #fff;
+}
+.orgos-site .blog-post__body h3 { font-size: 20px; margin: 36px 0 12px; color: #fff; }
+.orgos-site .blog-post__body p { margin: 0 0 22px; }
+.orgos-site .blog-post__body ul,
+.orgos-site .blog-post__body ol { margin: 0 0 22px; padding-left: 22px; }
+.orgos-site .blog-post__body li { margin-bottom: 9px; }
+.orgos-site .blog-post__body a { color: #60A5FA; text-underline-offset: 3px; }
+.orgos-site .blog-post__body strong { color: #fff; font-weight: 600; }
+.orgos-site .blog-post__body blockquote {
+  border-left: 2px solid rgba(255, 255, 255, .2);
+  padding-left: 18px;
+  margin: 0 0 22px;
+  color: #b0b0b0;
+}
+.orgos-site .blog-post__body code {
+  background: rgba(255, 255, 255, .07);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: .9em;
+}
+.orgos-site .blog-post__body pre {
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 10px;
+  padding: 18px;
+  overflow-x: auto;
+  margin: 0 0 22px;
+}
+.orgos-site .blog-post__body pre code { background: none; padding: 0; }
+/* Tables come out of the agents often enough to matter; they scroll rather than
+   forcing the page sideways. */
+.orgos-site .blog-post__body table {
+  width: 100%; border-collapse: collapse; margin: 0 0 22px; font-size: 15px; display: block;
+  overflow-x: auto;
+}
+.orgos-site .blog-post__body th,
+.orgos-site .blog-post__body td {
+  border: 1px solid rgba(255, 255, 255, .1); padding: 10px 12px; text-align: left;
+}
+.orgos-site .blog-post__body th { color: #fff; font-weight: 600; }
+
+.orgos-site .blog-post__cta {
+  margin-top: 64px;
+  padding: 32px;
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .025);
+}
+.orgos-site .blog-post__cta h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.01em; }
+.orgos-site .blog-post__cta p { margin: 0 0 20px; color: #a1a1a1; font-size: 15px; line-height: 1.6; }
+.orgos-site .blog-post__cta-button {
+  display: inline-block;
+  background: #fff; color: #060606;
+  padding: 12px 22px; border-radius: 9px;
+  font-size: 15px; font-weight: 600; text-decoration: none;
+}
+
+@media (max-width: 640px) {
+  .orgos-site .blog-index, .orgos-site .blog-post { padding-top: 110px; }
+}
+
 /* ── Demo request page ────────────────────────────────────────────────── */
 .orgos-site .demo-page {
   display: grid;

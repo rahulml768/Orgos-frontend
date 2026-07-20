@@ -1,6 +1,7 @@
 /* Static in-browser product screenshots used across the marketing site.
    Pure presentational markup — faithful to the OrgOS design. */
 import type { CSSProperties } from 'react'
+import { avatarUrl } from './agentRoster'
 
 const MARK = (
   <svg width="11" height="11" viewBox="0 0 18 18" fill="none" aria-hidden="true">
@@ -48,9 +49,32 @@ const navItem = (label: string, active = false, muted = false): CSSProperties =>
 const navTxt = (active = false): CSSProperties => ({ fontSize: 12, fontWeight: active ? 600 : 400, color: active ? '#fff' : '#888' })
 const sideHead: CSSProperties = { padding: '5px 9px 3px', fontSize: 9, fontWeight: 700, color: '#444', letterSpacing: '.6px', textTransform: 'uppercase' }
 
-function Avatar({ initials, color, size = 22 }: { initials: string; color: string; size?: number }) {
+/**
+ * Shows the agent's actual portrait, falling back to initials.
+ *
+ * These mock screens are the first look most visitors get at the product, so the
+ * people in them are the same people they meet on the roster page and inside the app —
+ * initials in coloured squares made the team look like placeholders.
+ */
+function Avatar({ initials, color, size = 22, slug }: {
+  initials: string; color: string; size?: number; slug?: string
+}) {
+  const radius = size > 20 ? 5 : 4
+  if (slug) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- fixed tiny size inside a
+      // decorative mock; the optimiser adds nothing at 22px.
+      <img
+        src={avatarUrl(slug)}
+        alt=""
+        width={size}
+        height={size}
+        style={{ width: size, height: size, borderRadius: radius, objectFit: 'cover', flexShrink: 0 }}
+      />
+    )
+  }
   return (
-    <div style={{ width: size, height: size, background: color, borderRadius: size > 20 ? 5 : 4, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+    <div style={{ width: size, height: size, background: color, borderRadius: radius, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
       <span style={{ fontSize: size > 20 ? 8 : 7, fontWeight: 800, color: '#fff' }}>{initials}</span>
     </div>
   )
@@ -65,9 +89,9 @@ export function DashboardMock() {
     { bg: '#F0FDF4', pill: 'on track', pillC: '#22C55E', pillBg: '#F0FDF4', num: '5', label: 'Running Now' },
   ]
   const feed = [
-    { i: 'MY', c: '#EC4899', t: 'Maya published Q3 LinkedIn content calendar', m: 'Marketing · 2 min ago', s: 'Done', sc: '#22C55E', sb: '#F0FDF4' },
-    { i: 'DV', c: '#22C55E', t: 'Dev enriched 48 leads from LinkedIn campaign', m: 'Sales · 5 min ago', s: 'Running', sc: '#2563EB', sb: '#EFF6FF' },
-    { i: 'AR', c: '#F59E0B', t: 'Arjun updated pipeline — 12 demos booked this week', m: 'Sales · 18 min ago', s: 'Approval', sc: '#D97706', sb: '#FFFBEB' },
+    { i: 'BL', c: '#EC4899', slug: 'blake', t: 'Blake published Q3 LinkedIn content calendar', m: 'Marketing · 2 min ago', s: 'Done', sc: '#22C55E', sb: '#F0FDF4' },
+    { i: 'JO', c: '#22C55E', slug: 'sales-jordan', t: 'Jordan enriched 48 leads from LinkedIn campaign', m: 'Sales · 5 min ago', s: 'Running', sc: '#2563EB', sb: '#EFF6FF' },
+    { i: 'DA', c: '#F59E0B', slug: 'sales-dana', t: 'Dana updated pipeline — 12 demos booked this week', m: 'Sales · 18 min ago', s: 'Approval', sc: '#D97706', sb: '#FFFBEB' },
   ]
   return (
     <div style={{ background: '#F8F8FA', display: 'grid', gridTemplateColumns: '200px 1fr', minHeight: 540 }}>
@@ -84,9 +108,9 @@ export function DashboardMock() {
         <div style={{ marginTop: 'auto', padding: '12px 9px 4px', borderTop: '1px solid rgba(255,255,255,.08)' }}>
           <p style={{ fontSize: 9, fontWeight: 700, color: '#444', letterSpacing: '.5px', textTransform: 'uppercase', margin: '0 0 8px' }}>Active now</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[['MY', '#EC4899', 'Maya'], ['DV', '#22C55E', 'Dev'], ['AN', '#3B82F6', 'Anika']].map(([i, c, n]) => (
+            {[['BL', '#EC4899', 'Blake', 'blake'], ['JO', '#22C55E', 'Jordan', 'sales-jordan'], ['HA', '#3B82F6', 'Harper', 'hr-harper']].map(([i, c, n, s]) => (
               <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                <Avatar initials={i} color={c} />
+                <Avatar initials={i} color={c} slug={s} />
                 <span style={{ fontSize: 11, color: '#777' }}>{n}</span>
                 <div style={{ marginLeft: 'auto', width: 6, height: 6, background: '#22C55E', borderRadius: '50%' }} />
               </div>
@@ -118,7 +142,7 @@ export function DashboardMock() {
           </div>
           {feed.map((f, idx) => (
             <div key={f.t} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 16px', borderBottom: idx < feed.length - 1 ? '1px solid #F5F5F7' : 'none' }}>
-              <Avatar initials={f.i} color={f.c} size={28} />
+              <Avatar initials={f.i} color={f.c} slug={f.slug} size={28} />
               <div style={{ flex: 1 }}><p style={{ fontSize: 12, fontWeight: 600, color: '#0D0D0D', margin: 0 }}>{f.t}</p><p style={{ fontSize: 10.5, color: '#9CA3AF', margin: 0 }}>{f.m}</p></div>
               <span style={{ fontSize: 10, color: f.sc, fontWeight: 600, background: f.sb, borderRadius: 100, padding: '2px 8px' }}>{f.s}</span>
             </div>
@@ -139,30 +163,30 @@ export function OrchestratorMock() {
         <div style={navItem('', true)}><span style={navTxt(true)}>Orchestrator</span></div>
         <div style={navItem('')}><span style={navTxt()}>Departments</span></div>
         <div style={{ ...sideHead, marginTop: 8 }}>Threads</div>
-        <div style={{ ...navItem('', false, true) }}><div><p style={{ fontSize: 11, fontWeight: 600, color: '#ccc', margin: '0 0 2px' }}>Maya → Dev handoff</p><p style={{ fontSize: 10, color: '#555', margin: 0 }}>Campaign leads</p></div></div>
-        <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Q3 Content Plan</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Maya, Raj, Lena</p></div></div>
-        <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Finance Review</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Kiran, Ana</p></div></div>
+        <div style={{ ...navItem('', false, true) }}><div><p style={{ fontSize: 11, fontWeight: 600, color: '#ccc', margin: '0 0 2px' }}>Blake → Jordan handoff</p><p style={{ fontSize: 10, color: '#555', margin: 0 }}>Campaign leads</p></div></div>
+        <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Q3 Content Plan</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Blake, Reese, Noa</p></div></div>
+        <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Finance Review</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Morgan, River</p></div></div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', background: '#fff' }}>
         <div style={{ padding: '14px 20px', borderBottom: '1px solid #F0F0F2', display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{ width: 30, height: 30, background: 'linear-gradient(135deg,#8B5CF6,#EC4899)', borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="13" height="13" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="5" r="2.5" stroke="white" strokeWidth="1.3" /><path d="M2 12c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="white" strokeWidth="1.3" strokeLinecap="round" /></svg></div>
-          <div><p style={{ fontSize: 13, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>Orchestrator</p><p style={{ fontSize: 10.5, color: '#9CA3AF', margin: 0 }}>Maya, Dev, Arjun, Anika · all active</p></div>
+          <Avatar initials="AX" color="#8B5CF6" slug="alex" size={30} />
+          <div><p style={{ fontSize: 13, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>Orchestrator</p><p style={{ fontSize: 10.5, color: '#9CA3AF', margin: 0 }}>Blake, Jordan, Dana, Harper · all active</p></div>
         </div>
         <div style={{ flex: 1, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <div style={{ maxWidth: '58%', background: '#0D0D0D', borderRadius: '12px 12px 2px 12px', padding: '10px 14px' }}>
-              <p style={{ fontSize: 12.5, color: '#fff', margin: 0, lineHeight: 1.6 }}>Run the full Q3 campaign — Maya writes content, Dev finds leads, Arjun manages pipeline. Keep me posted.</p>
+              <p style={{ fontSize: 12.5, color: '#fff', margin: 0, lineHeight: 1.6 }}>Run the full Q3 campaign — Blake writes content, Jordan finds leads, Dana manages pipeline. Keep me posted.</p>
               <p style={{ fontSize: 9.5, color: 'rgba(255,255,255,.3)', margin: '4px 0 0', textAlign: 'right' }}>You · 9:14 AM</p>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <div style={{ width: 26, height: 26, background: 'linear-gradient(135deg,#8B5CF6,#EC4899)', borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="11" height="11" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="5" r="2.5" stroke="white" strokeWidth="1.3" /><path d="M2 12c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="white" strokeWidth="1.3" strokeLinecap="round" /></svg></div>
+            <Avatar initials="AX" color="#8B5CF6" slug="alex" size={26} />
             <div style={{ maxWidth: '68%', background: '#F4F4F6', borderRadius: '2px 12px 12px 12px', padding: '10px 14px' }}>
               <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 8px', lineHeight: 1.6 }}>Got it. Campaign kicked off across your team:</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 6 }}>
-                {[['MY', '#EC4899', 'Maya — 12 LinkedIn posts + email sequence', '✓ done', '#22C55E'], ['DV', '#22C55E', 'Dev — sourcing 200 leads via Apollo', '→ running', '#2563EB'], ['AR', '#F59E0B', 'Arjun — setting up HubSpot pipeline', 'waiting', '#9CA3AF']].map(([i, c, t, s, sc]) => (
+                {[['blake', '#EC4899', 'Blake — 12 LinkedIn posts + email sequence', '✓ done', '#22C55E'], ['sales-jordan', '#22C55E', 'Jordan — sourcing 200 leads via Apollo', '→ running', '#2563EB'], ['sales-dana', '#F59E0B', 'Dana — setting up HubSpot pipeline', 'waiting', '#9CA3AF']].map(([i, c, t, s, sc]) => (
                   <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Avatar initials={i} color={c} size={18} />
+                    <Avatar initials="" color={c} slug={i} size={18} />
                     <span style={{ fontSize: 11.5, color: '#374151' }}>{t}</span>
                     <span style={{ fontSize: 9.5, color: sc, fontWeight: 600 }}>{s}</span>
                   </div>
@@ -172,16 +196,16 @@ export function OrchestratorMock() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
-            <Avatar initials="MY" color="#EC4899" size={26} />
+            <Avatar initials="BL" color="#EC4899" slug="blake" size={26} />
             <div style={{ maxWidth: '65%', background: '#FDF2F8', border: '1px solid rgba(236,72,153,.1)', borderRadius: '2px 12px 12px 12px', padding: '10px 14px' }}>
-              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Done! 12 posts published. &quot;AI vs Chatbots&quot; is trending — 340 impressions in 2h. Passing warm leads to Dev now.</p>
-              <p style={{ fontSize: 9.5, color: '#EC4899', margin: 0, fontWeight: 500 }}>Maya · Marketing · 10:48 AM</p>
+              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Done! 12 posts published. &quot;AI vs Chatbots&quot; is trending — 340 impressions in 2h. Passing warm leads to Jordan now.</p>
+              <p style={{ fontSize: 9.5, color: '#EC4899', margin: 0, fontWeight: 500 }}>Blake · Marketing · 10:48 AM</p>
             </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 10, padding: '10px 16px', flexWrap: 'wrap' }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke="#F59E0B" strokeWidth="1.3" strokeLinejoin="round" /></svg>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#92400E' }}>Dev wants to send 250 cold emails — needs your approval</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#92400E' }}>Casey wants to send 250 cold emails — needs your approval</span>
               <span style={{ background: '#0D0D0D', color: '#fff', borderRadius: 7, padding: '5px 12px', fontSize: 11.5, fontWeight: 700 }}>Approve</span>
               <span style={{ border: '1px solid #E8E8EC', borderRadius: 7, padding: '5px 12px', fontSize: 11.5, fontWeight: 500, color: '#6B7280' }}>Review</span>
             </div>
@@ -201,12 +225,12 @@ export function OrchestratorMock() {
 /* ── AI TEAM ── */
 export function TeamMock() {
   const team = [
-    { i: 'MY', c: '#EC4899', n: 'Maya', r: 'Content · Marketing', t: 'Writing Q3 posts — 8/12 done', p: 66 },
-    { i: 'DV', c: '#22C55E', n: 'Dev', r: 'SDR · Sales', t: 'Enriching 48 leads from campaign', p: 40 },
-    { i: 'AN', c: '#3B82F6', n: 'Anika', r: 'CS Lead · Support', t: '47 tickets resolved · NPS 78', p: 90 },
-    { i: 'RJ', c: '#EC4899', n: 'Raj', r: 'SEO · Marketing', t: 'Competitor keyword audit running', p: 55 },
-    { i: 'KR', c: '#8B5CF6', n: 'Kiran', r: 'CFO · Finance', t: 'Weekly P&L sent to Slack', p: 100 },
-    { i: 'NR', c: '#F59E0B', n: 'Nora', r: 'HR Dir · People', t: 'Screening 3 Data Analyst candidates', p: 30 },
+    { i: 'BL', c: '#EC4899', slug: 'blake', n: 'Blake', r: 'Content · Marketing', t: 'Writing Q3 posts — 8/12 done', p: 66 },
+    { i: 'JO', c: '#22C55E', slug: 'sales-jordan', n: 'Jordan', r: 'SDR · Sales', t: 'Enriching 48 leads from campaign', p: 40 },
+    { i: 'HA', c: '#3B82F6', slug: 'hr-harper', n: 'Harper', r: 'HR Director · People', t: '47 tickets resolved · NPS 78', p: 90 },
+    { i: 'RE', c: '#EC4899', slug: 'reese', n: 'Reese', r: 'SEO · Marketing', t: 'Competitor keyword audit running', p: 55 },
+    { i: 'MO', c: '#8B5CF6', n: 'Morgan', r: 'CFO · Finance', t: 'Weekly P&L sent to Slack', p: 100 },
+    { i: 'HA', c: '#F59E0B', slug: 'hr-harper', n: 'Harper', r: 'HR Dir · People', t: 'Screening 3 Data Analyst candidates', p: 30 },
   ]
   const dotColor = (i: string) => (i === 'NR' ? '#F59E0B' : '#22C55E')
   return (
@@ -219,7 +243,7 @@ export function TeamMock() {
         <div style={{ ...sideHead, marginTop: 8 }}>Active now</div>
         {team.map(m => (
           <div key={m.n} style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '6px 9px' }}>
-            <Avatar initials={m.i} color={m.c} size={18} />
+            <Avatar initials={m.i} color={m.c} slug={m.slug} size={18} />
             <span style={{ fontSize: 11, color: '#777' }}>{m.n}</span>
             <div style={{ marginLeft: 'auto', width: 5, height: 5, background: dotColor(m.i), borderRadius: '50%' }} />
           </div>
@@ -234,7 +258,7 @@ export function TeamMock() {
           {team.map(m => (
             <div key={m.n} style={{ background: '#fff', border: '1px solid #EBEBED', borderRadius: 12, padding: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                <Avatar initials={m.i} color={m.c} size={30} />
+                <Avatar initials={m.i} color={m.c} slug={m.slug} size={30} />
                 <div><p style={{ fontSize: 12, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>{m.n}</p><p style={{ fontSize: 10, color: '#9CA3AF', margin: 0 }}>{m.r}</p></div>
                 <div style={{ marginLeft: 'auto', width: 6, height: 6, background: dotColor(m.i), borderRadius: '50%' }} />
               </div>

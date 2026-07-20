@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { ROUTES } from '@/lib/constants'
 import { MARKETING_ROUTES } from '@/lib/site'
+import { avatarUrl } from './agentRoster'
 import { useMarketingAnim } from './useMarketingAnim'
 import { BrowserFrame, DashboardMock, OrchestratorMock, TeamMock, HiringMock } from './mockups'
 
@@ -51,10 +52,10 @@ const PROOF = [
 
 const AUTOMATIONS = [
   { c: ACCENT.blue, tag: 'Daily · 9 AM', title: 'Morning briefing', body: "Your team's daily summary — pipeline updates, content published, tickets resolved, and what's planned today." },
-  { c: ACCENT.green, tag: 'Triggered', title: 'Lead follow-up sequences', body: 'When a lead goes cold, Dev auto-sends a tailored follow-up. 3-touch sequence, personalised every time.' },
-  { c: ACCENT.amber, tag: 'Weekly · Monday', title: 'Finance reports', body: 'Kiran sends a plain-English P&L summary every Monday morning. Cash flow, invoices, anomalies flagged.' },
-  { c: ACCENT.pink, tag: 'On publish', title: 'Content repurposing', body: 'Maya turns every blog post into 5 social posts, 1 newsletter section, and a LinkedIn article. Automatically.' },
-  { c: ACCENT.purple, tag: 'Triggered', title: 'Ticket auto-resolution', body: 'Ravi resolves common support tickets instantly using your knowledge base. Escalates only what needs a human.' },
+  { c: ACCENT.green, tag: 'Triggered', title: 'Lead follow-up sequences', body: 'When a lead goes cold, Casey auto-sends a tailored follow-up. 3-touch sequence, personalised every time.' },
+  { c: ACCENT.amber, tag: 'Weekly · Monday', title: 'Finance reports', body: 'Morgan sends a plain-English P&L summary every Monday morning. Cash flow, invoices, anomalies flagged.' },
+  { c: ACCENT.pink, tag: 'On publish', title: 'Content repurposing', body: 'Blake turns every blog post into 5 social posts, 1 newsletter section, and a LinkedIn article. Automatically.' },
+  { c: ACCENT.purple, tag: 'Triggered', title: 'Ticket auto-resolution', body: 'Drew resolves common support tickets instantly using your knowledge base. Escalates only what needs a human.' },
   { c: 'rgba(255,255,255,.5)', tag: 'Custom', title: 'Build your own', body: 'Create custom automations in plain English. No code. Just tell OrgOS what you need.' },
 ]
 
@@ -75,15 +76,15 @@ const STEPS = [
 ]
 
 const DEPTS = [
-  { code: 'MK', c: ACCENT.pink, name: 'Marketing', who: 'Maya · Raj · Sara · Lena', body: 'Content, SEO, paid ads, and analytics — all running in sync, all day.', tags: ['Content', 'SEO', 'Paid Ads', 'Analytics'] },
-  { code: 'SL', c: ACCENT.green, name: 'Sales', who: 'Arjun · Dev · Priya', body: 'Prospecting, outreach, pipeline management, and closing. End-to-end.', tags: ['Pipeline', 'Prospecting', 'Outreach', 'Closing'] },
-  { code: 'SP', c: ACCENT.blue, name: 'Support', who: 'Anika · Ravi', body: 'Tickets, escalations, NPS, and docs. Customers never wait.', tags: ['Tickets', 'NPS', 'Escalation', 'Docs'] },
+  { code: 'MK', c: ACCENT.pink, name: 'Marketing', who: 'Taylor · Blake · Reese · Sage', body: 'Content, SEO, paid ads, and analytics — all running in sync, all day.', tags: ['Content', 'SEO', 'Paid Ads', 'Analytics'] },
+  { code: 'SL', c: ACCENT.green, name: 'Sales', who: 'Dana · Jordan · Casey', body: 'Prospecting, outreach, pipeline management, and closing. End-to-end.', tags: ['Pipeline', 'Prospecting', 'Outreach', 'Closing'] },
+  { code: 'SP', c: ACCENT.blue, name: 'Support', who: 'Riley · Drew', body: 'Tickets, escalations, NPS, and docs. Customers never wait.', tags: ['Tickets', 'NPS', 'Escalation', 'Docs'] },
 ]
 
 const TESTIMONIALS = [
-  { quote: 'We replaced our content marketing agency with OrgOS. Maya produces better work, faster, and knows our brand voice inside out. 5× output at a third of the cost.', i: 'SK', c: ACCENT.pink, name: 'Sarah Kim', role: 'CEO, Threadly' },
-  { quote: 'Dev booked 43 qualified demos in our first month. Our human SDR averaged 8. Arjun coordinates everything and I barely touch the pipeline. Surreal.', i: 'MP', c: ACCENT.green, name: 'Marcus Park', role: 'Founder, Velociti' },
-  { quote: 'NPS went from 52 to 78 in 6 weeks. Anika handles 300 tickets a day. I finally have time to focus on the product.', i: 'JL', c: ACCENT.blue, name: 'Jade Liu', role: 'CTO, Kaizen Labs' },
+  { quote: 'We replaced our content marketing agency with OrgOS. Blake produces better work, faster, and knows our brand voice inside out. 5× output at a third of the cost.', i: 'SK', c: ACCENT.pink, name: 'Sarah Kim', role: 'CEO, Threadly' },
+  { quote: 'Jordan booked 43 qualified demos in our first month. Our human SDR averaged 8. Dana coordinates everything and I barely touch the pipeline. Surreal.', i: 'MP', c: ACCENT.green, name: 'Marcus Park', role: 'Founder, Velociti' },
+  { quote: 'NPS went from 52 to 78 in 6 weeks. Riley handles 300 tickets a day. I finally have time to focus on the product.', i: 'JL', c: ACCENT.blue, name: 'Jade Liu', role: 'CTO, Kaizen Labs' },
 ]
 
 function Star() {
@@ -154,9 +155,9 @@ export function HomeClient() {
             <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.4)', letterSpacing: '.5px', textTransform: 'uppercase' }}>Live activity</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[['MY', ACCENT.pink, 'Maya drafted 3 posts'], ['DV', ACCENT.green, 'Dev found 12 leads'], ['AN', ACCENT.blue, 'Anika closed 4 tickets']].map(([i, c, t]) => (
+            {[['blake', ACCENT.pink, 'Blake drafted 3 posts'], ['sales-jordan', ACCENT.green, 'Jordan found 12 leads'], ['hr-harper', ACCENT.blue, 'Harper closed 4 tickets']].map(([slug, c, t]) => (
               <div key={t} className="a-slidein" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 22, height: 22, background: c, borderRadius: 5, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><span style={{ fontSize: 8, fontWeight: 800, color: '#fff' }}>{i}</span></div>
+                <img src={avatarUrl(slug as string)} alt="" width={22} height={22} style={{ width: 22, height: 22, borderRadius: 5, objectFit: 'cover', flexShrink: 0 }} />
                 <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,.5)' }}>{t}</span>
               </div>
             ))}
@@ -243,6 +244,57 @@ export function HomeClient() {
         </div>
       </section>
 
+      {/* ── MEET ALEX ──
+          Placed straight after the product shot and before everything else, because
+          this is the answer to the first question a visitor has: who am I talking to?
+          Every other section describes capability; this one names the person. */}
+      <section className="alex-band">
+        <div className="alex-band__inner">
+          <div className="alex-band__portrait reveal">
+            {/* eslint-disable-next-line @next/next/no-img-element -- fixed-size decorative portrait */}
+            <img src={avatarUrl('alex')} alt="" width={320} height={320} />
+            <span className="alex-band__pulse" aria-hidden="true" />
+          </div>
+
+          <div className="alex-band__copy">
+            <div className="section-label reveal">Meet Alex</div>
+            <h2 className="reveal reveal-d1 alex-band__title">
+              You brief one person.<br />
+              <span style={{ color: 'rgba(255,255,255,.28)' }}>The company does the rest.</span>
+            </h2>
+            <p className="reveal reveal-d2 alex-band__lede">
+              Alex is your chief of staff — the only one you have to talk to. Say what you
+              want done and Alex picks the department, briefs the right specialist, and
+              brings back finished work. Not a plan to do it. The work.
+            </p>
+
+            <div className="alex-band__points">
+              {[
+                ['Delegates for you', 'Picks who does it — you never learn an org chart'],
+                ['Remembers everything', 'Decisions, context and what changed since'],
+                ['Works while you sleep', 'A daily pass that acts on what is safe'],
+                ['Admits what it can’t see', 'No invented numbers, ever'],
+              ].map(([t, s], i) => (
+                <div key={t} className={`reveal ${i ? `reveal-d${Math.min(i, 4)}` : ''} alex-band__point`}>
+                  <Check color="#A78BFA" />
+                  <div>
+                    <p>{t}</p>
+                    <span>{s}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="alex-band__actions reveal reveal-d3">
+              <Link href={MARKETING_ROUTES.team} className="alex-band__cta">
+                Meet the whole team →
+              </Link>
+              <span className="alex-band__note">25 specialists across 3 departments</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── TICKER ── */}
       <div style={{ borderTop: '1px solid rgba(255,255,255,.06)', borderBottom: '1px solid rgba(255,255,255,.06)', padding: '16px 0', overflow: 'hidden' }}>
         <div className="a-ticker" style={{ display: 'flex', width: 'max-content' }}>
@@ -288,9 +340,15 @@ export function HomeClient() {
               {/* human */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.25)', letterSpacing: '.8px', textTransform: 'uppercase', marginBottom: 8 }}>Your human team</div>
-                {[['Set strategy', 'Goals, brand voice, priorities'], ['Approve decisions', 'High-stakes actions need sign-off'], ['Handle nuance', 'Relationships, edge cases, judgment']].map(([t, s]) => (
+                {/* Your own people get faces too — a column of generic person glyphs
+                    beside a column of named specialists reads as though only one side
+                    is real. Neutral backdrops, no department colour: these are yours. */}
+                {[['Set strategy', 'Goals, brand voice, priorities', 'human-founder'],
+                  ['Approve decisions', 'High-stakes actions need sign-off', 'human-lead'],
+                  ['Handle nuance', 'Relationships, edge cases, judgment', 'human-ops']].map(([t, s, slug]) => (
                   <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 12, padding: '14px 16px' }}>
-                    <div style={{ width: 36, height: 36, background: 'rgba(255,255,255,.12)', borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="3" stroke="rgba(255,255,255,.7)" strokeWidth="1.3" /><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="rgba(255,255,255,.7)" strokeWidth="1.3" strokeLinecap="round" /></svg></div>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- fixed 36px decorative avatar */}
+                    <img src={avatarUrl(slug as string)} alt="" width={36} height={36} style={{ width: 36, height: 36, borderRadius: 9, objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(255,255,255,.16)' }} />
                     <div><p style={{ fontSize: 13, fontWeight: 600, color: '#fff', margin: '0 0 2px' }}>{t}</p><p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>{s}</p></div>
                   </div>
                 ))}
@@ -307,9 +365,15 @@ export function HomeClient() {
               {/* ai */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(139,92,246,.5)', letterSpacing: '.8px', textTransform: 'uppercase', marginBottom: 8 }}>Your AI team</div>
-                {[['Execute at scale', '1,000 emails, posts, leads/day'], ['Work proactively', 'No prompts needed — runs daily'], ['Never forget context', 'Permanent memory, always learning']].map(([t, s]) => (
+                {/* Real faces here, not another robot glyph. The whole claim of this
+                    section is that the AI side is staffed by specific specialists — a
+                    generic icon quietly says the opposite. */}
+                {[['Execute at scale', '1,000 emails, posts, leads/day', 'blake'],
+                  ['Work proactively', 'No prompts needed — runs daily', 'sage'],
+                  ['Never forget context', 'Permanent memory, always learning', 'noa']].map(([t, s, slug]) => (
                   <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(139,92,246,.06)', border: '1px solid rgba(139,92,246,.15)', borderRadius: 12, padding: '14px 16px' }}>
-                    <div style={{ width: 36, height: 36, background: 'rgba(139,92,246,.15)', borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><rect x="2" y="5" width="12" height="9" rx="2" stroke="#8B5CF6" strokeWidth="1.3" /><circle cx="6" cy="9" r="1.2" fill="#8B5CF6" /><circle cx="10" cy="9" r="1.2" fill="#8B5CF6" /></svg></div>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- fixed 36px decorative avatar */}
+                    <img src={avatarUrl(slug as string)} alt="" width={36} height={36} style={{ width: 36, height: 36, borderRadius: 9, objectFit: 'cover', flexShrink: 0, border: '1px solid rgba(139,92,246,.3)' }} />
                     <div><p style={{ fontSize: 13, fontWeight: 600, color: '#fff', margin: '0 0 2px' }}>{t}</p><p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>{s}</p></div>
                   </div>
                 ))}
@@ -339,13 +403,13 @@ export function HomeClient() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 0, position: 'relative' }}>
                   <div style={{ position: 'absolute', left: 20, top: 40, bottom: 40, width: 1, background: 'linear-gradient(to bottom,rgba(236,72,153,.3),rgba(34,197,94,.3),rgba(59,130,246,.3))' }} />
                   {[
-                    { id: 'wf-step-1', i: 'MY', c: ACCENT.pink, name: 'Maya (Marketing)', status: 'done ✓', sc: 'rgba(236,72,153,.7)', body: 'Published 3 LinkedIn posts → 48 warm leads generated → passing to Sales', bg: 'rgba(236,72,153,.08)', bd: 'rgba(236,72,153,.18)' },
-                    { id: 'wf-step-2', i: 'DV', c: ACCENT.green, name: 'Dev (Sales SDR)', status: 'running →', sc: 'rgba(34,197,94,.7)', body: 'Enriching 48 leads via Apollo → drafting personalised outreach → 12 booked demos', bg: 'rgba(34,197,94,.08)', bd: 'rgba(34,197,94,.18)' },
-                    { id: 'wf-step-3', i: 'AN', c: ACCENT.blue, name: 'Anika (Support)', status: 'waiting', sc: 'rgba(255,255,255,.2)', body: 'Ready to onboard demo attendees → send welcome sequence → triage first tickets', bg: 'rgba(59,130,246,.08)', bd: 'rgba(59,130,246,.18)' },
+                    { id: 'wf-step-1', slug: 'blake', c: ACCENT.pink, name: 'Blake (Marketing)', status: 'done ✓', sc: 'rgba(236,72,153,.7)', body: 'Published 3 LinkedIn posts → 48 warm leads generated → passing to Sales', bg: 'rgba(236,72,153,.08)', bd: 'rgba(236,72,153,.18)' },
+                    { id: 'wf-step-2', slug: 'sales-jordan', c: ACCENT.green, name: 'Jordan (Sales SDR)', status: 'running →', sc: 'rgba(34,197,94,.7)', body: 'Enriching 48 leads via Apollo → drafting personalised outreach → 12 booked demos', bg: 'rgba(34,197,94,.08)', bd: 'rgba(34,197,94,.18)' },
+                    { id: 'wf-step-3', slug: 'hr-harper', c: ACCENT.blue, name: 'Harper (People)', status: 'waiting', sc: 'rgba(255,255,255,.2)', body: 'Ready to onboard demo attendees → send welcome sequence → triage first tickets', bg: 'rgba(59,130,246,.08)', bd: 'rgba(59,130,246,.18)' },
                   ].map((s, idx) => (
                     <div key={s.id}>
                       <div id={s.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, padding: '14px 0', opacity: 0, transform: 'translateX(-12px)', transition: 'all .5s' }}>
-                        <div style={{ width: 40, height: 40, background: s.c, borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, zIndex: 1 }}><span style={{ fontSize: 10, fontWeight: 800, color: '#fff' }}>{s.i}</span></div>
+                        <img src={avatarUrl(s.slug)} alt="" width={40} height={40} style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover', flexShrink: 0, zIndex: 1, border: `1px solid ${s.c}` }} />
                         <div style={{ flex: 1, background: s.bg, border: `1px solid ${s.bd}`, borderRadius: 10, padding: '12px 16px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}><span style={{ fontSize: 12.5, fontWeight: 700, color: '#fff' }}>{s.name}</span><span style={{ fontSize: 10, color: s.sc, fontWeight: 600 }}>{s.status}</span></div>
                           <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.35)', margin: 0 }}>{s.body}</p>

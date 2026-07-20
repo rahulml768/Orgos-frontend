@@ -5,7 +5,14 @@ import { submitDemoRequest, type LeadFormState } from '../actions'
 
 const initialState: LeadFormState = { ok: false, message: '' }
 
-export function DemoForm() {
+type Props = {
+  /** Which page this form sits on — travels with the lead so the analyst can say
+   *  which offer converted, not just "a form was filled". */
+  sourceDetail?: string
+  submitLabel?: string
+}
+
+export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
   const [state, formAction, pending] = useActionState(submitDemoRequest, initialState)
   // Whatever brought them here travels with the lead, so the team can tell which
   // campaign or post actually produced it instead of guessing later.
@@ -17,9 +24,9 @@ export function DemoForm() {
       source: q.get('utm_source') ?? '',
       medium: q.get('utm_medium') ?? '',
       campaign: q.get('utm_campaign') ?? '',
-      page: window.location.pathname,
+      page: sourceDetail ?? window.location.pathname,
     })
-  }, [])
+  }, [sourceDetail])
 
   if (state.ok) {
     return (
@@ -78,7 +85,7 @@ export function DemoForm() {
       <input type="hidden" name="page" value={utm.page} />
 
       <button type="submit" className="demo-form__submit" disabled={pending}>
-        {pending ? 'Sending…' : 'Request a demo'}
+        {pending ? 'Sending…' : (submitLabel ?? 'Request a demo')}
       </button>
 
       {state.message && !state.ok && (

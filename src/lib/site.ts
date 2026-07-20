@@ -17,6 +17,8 @@ export const MARKETING_ROUTES = {
   home: '/',
   product: '/product',
   departments: '/ai-departments',
+  // `/team` belongs to the dashboard, so the public roster lives at /ai-team.
+  team: '/ai-team',
   marketplace: '/marketplace-agents',
   pricing: '/pricing',
 } as const

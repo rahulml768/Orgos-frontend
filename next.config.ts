@@ -9,6 +9,14 @@ const nextConfig: NextConfig = {
     optimizePackageImports: ['lucide-react'],
   },
   images: {
+    // Agent portraits carry a ?v= cache-buster so a re-rendered face actually reaches
+    // people who already saw the old one. `search` is pinned to the exact value the
+    // docs recommend — leaving it open would let anyone use the optimiser on arbitrary
+    // query strings.
+    localPatterns: [
+      { pathname: '/agents/**', search: '?v=2' },
+      { pathname: '/**', search: '' },
+    ],
     remotePatterns: [
       {
         protocol: 'https',

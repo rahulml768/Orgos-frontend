@@ -203,8 +203,8 @@ export default function SignupPage() {
 
           <div className="flex flex-col gap-4">
             {[
-              { initials: 'MK', color: 'bg-[#EC4899]', label: 'Marketing Department', sub: 'Maya · Content · Raj · SEO · Sara · Ads · 4 AI employees' },
-              { initials: 'SL', color: 'bg-[#22C55E]', label: 'Sales Department', sub: 'Arjun · Sales Dir. · Priya · AE · Dev · SDR · 3 AI employees' },
+              { initials: 'MK', color: 'bg-[#EC4899]', label: 'Marketing Department', sub: 'Blake · Content · Reese · SEO · Logan · Ads · 4 AI employees' },
+              { initials: 'SL', color: 'bg-[#22C55E]', label: 'Sales Department', sub: 'Dana · Sales Dir. · Casey · AE · Jordan · SDR · 3 AI employees' },
             ].map(({ initials, color, label, sub }) => (
               <div key={label} className="rounded-[14px] border border-white/8 bg-white/4 px-4.5 py-4">
                 <div className="mb-1.5 flex items-center gap-2.5">
