@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DepartmentsClient } from '../_components/DepartmentsClient'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'AI Departments — Marketing, Sales, Support, HR & Finance',
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     title: 'OrgOS AI Departments — Your whole company, fully staffed',
     description: 'Marketing, Sales, Support, HR and Finance departments, each pre-staffed with AI specialists.',
     url: '/ai-departments',
+    images: [SITE.ogImage],
   },
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { RosterClient } from '../_components/RosterClient'
 import { ROSTER } from '../_components/agentRoster'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Meet the team — 14 AI marketing specialists',
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
     title: 'Meet your AI marketing department',
     description: 'Fourteen specialists who hand work to each other — not one chatbot wearing fourteen hats.',
     url: '/ai-team',
+    images: [SITE.ogImage],
   },
 }
 

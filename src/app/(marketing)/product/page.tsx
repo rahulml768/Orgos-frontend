@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { ProductClient } from '../_components/ProductClient'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Product — Persistent AI Employees, Integrations & Orchestration',
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     title: 'OrgOS Product — The AI OS for your company',
     description: 'Persistent AI employees, native integrations, human-in-the-loop approvals, and multi-agent orchestration.',
     url: '/product',
+    images: [SITE.ogImage],
   },
 }
 

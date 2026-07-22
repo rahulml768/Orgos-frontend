@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { DemoForm } from '../_components/DemoForm'
 import { PageGlow } from '../_components/PageGlow'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Request a demo — see your AI departments running',
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
     title: 'Request an OrgOS demo',
     description: 'See AI departments doing your actual work — planning, producing, handing off.',
     url: '/demo',
+    images: [SITE.ogImage],
   },
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { PricingClient } from '../_components/PricingClient'
 import { FAQS } from '../_components/pricingData'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Pricing — Free to start, scale as you grow',
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
     title: 'OrgOS Pricing — Simple, usage-based, free to start',
     description: 'Free forever Starter, $79/mo Growth, and custom Enterprise. Cancel any time.',
     url: '/pricing',
+    images: [SITE.ogImage],
   },
 }
 

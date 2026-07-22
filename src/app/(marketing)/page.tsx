@@ -13,6 +13,7 @@ export const metadata: Metadata = {
     title: SITE.title,
     description: SITE.description,
     url: SITE.url,
+    images: [SITE.ogImage],
   },
 }
 

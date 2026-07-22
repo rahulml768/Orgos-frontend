@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description:
     'Get help with OrgOS — setup, billing, permissions, and getting your AI team doing useful work.',
   alternates: { canonical: '/help' },
+  // See /docs — noindex while the page is a placeholder, follow so the links still pass.
+  robots: { index: false, follow: true },
 }
 
 export default function HelpPage() {

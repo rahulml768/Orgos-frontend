@@ -6,6 +6,10 @@ export const metadata: Metadata = {
   description:
     'Guides for setting up departments, connecting your tools, and defining what your AI team can do on its own.',
   alternates: { canonical: '/docs' },
+  // Thin by definition until the guides land. Indexing a near-empty page invites a
+  // low-quality impression of the whole domain and buries nothing useful — so it
+  // stays out of search (and out of the sitemap) until there is content worth finding.
+  robots: { index: false, follow: true },
 }
 
 export default function DocsPage() {

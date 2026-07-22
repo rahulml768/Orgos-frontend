@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { MarketplaceClient } from '../_components/MarketplaceClient'
+import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Marketplace — Hire verified AI agents in one click',
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
     title: 'OrgOS Marketplace — Hire any AI specialist in one click',
     description: '50+ verified AI agents. Tested before going live. Build your own and earn.',
     url: '/marketplace-agents',
+    images: [SITE.ogImage],
   },
 }
 

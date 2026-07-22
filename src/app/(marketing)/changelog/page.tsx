@@ -6,6 +6,8 @@ export const metadata: Metadata = {
   description:
     'What shipped in OrgOS — new specialists, integrations, and changes to how your AI team works.',
   alternates: { canonical: '/changelog' },
+  // See /docs — noindex while the page is a placeholder, follow so the links still pass.
+  robots: { index: false, follow: true },
 }
 
 export default function ChangelogPage() {

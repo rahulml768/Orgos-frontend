@@ -8,6 +8,10 @@ export const SITE = {
     'OrgOS is the AI operating system for modern companies. Build an AI team that collaborates with your people — orchestrated across Marketing, Sales, Support, HR and Finance, automated end-to-end, with you always in control.',
   tagline: 'AI + Human · Together. Orchestrated. Automated.',
   twitter: '@orgos',
+  // Share card. Next replaces a nested `openGraph` object wholesale rather than merging
+  // it, so any page that sets its own openGraph drops the one inherited from the layout
+  // — which is why every such page repeats `images: [SITE.ogImage]` explicitly.
+  ogImage: { url: '/og', width: 1200, height: 630 },
 } as const
 
 // Public marketing routes. Note: /departments and /marketplace are already used

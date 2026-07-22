@@ -37,12 +37,14 @@ export const metadata: Metadata = {
     description: SITE.description,
     url: SITE.url,
     locale: 'en_US',
+    images: [SITE.ogImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: SITE.title,
     description: SITE.description,
     creator: SITE.twitter,
+    images: [SITE.ogImage],
   },
   robots: {
     index: true,
