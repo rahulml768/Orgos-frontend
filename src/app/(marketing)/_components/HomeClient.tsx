@@ -142,7 +142,9 @@ export function HomeClient() {
             <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.4)', letterSpacing: '.5px', textTransform: 'uppercase' }}>Live activity</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[['blake', ACCENT.pink, 'Blake drafted 3 posts'], ['sales-jordan', ACCENT.green, 'Jordan found 12 leads'], ['hr-harper', ACCENT.blue, 'Harper closed 4 tickets']].map(([slug, c, t]) => (
+            {/* A human line sits in the same feed on purpose — the loop is people AND AI,
+                and an all-AI ticker quietly says otherwise. */}
+            {[['blake', ACCENT.pink, 'Blake drafted 3 posts'], ['sales-jordan', ACCENT.green, 'Jordan found 12 leads'], ['human-founder', '#FFFFFF', 'You approved 2 campaigns'], ['hr-harper', ACCENT.blue, 'Harper closed 4 tickets']].map(([slug, c, t]) => (
               <div key={t} className="a-slidein" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <img src={avatarUrl(slug as string)} alt="" width={22} height={22} style={{ width: 22, height: 22, borderRadius: 5, objectFit: 'cover', flexShrink: 0 }} />
                 <span style={{ fontSize: 11.5, color: 'rgba(255,255,255,.5)' }}>{t}</span>
@@ -665,8 +667,8 @@ export function HomeClient() {
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom,rgba(255,255,255,.012) 0%,#060606 100%)', pointerEvents: 'none', zIndex: 0 }} />
         <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center', marginBottom: 36 }}>
-            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Your AI Departments</p>
-            <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>Everyone working. All at once.</h3>
+            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Your team · human + AI</p>
+            <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>Your people and your AI, on one roster.</h3>
           </div>
           <BrowserFrame className="reveal-scale" url="app.orgos.ai / departments"><TeamMock /></BrowserFrame>
         </div>

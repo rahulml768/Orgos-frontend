@@ -224,13 +224,21 @@ export function OrchestratorMock() {
 
 /* ── AI TEAM ── */
 export function TeamMock() {
-  const team = [
+  // Humans lead the list on purpose: the product is a mixed team, and a roster that
+  // shows only AI reads as "replaces your people" — the opposite of the promise.
+  type Member = { i: string; c: string; slug?: string; n: string; r: string; t: string; p: number; human?: boolean }
+  // Row 1 is your people, rows 2–3 are the AI. Reading order does the explaining:
+  // humans set direction and sign off, AI carries the volume underneath.
+  const team: Member[] = [
+    { i: 'YO', c: '#0D0D0D', slug: 'human-founder', n: 'You', r: 'Founder · Strategy', t: 'Set Q3 goals · approved 3 campaigns', p: 100, human: true },
+    { i: 'SA', c: '#64748B', slug: 'human-lead', n: 'Sana', r: 'Head of Growth', t: 'Reviewing Blake’s Q3 drafts', p: 70, human: true },
+    { i: 'MA', c: '#64748B', slug: 'human-ops', n: 'Maya', r: 'Ops Lead', t: 'Cleared 2 escalations from Harper', p: 85, human: true },
     { i: 'BL', c: '#EC4899', slug: 'blake', n: 'Blake', r: 'Content · Marketing', t: 'Writing Q3 posts — 8/12 done', p: 66 },
     { i: 'JO', c: '#22C55E', slug: 'sales-jordan', n: 'Jordan', r: 'SDR · Sales', t: 'Enriching 48 leads from campaign', p: 40 },
     { i: 'HA', c: '#3B82F6', slug: 'hr-harper', n: 'Harper', r: 'HR Director · People', t: '47 tickets resolved · NPS 78', p: 90 },
     { i: 'RE', c: '#EC4899', slug: 'reese', n: 'Reese', r: 'SEO · Marketing', t: 'Competitor keyword audit running', p: 55 },
-    { i: 'MO', c: '#8B5CF6', n: 'Morgan', r: 'CFO · Finance', t: 'Weekly P&L sent to Slack', p: 100 },
-    { i: 'HA', c: '#F59E0B', slug: 'hr-harper', n: 'Harper', r: 'HR Dir · People', t: 'Screening 3 Data Analyst candidates', p: 30 },
+    { i: 'MO', c: '#8B5CF6', slug: 'morgan', n: 'Morgan', r: 'CFO · Finance', t: 'Weekly P&L sent to Slack', p: 100 },
+    { i: 'DA', c: '#22C55E', slug: 'sales-dana', n: 'Dana', r: 'AE · Sales', t: 'Booked 6 demos this week', p: 45 },
   ]
   const dotColor = (i: string) => (i === 'NR' ? '#F59E0B' : '#22C55E')
   return (
@@ -251,15 +259,23 @@ export function TeamMock() {
       </div>
       <div style={{ padding: '22px 28px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <div><h3 style={{ fontSize: 15, fontWeight: 800, color: '#0D0D0D', margin: '0 0 2px' }}>Your AI Team</h3><p style={{ fontSize: 11, color: '#9CA3AF', margin: 0 }}>12 employees across 5 departments · all active</p></div>
+          <div><h3 style={{ fontSize: 15, fontWeight: 800, color: '#0D0D0D', margin: '0 0 2px' }}>Your Team</h3><p style={{ fontSize: 11, color: '#9CA3AF', margin: 0 }}>3 people + 12 AI employees · working together</p></div>
           <div style={{ padding: '6px 14px', background: '#0D0D0D', borderRadius: 7, fontSize: 11, fontWeight: 600, color: '#fff' }}>+ Hire Department</div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10 }}>
           {team.map(m => (
-            <div key={m.n} style={{ background: '#fff', border: '1px solid #EBEBED', borderRadius: 12, padding: 14 }}>
+            <div key={m.n} style={{ background: '#fff', border: `1px solid ${m.human ? '#DDD6FE' : '#EBEBED'}`, borderRadius: 12, padding: 14 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                 <Avatar initials={m.i} color={m.c} slug={m.slug} size={30} />
-                <div><p style={{ fontSize: 12, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>{m.n}</p><p style={{ fontSize: 10, color: '#9CA3AF', margin: 0 }}>{m.r}</p></div>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 12, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>
+                    {m.n}
+                    {m.human && (
+                      <span style={{ marginLeft: 5, fontSize: 8, fontWeight: 800, color: '#6D28D9', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: 100, padding: '1px 5px', letterSpacing: '.3px', verticalAlign: 'middle' }}>HUMAN</span>
+                    )}
+                  </p>
+                  <p style={{ fontSize: 10, color: '#9CA3AF', margin: 0 }}>{m.r}</p>
+                </div>
                 <div style={{ marginLeft: 'auto', width: 6, height: 6, background: dotColor(m.i), borderRadius: '50%' }} />
               </div>
               <p style={{ fontSize: 10.5, color: '#6B7280', margin: '0 0 7px', lineHeight: 1.5 }}>{m.t}</p>
