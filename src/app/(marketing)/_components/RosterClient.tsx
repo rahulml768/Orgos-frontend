@@ -31,7 +31,8 @@ export function RosterClient() {
           Not a chatbot with {total} personalities — separate specialists who hand work to
           each other. Reese finds the keyword, Blake writes the post, Jordan makes the
           image, Sage builds the page that captures the lead, Noa tells you which one
-          worked. Then Sales picks it up.
+          worked. Then Sales picks it up. Your own teammates join the same roster — they
+          get briefed, do work and sign off right alongside them.
         </p>
 
         {/* Alex comes before the tabs, not inside them. The tabs are departments; Alex
@@ -110,6 +111,33 @@ export function RosterClient() {
               </div>
             </button>
           ))}
+
+          {/* Your own people belong on this roster too. A team page that lists only AI
+              reads as a replacement pitch; the product is a mixed team, so the invite
+              sits in the grid beside them rather than in a footer nobody reaches. */}
+          <div style={{
+            border: '1.5px dashed rgba(255,255,255,.14)', borderRadius: 16, display: 'flex',
+            flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+            padding: '32px 24px', textAlign: 'center', background: 'rgba(139,92,246,.04)',
+          }}>
+            <div style={{ width: 46, height: 46, borderRadius: 13, background: 'rgba(139,92,246,.12)', border: '1px solid rgba(139,92,246,.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="8.5" cy="7" r="3.2" stroke="#A78BFA" strokeWidth="1.4" />
+                <path d="M2.5 17c0-3.1 2.7-5.3 6-5.3s6 2.2 6 5.3" stroke="#A78BFA" strokeWidth="1.4" strokeLinecap="round" />
+                <path d="M16 5.5v5M13.5 8h5" stroke="#A78BFA" strokeWidth="1.4" strokeLinecap="round" />
+              </svg>
+            </div>
+            <p style={{ fontSize: 15, fontWeight: 700, color: 'rgba(255,255,255,.75)', margin: '0 0 8px' }}>
+              And your own people
+            </p>
+            <p style={{ fontSize: 13, color: 'rgba(255,255,255,.32)', lineHeight: 1.65, margin: '0 0 18px', maxWidth: 210 }}>
+              Invite your teammates into the same workspace. They get briefed, assigned and
+              approve work exactly like the specialists above.
+            </p>
+            <Link href="/demo" style={{ background: '#fff', color: '#060606', borderRadius: 9, padding: '10px 22px', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
+              Invite your team →
+            </Link>
+          </div>
         </div>
       </main>
 

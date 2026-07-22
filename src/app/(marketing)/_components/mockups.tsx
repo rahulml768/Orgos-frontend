@@ -167,13 +167,13 @@ export function OrchestratorMock() {
         <div style={navItem('')}><span style={navTxt()}>Departments</span></div>
         <div style={{ ...sideHead, marginTop: 8 }}>Threads</div>
         <div style={{ ...navItem('', false, true) }}><div><p style={{ fontSize: 11, fontWeight: 600, color: '#ccc', margin: '0 0 2px' }}>Blake → Jordan handoff</p><p style={{ fontSize: 10, color: '#555', margin: 0 }}>Campaign leads</p></div></div>
-        <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Q3 Content Plan</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Blake, Reese, Noa</p></div></div>
+        <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Q3 Content Plan</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Sana, Blake, Reese</p></div></div>
         <div style={navItem('')}><div><p style={{ fontSize: 11, color: '#666', margin: '0 0 2px' }}>Finance Review</p><p style={{ fontSize: 10, color: '#444', margin: 0 }}>Morgan, River</p></div></div>
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', background: '#fff' }}>
         <div style={{ padding: '14px 20px', borderBottom: '1px solid #F0F0F2', display: 'flex', alignItems: 'center', gap: 10 }}>
           <Avatar initials="AX" color="#8B5CF6" slug="alex" size={30} />
-          <div><p style={{ fontSize: 13, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>Orchestrator</p><p style={{ fontSize: 10.5, color: '#9CA3AF', margin: 0 }}>Blake, Jordan, Dana, Harper · all active</p></div>
+          <div><p style={{ fontSize: 13, fontWeight: 700, color: '#0D0D0D', margin: 0 }}>Orchestrator</p><p style={{ fontSize: 10.5, color: '#9CA3AF', margin: 0 }}>Sana, Maya · Blake, Jordan, Dana · human + AI</p></div>
         </div>
         <div style={{ flex: 1, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -186,12 +186,20 @@ export function OrchestratorMock() {
             <Avatar initials="AX" color="#8B5CF6" slug="alex" size={26} />
             <div style={{ maxWidth: '68%', background: '#F4F4F6', borderRadius: '2px 12px 12px 12px', padding: '10px 14px' }}>
               <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 8px', lineHeight: 1.6 }}>Got it. Campaign kicked off across your team:</p>
+              {/* A teammate sits in the same delegation list as the agents: work is assigned
+                  by what the job needs, not by whether the assignee is a person. */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 6 }}>
-                {[['blake', '#EC4899', 'Blake — 12 LinkedIn posts + email sequence', '✓ done', '#22C55E'], ['sales-jordan', '#22C55E', 'Jordan — sourcing 200 leads via Apollo', '→ running', '#2563EB'], ['sales-dana', '#F59E0B', 'Dana — setting up HubSpot pipeline', 'waiting', '#9CA3AF']].map(([i, c, t, s, sc]) => (
-                  <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    <Avatar initials="" color={c} slug={i} size={18} />
-                    <span style={{ fontSize: 11.5, color: '#374151' }}>{t}</span>
-                    <span style={{ fontSize: 9.5, color: sc, fontWeight: 600 }}>{s}</span>
+                {([
+                  { slug: 'blake', c: '#EC4899', t: 'Blake — 12 LinkedIn posts + email sequence', s: '✓ done', sc: '#22C55E' },
+                  { slug: 'human-lead', c: '#64748B', t: 'Sana — brand story + final copy pass', s: '→ in progress', sc: '#6D28D9', human: true },
+                  { slug: 'sales-jordan', c: '#22C55E', t: 'Jordan — sourcing 200 leads via Apollo', s: '→ running', sc: '#2563EB' },
+                  { slug: 'sales-dana', c: '#F59E0B', t: 'Dana — setting up HubSpot pipeline', s: 'waiting', sc: '#9CA3AF' },
+                ] as { slug: string; c: string; t: string; s: string; sc: string; human?: boolean }[]).map(r => (
+                  <div key={r.t} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    <Avatar initials="" color={r.c} slug={r.slug} size={18} />
+                    <span style={{ fontSize: 11.5, color: '#374151' }}>{r.t}</span>
+                    {r.human && <span style={{ fontSize: 8, fontWeight: 800, color: '#6D28D9', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: 100, padding: '1px 5px', letterSpacing: '.3px' }}>HUMAN</span>}
+                    <span style={{ fontSize: 9.5, color: r.sc, fontWeight: 600 }}>{r.s}</span>
                   </div>
                 ))}
               </div>
@@ -205,10 +213,25 @@ export function OrchestratorMock() {
               <p style={{ fontSize: 9.5, color: '#EC4899', margin: 0, fontWeight: 500 }}>Blake · Marketing · 10:48 AM</p>
             </div>
           </div>
+          {/* The hand-off runs both ways: the agent drafts, the person sharpens it and
+              sends it back. Without this the thread reads as AI-only with a human watching. */}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            <Avatar initials="SA" color="#64748B" slug="human-lead" size={26} />
+            <div style={{ maxWidth: '65%', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: '2px 12px 12px 12px', padding: '10px 14px' }}>
+              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Sharpened the hook and locked the brand story — Blake&apos;s draft was solid. Sending it back to schedule.</p>
+              <p style={{ fontSize: 9.5, color: '#6D28D9', margin: 0, fontWeight: 500 }}>Sana · Head of Growth · Human · 11:02 AM</p>
+            </div>
+          </div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 10, padding: '10px 16px', flexWrap: 'wrap' }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke="#F59E0B" strokeWidth="1.3" strokeLinejoin="round" /></svg>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#92400E' }}>Casey wants to send 250 cold emails — needs your approval</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#92400E' }}>Casey wants to send 250 cold emails — waiting on</span>
+              {/* The approver is a named person, not an anonymous gate — the sign-off above
+                  the work is where "you stay in control" actually lives. */}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Avatar initials="MA" color="#64748B" slug="human-ops" size={18} />
+                <span style={{ fontSize: 12, fontWeight: 700, color: '#92400E' }}>Maya · Ops Lead</span>
+              </span>
               <span style={{ background: '#0D0D0D', color: '#fff', borderRadius: 7, padding: '5px 12px', fontSize: 11.5, fontWeight: 700 }}>Approve</span>
               <span style={{ border: '1px solid #E8E8EC', borderRadius: 7, padding: '5px 12px', fontSize: 11.5, fontWeight: 500, color: '#6B7280' }}>Review</span>
             </div>
@@ -216,7 +239,7 @@ export function OrchestratorMock() {
         </div>
         <div style={{ padding: '11px 16px', borderTop: '1px solid #F0F0F2' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#F4F4F6', borderRadius: 10, padding: '8px 14px' }}>
-            <span style={{ fontSize: 12.5, color: '#C4C4CC', flex: 1 }}>Message your AI team…</span>
+            <span style={{ fontSize: 12.5, color: '#C4C4CC', flex: 1 }}>Message your team…</span>
             <svg width="14" height="14" viewBox="0 0 15 15" fill="none"><path d="M2 7.5h11M8 3.5l4 4-4 4" stroke="#9CA3AF" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </div>
         </div>
