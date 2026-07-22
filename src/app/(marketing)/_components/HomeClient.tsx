@@ -37,13 +37,6 @@ const HERO_PILLS = [
 
 const TICKER = ['HubSpot', 'Salesforce', 'Slack', 'Gmail', 'LinkedIn', 'Apollo', 'Notion', 'Stripe', 'Zendesk', 'Intercom', 'QuickBooks', 'Google Analytics']
 
-const STATS = [
-  { target: '400', suffix: '', label: 'companies running an AI team' },
-  { target: '12000', suffix: '+', label: 'tasks completed daily' },
-  { target: '5', suffix: ' min', label: 'avg setup time' },
-  { target: '4.9', suffix: '★', label: 'avg customer rating' },
-]
-
 const PROOF = [
   { big: '5×', t: 'more output than a human team of the same size' },
   { big: '24/7', t: 'always on - no sick days, no holidays, no context switches' },
@@ -339,18 +332,6 @@ export function HomeClient() {
           ))}
         </div>
       </div>
-
-      {/* ── STATS COUNTERS ── */}
-      <section style={{ padding: '80px 40px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-        <div className="stats-grid" style={{ maxWidth: 1260, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 1, background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 16, overflow: 'hidden' }}>
-          {STATS.map((s, i) => (
-            <div key={s.label} className={`reveal ${i ? `reveal-d${i}` : ''}`} style={{ background: '#060606', padding: '40px 36px', textAlign: 'center' }}>
-              <p className="counter" data-target={s.target} data-suffix={s.suffix} style={{ fontSize: 56, fontWeight: 800, color: '#fff', letterSpacing: '-2px', margin: '0 0 6px' }}>0</p>
-              <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,.28)', margin: 0 }}>{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
 
       {/* ── AI + HUMAN COLLABORATION ── */}
       <section style={{ padding: '120px 40px', borderTop: '1px solid rgba(255,255,255,.06)', position: 'relative', overflow: 'hidden' }}>

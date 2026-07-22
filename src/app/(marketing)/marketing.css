@@ -143,7 +143,6 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .collab-grid > div:nth-child(2) { display: none !important; }
   .orgos-site .cards-3 { grid-template-columns: 1fr 1fr !important; }
   .orgos-site .cards-4 { grid-template-columns: 1fr 1fr !important; }
-  .orgos-site .stats-grid { grid-template-columns: 1fr 1fr !important; }
   .orgos-site .hero-float { display: none !important; }
   .orgos-site .hero-h1 { font-size: 64px !important; letter-spacing: -2.5px !important; }
   .orgos-site .h2-xl { font-size: 40px !important; letter-spacing: -1.5px !important; }
@@ -153,8 +152,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 }
 @media (max-width: 640px) {
   .orgos-site .cards-3,
-  .orgos-site .cards-4,
-  .orgos-site .stats-grid { grid-template-columns: 1fr !important; }
+  .orgos-site .cards-4 { grid-template-columns: 1fr !important; }
   .orgos-site .hero-h1 { font-size: 44px !important; letter-spacing: -1.5px !important; }
   .orgos-site .hero-tagline { flex-wrap: wrap; }
   .orgos-site .hero-tagline-sep, .orgos-site .hero-tagline-sub { display: none; }
