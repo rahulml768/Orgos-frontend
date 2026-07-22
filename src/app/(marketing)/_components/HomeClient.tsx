@@ -38,7 +38,7 @@ const HERO_PILLS = [
 const TICKER = ['HubSpot', 'Salesforce', 'Slack', 'Gmail', 'LinkedIn', 'Apollo', 'Notion', 'Stripe', 'Zendesk', 'Intercom', 'QuickBooks', 'Google Analytics']
 
 const PROOF = [
-  { big: '5×', t: 'more output than a human team of the same size' },
+  { big: '0', t: 'invented figures - every number is traced to a real source, or flagged for you to fill' },
   { big: '24/7', t: 'always on - no sick days, no holidays, no context switches' },
   { big: '100%', t: 'human oversight on every sensitive action via approval flows' },
 ]
