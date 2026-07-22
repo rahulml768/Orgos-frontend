@@ -3,9 +3,9 @@ export const SITE = {
   name: 'OrgOS',
   // Root marketing domain. The product app lives on the `app.` subdomain.
   url: process.env.NEXT_PUBLIC_SITE_URL || 'https://orgos.ai',
-  title: 'OrgOS — Hire AI Employees for Every Department',
+  title: 'OrgOS — Build Your Organization with an AI Team',
   description:
-    'OrgOS is the AI operating system for modern companies. Hire AI employees that collaborate with your human team — orchestrated across Marketing, Sales, Support, HR and Finance, automated end-to-end, with you always in control.',
+    'OrgOS is the AI operating system for modern companies. Build an AI team that collaborates with your people — orchestrated across Marketing, Sales, Support, HR and Finance, automated end-to-end, with you always in control.',
   tagline: 'AI + Human · Together. Orchestrated. Automated.',
   twitter: '@orgos',
 } as const
@@ -21,4 +21,8 @@ export const MARKETING_ROUTES = {
   team: '/ai-team',
   marketplace: '/marketplace-agents',
   pricing: '/pricing',
+  blog: '/blog',
+  docs: '/docs',
+  changelog: '/changelog',
+  help: '/help',
 } as const

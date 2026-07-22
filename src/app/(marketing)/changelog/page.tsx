@@ -1,0 +1,19 @@
+import type { Metadata } from 'next'
+import { ResourceStub } from '../_components/ResourceStub'
+
+export const metadata: Metadata = {
+  title: 'Changelog — OrgOS',
+  description:
+    'What shipped in OrgOS — new specialists, integrations, and changes to how your AI team works.',
+  alternates: { canonical: '/changelog' },
+}
+
+export default function ChangelogPage() {
+  return (
+    <ResourceStub
+      eyebrow="Changelog"
+      title="Shipping notes, coming shortly."
+      body="We are moving quickly — new specialists, integrations, and changes to how your team is orchestrated. The public log of what shipped and when goes up here. Want to know what changed this week? Ask us."
+    />
+  )
+}

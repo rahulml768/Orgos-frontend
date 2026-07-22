@@ -38,7 +38,7 @@ const HERO_PILLS = [
 const TICKER = ['HubSpot', 'Salesforce', 'Slack', 'Gmail', 'LinkedIn', 'Apollo', 'Notion', 'Stripe', 'Zendesk', 'Intercom', 'QuickBooks', 'Google Analytics']
 
 const STATS = [
-  { target: '400', suffix: '', label: 'companies running AI employees' },
+  { target: '400', suffix: '', label: 'companies running an AI team' },
   { target: '12000', suffix: '+', label: 'tasks completed daily' },
   { target: '5', suffix: ' min', label: 'avg setup time' },
   { target: '4.9', suffix: '★', label: 'avg customer rating' },
@@ -72,7 +72,7 @@ const STEPS = [
   { n: '01', title: 'Tell us about your company', body: 'Name, industry, size. Your AI team reads this before day one.' },
   { n: '02', title: 'Pick your departments', body: 'Each arrives pre-staffed with the right specialists.' },
   { n: '03', title: 'Connect your tools', body: 'One-click OAuth. HubSpot, Gmail, Slack, and 10+ more.' },
-  { n: '04 · Done', title: 'Meet your team', body: 'Your AI employees are active. They work proactively, you stay in control.', done: true },
+  { n: '04 · Done', title: 'Meet your team', body: 'Your AI team is active. They work proactively, you stay in control.', done: true },
 ]
 
 const DEPTS = [
@@ -181,12 +181,12 @@ export function HomeClient() {
           </h1>
 
           <p className="reveal reveal-d2 in" style={{ fontSize: 20, color: 'rgba(255,255,255,.36)', lineHeight: 1.7, maxWidth: 560, margin: '0 0 52px', fontWeight: 400 }}>
-            AI employees that collaborate with your human team — orchestrated across departments, automated end-to-end, with you always in control. This is how modern companies run.
+            An AI team that collaborates with your human team — orchestrated across departments, automated end-to-end, with you always in control. This is how modern companies run.
           </p>
 
           <div className="reveal reveal-d3 in" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 72 }}>
             <Link href={ROUTES.SIGNUP} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '16px 32px', background: '#fff', color: '#060606', borderRadius: 11, fontSize: 15, fontWeight: 800, letterSpacing: '-.2px' }}>
-              Hire your first department
+              Build your organization
               <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 7.5h11M8 3.5l4 4-4 4" stroke="#060606" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </Link>
             <Link href={MARKETING_ROUTES.product} className="btn-ghost" style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '16px 26px', border: '1px solid rgba(255,255,255,.12)', color: 'rgba(255,255,255,.5)', borderRadius: 11, fontSize: 15, fontWeight: 600 }}>
@@ -359,7 +359,7 @@ export function HomeClient() {
           <div style={{ textAlign: 'center', marginBottom: 80 }}>
             <div className="section-label reveal">AI + Human Collaboration</div>
             <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Your team, <span style={{ color: 'rgba(139,92,246,.9)' }}>supercharged.</span></h2>
-            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>AI employees don&apos;t replace your people — they amplify them. Humans set strategy, approve decisions, and handle nuance. AI does the volume, speed, and consistency.</p>
+            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>Your AI team doesn&apos;t replace your people — it amplifies them. Humans set strategy, approve decisions, and handle nuance. AI does the volume, speed, and consistency.</p>
           </div>
 
           <div className="reveal-scale collab-diagram" style={{ background: 'rgba(255,255,255,.025)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 24, padding: '56px 48px', marginBottom: 60, position: 'relative', overflow: 'hidden' }}>
@@ -459,7 +459,7 @@ export function HomeClient() {
 
             <div>
               <div className="section-label reveal">Orchestrated Workflows</div>
-              <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-2px', color: '#fff', margin: '0 0 24px' }}>Your AI employees work <span style={{ color: 'rgba(34,197,94,.9)' }}>as a team.</span></h2>
+              <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-2px', color: '#fff', margin: '0 0 24px' }}>Your AI team works <span style={{ color: 'rgba(34,197,94,.9)' }}>like a real one.</span></h2>
               <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 36px' }}>OrgOS orchestrates work across all departments automatically. Marketing generates leads → Sales qualifies and reaches out → Support onboards. No manual handoff. No dropped context.</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {[['Automatic cross-dept handoffs', 'Work flows from one team to the next with full context preserved'], ['Configurable triggers & conditions', 'Define when to escalate, pause, or notify — no code needed'], ['Full audit trail', 'Every action logged — who did what, when, and why']].map(([t, s], i) => (

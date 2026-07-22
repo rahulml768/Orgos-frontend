@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { MARKETING_ROUTES } from '@/lib/site'
@@ -14,8 +15,39 @@ const LINKS = [
   { label: 'Pricing', href: MARKETING_ROUTES.pricing },
 ]
 
+const RESOURCES = [
+  { label: 'Blog', href: MARKETING_ROUTES.blog },
+  { label: 'Documentation', href: MARKETING_ROUTES.docs },
+  { label: 'Changelog', href: MARKETING_ROUTES.changelog },
+  { label: 'Help Center', href: MARKETING_ROUTES.help },
+]
+
 export function SiteNav() {
   const pathname = usePathname()
+  const [resourcesOpen, setResourcesOpen] = useState(false)
+  const resourcesRef = useRef<HTMLDivElement>(null)
+
+  // Close on an outside click or Escape. Both listeners are attached only while the
+  // menu is open, so a closed nav costs nothing.
+  useEffect(() => {
+    if (!resourcesOpen) return
+    const onPointerDown = (e: MouseEvent) => {
+      if (resourcesRef.current && !resourcesRef.current.contains(e.target as Node)) {
+        setResourcesOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setResourcesOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [resourcesOpen])
+
+  const resourceActive = RESOURCES.some(r => pathname.startsWith(r.href))
 
   return (
     <nav
@@ -64,6 +96,62 @@ export function SiteNav() {
               </Link>
             )
           })}
+
+          <div ref={resourcesRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="site-nav-link"
+              aria-expanded={resourcesOpen}
+              aria-haspopup="true"
+              onClick={() => setResourcesOpen(o => !o)}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 5,
+                padding: '7px 14px', borderRadius: 7, fontSize: 13,
+                fontWeight: resourceActive ? 700 : 500,
+                color: resourceActive || resourcesOpen ? '#fff' : 'rgba(255,255,255,.4)',
+                background: 'none', border: 'none', cursor: 'pointer',
+                fontFamily: 'inherit', transition: 'color .15s',
+              }}
+            >
+              Resources
+              <svg width="9" height="9" viewBox="0 0 10 10" fill="none" aria-hidden="true"
+                   style={{ transform: resourcesOpen ? 'rotate(180deg)' : 'none', transition: 'transform .18s' }}>
+                <path d="M2 3.5L5 6.5l3-3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+
+            {resourcesOpen && (
+              <div
+                style={{
+                  position: 'absolute', top: 'calc(100% + 8px)', left: 0, minWidth: 190,
+                  background: 'rgba(10,10,12,.98)',
+                  border: '1px solid rgba(255,255,255,.1)',
+                  borderRadius: 12, padding: 6,
+                  boxShadow: '0 20px 50px -20px rgba(0,0,0,.9)',
+                  backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)',
+                }}
+              >
+                {RESOURCES.map(r => {
+                  const active = pathname.startsWith(r.href)
+                  return (
+                    <Link
+                      key={r.href}
+                      href={r.href}
+                      className="site-nav-link"
+                      onClick={() => setResourcesOpen(false)}
+                      style={{
+                        display: 'block', padding: '9px 12px', borderRadius: 8,
+                        fontSize: 13, fontWeight: active ? 700 : 500,
+                        color: active ? '#fff' : 'rgba(255,255,255,.45)',
+                      }}
+                    >
+                      {r.label}
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
