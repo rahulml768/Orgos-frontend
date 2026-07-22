@@ -146,7 +146,6 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .stats-grid { grid-template-columns: 1fr 1fr !important; }
   .orgos-site .hero-float { display: none !important; }
   .orgos-site .hero-h1 { font-size: 64px !important; letter-spacing: -2.5px !important; }
-  .orgos-site .hero-h1 span > span:first-child { height: 62px !important; }
   .orgos-site .h2-xl { font-size: 40px !important; letter-spacing: -1.5px !important; }
   .orgos-site .h2-lg { font-size: 34px !important; letter-spacing: -1.2px !important; }
   .orgos-site .cta-h2 { font-size: 44px !important; letter-spacing: -1.5px !important; }
@@ -157,7 +156,6 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .cards-4,
   .orgos-site .stats-grid { grid-template-columns: 1fr !important; }
   .orgos-site .hero-h1 { font-size: 44px !important; letter-spacing: -1.5px !important; }
-  .orgos-site .hero-h1 span > span:first-child { height: 44px !important; }
   .orgos-site .hero-tagline { flex-wrap: wrap; }
   .orgos-site .hero-tagline-sep, .orgos-site .hero-tagline-sub { display: none; }
   .orgos-site .cta-h2 { font-size: 34px !important; letter-spacing: -1px !important; }

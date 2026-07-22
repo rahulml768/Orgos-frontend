@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import Link from 'next/link'
 import { ROUTES } from '@/lib/constants'
 import { MARKETING_ROUTES } from '@/lib/site'
@@ -26,15 +26,6 @@ function Check({ color = '#22C55E' }: { color?: string }) {
     </svg>
   )
 }
-
-const ROTATOR = [
-  { w: 'Marketer.', c: ACCENT.purple },
-  { w: 'SDR.', c: ACCENT.green },
-  { w: 'Support.', c: ACCENT.blue },
-  { w: 'HR.', c: ACCENT.amber },
-  { w: 'CFO.', c: ACCENT.pink },
-]
-const LINE_H = 96
 
 const HERO_PILLS = [
   { label: 'Marketing · 4 employees', c: ACCENT.pink },
@@ -102,23 +93,10 @@ function Star() {
 
 export function HomeClient() {
   useMarketingAnim()
-  const rotatorRef = useRef<HTMLSpanElement>(null)
 
-  // Word rotator + staggered workflow reveal
+  // Staggered workflow-step reveal on scroll
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let interval: ReturnType<typeof setInterval> | undefined
-    if (!prefersReduced && rotatorRef.current) {
-      let idx = 0
-      interval = setInterval(() => {
-        idx = (idx + 1) % ROTATOR.length
-        const el = rotatorRef.current
-        if (!el) return
-        // Step by the actual window height so it stays aligned across breakpoints.
-        const step = (el.parentElement?.clientHeight || LINE_H)
-        el.style.transform = `translateY(-${idx * step}px)`
-      }, 2200)
-    }
 
     const steps = ['wf-step-1', 'wf-step-2', 'wf-step-3', 'wf-step-4']
     const observers: IntersectionObserver[] = []
@@ -138,7 +116,7 @@ export function HomeClient() {
       observers.push(obs)
     })
 
-    return () => { if (interval) clearInterval(interval); observers.forEach(o => o.disconnect()) }
+    return () => { observers.forEach(o => o.disconnect()) }
   }, [])
 
   return (
@@ -194,18 +172,10 @@ export function HomeClient() {
             </div>
           </div>
 
-          <h1 className="reveal reveal-d1 in hero-h1" style={{ fontSize: 100, fontWeight: 800, lineHeight: .95, letterSpacing: '-4.5px', margin: '0 0 36px' }}>
-            <span style={{ color: '#fff', display: 'block' }}>Your AI</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-              <span style={{ display: 'inline-block', height: LINE_H, overflow: 'hidden', verticalAlign: 'top', position: 'relative' }}>
-                <span ref={rotatorRef} style={{ display: 'flex', flexDirection: 'column', transition: 'transform .5s cubic-bezier(.16,1,.3,1)' }}>
-                  {[...ROTATOR, ROTATOR[0]].map((r, i) => (
-                    <span key={i} style={{ color: r.c, lineHeight: .95, paddingBottom: 8 }}>{r.w}</span>
-                  ))}
-                </span>
-              </span>
-              <span style={{ color: 'rgba(255,255,255,.18)' }}>is here.</span>
-            </span>
+          {/* Sized to the longer second line — at 100px it ran past the 1260 container. */}
+          <h1 className="reveal reveal-d1 in hero-h1" style={{ fontSize: 76, fontWeight: 800, lineHeight: 1, letterSpacing: '-3px', margin: '0 0 36px' }}>
+            <span style={{ color: '#fff', display: 'block' }}>You own the vision.</span>
+            <span style={{ color: '#fff', display: 'block' }}>Your <span style={{ background: 'linear-gradient(90deg,#8B5CF6,#3B82F6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>organization</span> delivers it.</span>
           </h1>
 
           <p className="reveal reveal-d2 in" style={{ fontSize: 20, color: 'rgba(255,255,255,.36)', lineHeight: 1.7, maxWidth: 560, margin: '0 0 52px', fontWeight: 400 }}>
