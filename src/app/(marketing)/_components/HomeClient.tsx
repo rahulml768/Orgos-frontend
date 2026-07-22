@@ -339,7 +339,7 @@ export function HomeClient() {
         <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center', marginBottom: 80 }}>
             <div className="section-label reveal">AI + Human Collaboration</div>
-            <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Your team, <span style={{ color: 'rgba(139,92,246,.9)' }}>supercharged.</span></h2>
+            <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Your team, <span style={{ color: 'rgba(139,92,246,.9)' }}>minus the busywork.</span></h2>
             <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>Your AI team doesn&apos;t replace your people - it amplifies them. Humans set strategy, approve decisions, and handle nuance. AI does the volume, speed, and consistency.</p>
           </div>
 
