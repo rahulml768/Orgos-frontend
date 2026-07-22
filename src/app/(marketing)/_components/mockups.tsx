@@ -84,11 +84,14 @@ function Avatar({ initials, color, size = 22, slug }: {
 export function DashboardMock() {
   const statCards = [
     { bg: '#F3F4F6', pill: '+12', pillC: '#22C55E', pillBg: '#F0FDF4', num: '47', label: 'Tasks done today' },
-    { bg: '#EFF6FF', pill: '+3', pillC: '#22C55E', pillBg: '#F0FDF4', num: '12', label: 'AI Employees' },
+    { bg: '#EFF6FF', pill: '+3', pillC: '#22C55E', pillBg: '#F0FDF4', num: '3 + 12', label: 'People + AI' },
     { bg: '#FFFBEB', pill: 'review', pillC: '#D97706', pillBg: '#FFFBEB', num: '2', label: 'Needs Approval' },
     { bg: '#F0FDF4', pill: 'on track', pillC: '#22C55E', pillBg: '#F0FDF4', num: '5', label: 'Running Now' },
   ]
+  // The human sign-off sits at the top of the same feed, directly above the AI work it
+  // released — the loop shown as one stream rather than claimed in a caption.
   const feed = [
+    { i: 'YO', c: '#0D0D0D', slug: 'human-founder', t: 'You approved Blake’s Q3 content calendar', m: 'You · just now', s: 'Approved', sc: '#6D28D9', sb: '#F5F3FF' },
     { i: 'BL', c: '#EC4899', slug: 'blake', t: 'Blake published Q3 LinkedIn content calendar', m: 'Marketing · 2 min ago', s: 'Done', sc: '#22C55E', sb: '#F0FDF4' },
     { i: 'JO', c: '#22C55E', slug: 'sales-jordan', t: 'Jordan enriched 48 leads from LinkedIn campaign', m: 'Sales · 5 min ago', s: 'Running', sc: '#2563EB', sb: '#EFF6FF' },
     { i: 'DA', c: '#F59E0B', slug: 'sales-dana', t: 'Dana updated pipeline — 12 demos booked this week', m: 'Sales · 18 min ago', s: 'Approval', sc: '#D97706', sb: '#FFFBEB' },
@@ -108,7 +111,7 @@ export function DashboardMock() {
         <div style={{ marginTop: 'auto', padding: '12px 9px 4px', borderTop: '1px solid rgba(255,255,255,.08)' }}>
           <p style={{ fontSize: 9, fontWeight: 700, color: '#444', letterSpacing: '.5px', textTransform: 'uppercase', margin: '0 0 8px' }}>Active now</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[['BL', '#EC4899', 'Blake', 'blake'], ['JO', '#22C55E', 'Jordan', 'sales-jordan'], ['HA', '#3B82F6', 'Harper', 'hr-harper']].map(([i, c, n, s]) => (
+            {[['YO', '#0D0D0D', 'You', 'human-founder'], ['SA', '#64748B', 'Sana', 'human-lead'], ['BL', '#EC4899', 'Blake', 'blake'], ['JO', '#22C55E', 'Jordan', 'sales-jordan'], ['HA', '#3B82F6', 'Harper', 'hr-harper']].map(([i, c, n, s]) => (
               <div key={n} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <Avatar initials={i} color={c} slug={s} />
                 <span style={{ fontSize: 11, color: '#777' }}>{n}</span>
@@ -120,7 +123,7 @@ export function DashboardMock() {
       </div>
       <div style={{ padding: '20px 24px', overflow: 'hidden' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
-          <div><h3 style={{ fontSize: 15, fontWeight: 800, color: '#0D0D0D', margin: '0 0 2px' }}>Good morning, Alex 👋</h3><p style={{ fontSize: 11, color: '#9CA3AF', margin: 0 }}>Tuesday, July 8 · 3 employees active</p></div>
+          <div><h3 style={{ fontSize: 15, fontWeight: 800, color: '#0D0D0D', margin: '0 0 2px' }}>Good morning, Sana 👋</h3><p style={{ fontSize: 11, color: '#9CA3AF', margin: 0 }}>Tuesday, July 8 · 2 teammates + 5 AI active</p></div>
           <div style={{ padding: '6px 12px', background: '#0D0D0D', borderRadius: 7, fontSize: 11, fontWeight: 600, color: '#fff' }}>+ New Task</div>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 10, marginBottom: 16 }}>
