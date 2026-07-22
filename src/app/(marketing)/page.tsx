@@ -30,11 +30,11 @@ const softwareJsonLd = {
     priceCurrency: 'USD',
     description: 'Free forever Starter plan - one AI teammate, one department.',
   },
-  aggregateRating: {
-    '@type': 'AggregateRating',
-    ratingValue: '4.9',
-    ratingCount: '400',
-  },
+  // No aggregateRating until real reviews exist. It carried 4.9 from 400 ratings, which
+  // no customer ever gave, and structured data is where that is most dangerous: Google
+  // renders it as stars in the result, and review markup that cannot be substantiated
+  // is a manual-action risk, not just an exaggeration. Invisible on the page, so nobody
+  // would have caught it by reading the site.
 }
 
 export default async function HomePage() {
