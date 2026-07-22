@@ -5,6 +5,7 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import Link from 'next/link'
 import { dashboardApi } from '@/lib/api/dashboard.api'
 import { briefingsApi, type Briefing } from '@/lib/api/briefings.api'
+import { proactiveApi } from '@/lib/api/proactive.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { metricsApi, type BudgetStatus } from '@/lib/api/metrics.api'
 import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
@@ -20,12 +21,6 @@ import { PromptDialog } from '@/components/ui/PromptDialog'
 import { scrollPage, pagePad } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
-
-const INTRO_LINES = [
-  "Hey — I'm Alex, your Chief of Staff here.",
-  "I keep a pulse on your teams, priorities, and what's moving at the company.",
-  "Tell me what you're working on — I'll help you figure out the next move.",
-]
 
 export default function DashboardPage() {
   const { getToken, isSignedIn } = useAuthToken()
@@ -53,34 +48,50 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState('all')
 
-  // CEO intro animation
-  const [shownLines, setShownLines] = useState<string[]>([])
-  const [typingLine, setTypingLine] = useState('')
-  const [animDone, setAnimDone] = useState(false)
-  const animRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // Proactive check-in — Alex runs this on his own each morning; the button lets the
+  // founder trigger one now. The endpoint ACKs immediately and the digest lands in the
+  // briefing asynchronously, so we poll getLatest until a newer one appears.
+  const [proactiveRunning, setProactiveRunning] = useState(false)
+  const [proactiveNote, setProactiveNote] = useState('')
+  const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (pollRef.current) clearTimeout(pollRef.current) }, [])
 
-  useEffect(() => {
-    const seen = localStorage.getItem('orgos_ceo_intro_seen')
-    if (seen) { setAnimDone(true); setShownLines(INTRO_LINES); return }
-    let cancelled = false, li = 0, ci = 0
-    const tick = () => {
-      if (cancelled) return
-      const line = INTRO_LINES[li]
-      if (ci <= line.length) {
-        setTypingLine(line.slice(0, ci++))
-        animRef.current = setTimeout(tick, 26)
-      } else {
-        setShownLines(prev => [...prev, line])
-        setTypingLine('')
-        li++; ci = 0
-        if (li < INTRO_LINES.length) animRef.current = setTimeout(tick, 380)
-        else { setAnimDone(true); localStorage.setItem('orgos_ceo_intro_seen', '1') }
+  const runProactiveCheck = async () => {
+    if (proactiveRunning) return
+    setProactiveRunning(true)
+    setProactiveNote('On it — scanning tasks, goals, and what’s landing soon…')
+    const startedId = briefing?.id ?? null
+    try {
+      const token = await getToken()
+      if (!token) { setProactiveRunning(false); return }
+      await proactiveApi.run(token)
+      // Poll for the fresh digest — it replaces the briefing when the pass finishes.
+      let tries = 0
+      const poll = async () => {
+        tries += 1
+        try {
+          const b = await briefingsApi.getLatest(token)
+          if (b && b.id !== startedId) {
+            setBriefing(b)
+            setPageCache(CK_BRIEF, b)
+            setProactiveRunning(false)
+            setProactiveNote('')
+            return
+          }
+        } catch { /* keep polling */ }
+        if (tries >= 9) {
+          setProactiveRunning(false)
+          setProactiveNote('Still working — the check-in will land in your briefing and inbox shortly.')
+          return
+        }
+        pollRef.current = setTimeout(() => void poll(), 5000)
       }
+      pollRef.current = setTimeout(() => void poll(), 5000)
+    } catch {
+      setProactiveRunning(false)
+      setProactiveNote('Couldn’t start a check just now — try again in a moment.')
     }
-    animRef.current = setTimeout(tick, 500)
-    return () => { cancelled = true; if (animRef.current) clearTimeout(animRef.current) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }
 
   useEffect(() => {
     if (!isSignedIn) { setLoading(false); return }
@@ -356,77 +367,100 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* CEO Assistant — owners/admins only (chat.alex permission) */}
+        {/* Alex — proactive-first. He works in the background and surfaces what needs the
+            founder without being asked; chat is the secondary path, not the headline. */}
         {showAlex ? (
-        <div className="relative mb-4 overflow-hidden rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
-          {/* Soft violet wash instead of a dark block — keeps Alex as the hero, lighter. */}
+        <div className="mb-4 overflow-hidden rounded-2xl border border-[#e7e3f3] bg-white shadow-soft">
+          {/* Dark hero band — signals the always-on brain. Kept to the header so the
+              digest below stays on a light surface (MarkdownText renders dark-on-light). */}
           <div
-            className="pointer-events-none absolute inset-y-0 right-0 w-2/3"
-            style={{ background: 'radial-gradient(120% 120% at 100% 0%, rgba(139,92,246,.09), transparent 60%)' }}
-          />
-          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-4">
-            {/* Avatar — Alex's real portrait */}
-            <div className="relative shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
-              <img src={alexAvatar} alt="" className="h-11 w-11 rounded-[13px] object-cover ring-2 ring-[#8B5CF6]/25" />
-              <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-white bg-[#22C55E]" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="mb-2.5 flex items-center gap-2">
-                <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
-                <span className="rounded-full bg-[#F5F3FF] px-[9px] py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">CEO Assistant</span>
+            className="relative flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+            style={{ background: 'linear-gradient(120deg, #1b1830 0%, #221a3d 55%, #0f0d1a 100%)' }}
+          >
+            <div
+              className="pointer-events-none absolute inset-y-0 right-0 w-1/2"
+              style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgba(139,92,246,.28), transparent 60%)' }}
+            />
+            <div className="relative flex items-center gap-3">
+              <div className="relative shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
+                <img src={alexAvatar} alt="" className="h-11 w-11 rounded-[13px] object-cover ring-2 ring-[#8B5CF6]/40" />
+                <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-[#1b1830] bg-[#22C55E]" />
               </div>
-
-              <div className="mb-4 flex min-h-[56px] flex-col gap-[5px]">
-                {shownLines.map((line, i) => (
-                  <p key={i} className="animate-fade-up text-[13px] leading-[1.6] text-[#374151]">{line}</p>
-                ))}
-                {typingLine && (
-                  <p className="text-[13px] leading-[1.6] text-[#374151]">
-                    {typingLine}
-                    <span className="ml-0.5 inline-block h-3.5 w-0.5 animate-pulse bg-[#9CA3AF] align-middle" />
-                  </p>
-                )}
-              </div>
-
-              {animDone && (
-                <div className="flex flex-col gap-3">
-                  <Link
-                    href={ROUTES.CHAT}
-                    className="group flex items-center gap-2.5 rounded-xl border border-[#e6e9ef] bg-[#f6f7f9] px-3.5 py-2.5 transition hover:border-[#d6d9e0] hover:bg-[#f0f1f4]"
-                  >
-                    <span className="flex-1 truncate text-[12.5px] text-[#9aa0b3]">Ask anything… e.g. What should I focus on today?</span>
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0D0D0D] transition group-hover:scale-105">
-                      <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
-                        <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                      </svg>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-[13.5px] font-semibold text-white">Alex</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#C4B5FD]">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#34D399]" />
                     </span>
-                  </Link>
-                  <div className="flex flex-wrap gap-2">
-                    {['What should I focus on today?', 'How are my teams doing?', 'Help me plan next steps'].map(q => (
-                      <Link
-                        key={q}
-                        href={ROUTES.CHAT}
-                        className="max-w-full rounded-full border border-[#e6e9ef] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#374151] transition hover:border-[#d0d0d4] hover:bg-[#f5f6f8] sm:px-3.5 sm:py-[7px] sm:text-[12px]"
-                      >
-                        {q}
-                      </Link>
-                    ))}
-                  </div>
+                    Working in the background
+                  </span>
                 </div>
-              )}
+                <p className="mt-0.5 text-[12px] leading-snug text-[#B9B3D0]">
+                  Your Chief of Staff — checks the company on his own and flags what needs you.
+                </p>
+              </div>
             </div>
+            <div className="relative flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void runProactiveCheck()}
+                disabled={proactiveRunning}
+                className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white px-3.5 py-2 text-[12px] font-bold text-[#1b1830] shadow-soft transition hover:bg-[#F5F3FF] disabled:opacity-70 sm:flex-none"
+              >
+                <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
+                {proactiveRunning ? 'Checking…' : 'Run a check now'}
+              </button>
+              <Link
+                href={ROUTES.CHAT}
+                className="flex shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-white/20 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-white/10"
+              >
+                Open chat
+                <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
+                  <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                </svg>
+              </Link>
+            </div>
+          </div>
 
-            <Link
-              href={ROUTES.CHAT}
-              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[12px] font-bold text-white shadow-soft transition hover:bg-[#262626] sm:w-auto"
-            >
-              <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-                <path d="M2 11L11 2M11 2H5M11 2v6" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-              </svg>
-              Open chat
-            </Link>
+          {/* Latest check-in — the proactive digest lands here (it's saved as a briefing). */}
+          <div className="px-5 py-4 sm:px-6">
+            {proactiveRunning && !briefing ? (
+              <div className="space-y-2 py-1">
+                <div className="h-3 w-11/12 animate-pulse rounded bg-[#F3F4F6]" />
+                <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
+              </div>
+            ) : briefing ? (
+              <>
+                <div className="mb-2 flex items-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8B5CF6]">Latest check-in</span>
+                  {briefing.sent_at && (
+                    <span className="text-[11px] text-[#9CA3AF]">
+                      {new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  )}
+                </div>
+                <div className="max-h-[220px] overflow-y-auto pr-1 text-[13.5px] leading-relaxed text-[#374151]">
+                  <MarkdownText content={briefing.content} />
+                </div>
+              </>
+            ) : (
+              <p className="text-[13px] leading-relaxed text-[#676879]">
+                Alex checks in every morning and surfaces what’s landing soon, what’s off pace,
+                and anything that needs you. Nothing yet today —{' '}
+                <button type="button" onClick={() => void runProactiveCheck()} className="font-semibold text-[#7C3AED] underline-offset-2 hover:underline">
+                  run one now
+                </button>.
+              </p>
+            )}
+            {proactiveNote && (
+              <p className="mt-2.5 flex items-center gap-1.5 text-[12px] text-[#7C3AED]">
+                {proactiveRunning && <RefreshCw size={11} className="animate-spin" />}
+                {proactiveNote}
+              </p>
+            )}
           </div>
         </div>
         ) : (

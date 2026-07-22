@@ -526,6 +526,70 @@ export function HomeClient() {
         </div>
       </section>
 
+      {/* ── PROACTIVE ── */}
+      <section style={{ padding: '120px 40px', borderTop: '1px solid rgba(255,255,255,.06)', position: 'relative', overflow: 'hidden' }}>
+        <div style={{ position: 'absolute', top: -120, left: -120, width: 720, height: 720, background: 'radial-gradient(circle,rgba(139,92,246,.06),transparent 65%)', pointerEvents: 'none' }} />
+        <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
+          <div className="split-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'center' }}>
+            <div>
+              <div className="section-label reveal">Proactive</div>
+              <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.04, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 24px' }}>
+                It doesn’t wait<br /><span style={{ color: 'rgba(255,255,255,.2)' }}>to be asked.</span>
+              </h2>
+              <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 40px' }}>
+                Every morning, before you open your laptop, Alex reviews the company on his own —
+                deadlines coming up, goals slipping, follow-ups you promised. He handles what’s safe,
+                drafts what you’d have to write, and emails you the rest.
+              </p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {[
+                  ['Notices what’s landing soon', 'A deadline days out — surfaced while there’s still time to act on it'],
+                  ['Measures your goals for real', 'Pulls the live number from whatever’s connected, never a guess'],
+                  ['Drafts what you’d have to write', 'A one-pager, a summary — waiting in your Documents, not on your to-do list'],
+                  ['Says what it assumed', 'Every gap it filled is labelled, so you can correct it in a glance'],
+                ].map(([t, s], i) => (
+                  <div key={t} className={`reveal reveal-d${i + 2}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+                    <div style={{ width: 22, height: 22, background: 'rgba(139,92,246,.12)', border: '1px solid rgba(139,92,246,.22)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}><Check color="#A78BFA" /></div>
+                    <div><p style={{ fontSize: 13.5, fontWeight: 600, color: 'rgba(255,255,255,.65)', margin: '0 0 3px' }}>{t}</p><p style={{ fontSize: 12.5, color: 'rgba(255,255,255,.25)', margin: 0, lineHeight: 1.6 }}>{s}</p></div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* The money shot — the check-in that lands unasked, made concrete. */}
+            <div className="reveal-scale" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(139,92,246,.18)', borderRadius: 18, overflow: 'hidden', boxShadow: '0 24px 60px -30px rgba(139,92,246,.5)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,.07)', background: 'linear-gradient(120deg,rgba(139,92,246,.14),transparent)' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- small decorative avatar */}
+                <img src={avatarUrl('alex')} alt="" width={34} height={34} style={{ borderRadius: 10, objectFit: 'cover' }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p style={{ fontSize: 13, fontWeight: 700, color: '#fff', margin: 0 }}>Morning check-in</p>
+                  <p style={{ fontSize: 11, color: 'rgba(255,255,255,.3)', margin: '2px 0 0' }}>Alex · 9:04 AM · nobody asked</p>
+                </div>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 10, fontWeight: 700, color: '#34D399', background: 'rgba(52,211,153,.1)', border: '1px solid rgba(52,211,153,.25)', borderRadius: 100, padding: '4px 10px' }}>
+                  <span style={{ width: 6, height: 6, borderRadius: 100, background: '#34D399' }} />Sent to inbox
+                </span>
+              </div>
+              <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {[
+                  ['Landing soon', '#A78BFA', 'Investor demo day in 6 days — the deck is still in draft.'],
+                  ['Off pace', '#F59E0B', 'MRR is running 18% behind where it needs to be this month.'],
+                  ['Did', '#34D399', 'Drafted a 1-page investor summary → saved to your Documents.'],
+                  ['Assumed', 'rgba(255,255,255,.35)', '85% gross margin on the software line — correct me if that’s off.'],
+                ].map(([label, c, body]) => (
+                  <div key={label} style={{ display: 'flex', gap: 12 }}>
+                    <span style={{ flexShrink: 0, width: 84, fontSize: 11, fontWeight: 700, color: c as string, textTransform: 'uppercase', letterSpacing: '.4px', paddingTop: 1 }}>{label}</span>
+                    <p style={{ fontSize: 13, color: 'rgba(255,255,255,.6)', margin: 0, lineHeight: 1.6 }}>{body}</p>
+                  </div>
+                ))}
+              </div>
+              <div style={{ padding: '13px 20px', borderTop: '1px solid rgba(255,255,255,.06)', fontSize: 11.5, color: 'rgba(255,255,255,.3)', fontStyle: 'italic' }}>
+                No prompt. No dashboard to check. It came to you.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ── THE DIFFERENCE ── */}
       <section style={{ padding: '120px 40px', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%,-50%)', width: 800, height: 600, background: 'radial-gradient(ellipse,rgba(139,92,246,.05),transparent 65%)', pointerEvents: 'none' }} />
