@@ -33,7 +33,7 @@ export function ConnectToolCard({
       const authToken = await getToken()
       if (!authToken) throw new Error('Not authenticated')
       const companyId = activeWorkspace?.id
-      if (!companyId) throw new Error('Workspace not found — please refresh')
+      if (!companyId) throw new Error('Workspace not found - please refresh')
 
       const pd = createFrontendClient({
         externalUserId: companyId,
@@ -62,7 +62,7 @@ export function ConnectToolCard({
               setDone(true)
               onConnected?.(suggestion.provider)
             } catch {
-              setError('Connected but failed to save — please try again.')
+              setError('Connected but failed to save - please try again.')
             }
           })()
         },
@@ -78,7 +78,7 @@ export function ConnectToolCard({
   if (done) {
     return (
       <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
-        <CheckCircle2 size={15} /> {providerLabel} connected — resuming…
+        <CheckCircle2 size={15} /> {providerLabel} connected - resuming…
       </div>
     )
   }

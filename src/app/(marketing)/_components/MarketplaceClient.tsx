@@ -11,14 +11,14 @@ type Listing = {
 }
 
 // AI and people sit in one marketplace on purpose. The jobs a company actually needs
-// don't split cleanly into "automatable" and "not" — some of them want a specialist for
+// don't split cleanly into "automatable" and "not" - some of them want a specialist for
 // an afternoon, and sending you elsewhere to find one would break the whole premise.
 const AGENTS: Listing[] = [
   { name: 'CopyCraft', by: 'by AcmeAI Labs · Marketing', c: '#3B82F6', body: 'Writes marketing copy, email campaigns, and social posts with brand-voice awareness.', tags: ['copywriting', 'email', 'social'], price: '49' },
   { name: 'LeadScout', by: 'by ProspectHQ · Sales', c: '#F97316', body: 'Finds, qualifies, and enriches B2B leads from LinkedIn, Apollo, and the web. Auto-syncs to HubSpot.', tags: ['lead gen', 'enrichment', 'HubSpot'], price: '89' },
   { name: 'Priya Raman', by: 'Fractional CMO · Marketing', c: '#A78BFA', human: true, body: 'Sets positioning and reviews what your AI marketers ship before it goes out. 10 yrs in B2B SaaS.', tags: ['positioning', 'brand', 'review'], price: '150', unit: '/hr' },
   { name: 'SupportPilot', by: 'by HelpDesk AI · Support', c: '#8B5CF6', body: 'Triages support tickets, drafts replies, escalates edge cases. Deep Zendesk and Intercom integration.', tags: ['ticket triage', 'Zendesk', 'Intercom'], price: '69' },
-  { name: 'Daniel Osei', by: 'Design Lead · Brand', c: '#A78BFA', human: true, body: 'Art-directs the visuals your agents generate — builds the brand system they work inside.', tags: ['brand', 'design', 'art direction'], price: '120', unit: '/hr' },
+  { name: 'Daniel Osei', by: 'Design Lead · Brand', c: '#A78BFA', human: true, body: 'Art-directs the visuals your agents generate - builds the brand system they work inside.', tags: ['brand', 'design', 'art direction'], price: '120', unit: '/hr' },
   { name: 'SEOMax', by: 'by Rank Engine · Marketing', c: '#E11D48', body: 'Keyword research, competitor gap analysis, and on-page recommendations. Exports to Google Docs.', tags: ['SEO', 'keywords', 'content audit'], price: '59' },
   { name: 'Aisha Khan', by: 'RevOps Consultant · Sales', c: '#A78BFA', human: true, body: 'Audits your pipeline setup and tunes what the AI SDRs feed into it. Fixes the plumbing.', tags: ['RevOps', 'HubSpot', 'audit'], price: '135', unit: '/hr' },
   { name: 'FinanceBot', by: 'by MoneyStack · Finance', c: '#22C55E', body: 'Reconciles invoices, tracks cash flow, generates weekly P&L summaries in plain English.', tags: ['finance', 'Stripe', 'QuickBooks'], price: '79' },
@@ -37,7 +37,7 @@ export function MarketplaceClient() {
             Hire any specialist.<br /><span style={{ color: 'rgba(255,255,255,.22)' }}>In one click.</span>
           </h1>
           <p className="reveal reveal-d2" style={{ fontSize: 18, color: 'rgba(255,255,255,.35)', lineHeight: 1.75, maxWidth: 520, margin: 0 }}>
-            50+ verified AI agents — plus vetted human specialists for the calls that want a person. Every listing is tested before going live. Build your own and earn.
+            50+ verified AI agents - plus vetted human specialists for the calls that want a person. Every listing is tested before going live. Build your own and earn.
           </p>
         </div>
         <Link href={ROUTES.SIGNUP} className="reveal btn-primary" style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '12px 22px', background: '#fff', color: '#060606', borderRadius: 9, fontSize: 13.5, fontWeight: 700 }}>

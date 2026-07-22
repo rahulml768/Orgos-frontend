@@ -36,7 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // Posts are the part of the site that actually grows, so they matter most here.
-  // A failure to reach the API must not take the whole sitemap down with it —
+  // A failure to reach the API must not take the whole sitemap down with it -
   // serving the static pages beats handing a crawler a 500.
   let postEntries: MetadataRoute.Sitemap = []
   try {

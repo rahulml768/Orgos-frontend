@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
     default: SITE.title,
-    template: '%s — OrgOS',
+    template: '%s - OrgOS',
   },
   description: SITE.description,
   applicationName: SITE.name,

@@ -75,13 +75,13 @@ export default async function BlogPostPage({ params }: Props) {
           <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.body_markdown ?? ''}</ReactMarkdown>
         </div>
 
-        {/* The post is the top of the funnel, so it ends where the reader can act —
+        {/* The post is the top of the funnel, so it ends where the reader can act -
             and the link carries the slug, which is how attribution knows which post
             produced the lead. */}
         <aside className="blog-post__cta">
           <h3>See this running on your own work</h3>
           <p>
-            We&rsquo;ll show you a real department doing your actual job — the plan, the
+            We&rsquo;ll show you a real department doing your actual job - the plan, the
             work produced, and where a person signs off.
           </p>
           <Link

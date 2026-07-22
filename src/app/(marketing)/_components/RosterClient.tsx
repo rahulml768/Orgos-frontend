@@ -8,7 +8,7 @@ import { PageGlow } from './PageGlow'
 
 /**
  * The roster reads portrait-first: at a glance you meet people, and only when one is
- * opened does the detail arrive. The alternative — every capability visible at once —
+ * opened does the detail arrive. The alternative - every capability visible at once -
  * turns fourteen agents into a wall of bullets nobody reads.
  */
 export function RosterClient() {
@@ -28,10 +28,10 @@ export function RosterClient() {
           <span className="roster__title-dim">Three departments, one company.</span>
         </h1>
         <p className="roster__lede">
-          Not a chatbot with {total} personalities — separate specialists who hand work to
+          Not a chatbot with {total} personalities - separate specialists who hand work to
           each other. Reese finds the keyword, Blake writes the post, Jordan makes the
           image, Sage builds the page that captures the lead, Noa tells you which one
-          worked. Then Sales picks it up. Your own teammates join the same roster — they
+          worked. Then Sales picks it up. Your own teammates join the same roster - they
           get briefed, do work and sign off right alongside them.
         </p>
 
@@ -90,7 +90,7 @@ export function RosterClient() {
               className={`agent-card${agent.lead ? ' agent-card--lead' : ''}`}
               style={{ ['--accent' as string]: agent.accent }}
               onClick={() => setOpen(agent)}
-              aria-label={`${agent.name}, ${agent.role} — see what they do`}
+              aria-label={`${agent.name}, ${agent.role} - see what they do`}
             >
               <div className="agent-card__portrait">
                 <Image
@@ -150,7 +150,7 @@ export function RosterClient() {
               ×
             </button>
 
-            {/* The portrait stays large here — this is the moment someone is deciding
+            {/* The portrait stays large here - this is the moment someone is deciding
                 whether this feels like a colleague or a feature list. */}
             <div className="agent-modal__portrait">
               <Image src={avatarUrl(open.slug)} alt="" width={600} height={600} priority />

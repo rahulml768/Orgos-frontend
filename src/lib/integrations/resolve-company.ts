@@ -24,5 +24,5 @@ export async function resolveCompanyId(token: string): Promise<string> {
     return ws.active_company_id
   }
 
-  throw new Error('Workspace not ready — refresh the page')
+  throw new Error('Workspace not ready - refresh the page')
 }

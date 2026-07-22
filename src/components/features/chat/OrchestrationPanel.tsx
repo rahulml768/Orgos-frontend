@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { CheckCircle2, ChevronRight, Loader2, X, Users } from 'lucide-react'
 import { agentAvatar } from '@/lib/agentAvatars'
 
-/** The agent's face with its live status pinned to the corner — you can see WHO is
+/** The agent's face with its live status pinned to the corner - you can see WHO is
  *  working, not just that something is. Falls back to initials when we have no portrait. */
 function AgentFace({ name, role, status }: { name: string; role?: string; status: 'active' | 'done' }) {
   const src = agentAvatar(name, role)
@@ -224,7 +224,7 @@ export function OrchestrationPanel({
                       className="flex items-start justify-between gap-2 border-b border-black/5 px-3 py-2.5 last:border-0"
                     >
                       <div className="flex min-w-0 items-start gap-2">
-                        {/* A step that names an agent shows that agent's face — you can
+                        {/* A step that names an agent shows that agent's face - you can
                             scan who did what instead of reading every line. */}
                         <StepIcon label={step.label} status={step.status} />
                         <span className={`text-xs leading-relaxed ${

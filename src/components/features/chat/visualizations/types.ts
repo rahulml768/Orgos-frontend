@@ -4,7 +4,7 @@
  * The backend normalizes Alex's tool output into these canonical shapes
  * (app/agents/visualization.py is the source of truth). The frontend still
  * re-validates at the boundary: a spec travels through chat metadata and old
- * messages may carry specs from earlier schema versions — a stale or mangled
+ * messages may carry specs from earlier schema versions - a stale or mangled
  * spec must degrade gracefully (→ table if tabular, else nothing), never crash
  * the message list.
  */
@@ -54,7 +54,7 @@ export type VizSpec =
   | { kind: 'org_chart'; title: string; subtitle?: string; nodes: OrgNode[]; edges: OrgEdge[] }
 
 /**
- * Categorical series palette — fixed order, never cycled.
+ * Categorical series palette - fixed order, never cycled.
  *
  * The ORDER is the colorblind-safety mechanism, not cosmetics: it was derived by
  * enumerating orderings for the maximum minimum adjacent-pair ΔE under CVD, and
@@ -87,7 +87,7 @@ function labelValues(raw: unknown, max: number): LabelValue[] {
 
 /**
  * Validate an untrusted spec into a renderable VizSpec, or null.
- * Coerces where safe, drops what it can't fix — partial data renders partially.
+ * Coerces where safe, drops what it can't fix - partial data renders partially.
  */
 export function parseVizSpec(raw: unknown): VizSpec | null {
   if (typeof raw !== 'object' || raw === null) return null
@@ -153,7 +153,7 @@ export function parseVizSpec(raw: unknown): VizSpec | null {
         nodes.push({ id, label, kind, sublabel: str(n.sublabel).trim() || undefined })
       }
       if (nodes.length === 0) return null
-      // Keep only edges whose endpoints both exist — a dangling edge crashes layout.
+      // Keep only edges whose endpoints both exist - a dangling edge crashes layout.
       const edges: OrgEdge[] = []
       for (const raw of s.edges.slice(0, 120)) {
         if (typeof raw !== 'object' || raw === null) continue

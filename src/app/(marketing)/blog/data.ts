@@ -20,7 +20,7 @@ export type BlogPost = {
 }
 
 /** Public URL for a post's image. Served through the post, so only images that a
- *  published post points at are reachable — the asset library stays private. */
+ *  published post points at are reachable - the asset library stays private. */
 export function postImageUrl(slug: string): string {
   return `${API}/blog/public/${WORKSPACE_ID}/${slug}/image`
 }

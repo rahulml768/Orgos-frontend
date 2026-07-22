@@ -118,7 +118,7 @@ export default function HiringPage() {
     try {
       if (stage === 'sourced') await hiringApi.screen(token, candidateId, 7, true, 'advanced from the hiring board')
       else if (stage === 'screened') await hiringApi.interview(token, candidateId, 7, true, 'advanced from the hiring board')
-      else if (stage === 'interviewed') { await hiringApi.makeOffer(token, candidateId); note('Offer made — approve the hire in Approvals, then deploy') }
+      else if (stage === 'interviewed') { await hiringApi.makeOffer(token, candidateId); note('Offer made - approve the hire in Approvals, then deploy') }
       else if (stage === 'offer' || stage === 'hired') {
         const r = await hiringApi.deploy(token, candidateId)
         note(r.next || `Deployed (${r.deploy_status})`)
@@ -127,7 +127,7 @@ export default function HiringPage() {
       await load()
     } catch (e: unknown) {
       const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
-      note(msg || 'Action failed — is the hire approved yet?')
+      note(msg || 'Action failed - is the hire approved yet?')
     } finally {
       setBusy(false)
     }
@@ -139,7 +139,7 @@ export default function HiringPage() {
     setBusy(true)
     try {
       await approvalsApi.review(token, approvalId, 'approved')
-      note('Hire approved — you can deploy now')
+      note('Hire approved - you can deploy now')
       await load()
       if (selected) await loadPipeline(selected)
     } catch (e: unknown) {
@@ -173,7 +173,7 @@ export default function HiringPage() {
     if (!window.confirm('Remove this external agent? Its subscription is cancelled and every memory it wrote is permanently deleted.')) return
     try {
       const r = await hiringApi.removeExternalAgent(token, employeeId)
-      note(`Removed — ${r.memories_purged} memories purged`)
+      note(`Removed - ${r.memories_purged} memories purged`)
       await load()
     } catch { /* silent */ }
   }
@@ -338,7 +338,7 @@ export default function HiringPage() {
                       </div>
                     ))}
                     {cards.length === 0 && (
-                      <div className="rounded-[8px] border border-dashed border-[#EBEBED] py-4 text-center text-[10px] text-[#C4C4CC]">—</div>
+                      <div className="rounded-[8px] border border-dashed border-[#EBEBED] py-4 text-center text-[10px] text-[#C4C4CC]">-</div>
                     )}
                   </div>
                 </div>
@@ -452,7 +452,7 @@ export default function HiringPage() {
             setShowNewReq(false)
             await load()
             setSelected(r.id)
-            note('Requisition opened — Harper\'s team can now source for it')
+            note('Requisition opened - Harper\'s team can now source for it')
           }}
         />
       )}
@@ -522,7 +522,7 @@ function NewRequisitionModal({ departments, onClose, onCreate }: {
         <div>
           <label className={labelCls}>Hire type</label>
           <select className={inputCls} value={hireType} onChange={e => setHireType(e.target.value as HireType)}>
-            <option value="either">Either — best fit wins</option>
+            <option value="either">Either - best fit wins</option>
             <option value="agent">AI agent</option>
             <option value="human">Human</option>
             <option value="paid_external_agent">Paid external agent</option>
@@ -593,7 +593,7 @@ function NewListingModal({ onClose, onCreate }: {
             </div>
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className={labelCls}>Price (as agreed — never guessed)</label>
+                <label className={labelCls}>Price (as agreed - never guessed)</label>
                 <input type="number" className={inputCls} value={price} onChange={e => setPrice(e.target.value)} placeholder="e.g. 5000" />
               </div>
               <div className="w-[120px]">

@@ -1,5 +1,5 @@
 /* Static in-browser product screenshots used across the marketing site.
-   Pure presentational markup — faithful to the OrgOS design. */
+   Pure presentational markup - faithful to the OrgOS design. */
 import type { CSSProperties } from 'react'
 import { avatarUrl } from './agentRoster'
 
@@ -53,7 +53,7 @@ const sideHead: CSSProperties = { padding: '5px 9px 3px', fontSize: 9, fontWeigh
  * Shows the agent's actual portrait, falling back to initials.
  *
  * These mock screens are the first look most visitors get at the product, so the
- * people in them are the same people they meet on the roster page and inside the app —
+ * people in them are the same people they meet on the roster page and inside the app -
  * initials in coloured squares made the team look like placeholders.
  */
 function Avatar({ initials, color, size = 22, slug }: {
@@ -89,12 +89,12 @@ export function DashboardMock() {
     { bg: '#F0FDF4', pill: 'on track', pillC: '#22C55E', pillBg: '#F0FDF4', num: '5', label: 'Running Now' },
   ]
   // The human sign-off sits at the top of the same feed, directly above the AI work it
-  // released — the loop shown as one stream rather than claimed in a caption.
+  // released - the loop shown as one stream rather than claimed in a caption.
   const feed = [
     { i: 'YO', c: '#0D0D0D', slug: 'human-founder', t: 'You approved Blake’s Q3 content calendar', m: 'You · just now', s: 'Approved', sc: '#6D28D9', sb: '#F5F3FF' },
     { i: 'BL', c: '#EC4899', slug: 'blake', t: 'Blake published Q3 LinkedIn content calendar', m: 'Marketing · 2 min ago', s: 'Done', sc: '#22C55E', sb: '#F0FDF4' },
     { i: 'JO', c: '#22C55E', slug: 'sales-jordan', t: 'Jordan enriched 48 leads from LinkedIn campaign', m: 'Sales · 5 min ago', s: 'Running', sc: '#2563EB', sb: '#EFF6FF' },
-    { i: 'DA', c: '#F59E0B', slug: 'sales-dana', t: 'Dana updated pipeline — 12 demos booked this week', m: 'Sales · 18 min ago', s: 'Approval', sc: '#D97706', sb: '#FFFBEB' },
+    { i: 'DA', c: '#F59E0B', slug: 'sales-dana', t: 'Dana updated pipeline - 12 demos booked this week', m: 'Sales · 18 min ago', s: 'Approval', sc: '#D97706', sb: '#FFFBEB' },
   ]
   return (
     <div style={{ background: '#F8F8FA', display: 'grid', gridTemplateColumns: '200px 1fr', minHeight: 540 }}>
@@ -178,7 +178,7 @@ export function OrchestratorMock() {
         <div style={{ flex: 1, padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: 12, overflow: 'hidden' }}>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
             <div style={{ maxWidth: '58%', background: '#0D0D0D', borderRadius: '12px 12px 2px 12px', padding: '10px 14px' }}>
-              <p style={{ fontSize: 12.5, color: '#fff', margin: 0, lineHeight: 1.6 }}>Run the full Q3 campaign — Blake writes content, Jordan finds leads, Dana manages pipeline. Keep me posted.</p>
+              <p style={{ fontSize: 12.5, color: '#fff', margin: 0, lineHeight: 1.6 }}>Run the full Q3 campaign - Blake writes content, Jordan finds leads, Dana manages pipeline. Keep me posted.</p>
               <p style={{ fontSize: 9.5, color: 'rgba(255,255,255,.3)', margin: '4px 0 0', textAlign: 'right' }}>You · 9:14 AM</p>
             </div>
           </div>
@@ -190,10 +190,10 @@ export function OrchestratorMock() {
                   by what the job needs, not by whether the assignee is a person. */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 6 }}>
                 {([
-                  { slug: 'blake', c: '#EC4899', t: 'Blake — 12 LinkedIn posts + email sequence', s: '✓ done', sc: '#22C55E' },
-                  { slug: 'human-lead', c: '#64748B', t: 'Sana — brand story + final copy pass', s: '→ in progress', sc: '#6D28D9', human: true },
-                  { slug: 'sales-jordan', c: '#22C55E', t: 'Jordan — sourcing 200 leads via Apollo', s: '→ running', sc: '#2563EB' },
-                  { slug: 'sales-dana', c: '#F59E0B', t: 'Dana — setting up HubSpot pipeline', s: 'waiting', sc: '#9CA3AF' },
+                  { slug: 'blake', c: '#EC4899', t: 'Blake - 12 LinkedIn posts + email sequence', s: '✓ done', sc: '#22C55E' },
+                  { slug: 'human-lead', c: '#64748B', t: 'Sana - brand story + final copy pass', s: '→ in progress', sc: '#6D28D9', human: true },
+                  { slug: 'sales-jordan', c: '#22C55E', t: 'Jordan - sourcing 200 leads via Apollo', s: '→ running', sc: '#2563EB' },
+                  { slug: 'sales-dana', c: '#F59E0B', t: 'Dana - setting up HubSpot pipeline', s: 'waiting', sc: '#9CA3AF' },
                 ] as { slug: string; c: string; t: string; s: string; sc: string; human?: boolean }[]).map(r => (
                   <div key={r.t} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                     <Avatar initials="" color={r.c} slug={r.slug} size={18} />
@@ -209,7 +209,7 @@ export function OrchestratorMock() {
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
             <Avatar initials="BL" color="#EC4899" slug="blake" size={26} />
             <div style={{ maxWidth: '65%', background: '#FDF2F8', border: '1px solid rgba(236,72,153,.1)', borderRadius: '2px 12px 12px 12px', padding: '10px 14px' }}>
-              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Done! 12 posts published. &quot;AI vs Chatbots&quot; is trending — 340 impressions in 2h. Passing warm leads to Jordan now.</p>
+              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Done! 12 posts published. &quot;AI vs Chatbots&quot; is trending - 340 impressions in 2h. Passing warm leads to Jordan now.</p>
               <p style={{ fontSize: 9.5, color: '#EC4899', margin: 0, fontWeight: 500 }}>Blake · Marketing · 10:48 AM</p>
             </div>
           </div>
@@ -218,15 +218,15 @@ export function OrchestratorMock() {
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
             <Avatar initials="SA" color="#64748B" slug="human-lead" size={26} />
             <div style={{ maxWidth: '65%', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: '2px 12px 12px 12px', padding: '10px 14px' }}>
-              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Sharpened the hook and locked the brand story — Blake&apos;s draft was solid. Sending it back to schedule.</p>
+              <p style={{ fontSize: 12.5, color: '#0D0D0D', margin: '0 0 4px', lineHeight: 1.6 }}>Sharpened the hook and locked the brand story - Blake&apos;s draft was solid. Sending it back to schedule.</p>
               <p style={{ fontSize: 9.5, color: '#6D28D9', margin: 0, fontWeight: 500 }}>Sana · Head of Growth · Human · 11:02 AM</p>
             </div>
           </div>
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 10, padding: '10px 16px', flexWrap: 'wrap' }}>
               <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke="#F59E0B" strokeWidth="1.3" strokeLinejoin="round" /></svg>
-              <span style={{ fontSize: 12, fontWeight: 600, color: '#92400E' }}>Casey wants to send 250 cold emails — waiting on</span>
-              {/* The approver is a named person, not an anonymous gate — the sign-off above
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#92400E' }}>Casey wants to send 250 cold emails - waiting on</span>
+              {/* The approver is a named person, not an anonymous gate - the sign-off above
                   the work is where "you stay in control" actually lives. */}
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                 <Avatar initials="MA" color="#64748B" slug="human-ops" size={18} />
@@ -251,15 +251,15 @@ export function OrchestratorMock() {
 /* ── AI TEAM ── */
 export function TeamMock() {
   // Humans lead the list on purpose: the product is a mixed team, and a roster that
-  // shows only AI reads as "replaces your people" — the opposite of the promise.
+  // shows only AI reads as "replaces your people" - the opposite of the promise.
   type Member = { i: string; c: string; slug?: string; n: string; r: string; t: string; p: number; human?: boolean }
-  // Row 1 is your people, rows 2–3 are the AI. Reading order does the explaining:
+  // Row 1 is your people, rows 2-3 are the AI. Reading order does the explaining:
   // humans set direction and sign off, AI carries the volume underneath.
   const team: Member[] = [
     { i: 'YO', c: '#0D0D0D', slug: 'human-founder', n: 'You', r: 'Founder · Strategy', t: 'Set Q3 goals · approved 3 campaigns', p: 100, human: true },
     { i: 'SA', c: '#64748B', slug: 'human-lead', n: 'Sana', r: 'Head of Growth', t: 'Reviewing Blake’s Q3 drafts', p: 70, human: true },
     { i: 'MA', c: '#64748B', slug: 'human-ops', n: 'Maya', r: 'Ops Lead', t: 'Cleared 2 escalations from Harper', p: 85, human: true },
-    { i: 'BL', c: '#EC4899', slug: 'blake', n: 'Blake', r: 'Content · Marketing', t: 'Writing Q3 posts — 8/12 done', p: 66 },
+    { i: 'BL', c: '#EC4899', slug: 'blake', n: 'Blake', r: 'Content · Marketing', t: 'Writing Q3 posts - 8/12 done', p: 66 },
     { i: 'JO', c: '#22C55E', slug: 'sales-jordan', n: 'Jordan', r: 'SDR · Sales', t: 'Enriching 48 leads from campaign', p: 40 },
     { i: 'HA', c: '#3B82F6', slug: 'hr-harper', n: 'Harper', r: 'HR Director · People', t: '47 tickets resolved · NPS 78', p: 90 },
     { i: 'RE', c: '#EC4899', slug: 'reese', n: 'Reese', r: 'SEO · Marketing', t: 'Competitor keyword audit running', p: 55 },

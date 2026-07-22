@@ -282,7 +282,7 @@ export default function DiscussionsPage() {
                     No messages in this channel yet.
                   </p>
                   <p className="mt-2 text-[12px] text-[#C4C4CC]">
-                    Say hello — use @mentions for live status from your team (real workflow & task data only).
+                    Say hello - use @mentions for live status from your team (real workflow & task data only).
                   </p>
                   {mentionHint && (
                     <p className="mt-3 text-[11px] text-[#9CA3AF]">

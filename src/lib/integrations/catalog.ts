@@ -12,7 +12,7 @@ export interface ConnectorDefinition {
   name: string
   description: string
   longDescription: string
-  /** Pipedream app slug — used for OAuth connect */
+  /** Pipedream app slug - used for OAuth connect */
   pipedreamApp?: string
   brandColor: string
   brandLabel: string
@@ -443,7 +443,7 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
     id: 'spyfu',
     name: 'SpyFu',
     description: 'Competitor SEO & PPC intelligence.',
-    longDescription: 'Competitor SEO & PPC intelligence — keywords, ad history, and backlinks from SpyFu.',
+    longDescription: 'Competitor SEO & PPC intelligence - keywords, ad history, and backlinks from SpyFu.',
     pipedreamApp: 'spyfu',
     brandColor: '#2E8DEF',
     brandLabel: 'Sp',
@@ -455,8 +455,8 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
   {
     id: 'greenhouse',
     name: 'Greenhouse',
-    description: 'ATS — jobs, candidates, applications, and hiring stages.',
-    longDescription: 'ATS — jobs, candidates, applications, and hiring stages in Greenhouse.',
+    description: 'ATS - jobs, candidates, applications, and hiring stages.',
+    longDescription: 'ATS - jobs, candidates, applications, and hiring stages in Greenhouse.',
     pipedreamApp: 'greenhouse',
     brandColor: '#24A47F',
     brandLabel: 'Gh',
@@ -468,8 +468,8 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
   {
     id: 'lever',
     name: 'Lever',
-    description: 'ATS — candidate pipeline, postings, and interview stages.',
-    longDescription: 'ATS — candidate pipeline, postings, and interview stages in Lever.',
+    description: 'ATS - candidate pipeline, postings, and interview stages.',
+    longDescription: 'ATS - candidate pipeline, postings, and interview stages in Lever.',
     pipedreamApp: 'lever',
     brandColor: '#5528FF',
     brandLabel: 'Lv',
@@ -480,8 +480,8 @@ export const CONNECTOR_CATALOG: ConnectorDefinition[] = [
   {
     id: 'workable',
     name: 'Workable',
-    description: 'ATS — job postings, candidates, and recruiting workflow.',
-    longDescription: 'ATS — job postings, candidates, and recruiting workflow in Workable.',
+    description: 'ATS - job postings, candidates, and recruiting workflow.',
+    longDescription: 'ATS - job postings, candidates, and recruiting workflow in Workable.',
     pipedreamApp: 'workable',
     brandColor: '#3D5AF1',
     brandLabel: 'Wk',

@@ -314,7 +314,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-          {plat} preview — draft
+          {plat} preview - draft
         </p>
         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
           Not published
@@ -322,7 +322,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
       </div>
 
       <article className="overflow-hidden rounded-xl border border-[#E8E8EC] bg-white shadow-sm">
-        {/* Post header — LinkedIn-style */}
+        {/* Post header - LinkedIn-style */}
         <header className="flex items-start gap-3 px-4 pt-4 pb-2">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0a66c2] text-sm font-bold text-white">
             {pack.companyName.slice(0, 2).toUpperCase()}
@@ -334,7 +334,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
           </div>
         </header>
 
-        {/* Caption + image together — how it reads on the feed */}
+        {/* Caption + image together - how it reads on the feed */}
         {pack.caption && (
           <div className="px-4 pb-3">
             <CaptionText text={pack.caption} />
@@ -509,7 +509,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
   )
 }
 
-/** Brand voice / internal notes — collapsed, not mixed with the post preview */
+/** Brand voice / internal notes - collapsed, not mixed with the post preview */
 export function TeamNotesCollapsible({ actions }: { actions?: ActionTaken[] }) {
   const notes: string[] = []
   for (const a of actions ?? []) {

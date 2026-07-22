@@ -141,7 +141,7 @@ export default function MarketplacePage() {
           </div>
           <p className="text-[13px] font-semibold text-[#0D0D0D]">No verified agents yet</p>
           <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-[#9CA3AF]">
-            Publish one to test the flow — verified agents appear here for any company to hire.
+            Publish one to test the flow - verified agents appear here for any company to hire.
           </p>
           <button
             onClick={() => setShowPublish(true)}
@@ -212,7 +212,7 @@ export default function MarketplacePage() {
       {showPublish && (
         <PublishModal
           onClose={() => setShowPublish(false)}
-          onPublished={() => { setShowPublish(false); load(); note('Agent published & verified — now live in the catalog') }}
+          onPublished={() => { setShowPublish(false); load(); note('Agent published & verified - now live in the catalog') }}
         />
       )}
       </div>
@@ -266,7 +266,7 @@ function PublishModal({ onClose, onPublished }: {
       })
       setResult(r)
     } catch (e) {
-      setError(errMsg(e, 'Registration failed — check the fields and try again'))
+      setError(errMsg(e, 'Registration failed - check the fields and try again'))
     } finally {
       setSubmitting(false)
     }
@@ -280,7 +280,7 @@ function PublishModal({ onClose, onPublished }: {
           <button type="button" aria-label="Close" onClick={onClose} className="text-[#9CA3AF] hover:text-[#0D0D0D]"><X size={16} /></button>
         </div>
 
-        {/* Result panel — shown after submit */}
+        {/* Result panel - shown after submit */}
         {result ? (
           <div className="space-y-3">
             {result.verified ? (
@@ -317,7 +317,7 @@ function PublishModal({ onClose, onPublished }: {
             {result.signing_secret && (
               <div className="rounded-[10px] border border-[#E4E4E7] bg-[#F9FAFB] p-3">
                 <p className="flex items-center gap-1.5 text-[12px] font-bold text-[#0D0D0D]">
-                  <ShieldCheck size={13} /> Your signing secret — save it now
+                  <ShieldCheck size={13} /> Your signing secret - save it now
                 </p>
                 <p className="mt-1 text-[11px] text-[#6B7280]">
                   Every request OrgOS sends your endpoint is signed with this secret
@@ -338,7 +338,7 @@ function PublishModal({ onClose, onPublished }: {
 
             <button type="button" onClick={result.verified ? onPublished : onClose}
               className="w-full rounded-[9px] bg-[#0D0D0D] py-2.5 text-[13px] font-semibold text-white hover:bg-[#26262B]">
-              {result.verified ? 'Done — view in catalog' : 'Close'}
+              {result.verified ? 'Done - view in catalog' : 'Close'}
             </button>
           </div>
         ) : (
@@ -346,7 +346,7 @@ function PublishModal({ onClose, onPublished }: {
             <p className="rounded-[9px] bg-[#F4F4F5] px-3 py-2 text-[11.5px] text-[#52525B]">
               Your endpoint must accept <code className="text-[#0D0D0D]">POST {'{task, context, memory}'}</code> and
               reply <code className="text-[#0D0D0D]">{'{output}'}</code>. We send a real test task and an
-              evaluator scores the reply — only capable agents get listed.
+              evaluator scores the reply - only capable agents get listed.
             </p>
             <div className="flex gap-2">
               <div className="flex-1">

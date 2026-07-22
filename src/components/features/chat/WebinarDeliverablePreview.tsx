@@ -160,7 +160,7 @@ function harvestConnectSuggestions(actions: ActionTaken[]): ConnectSuggestion[] 
         type: 'connect_tool_suggestion',
         provider: p,
         reason: p === 'google_slides'
-          ? "Connect Google Slides — we'll build your deck and save the link to Documents."
+          ? "Connect Google Slides - we'll build your deck and save the link to Documents."
           : `Connect ${p.replace(/_/g, ' ')} for this event.`,
       })
     }
@@ -252,8 +252,8 @@ function sectionTitle(
   const meta = SECTION_META[kind]
   const heading = content?.match(/^#{1,3}\s+(.+)$/m)?.[1]?.trim()
   if (heading && heading.length < 80) return heading
-  if (agentName) return `${meta.label} — ${agentName}`
-  if (role) return `${meta.label} — ${role.replace(/_/g, ' ')}`
+  if (agentName) return `${meta.label} - ${agentName}`
+  if (role) return `${meta.label} - ${role.replace(/_/g, ' ')}`
   return meta.label
 }
 
@@ -283,7 +283,7 @@ function extractMeta(text: string, taskBlob: string): {
     clean.match(/\*\*Title:\*\*\s*(.+)/i)?.[1]?.trim() ||
     clean.match(/Title:\s*(.+)/i)?.[1]?.trim() ||
     clean.match(/^([A-Z][^\n|]{8,100})\n[-=]{3,}/m)?.[1]?.trim() ||
-    taskBlob.match(/(?:webinar|workshop|event)[:\s—-]+([^\n.]{8,90})/i)?.[1]?.trim() ||
+    taskBlob.match(/(?:webinar|workshop|event)[:\s--]+([^\n.]{8,90})/i)?.[1]?.trim() ||
     'Launch event'
 
   const subtitle =
@@ -345,11 +345,11 @@ function walkDelegations(
 function isCampaignAction(a: ActionTaken): boolean {
   // This premium slide/event preview is built from a single department's
   // delegations + slide assets. Cross-department coordinate results and plain
-  // multi-part plans render through the normal deliverable path — never here.
+  // multi-part plans render through the normal deliverable path - never here.
   if (a.type !== 'department_delegated') return false
 
   // A REAL slide/presentation artifact is the only unambiguous "this is a deck"
-  // signal — trust the artifact, not keywords.
+  // signal - trust the artifact, not keywords.
   if (collectSlideAssets([a]).length > 0) return true
   if (collectPresentations([a]).length > 0) return true
   if ((a.files ?? []).some(f =>
@@ -357,7 +357,7 @@ function isCampaignAction(a: ActionTaken): boolean {
   )) return true
 
   // Otherwise fire only when the TASK the user actually asked for is an event or
-  // an explicit slide-deck request — NOT a stray "presentation"/"deck" word buried
+  // an explicit slide-deck request - NOT a stray "presentation"/"deck" word buried
   // in a long text plan, and NOT just "3+ delegations" (that flagged ordinary
   // multi-specialist plans as webinar packages and invented a fake slide deck).
   const task = (a.task ?? '').toLowerCase()
@@ -684,7 +684,7 @@ export function WebinarDeliverablePreview({
       ? {
           type: 'connect_tool_suggestion' as const,
           provider: 'google_slides',
-          reason: "Connect Google Slides — we'll build your deck and save the link to Documents.",
+          reason: "Connect Google Slides - we'll build your deck and save the link to Documents.",
         }
       : null)
 

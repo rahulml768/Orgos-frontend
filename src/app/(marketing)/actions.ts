@@ -22,9 +22,9 @@ export async function submitDemoRequest(
   formData: FormData,
 ): Promise<LeadFormState> {
   // Honeypot: a real person never sees this field, so anything in it is a bot.
-  // Answer as though it worked — a bot told it failed simply tries again.
+  // Answer as though it worked - a bot told it failed simply tries again.
   if (formData.get('website')) {
-    return { ok: true, message: "Thanks — we'll be in touch shortly." }
+    return { ok: true, message: "Thanks - we'll be in touch shortly." }
   }
 
   const email = String(formData.get('email') ?? '').trim()
@@ -33,7 +33,7 @@ export async function submitDemoRequest(
   }
   if (!WORKSPACE_ID) {
     // Better to say the form is not wired up than to drop someone's details silently.
-    console.error('ORGOS_COMPANY_ID is not set — demo form cannot capture leads')
+    console.error('ORGOS_COMPANY_ID is not set - demo form cannot capture leads')
     return { ok: false, message: 'Something went wrong on our side. Please email us instead.' }
   }
 
@@ -64,7 +64,7 @@ export async function submitDemoRequest(
         message: body?.message ?? 'We could not save that. Please try again.',
       }
     }
-    return { ok: true, message: "Thanks — we'll be in touch shortly." }
+    return { ok: true, message: "Thanks - we'll be in touch shortly." }
   } catch (err) {
     console.error('demo form capture failed', err)
     return { ok: false, message: 'Something went wrong. Please try again in a moment.' }

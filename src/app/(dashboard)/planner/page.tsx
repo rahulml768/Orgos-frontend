@@ -367,7 +367,7 @@ export default function PlannerPage() {
           <aside className="hidden w-[280px] shrink-0 flex-col border-l border-gray-200 bg-white md:flex">
             <div className="border-b border-gray-100 px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Drafts (no date)</p>
-              <p className="text-[11px] text-gray-400">From Blake — assign a slot in chat</p>
+              <p className="text-[11px] text-gray-400">From Blake - assign a slot in chat</p>
             </div>
             <div className="flex-1 overflow-y-auto space-y-2 p-3">
               {unscheduledDrafts.length === 0 ? (
@@ -429,7 +429,7 @@ export default function PlannerPage() {
                   <MarkdownText content={selected.body} />
                 </div>
               ) : (
-                <p className="text-sm text-gray-400">No copy yet — ask Blake to write this slot.</p>
+                <p className="text-sm text-gray-400">No copy yet - ask Blake to write this slot.</p>
               )}
             </div>
             <div className="flex gap-2 border-t border-gray-100 p-4">

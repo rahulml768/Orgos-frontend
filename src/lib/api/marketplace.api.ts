@@ -24,7 +24,7 @@ export interface RegisterResult {
   detail?: string
   score?: number
   sample_output?: string
-  signing_secret?: string  // shown ONCE at registration — the vendor stores it
+  signing_secret?: string  // shown ONCE at registration - the vendor stores it
 }
 
 export interface HireResult {
@@ -47,7 +47,7 @@ export interface RegisterBody {
 // ── API ───────────────────────────────────────────────────────────────────────
 
 export const marketplaceApi = {
-  // Public catalog — only verified agents are returned.
+  // Public catalog - only verified agents are returned.
   listCatalog: async (token: string): Promise<MarketplaceAgent[]> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<MarketplaceAgent[]>>('/marketplace/agents')

@@ -124,7 +124,7 @@ export default function DepartmentsPage() {
   const load = async () => {
     const token = await getToken()
     if (!token) return
-    // Spinner only when we have nothing to show — otherwise refresh silently.
+    // Spinner only when we have nothing to show - otherwise refresh silently.
     if (!getPageCache(CK)) setLoading(true)
     setLoadError('')
     try {
@@ -135,7 +135,7 @@ export default function DepartmentsPage() {
       setDepartments(depts)
       setTemplates(tmpls)
       setPageCache(CK, { departments: depts, templates: tmpls })
-      // Load forecasts in background — non-blocking
+      // Load forecasts in background - non-blocking
       void Promise.allSettled(
         depts.map(d =>
           forecastsApi.department(token, d.id)
@@ -157,13 +157,13 @@ export default function DepartmentsPage() {
   }
   const closeModal = () => { setModal(null); setModalTitle(''); setModalBody(null) }
 
-  // See exactly who a department hires — names, roles and what each one does — BEFORE
+  // See exactly who a department hires - names, roles and what each one does - BEFORE
   // installing it. The catalog previously only teased faces + a count.
   const openTeamModal = (tpl: DepartmentTemplate, isInstalled: boolean) => {
     const roster = tpl.department_template_employees ?? []
     openModal(
       'team',
-      `${tpl.name} — ${roster.length} specialist${roster.length === 1 ? '' : 's'}`,
+      `${tpl.name} - ${roster.length} specialist${roster.length === 1 ? '' : 's'}`,
       <div>
         <p className="mb-4 text-[13px] leading-relaxed text-[#676879]">{tpl.description}</p>
         <div className="space-y-3">
@@ -249,7 +249,7 @@ export default function DepartmentsPage() {
     setActionLoading(`status-${employeeId}`)
     try {
       const status = await employeesApi.getStatus(token, employeeId)
-      openModal('status', `${name} — Status`, <StatusBody status={status} />)
+      openModal('status', `${name} - Status`, <StatusBody status={status} />)
     } catch (e) {
       openModal('status', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not load status'}</p>)
     } finally {
@@ -263,7 +263,7 @@ export default function DepartmentsPage() {
     setActionLoading(`report-${employeeId}`)
     try {
       const report = await employeesApi.getReport(token, employeeId)
-      openModal('report', `${name} — Report`, <ReportBody report={report} />)
+      openModal('report', `${name} - Report`, <ReportBody report={report} />)
     } catch (e) {
       openModal('report', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not load report'}</p>)
     } finally {
@@ -277,7 +277,7 @@ export default function DepartmentsPage() {
     setActionLoading(`standup-${dept.id}`)
     try {
       const standup = await employeesApi.teamStandup(token, dept.id)
-      openModal('standup', `${dept.name} — Team Standup`, <StandupBody standup={standup} />)
+      openModal('standup', `${dept.name} - Team Standup`, <StandupBody standup={standup} />)
     } catch (e) {
       openModal('standup', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not run standup'}</p>)
     } finally {
@@ -310,7 +310,7 @@ export default function DepartmentsPage() {
       />
       <div className={`${pageContainer} ${pagePad}`}>
 
-        {/* Alex — the CEO sits above the org, because that is how the product works: you
+        {/* Alex - the CEO sits above the org, because that is how the product works: you
             brief one chief of staff and the departments below are who the work lands on. */}
         {!loading && departments.length > 0 && (
           <div className="relative mb-6 overflow-hidden rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
@@ -334,7 +334,7 @@ export default function DepartmentsPage() {
                   </span>
                 </div>
                 <p className="max-w-xl text-[13px] leading-relaxed text-[#676879]">
-                  Brief Alex once and the work lands on the right department below — Alex picks
+                  Brief Alex once and the work lands on the right department below - Alex picks
                   who does it, keeps the context, and brings back finished work.
                 </p>
                 <p className="mt-2 text-[11.5px] font-medium text-[#9aa0b3]">
@@ -406,7 +406,7 @@ export default function DepartmentsPage() {
           </div>
         )}
 
-        {/* All departments catalog — install/uninstall */}
+        {/* All departments catalog - install/uninstall */}
         {templates.length > 0 && (
           <div className="mt-10">
             <div className="mb-4">
@@ -447,7 +447,7 @@ export default function DepartmentsPage() {
                       </div>
                     </div>
 
-                    {/* The team you'd hire — click to see every specialist and what they do
+                    {/* The team you'd hire - click to see every specialist and what they do
                         BEFORE installing (works for installed depts too). */}
                     {roster.length > 0 && (
                       <button
@@ -620,7 +620,7 @@ function DeptCard({
             </div>
             <div className="flex-1 text-center">
               <p className="text-[11px] font-semibold text-[#0D0D0D]">
-                {forecast.avg_completion_minutes != null ? `${Math.round(forecast.avg_completion_minutes)}m` : '—'}
+                {forecast.avg_completion_minutes != null ? `${Math.round(forecast.avg_completion_minutes)}m` : '-'}
               </p>
               <p className="text-[10px] text-[#9CA3AF]">avg time</p>
             </div>
@@ -636,7 +636,7 @@ function DeptCard({
 
       <div className="border-t border-[#F4F4F5]" />
 
-      {/* Employee cards — each says what the specialist actually does, and now uses the
+      {/* Employee cards - each says what the specialist actually does, and now uses the
           full panel width instead of a cramped single column. */}
       <div className="flex-1 p-4">
         {visibleEmployees.length === 0 ? (
@@ -807,7 +807,7 @@ function StatusBody({ status }: { status: EmployeeStatus }) {
           <ul className="space-y-1 text-[12px] text-[#72727E]">
             {status.active_workflows.map((w, i) => (
               <li key={w.run_id ?? i} className="rounded-[8px] border border-[#E8E8EC] px-3 py-2">
-                {w.workflow ?? 'Workflow'} — {w.status}
+                {w.workflow ?? 'Workflow'} - {w.status}
               </li>
             ))}
           </ul>
@@ -821,7 +821,7 @@ function StatusBody({ status }: { status: EmployeeStatus }) {
           <ul className="space-y-1 text-[12px] text-[#72727E]">
             {status.tasks.map((t, i) => (
               <li key={t.id ?? i} className="rounded-[8px] border border-[#E8E8EC] px-3 py-2">
-                {t.title} — {t.status}
+                {t.title} - {t.status}
               </li>
             ))}
           </ul>
@@ -866,7 +866,7 @@ function StandupBody({ standup }: { standup: TeamStandup }) {
   )
 }
 
-// ─── Create Agent Modal (temporarily unused — kept for later re-enable) ───────
+// ─── Create Agent Modal (temporarily unused - kept for later re-enable) ───────
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 function CreateAgentModal({
@@ -1088,7 +1088,7 @@ function CreateAgentModal({
             {deptMode === 'existing' ? (
               departments.length === 0 ? (
                 <p className="rounded-[10px] border border-dashed border-[#E4E4E8] px-3 py-2.5 text-[12px] text-[#9CA3AF]">
-                  No departments yet — switch to &quot;Create new&quot;
+                  No departments yet - switch to &quot;Create new&quot;
                 </p>
               ) : (
                 <div className="relative">

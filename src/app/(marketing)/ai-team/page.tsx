@@ -4,13 +4,13 @@ import { ROSTER } from '../_components/agentRoster'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Meet the team — 14 AI marketing specialists',
+  title: 'Meet the team - 14 AI marketing specialists',
   description:
     'The people in your AI marketing department: an SEO specialist, content writer, designer, demand gen, analyst, paid ads managers and more. Each one owns a job and hands work to the next.',
   alternates: { canonical: '/ai-team' },
   openGraph: {
     title: 'Meet your AI marketing department',
-    description: 'Fourteen specialists who hand work to each other — not one chatbot wearing fourteen hats.',
+    description: 'Fourteen specialists who hand work to each other - not one chatbot wearing fourteen hats.',
     url: '/ai-team',
     images: [SITE.ogImage],
   },

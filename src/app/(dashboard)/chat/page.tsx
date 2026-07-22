@@ -65,7 +65,7 @@ function assistantReplyFromStream(
   actions: ActionTaken[],
   connectSuggestions: ConnectSuggestion[],
 ): string {
-  // Strip DeepSeek DSML tool-call markup FIRST — otherwise an all-markup reply
+  // Strip DeepSeek DSML tool-call markup FIRST - otherwise an all-markup reply
   // looks non-empty here but renders to a blank bubble after MessageContent
   // strips it. If nothing real is left, fall through to the deliverable/action
   // fallbacks below.
@@ -96,7 +96,7 @@ function assistantReplyFromStream(
     const p = connectSuggestions[0].provider.replace(/_/g, ' ')
     return `Connect ${p} below to continue.`
   }
-  if (actions.length > 0) return 'Done — see the details below.'
+  if (actions.length > 0) return 'Done - see the details below.'
   return 'Hey! How can I help you today?'
 }
 
@@ -110,15 +110,15 @@ const EMOJIS = [
 
 // ─── Attached-file handling ───────────────────────────────────────────────────
 // Files are read client-side and embedded in the message so the agent receives the
-// actual data (no backend upload endpoint yet — real binary upload is a separate
+// actual data (no backend upload endpoint yet - real binary upload is a separate
 // feature). Text/CSV are inlined; binaries are noted by name only.
 const TEXT_FILE_RE = /\.(csv|tsv|txt|json|md|markdown|log|xml|ya?ml|ini|conf)$/i
-const FILE_CONTENT_CAP = 60_000 // chars — keeps large sheets from blowing the context
+const FILE_CONTENT_CAP = 60_000 // chars - keeps large sheets from blowing the context
 
 // Markers the transcript parser recognises to render a file chip / image preview.
 const FILE_BLOCK_RE = /📎 Attached file: (.+?)\n```([\w-]*)\n([\s\S]*?)\n```/g
 const IMG_BLOCK_RE = /📷 Attached image: (.+?)\n⟦IMGDATA:([\s\S]+?)⟧/g
-// The raw base64 spreadsheet blob must never render in the user's own bubble — collapse
+// The raw base64 spreadsheet blob must never render in the user's own bubble - collapse
 // it to a clean chip line. (The backend strips it before the message is ever persisted.)
 const SHEET_BLOCK_RE = /📊 Attached spreadsheet: (.+?)\n⟦SHEETDATA:[\s\S]+?⟧/g
 
@@ -173,7 +173,7 @@ async function readAttachedFileBlock(file: File): Promise<string> {
   }
   // Spreadsheets (Excel + CSV) go up as raw bytes so the backend can parse them with
   // pandas. Excel is binary and was previously refused outright; CSV used to be pasted
-  // inline as text and truncated at 60k — both now route through the same real parse.
+  // inline as text and truncated at 60k - both now route through the same real parse.
   if (SHEET_FILE_RE.test(file.name)) {
     try {
       const b64 = await fileToBase64(file)
@@ -187,7 +187,7 @@ async function readAttachedFileBlock(file: File): Promise<string> {
     file.type.startsWith('text/') ||
     file.type === 'application/json'
   if (!isText) {
-    return `\n\n📎 Attached file: ${file.name} (binary — I can't read its contents here; paste the data inline or share a link)`
+    return `\n\n📎 Attached file: ${file.name} (binary - I can't read its contents here; paste the data inline or share a link)`
   }
   let txt = ''
   try {
@@ -248,7 +248,7 @@ function ChatPageInner() {
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [showEmoji, setShowEmoji] = useState(false)
   const [attachedFile, setAttachedFile] = useState<File | null>(null)
-  // A message typed while Alex is still working — auto-sent when the run finishes.
+  // A message typed while Alex is still working - auto-sent when the run finishes.
   const [queued, setQueued] = useState<string | null>(null)
   const [savedMsgIndices, setSavedMsgIndices] = useState<Set<string>>(new Set())
   const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
@@ -261,11 +261,11 @@ function ChatPageInner() {
   const uid = useId()
 
   const pushAgentStatus = (message: string) => {
-    // Live label next to the typing dots — the user sees WHAT Alex is doing
+    // Live label next to the typing dots - the user sees WHAT Alex is doing
     // (Thinking / Writing response / Checking approvals) instead of bare dots.
     setLiveStatus(message)
     // Plain status (Reading / Thinking / Writing) does NOT open the Agent Team
-    // panel — that's reserved for real delegation/orchestration work.
+    // panel - that's reserved for real delegation/orchestration work.
     setAgentSteps(prev => applyActivityEvent(prev, message, () => {
       stepIdRef.current += 1
       return String(stepIdRef.current)
@@ -328,7 +328,7 @@ function ChatPageInner() {
   const beginOrchestration = () => {
     clearOrchestration()
     setRequestStartedAt(Date.now())
-    // Instant feedback — don't wait for the server round-trip (~5–15s on cold start).
+    // Instant feedback - don't wait for the server round-trip (~5-15s on cold start).
     stepIdRef.current = 1
     setAgentSteps([{
       id: '1',
@@ -442,7 +442,7 @@ function ChatPageInner() {
       if (outcome === 'awaiting_connection') {
         const prov = providers.map(p => p.replace(/_/g, ' ')).join(', ') || 'tool'
         return agent
-          ? `${dept} · ${agent} ready — connect ${prov} to build`
+          ? `${dept} · ${agent} ready - connect ${prov} to build`
           : `${dept} · connect ${prov} to continue`
       }
       const delegations = (action as { delegations?: Array<{name?: string; to?: string}> }).delegations ?? []
@@ -586,7 +586,7 @@ function ChatPageInner() {
       const token = await getToken()
       if (!token) return
 
-      // NOTE: no authApi.me()/sync() here — useAuthSync() already does this once
+      // NOTE: no authApi.me()/sync() here - useAuthSync() already does this once
       // per app load in the dashboard layout. Re-running it on every chat mount
       // (including every "New chat" click) added a full redundant network round
       // trip whose result wasn't even used.
@@ -613,7 +613,7 @@ function ChatPageInner() {
       const current = useChatStore.getState().sessions.find(s => s.id === sessionId)
       if (current) {
         // A freshly-created chat (e.g. via "New chat") is already loaded=true with
-        // an empty message list — skip the redundant fetch that would just
+        // an empty message list - skip the redundant fetch that would just
         // re-confirm "still empty" and add another network round trip.
         if (!current.loaded) {
           await loadSessionMessages(sessionId)
@@ -628,7 +628,7 @@ function ChatPageInner() {
   const send = async (override?: string) => {
     const text = (override ?? input).trim()
     // Read the attached file's contents (for text/CSV) so the agent actually
-    // RECEIVES the data — not just the filename. The same block renders as a
+    // RECEIVES the data - not just the filename. The same block renders as a
     // collapsible chip in the transcript (see MessageContent → FileAttachmentBlock).
     const fileBlock =
       override === undefined && attachedFile ? await readAttachedFileBlock(attachedFile) : ''
@@ -666,7 +666,7 @@ function ChatPageInner() {
 
     updateSession(targetId, baseMessages, title)
     // Send the full content (incl. any attached file data) to the agent, not just
-    // the typed text — otherwise the specialist never sees the file.
+    // the typed text - otherwise the specialist never sees the file.
     await runAgentStream(token, targetId, baseMessages, content)
   }
 
@@ -688,7 +688,7 @@ function ChatPageInner() {
 
     const who = proposal.display_name ?? 'the agent'
     const task = proposal.task ? `: ${proposal.task}` : ''
-    const confirmText = `Yes — create ${who} and go ahead${task}`
+    const confirmText = `Yes - create ${who} and go ahead${task}`
 
     const session = useChatStore.getState().sessions.find(s => s.id === targetId)
     const userMsg: ExtendedMessage = { role: 'user', content: confirmText }
@@ -789,7 +789,7 @@ function ChatPageInner() {
     beginOrchestration()
     setLoading(true)
     // `loading` only describes the chat on screen. Mark the SESSION too, so its row in
-    // the history panel can show a spinner once you've navigated somewhere else — the
+    // the history panel can show a spinner once you've navigated somewhere else - the
     // reply keeps streaming into the store either way.
     setGenerating(targetId, true)
 
@@ -886,7 +886,7 @@ function ChatPageInner() {
       resetStreamUi(targetId)
       finishOrchestration()
 
-      // The stream died — but the WORK may not have. The backend persists whatever it
+      // The stream died - but the WORK may not have. The backend persists whatever it
       // finished (a specialist's deliverable is saved before the reply is even written),
       // so ask the server what actually landed before assuming anything was lost. Redoing
       // a delegation that already ran costs the user minutes and gets them a different
@@ -901,7 +901,7 @@ function ChatPageInner() {
           recovered = true
         }
       } catch {
-        // couldn't reach the server either — fall through to the retry prompt
+        // couldn't reach the server either - fall through to the retry prompt
       }
 
       if (!recovered) {
@@ -911,7 +911,7 @@ function ChatPageInner() {
             role: 'assistant',
             content: partial
               ? `${partial}\n\n_(The connection dropped before I finished.)_`
-              : "The connection dropped before I could finish — nothing was lost, and nothing ran.",
+              : "The connection dropped before I could finish - nothing was lost, and nothing ran.",
             failed_message: messageText,
           },
         ])
@@ -948,7 +948,7 @@ function ChatPageInner() {
   }
 
   // Re-run a message whose stream died. The failed bubble and the original user turn are
-  // dropped first, so the retry replays that exact request — rather than the user typing
+  // dropped first, so the retry replays that exact request - rather than the user typing
   // "do it again", which Alex reads as a brand-new instruction and starts the whole job
   // over from nothing.
   const retryFailed = async (text: string, failedIndex: number) => {
@@ -964,7 +964,7 @@ function ChatPageInner() {
     await runAgentStream(token, sessionId, baseMessages, text)
   }
 
-  // Feedback goes to Alex's learning memory, not a metrics counter — a thumbs-down on
+  // Feedback goes to Alex's learning memory, not a metrics counter - a thumbs-down on
   // an answer that missed becomes a lesson she carries into the next one.
   const sendFeedback = async (verdict: 'up' | 'down', content: string) => {
     try {
@@ -972,7 +972,7 @@ function ChatPageInner() {
       if (!token) return
       await chatApi.sendFeedback(token, verdict, content, currentSessionId)
     } catch {
-      // silent — the UI has already acknowledged the click
+      // silent - the UI has already acknowledged the click
     }
   }
 
@@ -1020,7 +1020,7 @@ function ChatPageInner() {
 
     messages.push({
       role: 'assistant',
-      content: `Got it — the team is on it.\n\n${statusNote}`,
+      content: `Got it - the team is on it.\n\n${statusNote}`,
       workflow_started: started,
     })
 
@@ -1072,7 +1072,7 @@ function ChatPageInner() {
 
     messages.push({
       role: 'assistant',
-      content: `Perfect — I’ve kicked this off.\n\n${statusNote}`,
+      content: `Perfect - I’ve kicked this off.\n\n${statusNote}`,
       workflow_started: started,
     })
 
@@ -1210,7 +1210,7 @@ function ChatPageInner() {
               {queued && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
                   <Loader2 size={13} className="animate-spin shrink-0" />
-                  <span className="flex-1 truncate">Queued — will send when Alex finishes: “{queued}”</span>
+                  <span className="flex-1 truncate">Queued - will send when Alex finishes: “{queued}”</span>
                   <button type="button" title="Cancel queued message" onClick={() => setQueued(null)}><X size={13} /></button>
                 </div>
               )}
@@ -1253,7 +1253,7 @@ function ChatPageInner() {
 
                   <button
                     type="button"
-                    title={documentsEnabled ? 'Documents on — Alex can search saved memory' : 'Documents off — chat only, no memory search'}
+                    title={documentsEnabled ? 'Documents on - Alex can search saved memory' : 'Documents off - chat only, no memory search'}
                     onClick={() => setDocumentsEnabled(!documentsEnabled)}
                     className={`flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition ${
                       documentsEnabled
@@ -1267,7 +1267,7 @@ function ChatPageInner() {
 
                   <button
                     type="button"
-                    title={autoMode ? 'Auto on — Alex can send emails, create tasks, etc.' : 'Auto off — chat only, no actions'}
+                    title={autoMode ? 'Auto on - Alex can send emails, create tasks, etc.' : 'Auto off - chat only, no actions'}
                     onClick={() => setAutoMode(!autoMode)}
                     className={`flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition ${
                       autoMode
@@ -1282,7 +1282,7 @@ function ChatPageInner() {
                   <div className="flex-1" />
                   <button
                     type="button"
-                    title={loading ? 'Queue — sends when Alex finishes' : 'Send'}
+                    title={loading ? 'Queue - sends when Alex finishes' : 'Send'}
                     onClick={() => void send()}
                     disabled={!input.trim() && !attachedFile}
                     className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
@@ -1663,7 +1663,7 @@ function workSectionsFromActions(actions?: ActionTaken[], replyText = ''): WorkS
     const text = stripDsmlMarkup(body).trim()
     if (text.length < 60 || isDsmlNoise(body)) return
     // Skip if the reply already shows this content (Alex copies the deliverable
-    // verbatim into its message) — otherwise the same thing renders twice.
+    // verbatim into its message) - otherwise the same thing renders twice.
     //
     // Sampling only the FIRST 140 chars missed the common case: the deliverable opens
     // with its own preamble ("Here's the LinkedIn draft you can post…") that the reply
@@ -1690,7 +1690,7 @@ function workSectionsFromActions(actions?: ActionTaken[], replyText = ''): WorkS
     }
     if (a.deliverable) {
       const lead = a.agent || a.department || 'Team'
-      push(`${lead} — combined deliverable`, a.deliverable)
+      push(`${lead} - combined deliverable`, a.deliverable)
     }
   }
   return sections
@@ -1760,6 +1760,101 @@ function ClarifyOptions({
   )
 }
 
+// ─── Who actually did the work ────────────────────────────────────────────────
+
+type Credit = { name: string; role: string; dept: string; slug: string }
+
+// Portrait files are named by roster slug, with the department prefixed where a first
+// name repeats across teams (Quinn in Marketing vs Quinn in HR).
+function creditSlug(name: string, dept: string): string {
+  const first = name.trim().split(/\s+/)[0].toLowerCase()
+  const d = dept.toLowerCase()
+  if (d.startsWith('sales')) return `sales-${first}`
+  if (d.startsWith('hr') || d.includes('people')) return `hr-${first}`
+  return first
+}
+
+/**
+ * Alex relays a specialist's work verbatim, so without a byline the founder reads a
+ * post Blake wrote as something Alex typed itself - which makes the whole department
+ * look decorative. The delegation actions already carry who produced what; this just
+ * surfaces it.
+ */
+function creditsFromActions(actions?: ActionTaken[]): Credit[] {
+  if (!actions?.length) return []
+  const seen = new Set<string>()
+  const out: Credit[] = []
+  const add = (name?: string, role?: string, dept?: string) => {
+    const n = (name || '').trim()
+    if (!n || seen.has(n.toLowerCase())) return
+    seen.add(n.toLowerCase())
+    const d = (dept || '').trim()
+    out.push({
+      name: n,
+      role: (role || '').replace(/_/g, ' ').trim(),
+      dept: d,
+      slug: creditSlug(n, d),
+    })
+  }
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    const dept = (a as { department?: string }).department
+    const delegations = (a as { delegations?: Array<{ name?: string; to?: string }> }).delegations ?? []
+    // A director's own name is worth showing only when nobody under them is credited -
+    // otherwise the founder wants the makers, not the routing.
+    if (delegations.length > 0) {
+      for (const d of delegations) add(d.name, d.to, dept)
+    } else {
+      add((a as { agent?: string }).agent, (a as { role?: string }).role, dept)
+    }
+  }
+  return out
+}
+
+function CreditFace({ credit }: { credit: Credit }) {
+  const [broken, setBroken] = useState(false)
+  const initials = credit.name.slice(0, 2).toUpperCase()
+  if (broken) {
+    return (
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8E8EC] text-[9px] font-semibold text-[#52525B]">
+        {initials}
+      </span>
+    )
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/agents/${credit.slug}.webp?v=2`}
+      alt=""
+      width={24}
+      height={24}
+      className="h-6 w-6 rounded-full object-cover"
+      onError={() => setBroken(true)}
+    />
+  )
+}
+
+function TeamCredit({ credits }: { credits: Credit[] }) {
+  if (!credits.length) return null
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-[#F1F1F4] pt-2.5">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-[#A1A1AA]">
+        Produced by
+      </span>
+      {credits.map(c => (
+        <span
+          key={c.name}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F8] py-0.5 pl-0.5 pr-2.5"
+        >
+          <CreditFace credit={c} />
+          <span className="text-[12px] font-medium text-[#3F3F46]">{c.name}</span>
+          {c.role && <span className="text-[11px] text-[#A1A1AA]">{c.role}</span>}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function TeamDeliverables({ sections }: { sections: WorkSection[] }) {
   if (!sections.length) return null
   return (
@@ -1821,7 +1916,7 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
       link.remove()
       URL.revokeObjectURL(objectUrl)
     } catch {
-      /* swallow — chip stays clickable to retry */
+      /* swallow - chip stays clickable to retry */
     } finally {
       setBusy(false)
     }
@@ -1949,13 +2044,14 @@ function Message({
   const generatedAssets = assetsFromActions(msg.actions)
   const deliverableFiles = filesFromActions(msg.actions)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
+  const teamCredits = creditsFromActions(msg.actions)
   const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'OrgOS')
   const webinarPreview = buildWebinarPreview(msg.actions)
   const workspaceId = workspaceIdFromActions(msg.actions)
   const clarifyOptions =
     msg.actions?.find(a => a.type === 'needs_clarification' && (a.options?.length ?? 0) > 0)?.options ?? null
   // Offered only after real work landed. A clarification already asks the user something,
-  // so never stack both — the question wins.
+  // so never stack both - the question wins.
   const nextStepOptions = clarifyOptions
     ? null
     : msg.actions?.find(a => a.type === 'next_steps' && (a.options?.length ?? 0) > 0)?.options ?? null
@@ -1964,7 +2060,7 @@ function Message({
   ) ?? null
   const proposalAction = msg.actions?.find(a => a.type === 'agent_creation_proposal') ?? null
 
-  // Streaming with no text yet — handled by page-level TypingIndicator
+  // Streaming with no text yet - handled by page-level TypingIndicator
   if (!isUser && msg.streaming && !msg.content.trim()) {
     return null
   }
@@ -1986,6 +2082,7 @@ function Message({
           {msg.streaming && msg.content && (
             <span className={`ml-0.5 inline-block h-4 w-0.5 animate-pulse rounded-full ${isUser ? 'bg-[#0D0D0D]/60' : 'bg-[#0D0D0D]'}`} />
           )}
+          {!isUser && !msg.streaming && <TeamCredit credits={teamCredits} />}
         </div>
 
         {!isUser && msg.failed_message && onRetry && (
@@ -2185,7 +2282,7 @@ function FileAttachmentBlock({ name, body }: { name: string; body: string }) {
   )
 }
 
-// ─── Confirmation card (dynamic — works for any tool) ─────────────────────────
+// ─── Confirmation card (dynamic - works for any tool) ─────────────────────────
 
 function ConfirmActionCard({
   action,
@@ -2317,7 +2414,7 @@ function WorkflowIntakeCard({
       await onSubmit(values)
       setDone(true)
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'Could not start — try again')
+      setError((e as { message?: string }).message ?? 'Could not start - try again')
     } finally {
       setLoading(false)
     }
@@ -2484,13 +2581,13 @@ function WorkflowRunChip({
 
   const isDone = started.status === 'completed'
   const isFailed = started.status === 'failed' || started.status === 'cancelled'
-  // Paused waiting on a human decision (e.g. approve spend) — nothing is actually
+  // Paused waiting on a human decision (e.g. approve spend) - nothing is actually
   // running, so don't show a spinner implying otherwise.
   const isWaiting = !isDone && !isFailed && !!started.waiting_approval
   const isRunning = !isDone && !isFailed && !isWaiting
 
   // Approve/reject right here in chat. The approval id may not be on the message
-  // payload, so fetch the fresh run to get it before reviewing — self-contained,
+  // payload, so fetch the fresh run to get it before reviewing - self-contained,
   // doesn't depend on the side panel being open.
   const review = async (decision: 'approved' | 'rejected') => {
     if (busy) return
@@ -2535,8 +2632,8 @@ function WorkflowRunChip({
           <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
           <p className="text-[11px] text-neutral-500">
             {isDone ? 'Complete' : isFailed ? 'Stopped' :
-             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved — resuming…' : 'Rejected') : 'Needs your approval — tap to review the work') :
-             'Running — tap to view live progress →'}
+             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved - resuming…' : 'Rejected') : 'Needs your approval - tap to review the work') :
+             'Running - tap to view live progress →'}
           </p>
         </div>
         {isRunning && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
@@ -2562,7 +2659,7 @@ function WorkflowRunChip({
           </button>
         </div>
       )}
-      {err && <p className="mt-1 text-[11px] text-red-500">Couldn&apos;t submit — tap the card to review.</p>}
+      {err && <p className="mt-1 text-[11px] text-red-500">Couldn&apos;t submit - tap the card to review.</p>}
     </div>
   )
 }
@@ -2595,7 +2692,7 @@ function AgentProposalCard({
   if (status === 'declined') {
     return (
       <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-2.5 text-[12px] text-[#72727E]">
-        No problem — tell me what you’d like instead.
+        No problem - tell me what you’d like instead.
       </div>
     )
   }
@@ -2608,7 +2705,7 @@ function AgentProposalCard({
       </div>
       <p className="mb-3 text-[12px] leading-relaxed text-[#52525B]">
         <span className="font-semibold text-[#0D0D0D]">{displayName}</span>
-        {summary ? <> — {summary}</> : null}
+        {summary ? <> - {summary}</> : null}
         {proposal.needs_execution ? (
           <span className="ml-1.5 rounded-full border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">
             can run code
@@ -2777,7 +2874,7 @@ function MessageActions({
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      /* clipboard blocked (insecure origin / denied) — nothing useful to say */
+      /* clipboard blocked (insecure origin / denied) - nothing useful to say */
     }
   }
 
@@ -2812,7 +2909,7 @@ function MessageActions({
       <button
         type="button"
         onClick={() => rate('down')}
-        title="Not helpful — Alex will remember"
+        title="Not helpful - Alex will remember"
         className={`${btn} ${verdict === 'down' ? 'text-[#0D0D0D]' : ''}`}
       >
         <ThumbsDown size={14} />

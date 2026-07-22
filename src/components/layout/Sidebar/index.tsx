@@ -291,7 +291,7 @@ function NavSection({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const collapsed = useContext(CollapseContext)
-  // In the icon rail there's no room for a header — show items directly, with a
+  // In the icon rail there's no room for a header - show items directly, with a
   // subtle divider above the group.
   if (collapsed) {
     return (
@@ -340,7 +340,7 @@ export default function Sidebar({
   const pathname = usePathname()
   const router = useRouter()
   const { getToken } = useAuthToken()
-  // Narrow selectors — subscribing to the whole store re-rendered the sidebar on
+  // Narrow selectors - subscribing to the whole store re-rendered the sidebar on
   // every auth-store change. (useChatInit runs once in the dashboard layout.)
   const userProfile = useAuthStore(s => s.userProfile)
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
@@ -360,7 +360,7 @@ export default function Sidebar({
   const isRail = collapsed && !mobileOpen
 
   const handleNewChat = () => {
-    // Just open an empty thread — do NOT create the session yet.
+    // Just open an empty thread - do NOT create the session yet.
     //
     // This used to call createSession() on click, which wrote a row titled "New Chat"
     // the moment the button was pressed. Open the app, click around, change your mind:

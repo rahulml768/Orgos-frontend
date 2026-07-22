@@ -28,7 +28,7 @@ interface ChatStore {
   documentsEnabled: boolean
   autoMode: boolean
   /** Sessions with a reply in flight. Lives here, not in the chat page, because the
-   *  point is to be visible AFTER you navigate away from that chat — a `loading` flag
+   *  point is to be visible AFTER you navigate away from that chat - a `loading` flag
    *  in the page can only describe the chat you're currently looking at. */
   generatingSessionIds: string[]
   /** Partial reply text per session, keyed by session id. Same reason: held in the page
@@ -166,7 +166,7 @@ export const useChatStore = create<ChatStore>()(
             }
           })
         } catch {
-          // Auth/backend not ready — mark initialized so we don't spam 401s
+          // Auth/backend not ready - mark initialized so we don't spam 401s
           set({ initialized: true })
         } finally {
           set({ sessionsLoading: false })
@@ -188,7 +188,7 @@ export const useChatStore = create<ChatStore>()(
             }
           })
         } catch {
-          // Auth/workspace still syncing — keep existing sessions
+          // Auth/workspace still syncing - keep existing sessions
         }
       },
 
@@ -207,7 +207,7 @@ export const useChatStore = create<ChatStore>()(
             }
           })
         } catch {
-          // leave hasMoreSessions as-is — user can retry the button
+          // leave hasMoreSessions as-is - user can retry the button
         } finally {
           set({ sessionsLoadingMore: false })
         }

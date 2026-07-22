@@ -23,14 +23,14 @@ function ChatHistoryPanel({ open, onToggle }: { open: boolean; onToggle: () => v
   const { today: todaySessions, older: olderSessions } = groupSessionsByDate(sessions)
 
   // A chat still writing its reply keeps a spinner on its row, so leaving the tab
-  // doesn't look like the answer was dropped — it's still coming, over there.
+  // doesn't look like the answer was dropped - it's still coming, over there.
   const renderRow = (s: { id: string; title: string }) => {
     const generating = generatingSessionIds.includes(s.id)
     return (
       <Link
         key={s.id}
         href={`/chat/${s.id}`}
-        title={generating ? `${s.title?.trim() || 'New chat'} — replying…` : (s.title?.trim() || 'New chat')}
+        title={generating ? `${s.title?.trim() || 'New chat'} - replying…` : (s.title?.trim() || 'New chat')}
         className={`mb-px flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.75 text-[12.5px] font-medium transition-colors duration-100 ${
           activeSessionId === s.id
             ? 'bg-[#EEEEF0] text-[#374151]'
@@ -157,12 +157,12 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="dashboard-shell flex h-[100dvh] w-full overflow-hidden bg-white">
-      {/* Desktop sidebar — in document flow */}
+      {/* Desktop sidebar - in document flow */}
       <div className="hidden h-full shrink-0 md:flex">
         <Sidebar mobileOpen={false} onClose={() => {}} />
       </div>
 
-      {/* Main column — full width on mobile */}
+      {/* Main column - full width on mobile */}
       <div className="flex min-h-0 min-w-0 w-full flex-1 flex-col overflow-hidden">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-[#e6e9ef] bg-white px-4 md:hidden">
           <button
@@ -184,7 +184,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      {/* Mobile drawer — overlay only, never squeezes content */}
+      {/* Mobile drawer - overlay only, never squeezes content */}
       {mobileNavOpen && (
         <Sidebar mobileOpen onClose={() => setMobileNavOpen(false)} />
       )}

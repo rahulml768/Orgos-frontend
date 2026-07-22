@@ -47,7 +47,7 @@ export default function LoginPage() {
       const data = (err as { response?: { data?: { message?: string; detail?: string } } })?.response?.data
       setError(
         data?.message
-          || (data?.detail === 'Not Found' ? 'Auth API not ready — restart the backend server.' : data?.detail)
+          || (data?.detail === 'Not Found' ? 'Auth API not ready - restart the backend server.' : data?.detail)
           || 'Invalid email or password.'
       )
     } finally {
@@ -154,7 +154,7 @@ export default function LoginPage() {
           </h2>
 
           <p className="mb-11 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            Marketing, Sales, Support, HR and Finance — AI employees that work alongside your people, orchestrated end-to-end, with you always in control.
+            Marketing, Sales, Support, HR and Finance - AI employees that work alongside your people, orchestrated end-to-end, with you always in control.
           </p>
 
           {/* Integration pills */}

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * OrgChart — the company's AI hierarchy as a react-flow diagram.
+ * OrgChart - the company's AI hierarchy as a react-flow diagram.
  *
  * dagre computes the layout from nodes+edges (never trust LLM/DB coordinates);
  * react-flow renders it with pan/zoom so a large org stays usable on mobile.
@@ -21,7 +21,7 @@ import type { OrgEdge, OrgNode, OrgNodeKind } from './types'
 const NODE_W = 176
 const NODE_H = 52
 
-// Visual weight by level — darker/heavier at the top, lighter for specialists.
+// Visual weight by level - darker/heavier at the top, lighter for specialists.
 const KIND_STYLE: Record<OrgNodeKind, { box: string; label: string; sub: string; dot: string }> = {
   company:    { box: 'border-[#0D0D0D] bg-[#0D0D0D]', label: 'text-white', sub: 'text-white/55', dot: 'bg-white' },
   department: { box: 'border-[#C7B9F5] bg-[#F5F3FF]', label: 'text-[#0D0D0D]', sub: 'text-[#7C3AED]', dot: 'bg-[#7C3AED]' },
@@ -86,7 +86,7 @@ function layout(nodes: OrgNode[], edges: OrgEdge[]): { rfNodes: Node[]; rfEdges:
 export function OrgChart({ nodes, edges }: { nodes: OrgNode[]; edges: OrgEdge[] }) {
   const { rfNodes, rfEdges } = useMemo(() => layout(nodes, edges), [nodes, edges])
   // Left→right layout: the frame's height is driven by the WIDEST rank (the biggest
-  // sibling stack), which in LR runs vertically — so a flat team of many specialists
+  // sibling stack), which in LR runs vertically - so a flat team of many specialists
   // gets a taller frame, and a deep-but-narrow org a shorter one.
   const breadth = useMemo(() => {
     const parentOf = new Map(edges.map(e => [e.target, e.source]))

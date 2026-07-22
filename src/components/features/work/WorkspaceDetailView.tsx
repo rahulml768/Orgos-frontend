@@ -144,7 +144,7 @@ export function WorkspaceDetailView({
   const delegations = workspace.output?.delegations ?? []
   const chatId = workspace.chat_session_id
   // Coming back to a workspace after the call was made should still show the call:
-  // who decided, when, and why — newest first.
+  // who decided, when, and why - newest first.
   const decidedApprovals = (workspace.approvals ?? [])
     .filter(a => a.status === 'approved' || a.status === 'rejected')
     .sort((a, b) =>
@@ -346,7 +346,7 @@ export function WorkspaceDetailView({
                 <p className="text-sm text-blue-900/80">Assign this to someone in the department:</p>
                 {managers.length === 0 ? (
                   <p className="text-sm text-blue-900/60">
-                    No team members set up for this department yet — invite one first.
+                    No team members set up for this department yet - invite one first.
                   </p>
                 ) : (
                   <div className="flex flex-wrap gap-2">
@@ -416,7 +416,7 @@ export function WorkspaceDetailView({
                 />
                 {workspace.used_ai_assistance && (
                   <p className="text-xs text-blue-900/60">
-                    This used AI assistance — it will go to the CEO for a final check before the workflow continues.
+                    This used AI assistance - it will go to the CEO for a final check before the workflow continues.
                   </p>
                 )}
                 <div className="flex gap-2">
@@ -476,7 +476,7 @@ export function WorkspaceDetailView({
                   {delegations.map((d, i) => (
                     <div key={i} className="text-sm text-gray-700">
                       <span className="font-medium">{d.name ?? d.to}</span>
-                      {d.subtask && <span className="text-gray-400"> — {d.subtask}</span>}
+                      {d.subtask && <span className="text-gray-400"> - {d.subtask}</span>}
                     </div>
                   ))}
                 </div>
@@ -491,7 +491,7 @@ export function WorkspaceDetailView({
               </div>
             ) : (
               <p className="rounded-xl bg-white px-4 py-3 text-sm text-gray-400">
-                No deliverable yet — continue in chat with Alex.
+                No deliverable yet - continue in chat with Alex.
               </p>
             )}
           </>

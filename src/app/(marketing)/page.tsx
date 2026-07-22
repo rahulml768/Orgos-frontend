@@ -28,7 +28,7 @@ const softwareJsonLd = {
     '@type': 'Offer',
     price: '0',
     priceCurrency: 'USD',
-    description: 'Free forever Starter plan — one AI teammate, one department.',
+    description: 'Free forever Starter plan - one AI teammate, one department.',
   },
   aggregateRating: {
     '@type': 'AggregateRating',

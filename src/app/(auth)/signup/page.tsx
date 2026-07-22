@@ -15,7 +15,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
   const data = (err as { response?: { data?: { message?: string; detail?: string; code?: string } } })?.response?.data
   if (data?.code === 'EMAIL_EXISTS') return '__EMAIL_EXISTS__'
   if (data?.message) return data.message
-  if (data?.detail === 'Not Found') return 'Auth API not ready — restart the backend server.'
+  if (data?.detail === 'Not Found') return 'Auth API not ready - restart the backend server.'
   if (typeof data?.detail === 'string') return data.detail
   return fallback
 }
@@ -110,7 +110,7 @@ export default function SignupPage() {
             </div>
           </div>
 
-          {/* Email — flagged red on the server's EMAIL_EXISTS reply */}
+          {/* Email - flagged red on the server's EMAIL_EXISTS reply */}
           <div className="flex flex-col gap-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">Work email</span>
             <input
@@ -197,7 +197,7 @@ export default function SignupPage() {
           </h2>
 
           <p className="mb-12 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            Set up a complete AI organization in minutes. Marketing, Sales, Support — departments that run themselves so you can focus on growth.
+            Set up a complete AI organization in minutes. Marketing, Sales, Support - departments that run themselves so you can focus on growth.
           </p>
           
 

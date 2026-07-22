@@ -40,7 +40,7 @@ export default function DashboardPage() {
   const [briefing, setBriefing] = useState<Briefing | null>(cachedBrief ?? null)
   const [briefingLoading, setBriefingLoading] = useState(!cachedBrief)
   const [briefingError, setBriefingError] = useState('')
-  // Enhancements — best-effort, never block the page if they fail.
+  // Enhancements - best-effort, never block the page if they fail.
   const [budget, setBudget] = useState<BudgetStatus | null>(getPageCache<BudgetStatus>(CK_BUDGET) ?? null)
   const [forecasts, setForecasts] = useState<Record<string, DepartmentForecast>>(getPageCache<Record<string, DepartmentForecast>>(CK_FC) ?? {})
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
@@ -48,7 +48,7 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState('all')
 
-  // Proactive check-in — Alex runs this on his own each morning; the button lets the
+  // Proactive check-in - Alex runs this on his own each morning; the button lets the
   // founder trigger one now. The endpoint ACKs immediately and the digest lands in the
   // briefing asynchronously, so we poll getLatest until a newer one appears.
   const [proactiveRunning, setProactiveRunning] = useState(false)
@@ -59,13 +59,13 @@ export default function DashboardPage() {
   const runProactiveCheck = async () => {
     if (proactiveRunning) return
     setProactiveRunning(true)
-    setProactiveNote('On it — scanning tasks, goals, and what’s landing soon…')
+    setProactiveNote('On it - scanning tasks, goals, and what’s landing soon…')
     const startedId = briefing?.id ?? null
     try {
       const token = await getToken()
       if (!token) { setProactiveRunning(false); return }
       await proactiveApi.run(token)
-      // Poll for the fresh digest — it replaces the briefing when the pass finishes.
+      // Poll for the fresh digest - it replaces the briefing when the pass finishes.
       let tries = 0
       const poll = async () => {
         tries += 1
@@ -81,7 +81,7 @@ export default function DashboardPage() {
         } catch { /* keep polling */ }
         if (tries >= 9) {
           setProactiveRunning(false)
-          setProactiveNote('Still working — the check-in will land in your briefing and inbox shortly.')
+          setProactiveNote('Still working - the check-in will land in your briefing and inbox shortly.')
           return
         }
         pollRef.current = setTimeout(() => void poll(), 5000)
@@ -89,7 +89,7 @@ export default function DashboardPage() {
       pollRef.current = setTimeout(() => void poll(), 5000)
     } catch {
       setProactiveRunning(false)
-      setProactiveNote('Couldn’t start a check just now — try again in a moment.')
+      setProactiveNote('Couldn’t start a check just now - try again in a moment.')
     }
   }
 
@@ -125,7 +125,7 @@ export default function DashboardPage() {
       setBriefing(b)
       if (b) setPageCache(CK_BRIEF, b)
       if (!b && autoGenerate) {
-        setBriefingError('No briefing yet — tap Generate to create one from live data.')
+        setBriefingError('No briefing yet - tap Generate to create one from live data.')
       }
     } catch {
       setBriefingError('Could not load briefing. Try Generate.')
@@ -179,7 +179,7 @@ export default function DashboardPage() {
           },
         }
       })
-      // Approving changes approval/task state the Work + Dashboard pages cache —
+      // Approving changes approval/task state the Work + Dashboard pages cache -
       // drop those so navigating there re-fetches instead of showing the stale
       // "needs approval" state.
       clearPageCache('work:')
@@ -200,7 +200,7 @@ export default function DashboardPage() {
   const approvals   = data?.pending_approvals ?? []
   const tasks       = data?.recent_tasks ?? []
 
-  // Monthly spend — from the budget endpoint. Best-effort: on failure the KPI
+  // Monthly spend - from the budget endpoint. Best-effort: on failure the KPI
   // simply doesn't appear.
   useEffect(() => {
     if (!isSignedIn) return
@@ -254,14 +254,14 @@ export default function DashboardPage() {
 
   const showDashboardToolbar = !loading && (tasks.length > 0 || approvals.length > 0)
 
-  // Each section only appears when its data is actually meaningful — never faked.
+  // Each section only appears when its data is actually meaningful - never faked.
   const tasksWithDue = tasks.filter(t => t.due_date)
   const showOnTrack = !loading && tasksWithDue.length > 0
   const hasForecasts = Object.keys(forecasts).length > 0
   const insights = useMemo(() => buildInsights(departments, forecasts), [departments, forecasts])
   const spend = budget ? usd(budget.used_cost_usd) : null
 
-  // Monochrome KPI tiles — colour stays reserved for status, never decoration.
+  // Monochrome KPI tiles - colour stays reserved for status, never decoration.
   const ICON = '#334155'
   const STATS: { label: string; short: string; value: number | string; icon: React.ReactNode }[] = [
     {
@@ -363,15 +363,15 @@ export default function DashboardPage() {
 
         {error && (
           <div className="mb-5 rounded-[10px] border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
-            {error} — <button type="button" onClick={() => window.location.reload()} className="underline">retry</button>
+            {error} - <button type="button" onClick={() => window.location.reload()} className="underline">retry</button>
           </div>
         )}
 
-        {/* Alex — proactive-first. He works in the background and surfaces what needs the
+        {/* Alex - proactive-first. He works in the background and surfaces what needs the
             founder without being asked; chat is the secondary path, not the headline. */}
         {showAlex ? (
         <div className="mb-4 overflow-hidden rounded-2xl border border-[#e7e3f3] bg-white shadow-soft">
-          {/* Dark hero band — signals the always-on brain. Kept to the header so the
+          {/* Dark hero band - signals the always-on brain. Kept to the header so the
               digest below stays on a light surface (MarkdownText renders dark-on-light). */}
           <div
             className="relative flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
@@ -399,7 +399,7 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <p className="mt-0.5 text-[12px] leading-snug text-[#B9B3D0]">
-                  Your Chief of Staff — checks the company on his own and flags what needs you.
+                  Your Chief of Staff - checks the company on his own and flags what needs you.
                 </p>
               </div>
             </div>
@@ -425,7 +425,7 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Latest check-in — the proactive digest lands here (it's saved as a briefing). */}
+          {/* Latest check-in - the proactive digest lands here (it's saved as a briefing). */}
           <div className="px-5 py-4 sm:px-6">
             {proactiveRunning && !briefing ? (
               <div className="space-y-2 py-1">
@@ -449,7 +449,7 @@ export default function DashboardPage() {
             ) : (
               <p className="text-[13px] leading-relaxed text-[#676879]">
                 Alex checks in every morning and surfaces what’s landing soon, what’s off pace,
-                and anything that needs you. Nothing yet today —{' '}
+                and anything that needs you. Nothing yet today -{' '}
                 <button type="button" onClick={() => void runProactiveCheck()} className="font-semibold text-[#7C3AED] underline-offset-2 hover:underline">
                   run one now
                 </button>.
@@ -470,7 +470,7 @@ export default function DashboardPage() {
             {deptNames.length > 0 ? deptNames.join(' · ') : 'Team workspace'}
           </h2>
           <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#676879]">
-            Review deliverables, approve work, and chat with your AI employees — all scoped to your department.
+            Review deliverables, approve work, and chat with your AI employees - all scoped to your department.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
@@ -489,7 +489,7 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* Daily Briefing — Alex for full access; dept snapshot for managers */}
+        {/* Daily Briefing - Alex for full access; dept snapshot for managers */}
         {showAlex ? (
         <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
           <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
@@ -504,7 +504,7 @@ export default function DashboardPage() {
                 <p className="text-[11px] text-[#9CA3AF]">
                   {briefing?.sent_at
                     ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                    : 'Live summary from Alex — tasks, approvals, follow-ups'}
+                    : 'Live summary from Alex - tasks, approvals, follow-ups'}
                 </p>
               </div>
             </div>
@@ -548,12 +548,12 @@ export default function DashboardPage() {
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#374151]">
             {(data?.stats.pending_approvals ?? 0) > 0
               ? `You have ${data!.stats.pending_approvals} approval${data!.stats.pending_approvals === 1 ? '' : 's'} waiting in ${deptNames[0] ?? 'your department'}.`
-              : `Nothing urgent in ${deptNames[0] ?? 'your department'} — check Work for active deliverables.`}
+              : `Nothing urgent in ${deptNames[0] ?? 'your department'} - check Work for active deliverables.`}
           </p>
         </div>
         )}
 
-        {/* KPI row — up to 5 tiles wide */}
+        {/* KPI row - up to 5 tiles wide */}
         <div className={`mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 ${STATS.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
           {STATS.map(s => (
             <div key={s.label} className="hover-lift min-w-0 rounded-xl border border-[#eceef2] bg-white p-3.5 shadow-soft sm:p-4">
@@ -593,7 +593,7 @@ export default function DashboardPage() {
           </div>
         ) : null}
 
-        {/* Departments — performance + capacity */}
+        {/* Departments - performance + capacity */}
         {!loading && departments.length > 0 && (
           <div className={`mb-4 grid items-start gap-4 ${hasForecasts ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
             {hasForecasts && <DepartmentPerformance departments={departments} forecasts={forecasts} />}
@@ -601,10 +601,10 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* AI insights — derived from live department forecasts */}
+        {/* AI insights - derived from live department forecasts */}
         {!loading && insights.length > 0 && <AiInsights insights={insights} />}
 
-        {/* Detail — recent work + approvals */}
+        {/* Detail - recent work + approvals */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 
           {/* Recent Work */}
@@ -702,7 +702,7 @@ export default function DashboardPage() {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-// Work overview — horizontal stacked status bar (part-to-whole). Status colours
+// Work overview - horizontal stacked status bar (part-to-whole). Status colours
 // mirror TaskPill/TaskDot; every segment carries a label + count in the legend so
 // identity is never colour-alone.
 const WORK_STATUS = [
@@ -732,7 +732,7 @@ function WorkOverview({ tasks }: { tasks: Task[] }) {
         <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.03em] text-[#111318] sm:text-[30px]">{total}</p>
       </div>
 
-      {/* Stacked bar — 3px surface gaps between fills, rounded ends, per-segment hover tooltip */}
+      {/* Stacked bar - 3px surface gaps between fills, rounded ends, per-segment hover tooltip */}
       <div className="flex h-3.5 w-full gap-[3px]">
         {counts.map(s => (
           <div
@@ -747,7 +747,7 @@ function WorkOverview({ tasks }: { tasks: Task[] }) {
         ))}
       </div>
 
-      {/* Legend — label + count so identity is never colour-alone */}
+      {/* Legend - label + count so identity is never colour-alone */}
       <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
         {counts.map(s => (
           <div key={s.key} className="flex items-center gap-2">
@@ -762,7 +762,7 @@ function WorkOverview({ tasks }: { tasks: Task[] }) {
   )
 }
 
-// Team capacity — AI employees per department. Magnitude comparison: thin bars,
+// Team capacity - AI employees per department. Magnitude comparison: thin bars,
 // slate stepped darker for the larger teams, value labelled at the end.
 const CAP_RAMP = ['#0F172A', '#1E293B', '#334155', '#475569', '#64748B']
 
@@ -800,7 +800,7 @@ function TeamCapacity({ departments }: { departments: Department[] }) {
   )
 }
 
-// On-track meter — share of tasks with a due date that aren't overdue. A single
+// On-track meter - share of tasks with a due date that aren't overdue. A single
 // ratio reads best as a meter, not a chart.
 function OnTrackMeter({ tasks }: { tasks: Task[] }) {
   const withDue = tasks.filter(t => t.due_date)
@@ -834,7 +834,7 @@ function usd(n: number): string {
   return `$${Math.round(n).toLocaleString('en-US')}`
 }
 
-// Department performance — success-rate bars from live forecasts, slate ramp,
+// Department performance - success-rate bars from live forecasts, slate ramp,
 // with a trend arrow (status colour, paired with a title so it's never colour-alone).
 function TrendChip({ trend }: { trend: DepartmentForecast['trend'] }) {
   if (trend === 'improving') return <span title="Improving" className="text-[11px] font-bold text-[#16A34A]">▲</span>
@@ -887,7 +887,7 @@ function DepartmentPerformance({ departments, forecasts }: { departments: Depart
   )
 }
 
-// AI insights — plain-language read of the forecast signals. Every line maps to a
+// AI insights - plain-language read of the forecast signals. Every line maps to a
 // real field (trend / bottleneck / success rate); nothing is invented.
 type Insight = { tone: 'good' | 'warn' | 'info'; title: string; sub: string }
 
@@ -897,7 +897,7 @@ function buildInsights(departments: Department[], forecasts: Record<string, Depa
     const fc = forecasts[d.id]
     if (!fc) continue
     const sr = Math.round(fc.success_rate <= 1 ? fc.success_rate * 100 : fc.success_rate)
-    if (fc.trend === 'declining') out.push({ tone: 'warn', title: `${d.name} is trending down`, sub: `${sr}% success rate — worth a look` })
+    if (fc.trend === 'declining') out.push({ tone: 'warn', title: `${d.name} is trending down`, sub: `${sr}% success rate - worth a look` })
     else if (fc.trend === 'improving') out.push({ tone: 'good', title: `${d.name} is improving`, sub: `${sr}% success rate and climbing` })
     if (fc.bottleneck_role) out.push({ tone: 'warn', title: `${d.name}: ${fc.bottleneck_role} is the bottleneck`, sub: 'Slowing throughput this week' })
     if (sr >= 85 && fc.trend !== 'declining') out.push({ tone: 'good', title: `${d.name} is performing well`, sub: `${sr}% success rate` })

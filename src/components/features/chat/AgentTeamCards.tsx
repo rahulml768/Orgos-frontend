@@ -5,7 +5,7 @@ import { Check, ChevronRight, Loader2 } from 'lucide-react'
 import { agentAvatar } from '@/lib/agentAvatars'
 import type { OrchestrationNode } from './OrchestrationPanel'
 
-/** The chat answers "who is doing this, and where is it now?" — the step-by-step trail
+/** The chat answers "who is doing this, and where is it now?" - the step-by-step trail
  *  lives in the orchestration panel, so repeating it here just doubled the same text.
  *  Rendered as the actual round trip: Alex routes it → the specialists work → Alex
  *  packages it → you get it back. */

@@ -1,4 +1,4 @@
-/** OrgOS wordmark for the (dark) marketing site — white rounded mark. */
+/** OrgOS wordmark for the (dark) marketing site - white rounded mark. */
 export function SiteLogo({ size = 30 }: { size?: number }) {
   const inner = Math.round(size / 2)
   return (

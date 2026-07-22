@@ -14,7 +14,7 @@ const FEATURES = [
   },
   {
     title: 'Native Integrations',
-    body: 'HubSpot, Gmail, Slack, LinkedIn, Apollo, Notion, Stripe, Zendesk, and more — real OAuth, not simulated actions.',
+    body: 'HubSpot, Gmail, Slack, LinkedIn, Apollo, Notion, Stripe, Zendesk, and more - real OAuth, not simulated actions.',
     tags: ['13+ integrations', 'OAuth', 'Real actions'],
     icon: (
       <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M6 11h10M11 6l5 5-5 5" stroke="rgba(255,255,255,.6)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><circle cx="11" cy="11" r="9" stroke="rgba(255,255,255,.6)" strokeWidth="1.3" /></svg>
@@ -22,7 +22,7 @@ const FEATURES = [
   },
   {
     title: 'Human-in-the-Loop',
-    body: 'Sensitive actions — sending emails, making purchases — require your approval first. You define the thresholds.',
+    body: 'Sensitive actions - sending emails, making purchases - require your approval first. You define the thresholds.',
     tags: ['Approval flows', 'Custom thresholds', 'Audit trail'],
     icon: (
       <svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M5 10l3.5 3.5 9-9" stroke="rgba(255,255,255,.6)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /><rect x="2" y="2" width="18" height="18" rx="3" stroke="rgba(255,255,255,.6)" strokeWidth="1.3" /></svg>
@@ -49,7 +49,7 @@ export function ProductClient() {
         The AI OS<br /><span style={{ color: 'rgba(255,255,255,.22)' }}>for your company.</span>
       </h1>
       <p className="reveal reveal-d2" style={{ fontSize: 18, color: 'rgba(255,255,255,.35)', lineHeight: 1.75, maxWidth: 560, margin: '0 0 80px' }}>
-        A complete AI workforce — not a toolbox — that learns your business, connects to your stack, and delivers every day.
+        A complete AI workforce - not a toolbox - that learns your business, connects to your stack, and delivers every day.
       </p>
       <div className="split-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
         {FEATURES.map((f, i) => (

@@ -6,7 +6,7 @@ import { PageGlow } from './PageGlow'
  * A resource page that exists in the nav before its content does.
  *
  * The alternative was leaving Documentation, Changelog and Help Center pointing at
- * nothing — a 404 from a nav link reads as a broken product, which is a worse first
+ * nothing - a 404 from a nav link reads as a broken product, which is a worse first
  * impression than an honest empty room. So this says plainly that the page is being
  * written and puts a real way to get the answer next to it, rather than inventing
  * documentation that doesn't describe anything.

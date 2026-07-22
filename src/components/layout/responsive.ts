@@ -1,4 +1,4 @@
-/** Shared responsive + typography — Monday / clean SaaS style */
+/** Shared responsive + typography - Monday / clean SaaS style */
 
 export const pagePad = 'px-4 py-4 sm:px-6 lg:px-8'
 export const pagePadY = 'py-4 sm:py-5 lg:py-6'
@@ -27,7 +27,7 @@ export const btnPrimary =
 /** Stats */
 export const statValue = 'text-[16px] font-semibold leading-none tracking-[-0.02em] text-[#323338] sm:text-[18px]'
 
-/** List/settings pages — subtle canvas so white cards read as elevated (design #F8F8FA) */
+/** List/settings pages - subtle canvas so white cards read as elevated (design #F8F8FA) */
 export const scrollPage =
   'scrollbar-none flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#f6f7f9]'
 

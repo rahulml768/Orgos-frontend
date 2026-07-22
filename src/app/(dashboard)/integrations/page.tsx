@@ -110,7 +110,7 @@ export default function IntegrationsPage() {
     if (cachedActions) {
       setActions(cachedActions)
       setLoadingActions(false)
-      return // actions catalog is static per provider — no background refetch needed
+      return // actions catalog is static per provider - no background refetch needed
     }
     const loadActions = async () => {
       setLoadingActions(true)
@@ -484,7 +484,7 @@ function ActionRow({
     <div className="flex flex-col gap-3 border-b border-gray-50 py-4 last:border-0 sm:flex-row sm:items-center sm:gap-4">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-gray-900">{name}</p>
-        <p className="text-xs text-gray-400">{description || '—'}</p>
+        <p className="text-xs text-gray-400">{description || '-'}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <PermissionButton active={permission === 'allow'} label="Allow" tone="green" onClick={() => onChange('allow')}>

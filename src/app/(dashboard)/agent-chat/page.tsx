@@ -124,7 +124,7 @@ function PendingActionCard({
         setDone(true)
         onExecuted(result.message ?? `${action.action_label} sent successfully.`)
       } else if (result.needs_reconnect) {
-        setError(`${providerLabel} needs to be reconnected — go to Integrations.`)
+        setError(`${providerLabel} needs to be reconnected - go to Integrations.`)
       } else {
         setError(result.error ?? 'Action failed.')
       }
@@ -409,7 +409,7 @@ export default function AgentChatPage() {
         },
       )
 
-      const reply = acc.trim() || "Connected — I'm ready to continue."
+      const reply = acc.trim() || "Connected - I'm ready to continue."
       setStreamText('')
       setTypingStatus('')
       setMessages(prev => [...prev, {
@@ -487,7 +487,7 @@ export default function AgentChatPage() {
         },
       )
 
-      const reply = acc.trim() || "I'm here — could you say that again?"
+      const reply = acc.trim() || "I'm here - could you say that again?"
       setStreamText('')
       setStreamSuggestions([])
       setTypingStatus('')
@@ -652,7 +652,7 @@ export default function AgentChatPage() {
                     type="button"
                     disabled={sending || loadingMessages}
                     onClick={() => {
-                      void send(kind === 'status' ? 'status — what are you working on?' : 'report')
+                      void send(kind === 'status' ? 'status - what are you working on?' : 'report')
                     }}
                     className="rounded-full border border-[#E8E8EC] bg-white px-3 py-1 text-[11px] font-semibold text-[#52525B] transition hover:border-[#0D0D0D] hover:text-[#0D0D0D] disabled:opacity-40"
                   >

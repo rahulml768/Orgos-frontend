@@ -9,7 +9,7 @@ import { SITE } from '@/lib/site'
  * it. Generating it means the card cannot drift from the site.
  *
  * A route handler rather than the `opengraph-image` file convention because Next serves
- * that one at a content-hashed path, and pages here have to name the image explicitly —
+ * that one at a content-hashed path, and pages here have to name the image explicitly -
  * a nested `openGraph` object replaces the inherited one rather than merging with it,
  * so every page repeats `images: [SITE.ogImage]`, and that needs a URL we can write down.
  */
@@ -77,7 +77,7 @@ export function GET() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 10, height: 10, borderRadius: 10, background: '#22C55E', display: 'flex' }} />
           <div style={{ fontSize: 25, color: 'rgba(255,255,255,0.45)' }}>
-            An AI team that collaborates with your human team — always in your control.
+            An AI team that collaborates with your human team - always in your control.
           </div>
         </div>
       </div>
