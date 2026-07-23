@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { chatApi, type ExtendedChatMessage } from '@/lib/api/chat.api'
+import type { OrchestrationNode, ActivityStep } from '@/components/features/chat/OrchestrationPanel'
+
+/** Abort controllers for in-flight runs, keyed by session id. Kept OUTSIDE the store
+ *  (an AbortController is not serialisable) so the Stop button still reaches the live
+ *  request after a first-message navigation remounts the chat page. */
+export const runAbortControllers = new Map<string, AbortController>()
 
 export interface ChatSessionMeta {
   id: string
