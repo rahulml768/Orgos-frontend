@@ -42,12 +42,20 @@ interface ChatStore {
    *  thread until the run finished. Keyed by session so two chats can stream at once
    *  without bleeding into each other. */
   streamDrafts: Record<string, string>
+  /** Orchestration (who's working) + activity trail per session. Held here for the same
+   *  reason as streamDrafts: the first message of a NEW chat navigates /chat -> /chat/[id],
+   *  which remounts the page and would wipe page-local state - so the cards vanished and
+   *  the run looked like a bare "Thinking...". Keyed by session, it survives the remount. */
+  orchestrationBySession: Record<string, { nodes: OrchestrationNode[]; steps: ActivityStep[] }>
 
   setDocumentsEnabled: (enabled: boolean) => void
   setAutoMode: (enabled: boolean) => void
   setGenerating: (sessionId: string, generating: boolean) => void
   appendStreamDraft: (sessionId: string, chunk: string) => void
   clearStreamDraft: (sessionId: string) => void
+  setOrchNodes: (sessionId: string, updater: (prev: OrchestrationNode[]) => OrchestrationNode[]) => void
+  setAgentSteps: (sessionId: string, updater: (prev: ActivityStep[]) => ActivityStep[]) => void
+  resetOrchestration: (sessionId: string) => void
   initSessions: (token: string) => Promise<void>
   setCompanyScope: (companyId: string | null) => void
   refreshSessions: (token: string) => Promise<void>
@@ -107,6 +115,7 @@ export const useChatStore = create<ChatStore>()(
       autoMode: true,
       generatingSessionIds: [],
       streamDrafts: {},
+      orchestrationBySession: {},
 
       setDocumentsEnabled: (enabled) => set({ documentsEnabled: enabled }),
 
@@ -142,6 +151,42 @@ export const useChatStore = create<ChatStore>()(
           const { [sessionId]: _dropped, ...rest } = state.streamDrafts
           return { streamDrafts: rest }
         })
+      },
+
+      setOrchNodes: (sessionId, updater) => {
+        if (!sessionId) return
+        set(state => {
+          const cur = state.orchestrationBySession[sessionId] ?? { nodes: [], steps: [] }
+          return {
+            orchestrationBySession: {
+              ...state.orchestrationBySession,
+              [sessionId]: { ...cur, nodes: updater(cur.nodes) },
+            },
+          }
+        })
+      },
+
+      setAgentSteps: (sessionId, updater) => {
+        if (!sessionId) return
+        set(state => {
+          const cur = state.orchestrationBySession[sessionId] ?? { nodes: [], steps: [] }
+          return {
+            orchestrationBySession: {
+              ...state.orchestrationBySession,
+              [sessionId]: { ...cur, steps: updater(cur.steps) },
+            },
+          }
+        })
+      },
+
+      resetOrchestration: (sessionId) => {
+        if (!sessionId) return
+        set(state => ({
+          orchestrationBySession: {
+            ...state.orchestrationBySession,
+            [sessionId]: { nodes: [], steps: [] },
+          },
+        }))
       },
 
       setCompanyScope: (companyId) => {

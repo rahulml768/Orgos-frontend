@@ -5,7 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
-import { useChatStore } from '@/stores/chat.store'
+import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
@@ -113,6 +113,11 @@ const EMOJIS = [
 // actual data (no backend upload endpoint yet - real binary upload is a separate
 // feature). Text/CSV are inlined; binaries are noted by name only.
 const TEXT_FILE_RE = /\.(csv|tsv|txt|json|md|markdown|log|xml|ya?ml|ini|conf)$/i
+// Stable empty refs so the per-session store selectors don't return a fresh [] each render
+// (which would loop). Orchestration lives in the store, keyed by session, so the cards and
+// activity survive the /chat -> /chat/[id] remount on a new chat's first message.
+const EMPTY_NODES: OrchestrationNode[] = []
+const EMPTY_STEPS: ActivityStep[] = []
 const FILE_CONTENT_CAP = 60_000 // chars - keeps large sheets from blowing the context
 
 // Markers the transcript parser recognises to render a file chip / image preview.
@@ -243,9 +248,15 @@ function ChatPageInner() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [liveStatus, setLiveStatus] = useState('')
-  const [agentSteps, setAgentSteps] = useState<AgentStep[]>([])
-  const [orchNodes, setOrchNodes] = useState<OrchestrationNode[]>([])
-  const [orchOpen, setOrchOpen] = useState(false)
+  // Orchestration is per-session in the store so it survives the first-message remount.
+  const orchNodes = useChatStore(s => (sessionId ? s.orchestrationBySession[sessionId]?.nodes : undefined) ?? EMPTY_NODES)
+  const agentSteps = useChatStore(s => (sessionId ? s.orchestrationBySession[sessionId]?.steps : undefined) ?? EMPTY_STEPS)
+  const storeSetOrchNodes = useChatStore(s => s.setOrchNodes)
+  const storeSetAgentSteps = useChatStore(s => s.setAgentSteps)
+  const storeResetOrchestration = useChatStore(s => s.resetOrchestration)
+  // Panel visibility is DERIVED from "are there nodes" + "did the user close it", not a
+  // stored flag - so after the remount the panel reopens on its own when nodes exist.
+  const [orchClosed, setOrchClosed] = useState(false)
   const [workflowPanelRun, setWorkflowPanelRun] = useState<WorkflowStarted | null>(null)
   const [requestStartedAt, setRequestStartedAt] = useState<number | null>(null)
   const [messagesLoading, setMessagesLoading] = useState(false)
@@ -261,117 +272,87 @@ function ChatPageInner() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stepIdRef = useRef(0)
   const prevLoadingRef = useRef(false)
-  // Lets the user stop an in-flight run. Holds the current stream's AbortController;
-  // stoppedRef marks that the abort was user-initiated so the catch treats it as a
-  // clean stop (keep the partial reply) rather than a dropped connection to recover.
-  const abortRef = useRef<AbortController | null>(null)
+  // Marks that an abort was user-initiated (Stop) so the catch treats it as a clean stop
+  // (keep the partial reply) rather than a dropped connection to recover. The controller
+  // itself lives in the module-level runAbortControllers map, keyed by session.
   const stoppedRef = useRef(false)
   const uid = useId()
 
+  // Abort the run for the CURRENT session - its controller lives in the module map, so
+  // the Stop button still reaches it after the first-message remount.
   const stop = () => {
-    if (!abortRef.current) return
+    const c = sessionId ? runAbortControllers.get(sessionId) : null
+    if (!c) return
     stoppedRef.current = true
-    abortRef.current.abort()
+    c.abort()
   }
 
-  const pushAgentStatus = (message: string) => {
-    // Live label next to the typing dots - the user sees WHAT Alex is doing
-    // (Thinking / Writing response / Checking approvals) instead of bare dots.
+  const nextStepId = () => {
+    stepIdRef.current += 1
+    return `${Date.now()}-${stepIdRef.current}`
+  }
+
+  const pushAgentStatus = (sid: string, message: string) => {
+    // Live label next to the typing dots - the user sees WHAT Alex is doing.
     setLiveStatus(message)
-    // Plain status (Reading / Thinking / Writing) does NOT open the Agent Team
-    // panel - that's reserved for real delegation/orchestration work.
-    setAgentSteps(prev => applyActivityEvent(prev, message, () => {
-      stepIdRef.current += 1
-      return String(stepIdRef.current)
-    }))
+    storeSetAgentSteps(sid, prev => applyActivityEvent(prev, message, nextStepId))
   }
 
-  const pushOrchestration = (event: Record<string, unknown>) => {
-    setOrchOpen(true)
+  const pushOrchestration = (sid: string, event: Record<string, unknown>) => {
+    setOrchClosed(false)
     const kind = event.event as string | undefined
-    const nextStepId = () => {
-      stepIdRef.current += 1
-      return String(stepIdRef.current)
-    }
-
     if (kind === 'activity') {
-      setAgentSteps(prev =>
-        applyActivityEvent(
-          closeGenericDelegationSteps(prev),
-          String(event.message ?? ''),
-          nextStepId,
-        ),
-      )
+      storeSetAgentSteps(sid, prev =>
+        applyActivityEvent(closeGenericDelegationSteps(prev), String(event.message ?? ''), nextStepId))
       return
     }
-
     if (kind === 'node_start') {
-      setAgentSteps(prev =>
-        applyActivityEvent(
-          closeGenericDelegationSteps(prev),
-          activityLabelForNode(event),
-          nextStepId,
-        ),
-      )
-      setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+      storeSetAgentSteps(sid, prev =>
+        applyActivityEvent(closeGenericDelegationSteps(prev), activityLabelForNode(event), nextStepId))
+      storeSetOrchNodes(sid, prev => applyOrchestrationEvent(prev, event))
       return
     }
-
     if (kind === 'node_done') {
-      setOrchNodes(prev => applyOrchestrationEvent(prev, event))
-      setAgentSteps(prev =>
-        applyActivityEvent(
-          closeGenericDelegationSteps(prev),
-          activityLabelForNode(event, true),
-          nextStepId,
-        ),
-      )
+      storeSetOrchNodes(sid, prev => applyOrchestrationEvent(prev, event))
+      storeSetAgentSteps(sid, prev =>
+        applyActivityEvent(closeGenericDelegationSteps(prev), activityLabelForNode(event, true), nextStepId))
       return
     }
-
-    setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+    storeSetOrchNodes(sid, prev => applyOrchestrationEvent(prev, event))
   }
 
-  const clearOrchestration = () => {
+  const clearOrchestration = (sid: string) => {
     stepIdRef.current = 0
-    setAgentSteps([])
-    setOrchNodes([])
+    storeResetOrchestration(sid)
     setRequestStartedAt(null)
   }
 
-  const beginOrchestration = () => {
-    clearOrchestration()
+  const beginOrchestration = (sid: string) => {
+    clearOrchestration(sid)
+    setOrchClosed(false)
     setRequestStartedAt(Date.now())
     // Instant feedback - don't wait for the server round-trip (~5-15s on cold start).
     stepIdRef.current = 1
-    setAgentSteps([{
-      id: '1',
+    storeSetAgentSteps(sid, () => [{
+      id: `${Date.now()}-1`,
       label: 'Reading your message',
       status: 'active',
       startedAt: Date.now(),
     }])
   }
 
-  const finishOrchestration = () => {
-    setAgentSteps(prev =>
-      prev.map(s =>
-        s.status === 'active'
-          ? { ...s, status: 'done' as const, durationMs: Date.now() - s.startedAt }
-          : s,
-      ),
-    )
-    setOrchNodes(prev =>
-      prev.map(n =>
-        n.status === 'active'
-          ? { ...n, status: 'done' as const, durationMs: Date.now() - n.startedAt }
-          : n,
-      ),
-    )
+  const finishOrchestration = (sid: string) => {
+    storeSetAgentSteps(sid, prev =>
+      prev.map(s => s.status === 'active'
+        ? { ...s, status: 'done' as const, durationMs: Date.now() - s.startedAt } : s))
+    storeSetOrchNodes(sid, prev =>
+      prev.map(n => n.status === 'active'
+        ? { ...n, status: 'done' as const, durationMs: Date.now() - n.startedAt } : n))
   }
 
   const openWorkflowPanel = (run: WorkflowStarted) => {
+    // The orchestration panel is gated on !workflowPanelRun, so setting this hides it.
     setWorkflowPanelRun(run)
-    setOrchOpen(false)
   }
 
   const isActiveWorkflow = (run: WorkflowStarted) =>
@@ -399,7 +380,6 @@ function ChatPageInner() {
       const fresh = await hydrateWorkflowRun(m.workflow_started)
       if (fresh && isActiveWorkflow(fresh)) {
         setWorkflowPanelRun(fresh)
-        setOrchOpen(false)
         return
       }
     }
@@ -549,7 +529,6 @@ function ChatPageInner() {
         if (cancelled) return
         const started = runToWorkflowStarted(run)
         setWorkflowPanelRun(started)
-        setOrchOpen(false)
         const linkedSession = run.chat_session_id
         if (linkedSession && linkedSession !== sessionId) {
           router.replace(`/chat/${linkedSession}?workflow=${runId}`)
@@ -720,7 +699,7 @@ function ChatPageInner() {
     const baseMessages = [...(session?.messages ?? [])]
 
     resetStreamUi(targetId)
-    beginOrchestration()
+    beginOrchestration(targetId)
     setLoading(true)
 
     try {
@@ -738,7 +717,7 @@ function ChatPageInner() {
         (action) => {
           const t = (action as { type: string }).type
           const statusLabel = actionStatusLabel(action)
-          if (statusLabel) pushAgentStatus(statusLabel)
+          if (statusLabel) pushAgentStatus(targetId, statusLabel)
           if (t === 'tool_action_draft') {
             pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
           } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
@@ -751,8 +730,8 @@ function ChatPageInner() {
         {
           documentsEnabled,
           autoMode,
-          onStatus: pushAgentStatus,
-          onOrchestration: pushOrchestration,
+          onStatus: (m) => pushAgentStatus(targetId, m),
+          onOrchestration: (e) => pushOrchestration(targetId, e),
         },
       )
 
@@ -762,7 +741,7 @@ function ChatPageInner() {
         connectSuggestions,
       )
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
 
       if (reply || collectedActions.length > 0 || connectSuggestions.length > 0) {
         updateSession(targetId, [
@@ -782,7 +761,7 @@ function ChatPageInner() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not resume after connecting.'
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
       updateSession(targetId, [
         ...baseMessages,
         { role: 'assistant', content: msg },
@@ -800,9 +779,9 @@ function ChatPageInner() {
     runOpts?: { confirmAgentCreation?: boolean },
   ) => {
     resetStreamUi(targetId)
-    beginOrchestration()
+    beginOrchestration(targetId)
     const controller = new AbortController()
-    abortRef.current = controller
+    runAbortControllers.set(targetId, controller)
     stoppedRef.current = false
     setLoading(true)
     // `loading` only describes the chat on screen. Mark the SESSION too, so its row in
@@ -831,7 +810,7 @@ function ChatPageInner() {
         (action) => {
           const t = (action as { type: string }).type
           const statusLabel = actionStatusLabel(action)
-          if (statusLabel) pushAgentStatus(statusLabel)
+          if (statusLabel) pushAgentStatus(targetId, statusLabel)
           if (t === 'tool_action_draft') {
             pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
           } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
@@ -852,8 +831,8 @@ function ChatPageInner() {
           documentsEnabled,
           autoMode,
           confirmAgentCreation: runOpts?.confirmAgentCreation ?? false,
-          onStatus: pushAgentStatus,
-          onOrchestration: pushOrchestration,
+          onStatus: (m) => pushAgentStatus(targetId, m),
+          onOrchestration: (e) => pushOrchestration(targetId, e),
         },
       )
 
@@ -864,7 +843,7 @@ function ChatPageInner() {
       )
 
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
 
       const hasSideEffects = collectedActions.length > 0
         || connectSuggestions.length > 0
@@ -901,7 +880,7 @@ function ChatPageInner() {
     } catch (e) {
       const partial = streamAccFor(targetId).trim()
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
 
       // User pressed Stop - a clean, deliberate halt, not a failure. Keep whatever had
       // already streamed and mark it stopped; do NOT recover from the server or offer a
@@ -951,7 +930,7 @@ function ChatPageInner() {
         ])
       }
     } finally {
-      if (abortRef.current === controller) abortRef.current = null
+      if (runAbortControllers.get(targetId) === controller) runAbortControllers.delete(targetId)
       setLoading(false)
       setGenerating(targetId, false)
       setTimeout(() => inputRef.current?.focus(), 50)
@@ -1128,10 +1107,10 @@ function ChatPageInner() {
         {/* Persistent way back to the run's trail. Pinned rather than inline because the
             question "who actually did this?" comes up after scrolling, and an in-flow
             pill scrolls away with the message it belonged to. */}
-        {!orchOpen && !workflowPanelRun && orchNodes.length > 0 && (
+        {orchClosed && !workflowPanelRun && orchNodes.length > 0 && (
           <button
             type="button"
-            onClick={() => setOrchOpen(true)}
+            onClick={() => setOrchClosed(false)}
             title="See who did what"
             className="group absolute right-4 top-3 z-20 inline-flex items-center gap-2 rounded-full border border-[#E8E8EC] bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#72727E] shadow-sm backdrop-blur transition hover:border-[#d6d9e0] hover:text-[#0D0D0D]"
           >
@@ -1319,7 +1298,7 @@ function ChatPageInner() {
                   </button>
 
                   <div className="flex-1" />
-                  {loading ? (
+                  {showTyping ? (
                     <button
                       type="button"
                       title="Stop"
@@ -1351,13 +1330,13 @@ function ChatPageInner() {
           </div>
       </div>
 
-      {orchOpen && !workflowPanelRun && (
+      {!orchClosed && orchNodes.length > 0 && !workflowPanelRun && (
         <OrchestrationPanel
           nodes={orchNodes}
           steps={agentSteps}
-          loading={loading}
+          loading={showTyping}
           requestStartedAt={requestStartedAt}
-          onClose={() => setOrchOpen(false)}
+          onClose={() => setOrchClosed(true)}
         />
       )}
 
