@@ -43,7 +43,7 @@ import { stripDsmlMarkup, isDsmlNoise } from '@/lib/stripDsml'
 import { ROUTES } from '@/lib/constants'
 import Link from 'next/link'
 import {
-  Send, Paperclip, Smile, X,
+  Send, Paperclip, Smile, X, Square,
   Sparkles, Bookmark, BookmarkCheck,
   CheckSquare, ShieldCheck, ListChecks,
   CheckCircle2, XCircle, RefreshCw,
@@ -258,7 +258,18 @@ function ChatPageInner() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stepIdRef = useRef(0)
   const prevLoadingRef = useRef(false)
+  // Lets the user stop an in-flight run. Holds the current stream's AbortController;
+  // stoppedRef marks that the abort was user-initiated so the catch treats it as a
+  // clean stop (keep the partial reply) rather than a dropped connection to recover.
+  const abortRef = useRef<AbortController | null>(null)
+  const stoppedRef = useRef(false)
   const uid = useId()
+
+  const stop = () => {
+    if (!abortRef.current) return
+    stoppedRef.current = true
+    abortRef.current.abort()
+  }
 
   const pushAgentStatus = (message: string) => {
     // Live label next to the typing dots - the user sees WHAT Alex is doing
@@ -787,6 +798,9 @@ function ChatPageInner() {
   ) => {
     resetStreamUi(targetId)
     beginOrchestration()
+    const controller = new AbortController()
+    abortRef.current = controller
+    stoppedRef.current = false
     setLoading(true)
     // `loading` only describes the chat on screen. Mark the SESSION too, so its row in
     // the history panel can show a spinner once you've navigated somewhere else - the
@@ -830,7 +844,7 @@ function ChatPageInner() {
           }
         },
         () => { /* session id already known */ },
-        undefined,
+        controller.signal,
         {
           documentsEnabled,
           autoMode,
@@ -886,6 +900,23 @@ function ChatPageInner() {
       resetStreamUi(targetId)
       finishOrchestration()
 
+      // User pressed Stop - a clean, deliberate halt, not a failure. Keep whatever had
+      // already streamed and mark it stopped; do NOT recover from the server or offer a
+      // retry (that would fight the very thing they asked to stop).
+      if (stoppedRef.current || (e instanceof DOMException && e.name === 'AbortError')) {
+        stoppedRef.current = false
+        updateSession(targetId, [
+          ...baseMessages,
+          {
+            role: 'assistant',
+            content: partial
+              ? `${partial}\n\n_(Stopped.)_`
+              : '_(Stopped before Alex replied.)_',
+          },
+        ])
+        return
+      }
+
       // The stream died - but the WORK may not have. The backend persists whatever it
       // finished (a specialist's deliverable is saved before the reply is even written),
       // so ask the server what actually landed before assuming anything was lost. Redoing
@@ -917,6 +948,7 @@ function ChatPageInner() {
         ])
       }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null
       setLoading(false)
       setGenerating(targetId, false)
       setTimeout(() => inputRef.current?.focus(), 50)
@@ -1284,15 +1316,26 @@ function ChatPageInner() {
                   </button>
 
                   <div className="flex-1" />
-                  <button
-                    type="button"
-                    title={loading ? 'Queue - sends when Alex finishes' : 'Send'}
-                    onClick={() => void send()}
-                    disabled={!input.trim() && !attachedFile}
-                    className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
-                  >
-                    <Send size={14} />
-                  </button>
+                  {loading ? (
+                    <button
+                      type="button"
+                      title="Stop"
+                      onClick={stop}
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626]"
+                    >
+                      <Square size={12} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      title="Send"
+                      onClick={() => void send()}
+                      disabled={!input.trim() && !attachedFile}
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
+                    >
+                      <Send size={14} />
+                    </button>
+                  )}
                 </div>
               </div>
 
