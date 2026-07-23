@@ -164,6 +164,16 @@ export const ROSTER: Agent[] = [
     ],
   },
   {
+    slug: 'sterling', name: 'Sterling', role: 'Brand Strategist',
+    accent: '#CBB8E8',
+    owns: 'Decides what the company stands for, so every writer builds on it.',
+    does: [
+      'Defines the category you own and your sharp positioning',
+      'Sets the messaging pillars every piece of content reinforces',
+      'Names how you differ from real competitors, and the homepage message',
+    ],
+  },
+  {
     slug: 'elliot', name: 'Elliot', role: 'Email Marketing Manager',
     accent: '#BCD9D6',
     owns: 'Runs email programs - who gets what, and when.',
