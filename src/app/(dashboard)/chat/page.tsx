@@ -227,6 +227,9 @@ function ChatPageInner() {
   const clearStreamDraft = useChatStore(s => s.clearStreamDraft)
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const alexAllowed = canAccessAlex(workspaceAccess)
+  // The team panel/pill carries THIS company's name, not a generic "Agent Team".
+  const companyName = useAuthStore(s => s.activeWorkspace?.name)?.trim()
+  const teamPanelTitle = companyName ? `${companyName} Team` : 'Agent Team'
   const sessionsLoading = useChatStore(s => s.sessionsLoading)
   const refreshSessionsStore = useChatStore(s => s.refreshSessions)
   const loadSessionMessagesStore = useChatStore(s => s.loadSessionMessages)
@@ -1137,7 +1140,7 @@ function ChatPageInner() {
                 <NodeFace key={n.id} name={n.agent} role={n.role} />
               ))}
             </span>
-            Agent Team
+            {teamPanelTitle}
             <Users size={12} className="text-[#9CA3AF] transition group-hover:text-[#0D0D0D]" />
           </button>
         )}

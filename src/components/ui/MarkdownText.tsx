@@ -1,9 +1,12 @@
 import React from 'react'
 
-// Renders inline markdown: **bold** and `code`.
+// Renders inline markdown: **bold**, *italic*, [link](url) and `code`. Bold is matched
+// before italic (a `**` must win over a lone `*`), and italic forbids an inner asterisk so
+// it never eats into a bold run. Missing italic was why whole lines wrapped in single
+// asterisks - "*Report files attached: …*", "*Thin content*" - showed their raw stars.
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
-  const re = /\*\*(.+?)\*\*|`([^`]+?)`/g
+  const re = /\*\*(.+?)\*\*|\*([^*\n]+?)\*|`([^`]+?)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g
   let last = 0
   let m: RegExpExecArray | null
   let idx = 0
@@ -12,10 +15,19 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     if (m[1] !== undefined) {
       nodes.push(<strong key={`${keyPrefix}-b${idx}`} className="font-semibold text-gray-900">{m[1]}</strong>)
     } else if (m[2] !== undefined) {
+      nodes.push(<em key={`${keyPrefix}-i${idx}`} className="italic text-inherit">{m[2]}</em>)
+    } else if (m[3] !== undefined) {
       nodes.push(
         <code key={`${keyPrefix}-c${idx}`} className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[13px] text-gray-800">
-          {m[2]}
+          {m[3]}
         </code>,
+      )
+    } else if (m[4] !== undefined && m[5] !== undefined) {
+      nodes.push(
+        <a key={`${keyPrefix}-l${idx}`} href={m[5]} target="_blank" rel="noopener noreferrer"
+           className="text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]">
+          {m[4]}
+        </a>,
       )
     }
     last = re.lastIndex

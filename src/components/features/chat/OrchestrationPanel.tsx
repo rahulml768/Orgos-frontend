@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, ChevronRight, Loader2, X, Users } from 'lucide-react'
 import { agentAvatar } from '@/lib/agentAvatars'
+import { useAuthStore } from '@/stores/auth.store'
 
 /** The agent's face with its live status pinned to the corner - you can see WHO is
  *  working, not just that something is. Falls back to initials when we have no portrait. */
@@ -88,6 +89,10 @@ export function OrchestrationPanel({
   onClose,
 }: OrchestrationPanelProps) {
   const now = useLiveClock(loading || nodes.some(n => n.status === 'active'))
+  // The panel is THIS company's team at work, so it carries the company's name rather
+  // than a generic "Agent Team". Falls back only when the workspace hasn't loaded yet.
+  const companyName = useAuthStore(s => s.activeWorkspace?.name)?.trim()
+  const teamTitle = companyName ? `${companyName} Team` : 'Agent Team'
   const activeCount = nodes.filter(n => n.status === 'active').length
   const doneCount = nodes.filter(n => n.status === 'done').length
   const totalElapsed = requestStartedAt ? now - requestStartedAt : 0
@@ -162,7 +167,7 @@ export function OrchestrationPanel({
             <Users size={15} className="text-[#8B5CF6]" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-[#0D0D0D]">Agent Team</p>
+            <p className="truncate text-[13px] font-semibold text-[#0D0D0D]">{teamTitle}</p>
             <p className="truncate text-[11px] text-[#9CA3AF]">
               {loading
                 ? activeCount > 0
