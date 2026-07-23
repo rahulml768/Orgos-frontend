@@ -342,7 +342,11 @@ export function activityLabelForNode(event: Record<string, unknown>, done = fals
 }
 
 function agentKeyFromLabel(label: string): string | null {
-  const head = label.trim().split(/[·(:]/)[0]?.trim().toLowerCase() ?? ''
+  // "Taylor → Blake: …" - the actor whose face we want is BEFORE the arrow. Splitting on
+  // ":" first returned "taylor → blake" (the ":" sits after Blake), which matched no
+  // avatar, so the director showed no face. Take the pre-arrow actor, then trim its role.
+  const actor = label.trim().split(/[→›]/)[0] ?? label
+  const head = actor.split(/[·(:]/)[0]?.trim().toLowerCase() ?? ''
   if (!head) return null
   if (['reading', 'thinking', 'writing', 'handing', 'coordinating', 'done', 'suggest', 'plan', 'started', 'need'].includes(head)) {
     return null
