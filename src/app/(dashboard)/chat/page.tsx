@@ -1194,7 +1194,11 @@ function ChatPageInner() {
                 {showTyping && !streamDraft && orchNodes.length === 0 && (
                   <TypingIndicator label={liveStatus} avatar={assistantAvatar} />
                 )}
-                {showTyping && !streamDraft && orchNodes.length > 0 && (
+                {/* Show WHO is working while any delegated agent is still active - even
+                    after Alex's conversational lead-in has begun streaming (that lead-in
+                    sets streamDraft, which previously hid the cards entirely). Cards drop
+                    away once every node is done and only the final reply is streaming. */}
+                {showTyping && orchNodes.length > 0 && orchNodes.some(n => n.status === 'active') && (
                   <AgentTeamCards nodes={orchNodes} assistantAvatar={assistantAvatar} />
                 )}
                 <div ref={bottomRef} />
