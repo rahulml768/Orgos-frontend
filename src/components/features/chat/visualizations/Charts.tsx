@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * Recharts wrappers for bar / pie / line, styled to the OrgOS design system.
+ * Recharts wrappers for bar / pie / line, styled to the Zavorik AI design system.
  * Kept in one module so the (heavy) recharts import stays behind the single
  * lazy boundary in VisualizationCard.
  */

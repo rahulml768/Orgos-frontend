@@ -135,7 +135,7 @@ export function WorkspaceDetailView({
     : undefined
   const socialPreview = buildSocialPreviewFromTask(
     workspace.output,
-    activeWorkspace?.name ?? 'OrgOS',
+    activeWorkspace?.name ?? 'Zavorik AI',
   )
   const webinarPreview = buildWebinarPreviewFromTask({
     ...workspace.output,

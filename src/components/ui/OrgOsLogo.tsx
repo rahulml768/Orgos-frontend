@@ -13,7 +13,7 @@ export function OrgOsLogo({ className }: { className?: string }) {
           <circle cx="9" cy="3" r="1.2" fill="white"/>
         </svg>
       </div>
-      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#323338]">OrgOS</span>
+      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#323338]">Zavorik AI</span>
     </div>
   )
 }

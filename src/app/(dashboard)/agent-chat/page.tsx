@@ -47,7 +47,7 @@ const DEPT_COLORS: Record<string, string> = {
   Finance: 'bg-[#F59E0B]',
   HR: 'bg-[#8B5CF6]',
   Operations: 'bg-[#06B6D4]',
-  OrgOS: 'bg-[#0D0D0D]',
+  'Zavorik AI': 'bg-[#0D0D0D]',
 }
 
 function initials(name: string) {
@@ -67,7 +67,7 @@ const ALEX: AgentDef = {
   id: 'alex',
   name: 'Alex',
   role: 'Chief of Staff',
-  dept: 'OrgOS',
+  dept: 'Zavorik AI',
   initials: 'AL',
   color: 'bg-[#0D0D0D]',
   online: true,

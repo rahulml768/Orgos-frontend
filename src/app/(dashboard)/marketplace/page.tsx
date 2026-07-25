@@ -320,7 +320,7 @@ function PublishModal({ onClose, onPublished }: {
                   <ShieldCheck size={13} /> Your signing secret - save it now
                 </p>
                 <p className="mt-1 text-[11px] text-[#6B7280]">
-                  Every request OrgOS sends your endpoint is signed with this secret
+                  Every request Zavorik AI sends your endpoint is signed with this secret
                   (header <code className="text-[#0D0D0D]">X-OrgOS-Signature</code>). Verify it so you know
                   the call is really from us. Shown only once.
                 </p>

@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 import { ResourceStub } from '../_components/ResourceStub'
 
 export const metadata: Metadata = {
-  title: 'Changelog - OrgOS',
+  title: 'Changelog - Zavorik AI',
   description:
-    'What shipped in OrgOS - new specialists, integrations, and changes to how your AI team works.',
+    'What shipped in Zavorik AI - new specialists, integrations, and changes to how your AI team works.',
   alternates: { canonical: '/changelog' },
   // See /docs - noindex while the page is a placeholder, follow so the links still pass.
   robots: { index: false, follow: true },

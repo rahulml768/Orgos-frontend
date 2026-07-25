@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
     default: SITE.title,
-    template: '%s - OrgOS',
+    template: '%s - Zavorik AI',
   },
   description: SITE.description,
   applicationName: SITE.name,
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
     'AI for SMBs', 'AI marketing', 'AI sales SDR', 'AI customer support',
     'business automation', 'AI operating system',
   ],
-  authors: [{ name: 'OrgOS' }],
-  creator: 'OrgOS',
-  publisher: 'OrgOS',
+  authors: [{ name: 'Zavorik AI' }],
+  creator: 'Zavorik AI',
+  publisher: 'Zavorik AI',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',

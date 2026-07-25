@@ -19,7 +19,7 @@ const DEPT_COLORS: Record<string, string> = {
   Support: 'bg-[#3B82F6]',
   Finance: 'bg-[#F59E0B]',
   HR: 'bg-[#8B5CF6]',
-  OrgOS: 'bg-[#0D0D0D]',
+  'Zavorik AI': 'bg-[#0D0D0D]',
 }
 
 function deptColor(name?: string | null) {
@@ -162,7 +162,7 @@ export default function DiscussionsPage() {
   }
 
   const deptLabel = activeChannel?.department_name ?? 'Company-wide'
-  const deptClr = deptColor(activeChannel?.department_name ?? 'OrgOS')
+  const deptClr = deptColor(activeChannel?.department_name ?? 'Zavorik AI')
   const mentionHint = members
     .slice(0, 6)
     .map(m => `@${m.mention}`)

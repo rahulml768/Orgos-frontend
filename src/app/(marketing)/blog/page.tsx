@@ -6,7 +6,7 @@ import { listPosts } from './data'
 export const metadata: Metadata = {
   title: 'Blog - how AI departments actually run',
   description:
-    'Notes from building OrgOS: what AI agents do well inside a company, where humans stay in the loop, and what breaks when you let software run a department.',
+    'Notes from building Zavorik AI: what AI agents do well inside a company, where humans stay in the loop, and what breaks when you let software run a department.',
   alternates: { canonical: '/blog' },
 }
 

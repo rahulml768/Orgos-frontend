@@ -349,7 +349,7 @@ export default function OnboardingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#0D0D0D]">
               <Bot size={17} className="text-white" />
             </div>
-            <span className="text-[16px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">OrgOS</span>
+            <span className="text-[16px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">Zavorik AI</span>
           </div>
           <span className="rounded-full bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-semibold text-[#52525B]">
             Step {step} of {TOTAL_STEPS} · {STEP_LABELS[step - 1]}
@@ -513,7 +513,7 @@ function Step2({
     <div className="max-w-xl">
       <StepHeader
         title="Choose your AI departments"
-        subtitle="These are the teams OrgOS ships fully staffed - each one arrives with trained agents and its tool integrations."
+        subtitle="These are the teams Zavorik AI ships fully staffed - each one arrives with trained agents and its tool integrations."
       />
 
       <div className="relative">

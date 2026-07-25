@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     'Pre-configured AI departments, fully staffed from minute one. Marketing, Sales, Customer Support, HR & People, and Finance - each with the right AI specialists, integrations, and goals.',
   alternates: { canonical: '/ai-departments' },
   openGraph: {
-    title: 'OrgOS AI Departments - Your whole company, fully staffed',
+    title: 'Zavorik AI AI Departments - Your whole company, fully staffed',
     description: 'Marketing, Sales, Support, HR and Finance departments, each pre-staffed with AI specialists.',
     url: '/ai-departments',
     images: [SITE.ogImage],

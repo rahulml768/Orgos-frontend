@@ -1,5 +1,5 @@
 /* Static in-browser product screenshots used across the marketing site.
-   Pure presentational markup - faithful to the OrgOS design. */
+   Pure presentational markup - faithful to the Zavorik AI design. */
 import type { CSSProperties } from 'react'
 import { avatarUrl } from './agentRoster'
 
@@ -38,7 +38,7 @@ function SideLogo() {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: 10, marginBottom: 12 }}>
       <div style={{ width: 24, height: 24, background: '#fff', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{MARK}</div>
-      <span style={{ fontSize: 13, fontWeight: 800, color: '#fff' }}>OrgOS</span>
+      <span style={{ fontSize: 13, fontWeight: 800, color: '#fff' }}>Zavorik AI</span>
     </div>
   )
 }

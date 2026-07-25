@@ -3,7 +3,7 @@ import { Plus_Jakarta_Sans } from 'next/font/google'
 import { Providers } from './providers'
 import './globals.css'
 
-// App-wide typeface - matches the OrgOS design (Plus Jakarta Sans).
+// App-wide typeface - matches the Zavorik AI design (Plus Jakarta Sans).
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],

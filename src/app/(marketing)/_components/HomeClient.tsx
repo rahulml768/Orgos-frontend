@@ -49,7 +49,7 @@ const AUTOMATIONS = [
   { c: ACCENT.amber, tag: 'Weekly · Monday', title: 'Finance reports', body: 'Morgan sends a plain-English P&L summary every Monday morning. Cash flow, invoices, anomalies flagged.' },
   { c: ACCENT.pink, tag: 'On publish', title: 'Content repurposing', body: 'Blake turns every blog post into 5 social posts, 1 newsletter section, and a LinkedIn article. Automatically.' },
   { c: ACCENT.purple, tag: 'Triggered', title: 'Ticket auto-resolution', body: 'Drew resolves common support tickets instantly using your knowledge base. Escalates only what needs a human.' },
-  { c: 'rgba(255,255,255,.5)', tag: 'Custom', title: 'Build your own', body: 'Create custom automations in plain English. No code. Just tell OrgOS what you need.' },
+  { c: 'rgba(255,255,255,.5)', tag: 'Custom', title: 'Build your own', body: 'Create custom automations in plain English. No code. Just tell Zavorik AI what you need.' },
 ]
 
 const COMPARE = [
@@ -75,7 +75,7 @@ const DEPTS = [
 ]
 
 const TESTIMONIALS = [
-  { quote: 'We replaced our content marketing agency with OrgOS. Blake produces better work, faster, and knows our brand voice inside out. 5× output at a third of the cost.', i: 'SK', c: ACCENT.pink, name: 'Sarah Kim', role: 'CEO, Threadly' },
+  { quote: 'We replaced our content marketing agency with Zavorik AI. Blake produces better work, faster, and knows our brand voice inside out. 5× output at a third of the cost.', i: 'SK', c: ACCENT.pink, name: 'Sarah Kim', role: 'CEO, Threadly' },
   { quote: 'Jordan booked 43 qualified demos in our first month. Our human SDR averaged 8. Dana coordinates everything and I barely touch the pipeline. Surreal.', i: 'MP', c: ACCENT.green, name: 'Marcus Park', role: 'Founder, Velociti' },
   { quote: 'NPS went from 52 to 78 in 6 weeks. Riley handles 300 tickets a day. I finally have time to focus on the product.', i: 'JL', c: ACCENT.blue, name: 'Jade Liu', role: 'CTO, Kaizen Labs' },
 ]
@@ -204,13 +204,13 @@ export function HomeClient() {
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom,transparent 60%,#060606 100%)', pointerEvents: 'none', zIndex: 2 }} />
         <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center', marginBottom: 48 }}>
-            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 12px' }}>Inside OrgOS</p>
+            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 12px' }}>Inside Zavorik AI</p>
             <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-1.8px', color: '#fff', margin: 0 }}>Your command centre - at a glance.</h2>
           </div>
           <div className="reveal-scale" style={{ borderRadius: '16px 16px 0 0', border: '1px solid rgba(255,255,255,.12)', borderBottom: 'none', overflow: 'hidden', boxShadow: '0 -20px 80px rgba(0,0,0,.6)' }}>
             <div style={{ background: '#111', padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid rgba(255,255,255,.08)' }}>
               <div style={{ display: 'flex', gap: 6 }}><div style={{ width: 10, height: 10, background: '#FF5F57', borderRadius: '50%' }} /><div style={{ width: 10, height: 10, background: '#FEBC2E', borderRadius: '50%' }} /><div style={{ width: 10, height: 10, background: '#28C840', borderRadius: '50%' }} /></div>
-              <div style={{ flex: 1, background: 'rgba(255,255,255,.06)', borderRadius: 6, padding: '5px 14px', fontSize: 11.5, color: 'rgba(255,255,255,.25)', textAlign: 'center' }}>app.orgos.ai / dashboard</div>
+              <div style={{ flex: 1, background: 'rgba(255,255,255,.06)', borderRadius: 6, padding: '5px 14px', fontSize: 11.5, color: 'rgba(255,255,255,.25)', textAlign: 'center' }}>app.zavorik.com / dashboard</div>
               <div style={{ width: 60 }} />
             </div>
             <div className="mock-scroll"><DashboardMock /></div>
@@ -431,7 +431,7 @@ export function HomeClient() {
                     <div style={{ width: 40, height: 40, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, zIndex: 1 }}><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="rgba(255,255,255,.4)" strokeWidth="1.3" /><path d="M5 7l1.5 1.5 3-3" stroke="rgba(255,255,255,.4)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
                     <div style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px dashed rgba(255,255,255,.1)', borderRadius: 10, padding: '12px 16px' }}>
                       <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.3)' }}>You review &amp; approve the campaign →</span>
-                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,.18)' }}> 1-click approval in OrgOS</span>
+                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,.18)' }}> 1-click approval in Zavorik AI</span>
                     </div>
                   </div>
                 </div>
@@ -441,7 +441,7 @@ export function HomeClient() {
             <div>
               <div className="section-label reveal">Orchestrated Workflows</div>
               <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-2px', color: '#fff', margin: '0 0 24px' }}>Your AI team works <span style={{ color: 'rgba(34,197,94,.9)' }}>like a real one.</span></h2>
-              <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 36px' }}>OrgOS orchestrates work across all departments automatically. Marketing generates leads → Sales qualifies and reaches out → Support onboards. No manual handoff. No dropped context.</p>
+              <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 36px' }}>Zavorik AI orchestrates work across all departments automatically. Marketing generates leads → Sales qualifies and reaches out → Support onboards. No manual handoff. No dropped context.</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {[['Automatic cross-dept handoffs', 'Work flows from one team to the next with full context preserved'], ['Configurable triggers & conditions', 'Define when to escalate, pause, or notify - no code needed'], ['Full audit trail', 'Every action logged - who did what, when, and why']].map(([t, s], i) => (
                   <div key={t} className={`reveal reveal-d${i + 3}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -462,7 +462,7 @@ export function HomeClient() {
           <div style={{ textAlign: 'center', marginBottom: 72 }}>
             <div className="section-label reveal">Automation</div>
             <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Repetitive work, <span style={{ color: 'rgba(59,130,246,.9)' }}>eliminated.</span></h2>
-            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>OrgOS runs recurring workflows without being asked - daily reports, weekly summaries, lead follow-ups, ticket responses. Set it once. It runs forever.</p>
+            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>Zavorik AI runs recurring workflows without being asked - daily reports, weekly summaries, lead follow-ups, ticket responses. Set it once. It runs forever.</p>
           </div>
           <div className="cards-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
             {AUTOMATIONS.map((a, i) => (
@@ -565,7 +565,7 @@ export function HomeClient() {
               <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', padding: '16px 22px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
                 <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.2)', textTransform: 'uppercase', letterSpacing: '.6px' }}>Feature</span>
                 <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.2)', textTransform: 'uppercase', letterSpacing: '.6px' }}>Chatbots</span>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#22C55E', textTransform: 'uppercase', letterSpacing: '.6px' }}>OrgOS</span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#22C55E', textTransform: 'uppercase', letterSpacing: '.6px' }}>Zavorik AI</span>
               </div>
               {COMPARE.map((row, idx) => (
                 <div key={row[0]} style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', padding: '14px 22px', borderBottom: idx < COMPARE.length - 1 ? '1px solid rgba(255,255,255,.04)' : 'none' }}>
@@ -587,7 +587,7 @@ export function HomeClient() {
             <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Orchestrator Chat</p>
             <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>One message. Your whole team moves.</h3>
           </div>
-          <BrowserFrame className="reveal-scale" url="app.orgos.ai / orchestrator"><OrchestratorMock /></BrowserFrame>
+          <BrowserFrame className="reveal-scale" url="app.zavorik.com / orchestrator"><OrchestratorMock /></BrowserFrame>
         </div>
       </section>
 
@@ -651,7 +651,7 @@ export function HomeClient() {
             <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Your team · human + AI</p>
             <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>Your people and your AI, on one roster.</h3>
           </div>
-          <BrowserFrame className="reveal-scale" url="app.orgos.ai / departments"><TeamMock /></BrowserFrame>
+          <BrowserFrame className="reveal-scale" url="app.zavorik.com / departments"><TeamMock /></BrowserFrame>
         </div>
       </section>
 
@@ -663,7 +663,7 @@ export function HomeClient() {
             <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Hiring Pipeline</p>
             <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>Humans, AI agents, and paid externals - one pipeline.</h3>
           </div>
-          <BrowserFrame className="reveal-scale" url="app.orgos.ai / hiring"><HiringMock /></BrowserFrame>
+          <BrowserFrame className="reveal-scale" url="app.zavorik.com / hiring"><HiringMock /></BrowserFrame>
         </div>
       </section>
 

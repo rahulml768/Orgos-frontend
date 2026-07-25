@@ -1471,7 +1471,7 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
   const [saved, setSaved] = useState(false)
 
   const label = (asset.platform || 'image').replace(/_/g, ' ')
-  const fileName = `orgos-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
+  const fileName = `zavorik-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
 
   useEffect(() => {
     let cancelled = false
@@ -2074,7 +2074,7 @@ function Message({
   const deliverableFiles = filesFromActions(msg.actions)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
   const teamCredits = creditsFromActions(msg.actions)
-  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'OrgOS')
+  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik AI')
   const webinarPreview = buildWebinarPreview(msg.actions)
   const workspaceId = workspaceIdFromActions(msg.actions)
   const clarifyOptions =

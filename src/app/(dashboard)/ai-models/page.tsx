@@ -108,7 +108,7 @@ export default function AiModelsPage() {
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">AI Models</h1>
-          <p className="mt-1 text-[13px] text-[#72727E]">Choose which AI models power your OrgOS employees</p>
+          <p className="mt-1 text-[13px] text-[#72727E]">Choose which AI models power your Zavorik AI employees</p>
         </div>
 
         {/* Active model banner */}

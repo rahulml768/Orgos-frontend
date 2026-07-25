@@ -1,4 +1,4 @@
-/** OrgOS wordmark for the (dark) marketing site - white rounded mark. */
+/** Zavorik AI wordmark for the (dark) marketing site - white rounded mark. */
 export function SiteLogo({ size = 30 }: { size?: number }) {
   const inner = Math.round(size / 2)
   return (
@@ -24,7 +24,7 @@ export function SiteLogo({ size = 30 }: { size?: number }) {
           <circle cx="9" cy="3" r="1.2" fill="#060606" />
         </svg>
       </span>
-      <span style={{ fontSize: 15, fontWeight: 800, color: '#fff', letterSpacing: '-0.3px' }}>OrgOS</span>
+      <span style={{ fontSize: 15, fontWeight: 800, color: '#fff', letterSpacing: '-0.3px' }}>Zavorik AI</span>
     </span>
   )
 }

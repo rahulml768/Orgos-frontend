@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ResourceStub } from '../_components/ResourceStub'
 
 export const metadata: Metadata = {
-  title: 'Documentation - OrgOS',
+  title: 'Documentation - Zavorik AI',
   description:
     'Guides for setting up departments, connecting your tools, and defining what your AI team can do on its own.',
   alternates: { canonical: '/docs' },
