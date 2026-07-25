@@ -1,6 +1,7 @@
 import type { Viewport } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
 import { Providers } from './providers'
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
 import './globals.css'
 
 // App-wide typeface - matches the Zavorik AI design (Plus Jakarta Sans).
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`h-full antialiased ${jakarta.variable}`}>
       <body className="min-h-full bg-background font-sans text-foreground">
         <Providers>{children}</Providers>
+        <GoogleAnalytics />
       </body>
     </html>
   )

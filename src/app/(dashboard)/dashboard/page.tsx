@@ -271,7 +271,6 @@ export default function DashboardPage() {
   // Each section only appears when its data is actually meaningful - never faked.
   const tasksWithDue = tasks.filter(t => t.due_date)
   const showOnTrack = !loading && tasksWithDue.length > 0
-  const hasForecasts = Object.keys(forecasts).length > 0
   const insights = useMemo(() => buildInsights(departments, forecasts), [departments, forecasts])
   const spend = budget ? usd(budget.used_cost_usd) : null
 
@@ -526,14 +525,6 @@ export default function DashboardPage() {
           </>
         ) : null}
 
-        {/* Departments - performance + capacity */}
-        {!loading && departments.length > 0 && (
-          <div className={`mb-4 grid items-start gap-4 ${hasForecasts ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
-            {hasForecasts && <DepartmentPerformance departments={departments} forecasts={forecasts} />}
-            <TeamCapacity departments={departments} />
-          </div>
-        )}
-
         {/* AI insights - derived from live department forecasts */}
         {!loading && insights.length > 0 && <AiInsights insights={insights} />}
 
@@ -548,7 +539,7 @@ export default function DashboardPage() {
               <EmptyState message="No matches" hint="Try a different search or filter" />
             ) : (
               <div className="flex flex-col gap-0.5">
-                {filteredTasks.slice(0, 6).map(task => (
+                {filteredTasks.slice(0, 3).map(task => (
                   <div key={task.id} className="flex min-w-0 flex-col gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:flex-row sm:items-center sm:gap-2.5 sm:px-2.5">
                     <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
                       <TaskDot status={task.status} />
@@ -714,44 +705,6 @@ export default function DashboardPage() {
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-// Team capacity - AI employees per department. Magnitude comparison: thin bars,
-// slate stepped darker for the larger teams, value labelled at the end.
-const CAP_RAMP = ['#0F172A', '#1E293B', '#334155', '#475569', '#64748B']
-
-function TeamCapacity({ departments }: { departments: Department[] }) {
-  const rows = departments
-    .map(d => ({ name: d.name, value: d.employee_count ?? 0 }))
-    .sort((a, b) => b.value - a.value)
-  const max = Math.max(1, ...rows.map(r => r.value))
-  const total = rows.reduce((s, r) => s + r.value, 0)
-
-  return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Team capacity</h2>
-          <p className="mt-0.5 text-[12px] text-[#676879]">AI employees per department</p>
-        </div>
-        <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.03em] text-[#111318] sm:text-[30px]">{total}</p>
-      </div>
-      <div className="flex flex-col gap-3">
-        {rows.map((r, i) => (
-          <div key={r.name} className="grid grid-cols-[76px_1fr_26px] items-center gap-3 sm:grid-cols-[100px_1fr_28px]">
-            <span className="truncate text-[12.5px] font-semibold text-[#323338]" title={r.name}>{r.name}</span>
-            <div className="h-2.5 w-full rounded-full bg-[#eef0f3]">
-              <div
-                className="h-full rounded-full transition-[width] duration-500"
-                style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, backgroundColor: CAP_RAMP[Math.min(i, CAP_RAMP.length - 1)] }}
-              />
-            </div>
-            <span className="text-right text-[12.5px] font-bold tabular-nums text-[#111318]">{r.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 // On-track meter - share of tasks with a due date that aren't overdue. A single
 // ratio reads best as a meter, not a chart.
 function OnTrackMeter({ tasks }: { tasks: Task[] }) {
@@ -784,59 +737,6 @@ function OnTrackMeter({ tasks }: { tasks: Task[] }) {
 function usd(n: number): string {
   if (!Number.isFinite(n)) return '$0'
   return `$${Math.round(n).toLocaleString('en-US')}`
-}
-
-// Department performance - success-rate bars from live forecasts, slate ramp,
-// with a trend arrow (status colour, paired with a title so it's never colour-alone).
-function TrendChip({ trend }: { trend: DepartmentForecast['trend'] }) {
-  if (trend === 'improving') return <span title="Improving" className="text-[11px] font-bold text-[#16A34A]">▲</span>
-  if (trend === 'declining') return <span title="Declining" className="text-[11px] font-bold text-[#DC2626]">▼</span>
-  return <span title="Stable" className="text-[12px] font-bold text-[#9CA3AF]">→</span>
-}
-
-function DepartmentPerformance({ departments, forecasts }: { departments: Department[]; forecasts: Record<string, DepartmentForecast> }) {
-  const rows = departments
-    .map(d => ({ name: d.name, fc: forecasts[d.id] }))
-    .filter((r): r is { name: string; fc: DepartmentForecast } => !!r.fc)
-    .map(r => {
-      const raw = r.fc.success_rate
-      const pct = Math.max(0, Math.min(100, Math.round(raw <= 1 ? raw * 100 : raw)))
-      return { name: r.name, pct, trend: r.fc.trend }
-    })
-    .sort((a, b) => b.pct - a.pct)
-
-  if (rows.length === 0) return null
-
-  return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Department performance</h2>
-          <p className="mt-0.5 text-[12px] text-[#676879]">Success rate · this week</p>
-        </div>
-        <Link href={ROUTES.METRICS} className="group flex shrink-0 items-center gap-[3px] rounded-full px-2 py-1 text-[11px] font-semibold text-[#676879] transition hover:bg-[#f5f6f8] hover:text-[#111318] sm:text-[12px]">
-          Report
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="transition-transform group-hover:translate-x-0.5">
-            <path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </Link>
-      </div>
-      <div className="flex flex-col gap-3.5">
-        {rows.map((r, i) => (
-          <div key={r.name} className="grid grid-cols-[84px_1fr_auto] items-center gap-3 sm:grid-cols-[110px_1fr_auto]">
-            <span className="truncate text-[12.5px] font-semibold text-[#323338]" title={r.name}>{r.name}</span>
-            <div className="h-2.5 w-full rounded-full bg-[#eef0f3]">
-              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(4, r.pct)}%`, backgroundColor: CAP_RAMP[Math.min(i, CAP_RAMP.length - 1)] }} />
-            </div>
-            <div className="flex items-center justify-end gap-1.5">
-              <TrendChip trend={r.trend} />
-              <span className="w-9 text-right text-[12.5px] font-bold tabular-nums text-[#111318]">{r.pct}%</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
 }
 
 // AI insights - plain-language read of the forecast signals. Every line maps to a
