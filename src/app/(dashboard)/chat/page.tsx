@@ -1931,8 +1931,11 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
       return
     }
     // For a report, open the tab synchronously (before the async fetch) so popup
-    // blockers don't kill it, then point it at the fetched blob.
-    const tab = isReport ? window.open('', '_blank', 'noopener,noreferrer') : null
+    // blockers don't kill it, then point it at the fetched blob. NOTE: no 'noopener'
+    // here - window.open returns null when noopener is set, which left the tab blank
+    // and fell back to a download. It's our own generated report, so the opener ref
+    // is fine; a null tab (popup fully blocked) still falls back to download below.
+    const tab = isReport ? window.open('', '_blank') : null
     setBusy(true)
     try {
       const token = await getToken()
