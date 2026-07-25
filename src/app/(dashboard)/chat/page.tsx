@@ -1919,8 +1919,10 @@ function fileIconFor(format?: string, name?: string) {
 function DeliverableFileChip({ file }: { file: DeliverableFile }) {
   const { getToken } = useAuthToken()
   const [busy, setBusy] = useState(false)
-  const Icon = fileIconFor(file.format, file.name)
   const isExternal = Boolean(file.url?.startsWith('http'))
+  // An HTML report OPENS as a rendered web page (agency-style deliverable), not a download.
+  const isReport = file.format === 'html' || file.name.toLowerCase().endsWith('.html')
+  const Icon = isReport ? ExternalLink : fileIconFor(file.format, file.name)
 
   const handleClick = async () => {
     if (busy) return
@@ -1928,39 +1930,53 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
       window.open(file.url, '_blank', 'noopener,noreferrer')
       return
     }
+    // For a report, open the tab synchronously (before the async fetch) so popup
+    // blockers don't kill it, then point it at the fetched blob.
+    const tab = isReport ? window.open('', '_blank', 'noopener,noreferrer') : null
     setBusy(true)
     try {
       const token = await getToken()
-      if (!token) return
+      if (!token) { tab?.close(); return }
       const path = `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('download failed')
       const blob = await res.blob()
       const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl
-      link.download = file.name
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(objectUrl)
+      if (isReport && tab) {
+        tab.location.href = objectUrl
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+      } else {
+        const link = document.createElement('a')
+        link.href = objectUrl
+        link.download = file.name
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        URL.revokeObjectURL(objectUrl)
+      }
     } catch {
+      tab?.close()
       /* swallow - chip stays clickable to retry */
     } finally {
       setBusy(false)
     }
   }
 
+  const label = isReport ? 'Open report' : file.name
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={busy}
-      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition disabled:opacity-60 ${
+        isReport
+          ? 'border-[#7C3AED]/25 bg-[#7C3AED]/[0.06] text-[#6D28D9] hover:bg-[#7C3AED]/10'
+          : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+      }`}
     >
-      <Icon size={15} className="text-gray-500" />
-      <span className="font-medium">{file.name}</span>
-      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : isExternal ? <ExternalLink size={14} className="text-gray-400" /> : <Download size={14} className="text-gray-400" />}
+      <Icon size={15} className={isReport ? 'text-[#7C3AED]' : 'text-gray-500'} />
+      <span className="font-medium">{label}</span>
+      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : (isExternal || isReport) ? <ExternalLink size={14} className={isReport ? 'text-[#7C3AED]/70' : 'text-gray-400'} /> : <Download size={14} className="text-gray-400" />}
     </button>
   )
 }
