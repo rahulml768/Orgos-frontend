@@ -29,6 +29,10 @@ export const metadata: Metadata = {
   authors: [{ name: 'Zavorik AI' }],
   creator: 'Zavorik AI',
   publisher: 'Zavorik AI',
+  // Google Search Console - only emits the meta tag if the token env is set.
+  // Easiest path: verify via the existing GA tag (same Google account) - then no
+  // token is needed here at all.
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',

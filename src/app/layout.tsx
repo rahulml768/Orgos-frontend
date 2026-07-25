@@ -1,7 +1,10 @@
 import type { Viewport } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Providers } from './providers'
 import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
+import { MicrosoftClarity } from '@/components/analytics/MicrosoftClarity'
 import './globals.css'
 
 // App-wide typeface - matches the Zavorik AI design (Plus Jakarta Sans).
@@ -24,6 +27,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full bg-background font-sans text-foreground">
         <Providers>{children}</Providers>
         <GoogleAnalytics />
+        <MicrosoftClarity />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )
