@@ -58,7 +58,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-hidden lg:flex-row">
       {/* ── Left panel ── */}
-      <div className="flex w-full flex-col justify-center bg-white px-6 py-10 sm:px-10 lg:w-[440px] lg:shrink-0 lg:px-12">
+      <div className="flex w-full flex-col justify-center bg-white px-6 py-10 sm:px-10 lg:w-130 lg:shrink-0 lg:px-14">
         <div className="mb-13">
           <OrgOsLogo />
         </div>
