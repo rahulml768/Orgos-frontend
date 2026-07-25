@@ -21,6 +21,17 @@ import { PromptDialog } from '@/components/ui/PromptDialog'
 import { scrollPage, pagePad } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
+import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
+
+// First readable line of the briefing, stripped of markdown - for the collapsed
+// Alex strip preview so the full digest can live in the popup instead.
+function briefingPreview(md: string): string {
+  const line = (md || '')
+    .split('\n')
+    .map(l => l.replace(/^[#>\-*\s]+/, '').replace(/[*_`#]/g, '').trim())
+    .find(l => l.length > 0) || ''
+  return line.length > 120 ? line.slice(0, 120).trimEnd() + '…' : line
+}
 
 export default function DashboardPage() {
   const { getToken, isSignedIn } = useAuthToken()
@@ -53,6 +64,9 @@ export default function DashboardPage() {
   // briefing asynchronously, so we poll getLatest until a newer one appears.
   const [proactiveRunning, setProactiveRunning] = useState(false)
   const [proactiveNote, setProactiveNote] = useState('')
+  // The full check-in / daily briefing now lives in a popup, opened from the
+  // compact Alex strip - so the digest never dominates the dashboard.
+  const [briefingOpen, setBriefingOpen] = useState(false)
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (pollRef.current) clearTimeout(pollRef.current) }, [])
 
@@ -370,97 +384,64 @@ export default function DashboardPage() {
         {/* Alex - proactive-first. He works in the background and surfaces what needs the
             founder without being asked; chat is the secondary path, not the headline. */}
         {showAlex ? (
-        <div className="mb-4 overflow-hidden rounded-2xl border border-[#e7e3f3] bg-white shadow-soft">
-          {/* Dark hero band - signals the always-on brain. Kept to the header so the
-              digest below stays on a light surface (MarkdownText renders dark-on-light). */}
-          <div
-            className="relative flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
-            style={{ background: 'linear-gradient(120deg, #1b1830 0%, #221a3d 55%, #0f0d1a 100%)' }}
-          >
-            <div
-              className="pointer-events-none absolute inset-y-0 right-0 w-1/2"
-              style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgba(139,92,246,.28), transparent 60%)' }}
-            />
-            <div className="relative flex items-center gap-3">
-              <div className="relative shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
-                <img src={alexAvatar} alt="" className="h-11 w-11 rounded-[13px] object-cover ring-2 ring-[#8B5CF6]/40" />
-                <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-[#1b1830] bg-[#22C55E]" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13.5px] font-semibold text-white">Alex</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#C4B5FD]">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-75" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#34D399]" />
-                    </span>
-                    Working in the background
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[12px] leading-snug text-[#B9B3D0]">
-                  Your Chief of Staff - checks the company on his own and flags what needs you.
-                </p>
-              </div>
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#e7e3f3] bg-white p-3.5 shadow-soft sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="relative shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
+              <img src={alexAvatar} alt="" className="h-10 w-10 rounded-[12px] object-cover ring-2 ring-[#8B5CF6]/30" />
+              <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
-            <div className="relative flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void runProactiveCheck()}
-                disabled={proactiveRunning}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white px-3.5 py-2 text-[12px] font-bold text-[#1b1830] shadow-soft transition hover:bg-[#F5F3FF] disabled:opacity-70 sm:flex-none"
-              >
-                <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
-                {proactiveRunning ? 'Checking…' : 'Run a check now'}
-              </button>
-              <Link
-                href={ROUTES.CHAT}
-                className="flex shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-white/20 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-white/10"
-              >
-                Open chat
-                <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
-                  <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </Link>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8B5CF6] opacity-75" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
+                  </span>
+                  Working in the background
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[12px] leading-snug text-[#676879]">
+                {proactiveRunning
+                  ? (proactiveNote || 'Checking the company…')
+                  : briefing
+                    ? briefingPreview(briefing.content)
+                    : 'Your Chief of Staff checks the company on his own and flags what needs you.'}
+              </p>
             </div>
           </div>
-
-          {/* Latest check-in - the proactive digest lands here (it's saved as a briefing). */}
-          <div className="px-5 py-4 sm:px-6">
-            {proactiveRunning && !briefing ? (
-              <div className="space-y-2 py-1">
-                <div className="h-3 w-11/12 animate-pulse rounded bg-[#F3F4F6]" />
-                <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
-              </div>
-            ) : briefing ? (
-              <>
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8B5CF6]">Latest check-in</span>
-                  {briefing.sent_at && (
-                    <span className="text-[11px] text-[#9CA3AF]">
-                      {new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  )}
-                </div>
-                <div className="max-h-[220px] overflow-y-auto pr-1 text-[13.5px] leading-relaxed text-[#374151]">
-                  <MarkdownText content={briefing.content} />
-                </div>
-              </>
-            ) : (
-              <p className="text-[13px] leading-relaxed text-[#676879]">
-                Alex checks in every morning and surfaces what’s landing soon, what’s off pace,
-                and anything that needs you. Nothing yet today -{' '}
-                <button type="button" onClick={() => void runProactiveCheck()} className="font-semibold text-[#7C3AED] underline-offset-2 hover:underline">
-                  run one now
-                </button>.
-              </p>
-            )}
-            {proactiveNote && (
-              <p className="mt-2.5 flex items-center gap-1.5 text-[12px] text-[#7C3AED]">
-                {proactiveRunning && <RefreshCw size={11} className="animate-spin" />}
-                {proactiveNote}
-              </p>
-            )}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void runProactiveCheck()}
+              disabled={proactiveRunning}
+              title="Run a check now"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#e6e9ef] bg-white px-3 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-60"
+            >
+              <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
+              <span className="hidden sm:inline">{proactiveRunning ? 'Checking…' : 'Run check'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBriefingOpen(true)}
+              title="Open Alex's check-in"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 text-[12px] font-bold text-white transition hover:bg-[#262626]"
+            >
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <path d="M8.5 1.5h4v4M12.5 1.5l-5 5M5.5 12.5h-4v-4M1.5 12.5l5-5" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span className="hidden sm:inline">Check-in</span>
+            </button>
+            <Link
+              href={ROUTES.CHAT}
+              title="Open chat"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#e6e9ef] text-[#374151] transition hover:bg-[#f5f6f8]"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                <path d="M2.5 3.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H6l-3 2.5V10.5H2.5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+              </svg>
+            </Link>
           </div>
         </div>
         ) : (
@@ -489,60 +470,9 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* Daily Briefing - Alex for full access; dept snapshot for managers */}
-        {showAlex ? (
-        <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
-          <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A]">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M7 1.5l1.3 3.2 3.2.4-2.3 2.3.6 3.2L7 9l-2.8 1.6.6-3.2-2.3-2.3 3.2-.4L7 1.5z" stroke="#B45309" strokeWidth="1.2" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-[#323338]">Daily Briefing</p>
-                <p className="text-[11px] text-[#9CA3AF]">
-                  {briefing?.sent_at
-                    ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                    : 'Live summary from Alex - tasks, approvals, follow-ups'}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void refreshBriefing()}
-              disabled={briefingLoading}
-              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50 sm:w-auto"
-            >
-              <RefreshCw size={12} className={briefingLoading ? 'animate-spin' : ''} />
-              {briefing ? 'Refresh' : 'Generate'}
-            </button>
-          </div>
-          {briefingLoading ? (
-            <div className="space-y-2 py-2">
-              <div className="h-3 w-full animate-pulse rounded bg-[#F3F4F6]" />
-              <div className="h-3 w-5/6 animate-pulse rounded bg-[#F3F4F6]" />
-              <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
-            </div>
-          ) : briefing ? (
-            <div className="text-[13.5px] leading-relaxed text-[#374151]">
-              <MarkdownText content={briefing.content} />
-              {(briefing.approvals_count > 0 || briefing.tasks_count > 0) && (
-                <p className="mt-3 text-[11px] text-[#9CA3AF]">
-                  Based on {briefing.tasks_count} open task{briefing.tasks_count === 1 ? '' : 's'}
-                  {briefing.approvals_count > 0
-                    ? ` · ${briefing.approvals_count} pending approval${briefing.approvals_count === 1 ? '' : 's'}`
-                    : ''}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="text-[13px] text-[#9CA3AF]">
-              {briefingError || 'Click Generate and Alex will summarize what needs your attention today.'}
-            </p>
-          )}
-        </div>
-        ) : (
+        {/* Managers get a lightweight department snapshot; Alex users open the full
+            check-in from the strip above (popup), so the digest never bloats the page. */}
+        {!showAlex && (
         <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
           <p className="text-[13px] font-semibold text-[#323338]">Department snapshot</p>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#374151]">
@@ -585,12 +515,15 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : tasks.length > 0 ? (
-          <div className={`mb-4 grid items-start gap-4 ${showOnTrack ? 'xl:grid-cols-3' : 'grid-cols-1'}`}>
-            <div className={showOnTrack ? 'xl:col-span-2' : ''}>
-              <WorkOverview tasks={tasks} />
-            </div>
-            {showOnTrack && <OnTrackMeter tasks={tasks} />}
-          </div>
+          <>
+            {/* Pie (work by status) + line (activity, last 7 days) - both from real data. */}
+            <DashboardCharts tasks={tasks} />
+            {showOnTrack && (
+              <div className="mb-4 grid grid-cols-1 lg:grid-cols-2">
+                <OnTrackMeter tasks={tasks} />
+              </div>
+            )}
+          </>
         ) : null}
 
         {/* Departments - performance + capacity */}
@@ -696,71 +629,90 @@ export default function DashboardPage() {
         }}
         onCancel={() => setRejectTarget(null)}
       />
+
+      {/* Alex check-in popup - the full daily digest, opened from the compact strip.
+          Backdrop button + dialog are SIBLINGS (never nested) so the HTML stays valid;
+          the wrapper is pointer-events-none so clicks beside the dialog fall through to
+          the backdrop and close it. */}
+      {showAlex && briefingOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close check-in"
+            className="fixed inset-0 z-50 bg-black/40"
+            onClick={() => setBriefingOpen(false)}
+          />
+          <div className="pointer-events-none fixed inset-0 z-50 flex items-start justify-center p-4 pt-[8vh] sm:pt-[12vh]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="pointer-events-auto flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e7e3f3] bg-white text-left shadow-soft-lg"
+          >
+            <div className="flex items-center gap-3 border-b border-[#eceef2] px-5 py-3.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
+              <img src={alexAvatar} alt="" className="h-9 w-9 shrink-0 rounded-[11px] object-cover ring-2 ring-[#8B5CF6]/30" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold tracking-[-0.01em] text-[#111318]">Alex&rsquo;s check-in</p>
+                <p className="truncate text-[11px] text-[#9CA3AF]">
+                  {briefing?.sent_at
+                    ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                    : 'Live summary - tasks, approvals, follow-ups'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshBriefing()}
+                disabled={briefingLoading}
+                className="flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] bg-white px-3 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={briefingLoading ? 'animate-spin' : ''} />
+                {briefing ? 'Refresh' : 'Generate'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBriefingOpen(false)}
+                aria-label="Close"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#111318]"
+              >
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+                  <path d="M3.5 3.5l8 8M11.5 3.5l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              {briefingLoading ? (
+                <div className="space-y-2 py-2">
+                  <div className="h-3 w-full animate-pulse rounded bg-[#F3F4F6]" />
+                  <div className="h-3 w-5/6 animate-pulse rounded bg-[#F3F4F6]" />
+                  <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
+                </div>
+              ) : briefing ? (
+                <div className="text-[13.5px] leading-relaxed text-[#374151]">
+                  <MarkdownText content={briefing.content} />
+                  {(briefing.approvals_count > 0 || briefing.tasks_count > 0) && (
+                    <p className="mt-3 border-t border-[#f1f2f4] pt-3 text-[11px] text-[#9CA3AF]">
+                      Based on {briefing.tasks_count} open task{briefing.tasks_count === 1 ? '' : 's'}
+                      {briefing.approvals_count > 0
+                        ? ` · ${briefing.approvals_count} pending approval${briefing.approvals_count === 1 ? '' : 's'}`
+                        : ''}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="py-2 text-[13px] text-[#676879]">
+                  {briefingError || 'Nothing yet today. Tap Run check on the strip and Alex will scan the company and summarize what needs you.'}
+                </p>
+              )}
+            </div>
+          </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
-
-// Work overview - horizontal stacked status bar (part-to-whole). Status colours
-// mirror TaskPill/TaskDot; every segment carries a label + count in the legend so
-// identity is never colour-alone.
-const WORK_STATUS = [
-  { key: 'done',        label: 'Done',        color: '#22C55E' },
-  { key: 'in_progress', label: 'In Progress', color: '#3B82F6' },
-  { key: 'pending',     label: 'Pending',     color: '#9CA3AF' },
-  { key: 'cancelled',   label: 'Cancelled',   color: '#EF4444' },
-] as const
-
-function WorkOverview({ tasks }: { tasks: Task[] }) {
-  const total = tasks.length
-  const counts = WORK_STATUS
-    .map(s => ({ ...s, value: tasks.filter(t => t.status === s.key).length }))
-    .filter(s => s.value > 0)
-  const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0)
-  const doneCount = tasks.filter(t => t.status === 'done').length
-
-  return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Work overview</h2>
-          <p className="mt-0.5 truncate text-[12px] text-[#676879]">
-            {total} recent task{total === 1 ? '' : 's'} · {pct(doneCount)}% done
-          </p>
-        </div>
-        <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.03em] text-[#111318] sm:text-[30px]">{total}</p>
-      </div>
-
-      {/* Stacked bar - 3px surface gaps between fills, rounded ends, per-segment hover tooltip */}
-      <div className="flex h-3.5 w-full gap-[3px]">
-        {counts.map(s => (
-          <div
-            key={s.key}
-            className="group relative h-full min-w-[6px] rounded-full transition-[flex-grow] duration-500"
-            style={{ flexGrow: s.value, backgroundColor: s.color }}
-          >
-            <div className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#111318] px-2.5 py-1.5 text-[11px] font-semibold text-white opacity-0 shadow-soft-lg transition-opacity group-hover:opacity-100">
-              {s.label} · {s.value} ({pct(s.value)}%)
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Legend - label + count so identity is never colour-alone */}
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
-        {counts.map(s => (
-          <div key={s.key} className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-            <span className="min-w-0 flex-1 truncate text-[12px] text-[#676879]">{s.label}</span>
-            <span className="shrink-0 text-[12px] font-bold text-[#111318]">{s.value}</span>
-            <span className="w-9 shrink-0 text-right text-[11px] text-[#9CA3AF]">{pct(s.value)}%</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 // Team capacity - AI employees per department. Magnitude comparison: thin bars,
 // slate stepped darker for the larger teams, value labelled at the end.
