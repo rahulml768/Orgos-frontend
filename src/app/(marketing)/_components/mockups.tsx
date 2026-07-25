@@ -5,9 +5,11 @@ import { avatarUrl } from './agentRoster'
 
 const MARK = (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M5.5 6.4H18.5L5.5 17.6H18.5" stroke="#060606" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="5.5" cy="6.4" r="2.1" fill="#060606" />
-    <circle cx="18.5" cy="17.6" r="2.1" fill="#7C3AED" />
+    <path d="M5.5 6.5H18.5L5.5 17.5H18.5" stroke="#060606" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="5.5" cy="6.5" r="2" fill="#060606" />
+    <circle cx="18.5" cy="6.5" r="2" fill="#060606" />
+    <circle cx="5.5" cy="17.5" r="2" fill="#060606" />
+    <circle cx="18.5" cy="17.5" r="2.3" fill="#7C3AED" />
   </svg>
 )
 
