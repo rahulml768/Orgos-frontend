@@ -4,10 +4,10 @@ import type { CSSProperties } from 'react'
 import { avatarUrl } from './agentRoster'
 
 const MARK = (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path d="M6.8 7.2H17.2L6.8 16.8H17.2" stroke="#060606" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-    <circle cx="6.8" cy="7.2" r="1.9" fill="#060606" />
-    <circle cx="17.2" cy="16.8" r="1.9" fill="#7C3AED" />
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M5.5 6.4H18.5L5.5 17.6H18.5" stroke="#060606" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="5.5" cy="6.4" r="2.1" fill="#060606" />
+    <circle cx="18.5" cy="17.6" r="2.1" fill="#7C3AED" />
   </svg>
 )
 

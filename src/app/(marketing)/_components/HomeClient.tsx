@@ -74,15 +74,13 @@ const DEPTS = [
   { code: 'SP', c: ACCENT.blue, name: 'Support', who: 'Riley · Drew', body: 'Tickets, escalations, NPS, and docs. Customers never wait.', tags: ['Tickets', 'NPS', 'Escalation', 'Docs'] },
 ]
 
-const TESTIMONIALS = [
-  { quote: 'We replaced our content marketing agency with Zavorik AI. Blake produces better work, faster, and knows our brand voice inside out. 5× output at a third of the cost.', i: 'SK', c: ACCENT.pink, name: 'Sarah Kim', role: 'CEO, Threadly' },
-  { quote: 'Jordan booked 43 qualified demos in our first month. Our human SDR averaged 8. Dana coordinates everything and I barely touch the pipeline. Surreal.', i: 'MP', c: ACCENT.green, name: 'Marcus Park', role: 'Founder, Velociti' },
-  { quote: 'NPS went from 52 to 78 in 6 weeks. Riley handles 300 tickets a day. I finally have time to focus on the product.', i: 'JL', c: ACCENT.blue, name: 'Jade Liu', role: 'CTO, Kaizen Labs' },
+// Honest "why teams switch" value cards - no fabricated customers, quotes, or
+// metrics. Replace with real, attributed testimonials once you have them.
+const REASONS = [
+  { c: ACCENT.pink, title: 'One brief, a whole team acts', body: 'Describe the outcome in plain English. The right specialists pick it up, do the work, and hand it back - no prompt-wrangling, no juggling ten tools.' },
+  { c: ACCENT.green, title: 'You always stay in control', body: 'Nothing risky ships without you. Approvals, spend limits and human-in-the-loop checks are built in - the AI moves fast without going rogue.' },
+  { c: ACCENT.blue, title: 'Every department, one system', body: 'Marketing, Sales, Support, HR and Finance run in one place and hand work to each other automatically. The context never gets dropped.' },
 ]
-
-function Star() {
-  return <svg width="13" height="13" viewBox="0 0 13 13" fill="#F59E0B"><path d="M6.5 1l1.5 4h4l-3.3 2.4 1.3 4L6.5 9l-3.5 2.4 1.3-4L1 5h4z" /></svg>
-}
 
 export function HomeClient() {
   useMarketingAnim()
@@ -148,14 +146,14 @@ export function HomeClient() {
 
         {/* floating stat card */}
         <div className="hero-float a-floatR" style={{ position: 'absolute', bottom: 160, right: 80, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 14, padding: '16px 22px', backdropFilter: 'blur(12px)' }}>
-          <p style={{ fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '-1px', margin: '0 0 2px' }}>12,430</p>
-          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>tasks done today</p>
+          <p style={{ fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '-1px', margin: '0 0 2px' }}>24/7</p>
+          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>your team, always on</p>
         </div>
 
         <div style={{ maxWidth: 1260, margin: '0 auto', width: '100%', position: 'relative', zIndex: 1 }}>
           <div className="reveal in" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 100, padding: '7px 18px', marginBottom: 20 }}>
             <div className="a-pulse" style={{ width: 6, height: 6, background: '#22C55E', borderRadius: '50%' }} />
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', letterSpacing: '.7px', textTransform: 'uppercase' }}>Early access · 400+ companies</span>
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', letterSpacing: '.7px', textTransform: 'uppercase' }}>Now in early access</span>
           </div>
 
           <div className="reveal in" style={{ marginBottom: 40 }}>
@@ -671,18 +669,17 @@ export function HomeClient() {
       <section style={{ padding: '100px 40px', borderTop: '1px solid rgba(255,255,255,.06)', background: 'rgba(255,255,255,.01)' }}>
         <div style={{ maxWidth: 1260, margin: '0 auto' }}>
           <div style={{ textAlign: 'center', marginBottom: 60 }}>
-            <div className="section-label reveal">What people say</div>
-            <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, letterSpacing: '-2px', color: '#fff', margin: 0 }}>Teams that made the switch.</h2>
+            <div className="section-label reveal">Why teams choose Zavorik</div>
+            <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, letterSpacing: '-2px', color: '#fff', margin: 0 }}>Built for how modern companies run.</h2>
           </div>
           <div className="cards-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-            {TESTIMONIALS.map((t, i) => (
-              <div key={t.name} className={`reveal ${i ? `reveal-d${i}` : ''}`} style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 16, padding: 28 }}>
-                <div style={{ display: 'flex', gap: 3, marginBottom: 18 }}>{Array.from({ length: 5 }).map((_, k) => <Star key={k} />)}</div>
-                <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,.5)', lineHeight: 1.75, margin: '0 0 24px', fontStyle: 'italic' }}>&quot;{t.quote}&quot;</p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 36, height: 36, background: t.c, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ fontSize: 11, fontWeight: 700, color: '#fff' }}>{t.i}</span></div>
-                  <div><p style={{ fontSize: 13, fontWeight: 700, color: '#fff', margin: 0 }}>{t.name}</p><p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>{t.role}</p></div>
+            {REASONS.map((r, i) => (
+              <div key={r.title} className={`reveal ${i ? `reveal-d${i}` : ''}`} style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 16, padding: 28 }}>
+                <div style={{ width: 32, height: 32, background: r.c, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 18 }}>
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><path d="M3 8.5l3 3 7-7" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
                 </div>
+                <h3 style={{ fontSize: 17, fontWeight: 700, color: '#fff', margin: '0 0 10px', letterSpacing: '-.3px' }}>{r.title}</h3>
+                <p style={{ fontSize: 14, color: 'rgba(255,255,255,.42)', lineHeight: 1.7, margin: 0 }}>{r.body}</p>
               </div>
             ))}
           </div>

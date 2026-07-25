@@ -2019,10 +2019,10 @@ function RobotAvatar({ src }: { src?: string }) {
   }
   return (
     <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F0F0F3]">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6.8 7.2H17.2L6.8 16.8H17.2" stroke="#0D0D0D" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"/>
-        <circle cx="6.8" cy="7.2" r="1.8" fill="#0D0D0D"/>
-        <circle cx="17.2" cy="16.8" r="1.8" fill="#7C3AED"/>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5.5 6.4H18.5L5.5 17.6H18.5" stroke="#0D0D0D" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="5.5" cy="6.4" r="2" fill="#0D0D0D"/>
+        <circle cx="18.5" cy="17.6" r="2" fill="#7C3AED"/>
       </svg>
     </div>
   )
