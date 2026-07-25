@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
+import { warmBackend } from '@/lib/warmBackend'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
 import { authDestination } from '@/lib/auth/post-auth'
@@ -41,6 +42,9 @@ export default function SignupPage() {
   const [error, setError] = useState('')
   const [emailExists, setEmailExists] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+
+  // Wake the (possibly cold) backend while the user fills the form.
+  useEffect(() => { warmBackend() }, [])
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()

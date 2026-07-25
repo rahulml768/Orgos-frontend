@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { warmBackend } from '@/lib/warmBackend'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
@@ -21,7 +22,8 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
-  
+  // Wake the (possibly cold) backend while the user types, so sign-in is fast.
+  useEffect(() => { warmBackend() }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
