@@ -6,7 +6,6 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { useChatStore, runAbortControllers } from '@/stores/chat.store'
-import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
 import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
@@ -1371,8 +1370,9 @@ function WelcomeScreen() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
-      <OrgOsLogo />
-      <h1 className="mt-8 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
+      <RobotAvatar src={alexAvatar} size={14} />
+      <p className="mt-3 text-[13px] font-semibold text-[#72727E]">Alex · Chief of Staff</p>
+      <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
         Happy {day}, {firstName}
       </h1>
       <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
@@ -2035,21 +2035,22 @@ function NodeFace({ name, role }: { name: string; role?: string }) {
   )
 }
 
-function RobotAvatar({ src }: { src?: string }) {
+function RobotAvatar({ src, size = 8 }: { src?: string; size?: 8 | 14 }) {
   const [failed, setFailed] = useState(false)
+  const box = size === 14 ? 'h-14 w-14 rounded-[16px]' : 'h-8 w-8 rounded-[9px]'
   if (src && !failed) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- small fixed chat avatar
+      // eslint-disable-next-line @next/next/no-img-element -- fixed-size chat/hero avatar
       <img
         src={src}
         alt=""
         onError={() => setFailed(true)}
-        className="h-8 w-8 shrink-0 rounded-[9px] object-cover"
+        className={`${box} shrink-0 object-cover`}
       />
     )
   }
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F0F0F3]">
+    <div className={`flex ${box} shrink-0 items-center justify-center bg-[#F0F0F3]`}>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M5.5 6.5H18.5L5.5 17.5H18.5" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
         <circle cx="5.5" cy="6.5" r="1.9" fill="#0D0D0D"/>
