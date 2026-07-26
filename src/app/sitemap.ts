@@ -2,17 +2,11 @@ import type { MetadataRoute } from 'next'
 import { SITE, MARKETING_ROUTES } from '@/lib/site'
 import { listPosts } from './(marketing)/blog/data'
 
-// Posts appear when one is approved, so the sitemap is rebuilt on the same interval
-// as the blog index rather than frozen at build time.
+
 export const revalidate = 300
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()
-
-  // Every indexable marketing page. /docs, /changelog and /help are deliberately
-  // absent: they are noindex until they hold real content, and listing a page here
-  // that also tells crawlers not to index it is a contradiction Search Console
-  // reports back as an error.
   const entries: {
     path: string
     priority: number
@@ -35,9 +29,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: e.priority,
   }))
 
-  // Posts are the part of the site that actually grows, so they matter most here.
-  // A failure to reach the API must not take the whole sitemap down with it -
-  // serving the static pages beats handing a crawler a 500.
   let postEntries: MetadataRoute.Sitemap = []
   try {
     const posts = await listPosts()
