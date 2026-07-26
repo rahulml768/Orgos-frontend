@@ -1965,7 +1965,19 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
     }
   }
 
-  const label = isReport ? 'Open report' : file.name
+  // Name each report from its (now distinct) filename so multiple reports in one message
+  // are told apart - "google-analytics-4-report.html" → "Google Analytics 4 Report" -
+  // instead of a row of identical "Open report" buttons.
+  const reportName = file.name
+    .replace(/\.html?$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\bhttps?\b/gi, '')
+    .replace(/\bwww\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b(seo|ga4|gsc|ctr|url|eeat|e e a t)\b/gi, (m) => m.replace(/\s/g, '').toUpperCase())
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+  const label = isReport ? (reportName || 'Open report') : file.name
   return (
     <button
       type="button"
