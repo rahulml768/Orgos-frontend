@@ -487,7 +487,10 @@ function OpenReportButton({ file, label = 'Open Report' }: { file?: DeliverableF
       const path = `${API_BASE.replace(/\/$/, '')}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('open failed')
-      const blob = await res.blob()
+      // Force an HTML MIME type. Some deployments/proxies return octet-stream even
+      // though the endpoint says inline, which makes the blob URL download instead.
+      const body = await res.text()
+      const blob = new Blob([body], { type: 'text/html;charset=utf-8' })
       const objectUrl = URL.createObjectURL(blob)
       if (tab) {
         tab.location.href = objectUrl
@@ -518,10 +521,12 @@ function SeoChatSummary({
   preview,
   file,
   onAskDeepDive,
+  onDeclineDeepDive,
 }: {
   preview: SeoPreview
   file?: DeliverableFile
   onAskDeepDive?: () => void
+  onDeclineDeepDive?: () => void
 }) {
   const isDeep = preview.variant === 'seo_deep_dive'
   const counts = preview.counts || {}
@@ -586,7 +591,15 @@ function SeoChatSummary({
               >
                 Yes, show Deep Dive
               </button>
-              <span className="self-center text-[11px] text-[#94A3B8]">or say “No, executive is enough”</span>
+              {onDeclineDeepDive ? (
+                <button
+                  type="button"
+                  onClick={onDeclineDeepDive}
+                  className="rounded-lg border border-[#CBD5E1] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#475569] hover:bg-[#F1F5F9]"
+                >
+                  No, executive is enough
+                </button>
+              ) : null}
             </div>
           </div>
         ) : null}
@@ -703,10 +716,12 @@ export function SeoAuditReports({
   actions,
   files,
   onAskDeepDive,
+  onDeclineDeepDive,
 }: {
   actions?: ActionTaken[]
   files?: DeliverableFile[]
   onAskDeepDive?: () => void
+  onDeclineDeepDive?: () => void
 }) {
   const previews = collectSeoPreviews(actions, files)
   if (!previews.length) return null
@@ -729,6 +744,9 @@ export function SeoAuditReports({
           file={fileFor(p)}
           onAskDeepDive={
             p.variant === 'seo_executive' && p.deep_dive_available ? onAskDeepDive : undefined
+          }
+          onDeclineDeepDive={
+            p.variant === 'seo_executive' && p.deep_dive_available ? onDeclineDeepDive : undefined
           }
         />
       ))}

@@ -1955,7 +1955,9 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
       const path = `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('download failed')
-      const blob = await res.blob()
+      const blob = isReport
+        ? new Blob([await res.text()], { type: 'text/html;charset=utf-8' })
+        : await res.blob()
       const objectUrl = URL.createObjectURL(blob)
       if (isReport && tab) {
         tab.location.href = objectUrl
@@ -2248,7 +2250,7 @@ function Message({
           ) : (
             <>
               <GeneratedAssetsGallery assets={generatedAssets} />
-              <TeamDeliverables sections={teamDeliverables} />
+              {seoPreviews.length === 0 ? <TeamDeliverables sections={teamDeliverables} /> : null}
             </>
           )}
           {seoPreviews.length > 0 ? (
@@ -2256,6 +2258,7 @@ function Message({
               actions={msg.actions}
               files={deliverableFiles}
               onAskDeepDive={() => onQuickReply?.('Yes, show the Deep Dive report')}
+              onDeclineDeepDive={() => onQuickReply?.('No, executive report is enough')}
             />
           ) : null}
           <DeliverableFiles files={seoPreviews.length > 0
@@ -2266,7 +2269,7 @@ function Message({
                   && !/seo.*(executive|deep)/i.test(f.name || '')
               })
             : deliverableFiles} />
-          {!isUser && nextStepOptions && (
+          {!isUser && nextStepOptions && seoPreviews.length === 0 && (
             <ClarifyOptions options={nextStepOptions} onQuickReply={onQuickReply} />
           )}
         </div>
