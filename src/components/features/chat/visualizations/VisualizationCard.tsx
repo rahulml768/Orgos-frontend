@@ -1,12 +1,12 @@
 'use client'
 
 /**
- * VisualizationCard — renders a validated VizSpec inside a chat message.
+ * VisualizationCard - renders a validated VizSpec inside a chat message.
  *
  * Boundary rules:
  *  - the spec is untrusted (LLM-built, persisted in old messages) → parseVizSpec
  *    decides; an unparseable spec renders NOTHING rather than a broken chart.
- *  - recharts is ~100kb — loaded lazily so chats without charts pay nothing.
+ *  - recharts is ~100kb - loaded lazily so chats without charts pay nothing.
  */
 
 import dynamic from 'next/dynamic'
@@ -55,7 +55,7 @@ export function VisualizationCard({ spec: rawSpec }: { spec: unknown }) {
   if (!spec) return null
 
   const Icon = KIND_ICON[spec.kind]
-  // An org chart is a wide tree — give it the full message column; charts stay compact.
+  // An org chart is a wide tree - give it the full message column; charts stay compact.
   const widthCls = spec.kind === 'org_chart' ? 'w-full' : 'max-w-xl'
   return (
     <div className={`${widthCls} rounded-[14px] border-[1.5px] border-[#E8E8EC] bg-white p-4`}>

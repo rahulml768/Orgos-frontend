@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { warmBackend } from '@/lib/warmBackend'
 import Link from 'next/link'
 import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
@@ -21,7 +22,8 @@ export default function LoginPage() {
   const [error, setError] = useState('')
   const [showPassword, setShowPassword] = useState(false)
 
-  
+  // Wake the (possibly cold) backend while the user types, so sign-in is fast.
+  useEffect(() => { warmBackend() }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -47,7 +49,7 @@ export default function LoginPage() {
       const data = (err as { response?: { data?: { message?: string; detail?: string } } })?.response?.data
       setError(
         data?.message
-          || (data?.detail === 'Not Found' ? 'Auth API not ready — restart the backend server.' : data?.detail)
+          || (data?.detail === 'Not Found' ? 'Auth API not ready - restart the backend server.' : data?.detail)
           || 'Invalid email or password.'
       )
     } finally {
@@ -58,7 +60,7 @@ export default function LoginPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-hidden lg:flex-row">
       {/* ── Left panel ── */}
-      <div className="flex w-full flex-col justify-center bg-white px-6 py-10 sm:px-10 lg:w-[440px] lg:shrink-0 lg:px-12">
+      <div className="flex w-full flex-col justify-center bg-white px-6 py-10 sm:px-10 lg:w-130 lg:shrink-0 lg:px-14">
         <div className="mb-13">
           <OrgOsLogo />
         </div>
@@ -154,7 +156,7 @@ export default function LoginPage() {
           </h2>
 
           <p className="mb-11 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            Marketing, Sales, Support, HR and Finance — AI employees that work alongside your people, orchestrated end-to-end, with you always in control.
+            Marketing, Sales, Support, HR and Finance - AI employees that work alongside your people, orchestrated end-to-end, with you always in control.
           </p>
 
           {/* Integration pills */}

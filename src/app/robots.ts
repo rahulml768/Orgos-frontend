@@ -6,10 +6,9 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      // Keep the authenticated product app out of the index.
       disallow: [
-        '/dashboard', '/departments', '/marketplace', '/tasks', '/approvals',
-        '/documents', '/integrations', '/settings', '/team', '/chat',
+        '/dashboard', '/departments', '/marketplace$', '/marketplace/', '/tasks',
+        '/approvals', '/documents', '/integrations', '/settings', '/team', '/chat',
         '/orchestrator', '/planner', '/discussions', '/agent-chat', '/ai-models',
         '/metrics', '/hiring', '/work', '/workflows', '/onboarding', '/invite',
         '/login', '/signup', '/verify-email', '/sso-callback',

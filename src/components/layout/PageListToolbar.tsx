@@ -50,7 +50,7 @@ export function PageListToolbar({
 
   return (
     <div className={`flex flex-col gap-2.5 sm:flex-row sm:items-center ${className}`}>
-      {/* Search — pill */}
+      {/* Search - pill */}
       <div className="relative w-full sm:w-60 sm:shrink-0">
         <Search size={14} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
         <input
@@ -64,7 +64,7 @@ export function PageListToolbar({
 
       {showControls && (
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          {/* Status filter (Active / Done / All) — labelled */}
+          {/* Status filter (Active / Done / All) - labelled */}
           {statusFilter && (
             <div className="relative shrink-0">
               <select
@@ -81,7 +81,7 @@ export function PageListToolbar({
             </div>
           )}
 
-          {/* Main / department filter — icon-only funnel */}
+          {/* Main / department filter - icon-only funnel */}
           {showFilter && (
             <div className="relative shrink-0">
               {filterSlot ?? (

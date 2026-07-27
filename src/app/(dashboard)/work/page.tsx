@@ -95,7 +95,7 @@ function WorkPageInner() {
         title="Work"
         subtitle={
           deptLabel
-            ? `${deptLabel} — deliverables & approvals`
+            ? `${deptLabel} - deliverables & approvals`
             : 'Deliverables, approvals, and linked chat'
         }
         actions={
@@ -146,7 +146,7 @@ function WorkPageInner() {
                   <Link href={ROUTES.CHAT} className="font-medium text-[#0D0D0D] underline">
                     Chat with Alex
                   </Link>
-                  {' '}— a workspace opens when the team delivers.
+                  {' '}- a workspace opens when the team delivers.
                 </>
               ) : (
                 'Workspaces appear here when your team delivers.'

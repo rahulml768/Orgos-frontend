@@ -55,7 +55,7 @@ export function useIntegrationConnect(
             } catch {
               setErrors(prev => ({
                 ...prev,
-                [provider]: 'Connected but failed to save — try again.',
+                [provider]: 'Connected but failed to save - try again.',
               }))
             }
           })()
@@ -87,7 +87,7 @@ export function useIntegrationConnect(
     } catch {
       setErrors(prev => ({
         ...prev,
-        [provider]: 'Failed to disconnect — try again.',
+        [provider]: 'Failed to disconnect - try again.',
       }))
       return
     }

@@ -1,16 +1,16 @@
 'use client'
 
-import { useEffect, type CSSProperties } from 'react'
+import { type CSSProperties } from 'react'
 import Link from 'next/link'
 import { ROUTES } from '@/lib/constants'
 import { MARKETING_ROUTES } from '@/lib/site'
 import { avatarUrl } from './agentRoster'
 import { useMarketingAnim } from './useMarketingAnim'
-import { BrowserFrame, DashboardMock, OrchestratorMock, TeamMock, HiringMock } from './mockups'
+import { BrowserFrame, DashboardMock, OrchestratorMock } from './mockups'
 
 const ACCENT = { pink: '#EC4899', green: '#22C55E', blue: '#3B82F6', amber: '#F59E0B', purple: '#8B5CF6' }
 
-// The specialists one launch-blog brief actually flows through — shown so "Alex hands
+// The specialists one launch-blog brief actually flows through - shown so "Alex hands
 // it to the team" is a thing you SEE, not just a claim. Slugs/accents match agentRoster.
 const HANDOFF = [
   { slug: 'reese', name: 'Reese', role: 'Finds the keyword', accent: '#F3D9A4' },
@@ -37,26 +37,10 @@ const HERO_PILLS = [
 
 const TICKER = ['HubSpot', 'Salesforce', 'Slack', 'Gmail', 'LinkedIn', 'Apollo', 'Notion', 'Stripe', 'Zendesk', 'Intercom', 'QuickBooks', 'Google Analytics']
 
-const STATS = [
-  { target: '400', suffix: '', label: 'companies running an AI team' },
-  { target: '12000', suffix: '+', label: 'tasks completed daily' },
-  { target: '5', suffix: ' min', label: 'avg setup time' },
-  { target: '4.9', suffix: '★', label: 'avg customer rating' },
-]
-
 const PROOF = [
-  { big: '5×', t: 'more output than a human team of the same size' },
-  { big: '24/7', t: 'always on — no sick days, no holidays, no context switches' },
+  { big: '0', t: 'invented figures - every number is traced to a real source, or flagged for you to fill' },
+  { big: '24/7', t: 'always on - no sick days, no holidays, no context switches' },
   { big: '100%', t: 'human oversight on every sensitive action via approval flows' },
-]
-
-const AUTOMATIONS = [
-  { c: ACCENT.blue, tag: 'Daily · 9 AM', title: 'Morning briefing', body: "Your team's daily summary — pipeline updates, content published, tickets resolved, and what's planned today." },
-  { c: ACCENT.green, tag: 'Triggered', title: 'Lead follow-up sequences', body: 'When a lead goes cold, Casey auto-sends a tailored follow-up. 3-touch sequence, personalised every time.' },
-  { c: ACCENT.amber, tag: 'Weekly · Monday', title: 'Finance reports', body: 'Morgan sends a plain-English P&L summary every Monday morning. Cash flow, invoices, anomalies flagged.' },
-  { c: ACCENT.pink, tag: 'On publish', title: 'Content repurposing', body: 'Blake turns every blog post into 5 social posts, 1 newsletter section, and a LinkedIn article. Automatically.' },
-  { c: ACCENT.purple, tag: 'Triggered', title: 'Ticket auto-resolution', body: 'Drew resolves common support tickets instantly using your knowledge base. Escalates only what needs a human.' },
-  { c: 'rgba(255,255,255,.5)', tag: 'Custom', title: 'Build your own', body: 'Create custom automations in plain English. No code. Just tell OrgOS what you need.' },
 ]
 
 const COMPARE = [
@@ -76,48 +60,14 @@ const STEPS = [
 ]
 
 const DEPTS = [
-  { code: 'MK', c: ACCENT.pink, name: 'Marketing', who: 'Taylor · Blake · Reese · Sage', body: 'Content, SEO, paid ads, and analytics — all running in sync, all day.', tags: ['Content', 'SEO', 'Paid Ads', 'Analytics'] },
+  { code: 'MK', c: ACCENT.pink, name: 'Marketing', who: 'Taylor · Blake · Reese · Sage', body: 'Content, SEO, paid ads, and analytics - all running in sync, all day.', tags: ['Content', 'SEO', 'Paid Ads', 'Analytics'] },
   { code: 'SL', c: ACCENT.green, name: 'Sales', who: 'Dana · Jordan · Casey', body: 'Prospecting, outreach, pipeline management, and closing. End-to-end.', tags: ['Pipeline', 'Prospecting', 'Outreach', 'Closing'] },
   { code: 'SP', c: ACCENT.blue, name: 'Support', who: 'Riley · Drew', body: 'Tickets, escalations, NPS, and docs. Customers never wait.', tags: ['Tickets', 'NPS', 'Escalation', 'Docs'] },
 ]
 
-const TESTIMONIALS = [
-  { quote: 'We replaced our content marketing agency with OrgOS. Blake produces better work, faster, and knows our brand voice inside out. 5× output at a third of the cost.', i: 'SK', c: ACCENT.pink, name: 'Sarah Kim', role: 'CEO, Threadly' },
-  { quote: 'Jordan booked 43 qualified demos in our first month. Our human SDR averaged 8. Dana coordinates everything and I barely touch the pipeline. Surreal.', i: 'MP', c: ACCENT.green, name: 'Marcus Park', role: 'Founder, Velociti' },
-  { quote: 'NPS went from 52 to 78 in 6 weeks. Riley handles 300 tickets a day. I finally have time to focus on the product.', i: 'JL', c: ACCENT.blue, name: 'Jade Liu', role: 'CTO, Kaizen Labs' },
-]
-
-function Star() {
-  return <svg width="13" height="13" viewBox="0 0 13 13" fill="#F59E0B"><path d="M6.5 1l1.5 4h4l-3.3 2.4 1.3 4L6.5 9l-3.5 2.4 1.3-4L1 5h4z" /></svg>
-}
-
 export function HomeClient() {
   useMarketingAnim()
 
-  // Staggered workflow-step reveal on scroll
-  useEffect(() => {
-    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-    const steps = ['wf-step-1', 'wf-step-2', 'wf-step-3', 'wf-step-4']
-    const observers: IntersectionObserver[] = []
-    steps.forEach((id, i) => {
-      const el = document.getElementById(id)
-      if (!el) return
-      if (prefersReduced) { el.style.opacity = '1'; el.style.transform = 'none'; return }
-      const obs = new IntersectionObserver(
-        entries => entries.forEach(e => {
-          if (!e.isIntersecting) return
-          setTimeout(() => { el.style.opacity = '1'; el.style.transform = 'translateX(0)' }, i * 300)
-          obs.unobserve(el)
-        }),
-        { threshold: 0.2 },
-      )
-      obs.observe(el)
-      observers.push(obs)
-    })
-
-    return () => { observers.forEach(o => o.disconnect()) }
-  }, [])
 
   return (
     <main>
@@ -142,7 +92,7 @@ export function HomeClient() {
             <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.4)', letterSpacing: '.5px', textTransform: 'uppercase' }}>Live activity</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {/* A human line sits in the same feed on purpose — the loop is people AND AI,
+            {/* A human line sits in the same feed on purpose - the loop is people AND AI,
                 and an all-AI ticker quietly says otherwise. */}
             {[['blake', ACCENT.pink, 'Blake drafted 3 posts'], ['sales-jordan', ACCENT.green, 'Jordan found 12 leads'], ['human-founder', '#FFFFFF', 'You approved 2 campaigns'], ['hr-harper', ACCENT.blue, 'Harper closed 4 tickets']].map(([slug, c, t]) => (
               <div key={t} className="a-slidein" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -155,14 +105,14 @@ export function HomeClient() {
 
         {/* floating stat card */}
         <div className="hero-float a-floatR" style={{ position: 'absolute', bottom: 160, right: 80, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 14, padding: '16px 22px', backdropFilter: 'blur(12px)' }}>
-          <p style={{ fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '-1px', margin: '0 0 2px' }}>12,430</p>
-          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>tasks done today</p>
+          <p style={{ fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '-1px', margin: '0 0 2px' }}>24/7</p>
+          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>your team, always on</p>
         </div>
 
         <div style={{ maxWidth: 1260, margin: '0 auto', width: '100%', position: 'relative', zIndex: 1 }}>
           <div className="reveal in" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 100, padding: '7px 18px', marginBottom: 20 }}>
             <div className="a-pulse" style={{ width: 6, height: 6, background: '#22C55E', borderRadius: '50%' }} />
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', letterSpacing: '.7px', textTransform: 'uppercase' }}>Early access · 400+ companies</span>
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', letterSpacing: '.7px', textTransform: 'uppercase' }}>Now in early access</span>
           </div>
 
           <div className="reveal in" style={{ marginBottom: 40 }}>
@@ -174,14 +124,14 @@ export function HomeClient() {
             </div>
           </div>
 
-          {/* Sized to the longer second line — at 100px it ran past the 1260 container. */}
+          {/* Sized to the longer second line - at 100px it ran past the 1260 container. */}
           <h1 className="reveal reveal-d1 in hero-h1" style={{ fontSize: 76, fontWeight: 800, lineHeight: 1, letterSpacing: '-3px', margin: '0 0 36px' }}>
             <span style={{ color: '#fff', display: 'block' }}>You own the vision.</span>
             <span style={{ color: '#fff', display: 'block' }}>Your <span style={{ background: 'linear-gradient(90deg,#8B5CF6,#3B82F6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>organization</span> delivers it.</span>
           </h1>
 
           <p className="reveal reveal-d2 in" style={{ fontSize: 20, color: 'rgba(255,255,255,.36)', lineHeight: 1.7, maxWidth: 560, margin: '0 0 52px', fontWeight: 400 }}>
-            An AI team that collaborates with your human team — orchestrated across departments, automated end-to-end, with you always in control. This is how modern companies run.
+            An AI team that collaborates with your human team - orchestrated across departments, automated end-to-end, with you always in control. This is how modern companies run.
           </p>
 
           <div className="reveal reveal-d3 in" style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginBottom: 72 }}>
@@ -211,13 +161,13 @@ export function HomeClient() {
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom,transparent 60%,#060606 100%)', pointerEvents: 'none', zIndex: 2 }} />
         <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center', marginBottom: 48 }}>
-            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 12px' }}>Inside OrgOS</p>
-            <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-1.8px', color: '#fff', margin: 0 }}>Your command centre — at a glance.</h2>
+            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 12px' }}>Inside Zavorik AI</p>
+            <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 44, fontWeight: 800, letterSpacing: '-1.8px', color: '#fff', margin: 0 }}>Your command centre - at a glance.</h2>
           </div>
           <div className="reveal-scale" style={{ borderRadius: '16px 16px 0 0', border: '1px solid rgba(255,255,255,.12)', borderBottom: 'none', overflow: 'hidden', boxShadow: '0 -20px 80px rgba(0,0,0,.6)' }}>
             <div style={{ background: '#111', padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12, borderBottom: '1px solid rgba(255,255,255,.08)' }}>
               <div style={{ display: 'flex', gap: 6 }}><div style={{ width: 10, height: 10, background: '#FF5F57', borderRadius: '50%' }} /><div style={{ width: 10, height: 10, background: '#FEBC2E', borderRadius: '50%' }} /><div style={{ width: 10, height: 10, background: '#28C840', borderRadius: '50%' }} /></div>
-              <div style={{ flex: 1, background: 'rgba(255,255,255,.06)', borderRadius: 6, padding: '5px 14px', fontSize: 11.5, color: 'rgba(255,255,255,.25)', textAlign: 'center' }}>app.orgos.ai / dashboard</div>
+              <div style={{ flex: 1, background: 'rgba(255,255,255,.06)', borderRadius: 6, padding: '5px 14px', fontSize: 11.5, color: 'rgba(255,255,255,.25)', textAlign: 'center' }}>app.zavorik.com / dashboard</div>
               <div style={{ width: 60 }} />
             </div>
             <div className="mock-scroll"><DashboardMock /></div>
@@ -244,14 +194,14 @@ export function HomeClient() {
               <span style={{ color: 'rgba(255,255,255,.28)' }}>The company does the rest.</span>
             </h2>
             <p className="reveal reveal-d2 alex-band__lede">
-              Alex is your chief of staff — the only one you have to talk to. Say what you
+              Alex is your chief of staff - the only one you have to talk to. Say what you
               want done and Alex picks the department, briefs the right specialist, and
               brings back finished work. Not a plan to do it. The work.
             </p>
 
             <div className="alex-band__points">
               {[
-                ['Delegates for you', 'Picks who does it — you never learn an org chart'],
+                ['Delegates for you', 'Picks who does it - you never learn an org chart'],
                 ['Remembers everything', 'Decisions, context and what changed since'],
                 ['Works while you sleep', 'A daily pass that acts on what is safe'],
                 ['Admits what it can’t see', 'No invented numbers, ever'],
@@ -340,26 +290,14 @@ export function HomeClient() {
         </div>
       </div>
 
-      {/* ── STATS COUNTERS ── */}
-      <section style={{ padding: '80px 40px', borderBottom: '1px solid rgba(255,255,255,.06)' }}>
-        <div className="stats-grid" style={{ maxWidth: 1260, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 1, background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.06)', borderRadius: 16, overflow: 'hidden' }}>
-          {STATS.map((s, i) => (
-            <div key={s.label} className={`reveal ${i ? `reveal-d${i}` : ''}`} style={{ background: '#060606', padding: '40px 36px', textAlign: 'center' }}>
-              <p className="counter" data-target={s.target} data-suffix={s.suffix} style={{ fontSize: 56, fontWeight: 800, color: '#fff', letterSpacing: '-2px', margin: '0 0 6px' }}>0</p>
-              <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,.28)', margin: 0 }}>{s.label}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* ── AI + HUMAN COLLABORATION ── */}
       <section style={{ padding: '120px 40px', borderTop: '1px solid rgba(255,255,255,.06)', position: 'relative', overflow: 'hidden' }}>
         <div className="a-glow" style={{ position: 'absolute', top: 0, right: 0, width: 600, height: 600, background: 'radial-gradient(ellipse,rgba(139,92,246,.06),transparent 65%)', pointerEvents: 'none' }} />
         <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
           <div style={{ textAlign: 'center', marginBottom: 80 }}>
             <div className="section-label reveal">AI + Human Collaboration</div>
-            <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Your team, <span style={{ color: 'rgba(139,92,246,.9)' }}>supercharged.</span></h2>
-            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>Your AI team doesn&apos;t replace your people — it amplifies them. Humans set strategy, approve decisions, and handle nuance. AI does the volume, speed, and consistency.</p>
+            <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Your team, <span style={{ color: 'rgba(139,92,246,.9)' }}>minus the busywork.</span></h2>
+            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>Your AI team doesn&apos;t replace your people - it amplifies them. Humans set strategy, approve decisions, and handle nuance. AI does the volume, speed, and consistency.</p>
           </div>
 
           <div className="reveal-scale collab-diagram" style={{ background: 'rgba(255,255,255,.025)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 24, padding: '56px 48px', marginBottom: 60, position: 'relative', overflow: 'hidden' }}>
@@ -368,7 +306,7 @@ export function HomeClient() {
               {/* human */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.25)', letterSpacing: '.8px', textTransform: 'uppercase', marginBottom: 8 }}>Your human team</div>
-                {/* Your own people get faces too — a column of generic person glyphs
+                {/* Your own people get faces too - a column of generic person glyphs
                     beside a column of named specialists reads as though only one side
                     is real. Neutral backdrops, no department colour: these are yours. */}
                 {[['Set strategy', 'Goals, brand voice, priorities', 'human-founder'],
@@ -394,10 +332,10 @@ export function HomeClient() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(139,92,246,.5)', letterSpacing: '.8px', textTransform: 'uppercase', marginBottom: 8 }}>Your AI team</div>
                 {/* Real faces here, not another robot glyph. The whole claim of this
-                    section is that the AI side is staffed by specific specialists — a
+                    section is that the AI side is staffed by specific specialists - a
                     generic icon quietly says the opposite. */}
                 {[['Execute at scale', '1,000 emails, posts, leads/day', 'blake'],
-                  ['Work proactively', 'No prompts needed — runs daily', 'sage'],
+                  ['Work proactively', 'No prompts needed - runs daily', 'sage'],
                   ['Never forget context', 'Permanent memory, always learning', 'noa']].map(([t, s, slug]) => (
                   <div key={t} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'rgba(139,92,246,.06)', border: '1px solid rgba(139,92,246,.15)', borderRadius: 12, padding: '14px 16px' }}>
                     {/* eslint-disable-next-line @next/next/no-img-element -- fixed 36px decorative avatar */}
@@ -420,84 +358,6 @@ export function HomeClient() {
         </div>
       </section>
 
-      {/* ── ORCHESTRATION WORKFLOWS ── */}
-      <section style={{ padding: '120px 40px', borderTop: '1px solid rgba(255,255,255,.06)', background: 'rgba(255,255,255,.012)', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(-50%)', width: 1000, height: 400, background: 'radial-gradient(ellipse,rgba(34,197,94,.04),transparent 65%)', pointerEvents: 'none' }} />
-        <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-          <div className="split-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80, alignItems: 'center' }}>
-            <div className="reveal-scale">
-              <div style={{ background: 'rgba(255,255,255,.025)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 20, padding: 32, position: 'relative', overflow: 'hidden' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '.8px', textTransform: 'uppercase', marginBottom: 24 }}>Orchestrated workflow · Marketing → Sales → Support</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 0, position: 'relative' }}>
-                  <div style={{ position: 'absolute', left: 20, top: 40, bottom: 40, width: 1, background: 'linear-gradient(to bottom,rgba(236,72,153,.3),rgba(34,197,94,.3),rgba(59,130,246,.3))' }} />
-                  {[
-                    { id: 'wf-step-1', slug: 'blake', c: ACCENT.pink, name: 'Blake (Marketing)', status: 'done ✓', sc: 'rgba(236,72,153,.7)', body: 'Published 3 LinkedIn posts → 48 warm leads generated → passing to Sales', bg: 'rgba(236,72,153,.08)', bd: 'rgba(236,72,153,.18)' },
-                    { id: 'wf-step-2', slug: 'sales-jordan', c: ACCENT.green, name: 'Jordan (Sales SDR)', status: 'running →', sc: 'rgba(34,197,94,.7)', body: 'Enriching 48 leads via Apollo → drafting personalised outreach → 12 booked demos', bg: 'rgba(34,197,94,.08)', bd: 'rgba(34,197,94,.18)' },
-                    { id: 'wf-step-3', slug: 'hr-harper', c: ACCENT.blue, name: 'Harper (People)', status: 'waiting', sc: 'rgba(255,255,255,.2)', body: 'Ready to onboard demo attendees → send welcome sequence → triage first tickets', bg: 'rgba(59,130,246,.08)', bd: 'rgba(59,130,246,.18)' },
-                  ].map((s, idx) => (
-                    <div key={s.id}>
-                      <div id={s.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 16, padding: '14px 0', opacity: 0, transform: 'translateX(-12px)', transition: 'all .5s' }}>
-                        <img src={avatarUrl(s.slug)} alt="" width={40} height={40} style={{ width: 40, height: 40, borderRadius: 10, objectFit: 'cover', flexShrink: 0, zIndex: 1, border: `1px solid ${s.c}` }} />
-                        <div style={{ flex: 1, background: s.bg, border: `1px solid ${s.bd}`, borderRadius: 10, padding: '12px 16px' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}><span style={{ fontSize: 12.5, fontWeight: 700, color: '#fff' }}>{s.name}</span><span style={{ fontSize: 10, color: s.sc, fontWeight: 600 }}>{s.status}</span></div>
-                          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.35)', margin: 0 }}>{s.body}</p>
-                        </div>
-                      </div>
-                      <div style={{ paddingLeft: 56, margin: '-4px 0' }}><svg width="16" height="24" viewBox="0 0 16 24"><path d="M8 0v24" stroke="rgba(255,255,255,.08)" strokeWidth="1.5" strokeDasharray="3 3" /></svg></div>
-                    </div>
-                  ))}
-                  <div id="wf-step-4" style={{ display: 'flex', alignItems: 'flex-start', gap: 16, padding: '14px 0', opacity: 0, transform: 'translateX(-12px)', transition: 'all .5s' }}>
-                    <div style={{ width: 40, height: 40, background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, zIndex: 1 }}><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="5.5" stroke="rgba(255,255,255,.4)" strokeWidth="1.3" /><path d="M5 7l1.5 1.5 3-3" stroke="rgba(255,255,255,.4)" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
-                    <div style={{ flex: 1, background: 'rgba(255,255,255,.04)', border: '1px dashed rgba(255,255,255,.1)', borderRadius: 10, padding: '12px 16px' }}>
-                      <span style={{ fontSize: 12, fontWeight: 600, color: 'rgba(255,255,255,.3)' }}>You review &amp; approve the campaign →</span>
-                      <span style={{ fontSize: 12, color: 'rgba(255,255,255,.18)' }}> 1-click approval in OrgOS</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div className="section-label reveal">Orchestrated Workflows</div>
-              <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-2px', color: '#fff', margin: '0 0 24px' }}>Your AI team works <span style={{ color: 'rgba(34,197,94,.9)' }}>like a real one.</span></h2>
-              <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 36px' }}>OrgOS orchestrates work across all departments automatically. Marketing generates leads → Sales qualifies and reaches out → Support onboards. No manual handoff. No dropped context.</p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {[['Automatic cross-dept handoffs', 'Work flows from one team to the next with full context preserved'], ['Configurable triggers & conditions', 'Define when to escalate, pause, or notify — no code needed'], ['Full audit trail', 'Every action logged — who did what, when, and why']].map(([t, s], i) => (
-                  <div key={t} className={`reveal reveal-d${i + 3}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-                    <div style={{ width: 22, height: 22, background: 'rgba(34,197,94,.12)', border: '1px solid rgba(34,197,94,.2)', borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 }}><Check /></div>
-                    <div><p style={{ fontSize: 13.5, fontWeight: 600, color: 'rgba(255,255,255,.6)', margin: '0 0 3px' }}>{t}</p><p style={{ fontSize: 12.5, color: 'rgba(255,255,255,.25)', margin: 0, lineHeight: 1.6 }}>{s}</p></div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── AUTOMATION ── */}
-      <section style={{ padding: '120px 40px', borderTop: '1px solid rgba(255,255,255,.06)', position: 'relative', overflow: 'hidden' }}>
-        <div className="a-glow" style={{ position: 'absolute', top: -100, right: -100, width: 700, height: 700, background: 'radial-gradient(circle,rgba(59,130,246,.05),transparent 65%)', pointerEvents: 'none', animationDelay: '3s' }} />
-        <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-          <div style={{ textAlign: 'center', marginBottom: 72 }}>
-            <div className="section-label reveal">Automation</div>
-            <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 20px' }}>Repetitive work, <span style={{ color: 'rgba(59,130,246,.9)' }}>eliminated.</span></h2>
-            <p className="reveal reveal-d2" style={{ fontSize: 17, color: 'rgba(255,255,255,.3)', lineHeight: 1.75, maxWidth: 520, margin: '0 auto' }}>OrgOS runs recurring workflows without being asked — daily reports, weekly summaries, lead follow-ups, ticket responses. Set it once. It runs forever.</p>
-          </div>
-          <div className="cards-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12 }}>
-            {AUTOMATIONS.map((a, i) => (
-              <div key={a.title} className={`reveal ${i ? `reveal-d${Math.min(i, 5)}` : ''} auto-card`} style={{ background: 'rgba(255,255,255,.025)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 16, padding: 26, transition: 'all .3s', ['--hoverBorder' as string]: `${a.c}4d` }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <div style={{ width: 36, height: 36, background: `${a.c}1f`, borderRadius: 9, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v4l2.5 2.5" stroke={a.c} strokeWidth="1.4" strokeLinecap="round" /><circle cx="8" cy="8" r="6" stroke={a.c} strokeWidth="1.3" /></svg></div>
-                  <span style={{ fontSize: 10, fontWeight: 700, color: a.c === 'rgba(255,255,255,.5)' ? 'rgba(255,255,255,.3)' : `${a.c}b3`, background: `${a.c === 'rgba(255,255,255,.5)' ? 'rgba(255,255,255,.06)' : `${a.c}1a`}`, border: `1px solid ${a.c === 'rgba(255,255,255,.5)' ? 'rgba(255,255,255,.1)' : `${a.c}33`}`, borderRadius: 100, padding: '3px 9px' }}>{a.tag}</span>
-                </div>
-                <h3 style={{ fontSize: 14, fontWeight: 700, color: '#fff', margin: '0 0 8px' }}>{a.title}</h3>
-                <p style={{ fontSize: 12.5, color: 'rgba(255,255,255,.28)', lineHeight: 1.65, margin: 0 }}>{a.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* ── PROACTIVE ── */}
       <section style={{ padding: '120px 40px', borderTop: '1px solid rgba(255,255,255,.06)', position: 'relative', overflow: 'hidden' }}>
         <div style={{ position: 'absolute', top: -120, left: -120, width: 720, height: 720, background: 'radial-gradient(circle,rgba(139,92,246,.06),transparent 65%)', pointerEvents: 'none' }} />
@@ -509,15 +369,15 @@ export function HomeClient() {
                 It doesn’t wait<br /><span style={{ color: 'rgba(255,255,255,.2)' }}>to be asked.</span>
               </h2>
               <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 40px' }}>
-                Every morning, before you open your laptop, Alex reviews the company on his own —
+                Every morning, before you open your laptop, Alex reviews the company on his own -
                 deadlines coming up, goals slipping, follow-ups you promised. He handles what’s safe,
                 drafts what you’d have to write, and emails you the rest.
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {[
-                  ['Notices what’s landing soon', 'A deadline days out — surfaced while there’s still time to act on it'],
+                  ['Notices what’s landing soon', 'A deadline days out - surfaced while there’s still time to act on it'],
                   ['Measures your goals for real', 'Pulls the live number from whatever’s connected, never a guess'],
-                  ['Drafts what you’d have to write', 'A one-pager, a summary — waiting in your Documents, not on your to-do list'],
+                  ['Drafts what you’d have to write', 'A one-pager, a summary - waiting in your Documents, not on your to-do list'],
                   ['Says what it assumed', 'Every gap it filled is labelled, so you can correct it in a glance'],
                 ].map(([t, s], i) => (
                   <div key={t} className={`reveal reveal-d${i + 2}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -528,7 +388,7 @@ export function HomeClient() {
               </div>
             </div>
 
-            {/* The money shot — the check-in that lands unasked, made concrete. */}
+            {/* The money shot - the check-in that lands unasked, made concrete. */}
             <div className="reveal-scale" style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(139,92,246,.18)', borderRadius: 18, overflow: 'hidden', boxShadow: '0 24px 60px -30px rgba(139,92,246,.5)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,.07)', background: 'linear-gradient(120deg,rgba(139,92,246,.14),transparent)' }}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- small decorative avatar */}
@@ -543,10 +403,10 @@ export function HomeClient() {
               </div>
               <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {[
-                  ['Landing soon', '#A78BFA', 'Investor demo day in 6 days — the deck is still in draft.'],
+                  ['Landing soon', '#A78BFA', 'Investor demo day in 6 days - the deck is still in draft.'],
                   ['Off pace', '#F59E0B', 'MRR is running 18% behind where it needs to be this month.'],
                   ['Did', '#34D399', 'Drafted a 1-page investor summary → saved to your Documents.'],
-                  ['Assumed', 'rgba(255,255,255,.35)', '85% gross margin on the software line — correct me if that’s off.'],
+                  ['Assumed', 'rgba(255,255,255,.35)', '85% gross margin on the software line - correct me if that’s off.'],
                 ].map(([label, c, body]) => (
                   <div key={label} style={{ display: 'flex', gap: 12 }}>
                     <span style={{ flexShrink: 0, width: 84, fontSize: 11, fontWeight: 700, color: c as string, textTransform: 'uppercase', letterSpacing: '.4px', paddingTop: 1 }}>{label}</span>
@@ -570,7 +430,7 @@ export function HomeClient() {
             <div>
               <div className="section-label reveal">The Difference</div>
               <h2 className="reveal reveal-d1 h2-xl" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.04, letterSpacing: '-2.5px', color: '#fff', margin: '0 0 24px' }}>Agents do tasks.<br /><span style={{ color: 'rgba(255,255,255,.2)' }}>Employees own work.</span></h2>
-              <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 40px' }}>An agent answers a prompt. An AI employee shows up every day, knows your business, uses your tools, and delivers — without being asked twice.</p>
+              <p className="reveal reveal-d2" style={{ fontSize: 16, color: 'rgba(255,255,255,.35)', lineHeight: 1.8, margin: '0 0 40px' }}>An agent answers a prompt. An AI employee shows up every day, knows your business, uses your tools, and delivers - without being asked twice.</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                 {[['Permanent memory', 'Remembers every decision, context, and preference across sessions'], ['Real tool access', 'Connected to HubSpot, Slack, Gmail, and 10+ more. Not sandboxed.'], ['Human-in-the-loop approvals', 'You define what they do autonomously vs what needs sign-off'], ['Cross-department coordination', 'Marketing hands leads to Sales. Sales flags issues to Support. All automatic.']].map(([t, s], i) => (
                   <div key={t} className={`reveal reveal-d${i + 2}`} style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -584,7 +444,7 @@ export function HomeClient() {
               <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', padding: '16px 22px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
                 <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.2)', textTransform: 'uppercase', letterSpacing: '.6px' }}>Feature</span>
                 <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.2)', textTransform: 'uppercase', letterSpacing: '.6px' }}>Chatbots</span>
-                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#22C55E', textTransform: 'uppercase', letterSpacing: '.6px' }}>OrgOS</span>
+                <span style={{ fontSize: 10.5, fontWeight: 700, color: '#22C55E', textTransform: 'uppercase', letterSpacing: '.6px' }}>Zavorik AI</span>
               </div>
               {COMPARE.map((row, idx) => (
                 <div key={row[0]} style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr 1fr', padding: '14px 22px', borderBottom: idx < COMPARE.length - 1 ? '1px solid rgba(255,255,255,.04)' : 'none' }}>
@@ -606,7 +466,7 @@ export function HomeClient() {
             <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Orchestrator Chat</p>
             <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>One message. Your whole team moves.</h3>
           </div>
-          <BrowserFrame className="reveal-scale" url="app.orgos.ai / orchestrator"><OrchestratorMock /></BrowserFrame>
+          <BrowserFrame className="reveal-scale" url="app.zavorik.com / orchestrator"><OrchestratorMock /></BrowserFrame>
         </div>
       </section>
 
@@ -656,52 +516,6 @@ export function HomeClient() {
                 </div>
                 <p style={{ fontSize: 13, color: 'rgba(255,255,255,.3)', lineHeight: 1.65, margin: '0 0 16px' }}>{d.body}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{d.tags.map(t => <span key={t} className="pill">{t}</span>)}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── AI TEAM MOCKUP ── */}
-      <section style={{ padding: '0 40px 80px', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom,rgba(255,255,255,.012) 0%,#060606 100%)', pointerEvents: 'none', zIndex: 0 }} />
-        <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-          <div style={{ textAlign: 'center', marginBottom: 36 }}>
-            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Your team · human + AI</p>
-            <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>Your people and your AI, on one roster.</h3>
-          </div>
-          <BrowserFrame className="reveal-scale" url="app.orgos.ai / departments"><TeamMock /></BrowserFrame>
-        </div>
-      </section>
-
-      {/* ── HIRING MOCKUP ── */}
-      <section style={{ padding: '0 40px 100px', position: 'relative', overflow: 'hidden' }}>
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to bottom,rgba(255,255,255,.012) 0%,#060606 100%)', pointerEvents: 'none', zIndex: 0 }} />
-        <div style={{ maxWidth: 1260, margin: '0 auto', position: 'relative', zIndex: 1 }}>
-          <div style={{ textAlign: 'center', marginBottom: 36 }}>
-            <p className="reveal" style={{ fontSize: 12, fontWeight: 700, color: 'rgba(255,255,255,.2)', letterSpacing: '1px', textTransform: 'uppercase', margin: '0 0 10px' }}>Hiring Pipeline</p>
-            <h3 className="reveal reveal-d1 h3-lg" style={{ fontSize: 36, fontWeight: 800, letterSpacing: '-1.4px', color: '#fff', margin: 0 }}>Humans, AI agents, and paid externals — one pipeline.</h3>
-          </div>
-          <BrowserFrame className="reveal-scale" url="app.orgos.ai / hiring"><HiringMock /></BrowserFrame>
-        </div>
-      </section>
-
-      {/* ── TESTIMONIALS ── */}
-      <section style={{ padding: '100px 40px', borderTop: '1px solid rgba(255,255,255,.06)', background: 'rgba(255,255,255,.01)' }}>
-        <div style={{ maxWidth: 1260, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 60 }}>
-            <div className="section-label reveal">What people say</div>
-            <h2 className="reveal reveal-d1 h2-lg" style={{ fontSize: 52, fontWeight: 800, letterSpacing: '-2px', color: '#fff', margin: 0 }}>Teams that made the switch.</h2>
-          </div>
-          <div className="cards-3" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-            {TESTIMONIALS.map((t, i) => (
-              <div key={t.name} className={`reveal ${i ? `reveal-d${i}` : ''}`} style={{ background: 'rgba(255,255,255,.03)', border: '1px solid rgba(255,255,255,.08)', borderRadius: 16, padding: 28 }}>
-                <div style={{ display: 'flex', gap: 3, marginBottom: 18 }}>{Array.from({ length: 5 }).map((_, k) => <Star key={k} />)}</div>
-                <p style={{ fontSize: 14.5, color: 'rgba(255,255,255,.5)', lineHeight: 1.75, margin: '0 0 24px', fontStyle: 'italic' }}>&quot;{t.quote}&quot;</p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 36, height: 36, background: t.c, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><span style={{ fontSize: 11, fontWeight: 700, color: '#fff' }}>{t.i}</span></div>
-                  <div><p style={{ fontSize: 13, fontWeight: 700, color: '#fff', margin: 0 }}>{t.name}</p><p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>{t.role}</p></div>
-                </div>
               </div>
             ))}
           </div>

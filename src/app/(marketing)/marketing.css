@@ -1,4 +1,4 @@
-/* ── OrgOS marketing site — design tokens, animations & helpers ──
+/* ── OrgOS marketing site - design tokens, animations & helpers ──
    Scoped to the .orgos-site wrapper so it never touches the app UI.
    Keyframe names are marketing-specific; slideIn is renamed mkSlideIn
    to avoid clobbering the app's own slideIn animation. */
@@ -143,7 +143,6 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .collab-grid > div:nth-child(2) { display: none !important; }
   .orgos-site .cards-3 { grid-template-columns: 1fr 1fr !important; }
   .orgos-site .cards-4 { grid-template-columns: 1fr 1fr !important; }
-  .orgos-site .stats-grid { grid-template-columns: 1fr 1fr !important; }
   .orgos-site .hero-float { display: none !important; }
   .orgos-site .hero-h1 { font-size: 64px !important; letter-spacing: -2.5px !important; }
   .orgos-site .h2-xl { font-size: 40px !important; letter-spacing: -1.5px !important; }
@@ -153,8 +152,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 }
 @media (max-width: 640px) {
   .orgos-site .cards-3,
-  .orgos-site .cards-4,
-  .orgos-site .stats-grid { grid-template-columns: 1fr !important; }
+  .orgos-site .cards-4 { grid-template-columns: 1fr !important; }
   .orgos-site .hero-h1 { font-size: 44px !important; letter-spacing: -1.5px !important; }
   .orgos-site .hero-tagline { flex-wrap: wrap; }
   .orgos-site .hero-tagline-sep, .orgos-site .hero-tagline-sub { display: none; }
@@ -213,7 +211,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   border: 1px solid rgba(139, 92, 246, .3);
   box-shadow: 0 24px 70px rgba(139, 92, 246, .16);
 }
-/* A slow breathing ring — Alex is the one who is always on, and the page can say that
+/* A slow breathing ring - Alex is the one who is always on, and the page can say that
    without a line of copy. */
 .orgos-site .alex-band__pulse {
   position: absolute; inset: -14px;
@@ -299,7 +297,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   font-size: 12px; color: rgba(255, 255, 255, .36);
 }
 
-/* The team row — the point of the whole thing, so it gets the accent border. */
+/* The team row - the point of the whole thing, so it gets the accent border. */
 .orgos-site .alex-flow__team {
   display: flex; gap: 10px; flex-wrap: wrap;
   padding: 12px 14px;
@@ -438,7 +436,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 }
 
 /* The portrait is the card. Name and role sit under it as a caption, so the grid reads
-   as faces first — which is the whole point of giving these agents faces at all. */
+   as faces first - which is the whole point of giving these agents faces at all. */
 .orgos-site .agent-card {
   appearance: none;
   border: 1px solid rgba(255, 255, 255, .07);
@@ -463,7 +461,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 .orgos-site .agent-card__role { display: block; font-size: 12.5px; color: var(--accent); opacity: .85; }
 
 /* A quiet "Show details →" so it reads as openable, not a static portrait. It sits
-   dim until hover/focus, then takes the card's accent and nudges its arrow — the same
+   dim until hover/focus, then takes the card's accent and nudges its arrow - the same
    language the CTAs elsewhere on the site already use. */
 .orgos-site .agent-card__more {
   display: inline-flex; align-items: center; gap: 5px;
@@ -481,7 +479,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .agent-card__arrow { transition: none; }
 }
 
-/* The director gets a quiet marker rather than a bigger card — hierarchy without
+/* The director gets a quiet marker rather than a bigger card - hierarchy without
    breaking the grid rhythm. */
 .orgos-site .agent-card--lead { border-color: rgba(255, 255, 255, .16); }
 .orgos-site .agent-card--lead .agent-card__name::after {
@@ -603,7 +601,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 .orgos-site .lp__objection h3 { font-size: 16px; margin: 0 0 6px; color: #e4e4e4; }
 .orgos-site .lp__objection p { color: #9d9d9d; font-size: 15px; line-height: 1.65; margin: 0; }
 
-/* The form stays in view while the copy scrolls — it is the page's whole purpose. */
+/* The form stays in view while the copy scrolls - it is the page's whole purpose. */
 .orgos-site .lp__form { position: sticky; top: 100px; }
 
 @media (max-width: 940px) {
@@ -823,7 +821,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 .orgos-site .demo-form__error { color: #F87171; font-size: 14px; margin: 0; }
 .orgos-site .demo-form__note { color: #6b6b6b; font-size: 12.5px; margin: 0; line-height: 1.5; }
 
-/* Honeypot: off-screen rather than display:none — some bots skip hidden fields. */
+/* Honeypot: off-screen rather than display:none - some bots skip hidden fields. */
 .orgos-site .demo-form__hp {
   position: absolute;
   left: -9999px;

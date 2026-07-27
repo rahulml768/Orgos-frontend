@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 
 // Module-level so any call site (button handlers, API-driven navigation) can kick
-// the bar off immediately — before router.push() even resolves — instead of
+// the bar off immediately - before router.push() even resolves - instead of
 // waiting for the URL to actually change.
 let starter: (() => void) | null = null
 
@@ -16,7 +16,7 @@ export function beginRouteLoad() {
   starter?.()
 }
 
-// Fixed minimum time the finished (100%) bar stays visible before fading out —
+// Fixed minimum time the finished (100%) bar stays visible before fading out -
 // avoids a 1-frame flash on already-cached navigations, without needing a
 // wall-clock timestamp (keeps start/finish free of impure Date.now() calls).
 const HIDE_DELAY_MS = 250
@@ -64,7 +64,7 @@ export default function RouteLoader() {
   }, [])
 
   // Catch internal link clicks as early as possible (capture phase) so the bar
-  // appears the instant you click — not once Next.js has already started
+  // appears the instant you click - not once Next.js has already started
   // resolving the route.
   useEffect(() => {
     const onClick = (e: MouseEvent) => {

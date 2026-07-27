@@ -71,7 +71,7 @@ export function SiteNav() {
           alignItems: 'center',
         }}
       >
-        <Link href={MARKETING_ROUTES.home} aria-label="OrgOS home" style={{ marginRight: 40, flexShrink: 0 }}>
+        <Link href={MARKETING_ROUTES.home} aria-label="Zavorik AI home" style={{ marginRight: 40, flexShrink: 0 }}>
           <SiteLogo />
         </Link>
 

@@ -21,6 +21,17 @@ import { PromptDialog } from '@/components/ui/PromptDialog'
 import { scrollPage, pagePad } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
+import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
+
+// First readable line of the briefing, stripped of markdown - for the collapsed
+// Alex strip preview so the full digest can live in the popup instead.
+function briefingPreview(md: string): string {
+  const line = (md || '')
+    .split('\n')
+    .map(l => l.replace(/^[#>\-*\s]+/, '').replace(/[*_`#]/g, '').trim())
+    .find(l => l.length > 0) || ''
+  return line.length > 120 ? line.slice(0, 120).trimEnd() + '…' : line
+}
 
 export default function DashboardPage() {
   const { getToken, isSignedIn } = useAuthToken()
@@ -40,7 +51,7 @@ export default function DashboardPage() {
   const [briefing, setBriefing] = useState<Briefing | null>(cachedBrief ?? null)
   const [briefingLoading, setBriefingLoading] = useState(!cachedBrief)
   const [briefingError, setBriefingError] = useState('')
-  // Enhancements — best-effort, never block the page if they fail.
+  // Enhancements - best-effort, never block the page if they fail.
   const [budget, setBudget] = useState<BudgetStatus | null>(getPageCache<BudgetStatus>(CK_BUDGET) ?? null)
   const [forecasts, setForecasts] = useState<Record<string, DepartmentForecast>>(getPageCache<Record<string, DepartmentForecast>>(CK_FC) ?? {})
   const [approvalBusy, setApprovalBusy] = useState<string | null>(null)
@@ -48,24 +59,27 @@ export default function DashboardPage() {
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState('all')
 
-  // Proactive check-in — Alex runs this on his own each morning; the button lets the
+  // Proactive check-in - Alex runs this on his own each morning; the button lets the
   // founder trigger one now. The endpoint ACKs immediately and the digest lands in the
   // briefing asynchronously, so we poll getLatest until a newer one appears.
   const [proactiveRunning, setProactiveRunning] = useState(false)
   const [proactiveNote, setProactiveNote] = useState('')
+  // The full check-in / daily briefing now lives in a popup, opened from the
+  // compact Alex strip - so the digest never dominates the dashboard.
+  const [briefingOpen, setBriefingOpen] = useState(false)
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (pollRef.current) clearTimeout(pollRef.current) }, [])
 
   const runProactiveCheck = async () => {
     if (proactiveRunning) return
     setProactiveRunning(true)
-    setProactiveNote('On it — scanning tasks, goals, and what’s landing soon…')
+    setProactiveNote('On it - scanning tasks, goals, and what’s landing soon…')
     const startedId = briefing?.id ?? null
     try {
       const token = await getToken()
       if (!token) { setProactiveRunning(false); return }
       await proactiveApi.run(token)
-      // Poll for the fresh digest — it replaces the briefing when the pass finishes.
+      // Poll for the fresh digest - it replaces the briefing when the pass finishes.
       let tries = 0
       const poll = async () => {
         tries += 1
@@ -81,7 +95,7 @@ export default function DashboardPage() {
         } catch { /* keep polling */ }
         if (tries >= 9) {
           setProactiveRunning(false)
-          setProactiveNote('Still working — the check-in will land in your briefing and inbox shortly.')
+          setProactiveNote('Still working - the check-in will land in your briefing and inbox shortly.')
           return
         }
         pollRef.current = setTimeout(() => void poll(), 5000)
@@ -89,7 +103,7 @@ export default function DashboardPage() {
       pollRef.current = setTimeout(() => void poll(), 5000)
     } catch {
       setProactiveRunning(false)
-      setProactiveNote('Couldn’t start a check just now — try again in a moment.')
+      setProactiveNote('Couldn’t start a check just now - try again in a moment.')
     }
   }
 
@@ -125,7 +139,7 @@ export default function DashboardPage() {
       setBriefing(b)
       if (b) setPageCache(CK_BRIEF, b)
       if (!b && autoGenerate) {
-        setBriefingError('No briefing yet — tap Generate to create one from live data.')
+        setBriefingError('No briefing yet - tap Generate to create one from live data.')
       }
     } catch {
       setBriefingError('Could not load briefing. Try Generate.')
@@ -179,7 +193,7 @@ export default function DashboardPage() {
           },
         }
       })
-      // Approving changes approval/task state the Work + Dashboard pages cache —
+      // Approving changes approval/task state the Work + Dashboard pages cache -
       // drop those so navigating there re-fetches instead of showing the stale
       // "needs approval" state.
       clearPageCache('work:')
@@ -200,7 +214,7 @@ export default function DashboardPage() {
   const approvals   = data?.pending_approvals ?? []
   const tasks       = data?.recent_tasks ?? []
 
-  // Monthly spend — from the budget endpoint. Best-effort: on failure the KPI
+  // Monthly spend - from the budget endpoint. Best-effort: on failure the KPI
   // simply doesn't appear.
   useEffect(() => {
     if (!isSignedIn) return
@@ -254,14 +268,13 @@ export default function DashboardPage() {
 
   const showDashboardToolbar = !loading && (tasks.length > 0 || approvals.length > 0)
 
-  // Each section only appears when its data is actually meaningful — never faked.
+  // Each section only appears when its data is actually meaningful - never faked.
   const tasksWithDue = tasks.filter(t => t.due_date)
   const showOnTrack = !loading && tasksWithDue.length > 0
-  const hasForecasts = Object.keys(forecasts).length > 0
   const insights = useMemo(() => buildInsights(departments, forecasts), [departments, forecasts])
   const spend = budget ? usd(budget.used_cost_usd) : null
 
-  // Monochrome KPI tiles — colour stays reserved for status, never decoration.
+  // Monochrome KPI tiles - colour stays reserved for status, never decoration.
   const ICON = '#334155'
   const STATS: { label: string; short: string; value: number | string; icon: React.ReactNode }[] = [
     {
@@ -363,104 +376,71 @@ export default function DashboardPage() {
 
         {error && (
           <div className="mb-5 rounded-[10px] border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
-            {error} — <button type="button" onClick={() => window.location.reload()} className="underline">retry</button>
+            {error} - <button type="button" onClick={() => window.location.reload()} className="underline">retry</button>
           </div>
         )}
 
-        {/* Alex — proactive-first. He works in the background and surfaces what needs the
+        {/* Alex - proactive-first. He works in the background and surfaces what needs the
             founder without being asked; chat is the secondary path, not the headline. */}
         {showAlex ? (
-        <div className="mb-4 overflow-hidden rounded-2xl border border-[#e7e3f3] bg-white shadow-soft">
-          {/* Dark hero band — signals the always-on brain. Kept to the header so the
-              digest below stays on a light surface (MarkdownText renders dark-on-light). */}
-          <div
-            className="relative flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
-            style={{ background: 'linear-gradient(120deg, #1b1830 0%, #221a3d 55%, #0f0d1a 100%)' }}
-          >
-            <div
-              className="pointer-events-none absolute inset-y-0 right-0 w-1/2"
-              style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgba(139,92,246,.28), transparent 60%)' }}
-            />
-            <div className="relative flex items-center gap-3">
-              <div className="relative shrink-0">
-                {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
-                <img src={alexAvatar} alt="" className="h-11 w-11 rounded-[13px] object-cover ring-2 ring-[#8B5CF6]/40" />
-                <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-[#1b1830] bg-[#22C55E]" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13.5px] font-semibold text-white">Alex</span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-semibold text-[#C4B5FD]">
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34D399] opacity-75" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#34D399]" />
-                    </span>
-                    Working in the background
-                  </span>
-                </div>
-                <p className="mt-0.5 text-[12px] leading-snug text-[#B9B3D0]">
-                  Your Chief of Staff — checks the company on his own and flags what needs you.
-                </p>
-              </div>
+        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#e7e3f3] bg-white p-3.5 shadow-soft sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="relative shrink-0">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
+              <img src={alexAvatar} alt="" className="h-10 w-10 rounded-[12px] object-cover ring-2 ring-[#8B5CF6]/30" />
+              <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
-            <div className="relative flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void runProactiveCheck()}
-                disabled={proactiveRunning}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-[10px] bg-white px-3.5 py-2 text-[12px] font-bold text-[#1b1830] shadow-soft transition hover:bg-[#F5F3FF] disabled:opacity-70 sm:flex-none"
-              >
-                <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
-                {proactiveRunning ? 'Checking…' : 'Run a check now'}
-              </button>
-              <Link
-                href={ROUTES.CHAT}
-                className="flex shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-white/20 px-3.5 py-2 text-[12px] font-semibold text-white transition hover:bg-white/10"
-              >
-                Open chat
-                <svg width="12" height="12" viewBox="0 0 13 13" fill="none">
-                  <path d="M2 6.5h9M7 3l3.5 3.5L7 10" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </Link>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
+                  <span className="relative flex h-1.5 w-1.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8B5CF6] opacity-75" />
+                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
+                  </span>
+                  Working in the background
+                </span>
+              </div>
+              <p className="mt-0.5 truncate text-[12px] leading-snug text-[#676879]">
+                {proactiveRunning
+                  ? (proactiveNote || 'Checking the company…')
+                  : briefing
+                    ? briefingPreview(briefing.content)
+                    : 'Your Chief of Staff checks the company on his own and flags what needs you.'}
+              </p>
             </div>
           </div>
-
-          {/* Latest check-in — the proactive digest lands here (it's saved as a briefing). */}
-          <div className="px-5 py-4 sm:px-6">
-            {proactiveRunning && !briefing ? (
-              <div className="space-y-2 py-1">
-                <div className="h-3 w-11/12 animate-pulse rounded bg-[#F3F4F6]" />
-                <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
-              </div>
-            ) : briefing ? (
-              <>
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="text-[11px] font-semibold uppercase tracking-wide text-[#8B5CF6]">Latest check-in</span>
-                  {briefing.sent_at && (
-                    <span className="text-[11px] text-[#9CA3AF]">
-                      {new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  )}
-                </div>
-                <div className="max-h-[220px] overflow-y-auto pr-1 text-[13.5px] leading-relaxed text-[#374151]">
-                  <MarkdownText content={briefing.content} />
-                </div>
-              </>
-            ) : (
-              <p className="text-[13px] leading-relaxed text-[#676879]">
-                Alex checks in every morning and surfaces what’s landing soon, what’s off pace,
-                and anything that needs you. Nothing yet today —{' '}
-                <button type="button" onClick={() => void runProactiveCheck()} className="font-semibold text-[#7C3AED] underline-offset-2 hover:underline">
-                  run one now
-                </button>.
-              </p>
-            )}
-            {proactiveNote && (
-              <p className="mt-2.5 flex items-center gap-1.5 text-[12px] text-[#7C3AED]">
-                {proactiveRunning && <RefreshCw size={11} className="animate-spin" />}
-                {proactiveNote}
-              </p>
-            )}
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void runProactiveCheck()}
+              disabled={proactiveRunning}
+              title="Run a check now"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#e6e9ef] bg-white px-3 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-60"
+            >
+              <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
+              <span className="hidden sm:inline">{proactiveRunning ? 'Checking…' : 'Run check'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBriefingOpen(true)}
+              title="Open Alex's check-in"
+              className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 text-[12px] font-bold text-white transition hover:bg-[#262626]"
+            >
+              <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+                <path d="M8.5 1.5h4v4M12.5 1.5l-5 5M5.5 12.5h-4v-4M1.5 12.5l5-5" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+              </svg>
+              <span className="hidden sm:inline">Check-in</span>
+            </button>
+            <Link
+              href={ROUTES.CHAT}
+              title="Open chat"
+              className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[#e6e9ef] text-[#374151] transition hover:bg-[#f5f6f8]"
+            >
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                <path d="M2.5 3.5h11a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H6l-3 2.5V10.5H2.5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+              </svg>
+            </Link>
           </div>
         </div>
         ) : (
@@ -470,7 +450,7 @@ export default function DashboardPage() {
             {deptNames.length > 0 ? deptNames.join(' · ') : 'Team workspace'}
           </h2>
           <p className="mt-2 max-w-xl text-[13px] leading-relaxed text-[#676879]">
-            Review deliverables, approve work, and chat with your AI employees — all scoped to your department.
+            Review deliverables, approve work, and chat with your AI employees - all scoped to your department.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <Link
@@ -489,71 +469,20 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* Daily Briefing — Alex for full access; dept snapshot for managers */}
-        {showAlex ? (
-        <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
-          <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-[#FEF3C7] to-[#FDE68A]">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M7 1.5l1.3 3.2 3.2.4-2.3 2.3.6 3.2L7 9l-2.8 1.6.6-3.2-2.3-2.3 3.2-.4L7 1.5z" stroke="#B45309" strokeWidth="1.2" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              <div>
-                <p className="text-[13px] font-semibold text-[#323338]">Daily Briefing</p>
-                <p className="text-[11px] text-[#9CA3AF]">
-                  {briefing?.sent_at
-                    ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                    : 'Live summary from Alex — tasks, approvals, follow-ups'}
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => void refreshBriefing()}
-              disabled={briefingLoading}
-              className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50 sm:w-auto"
-            >
-              <RefreshCw size={12} className={briefingLoading ? 'animate-spin' : ''} />
-              {briefing ? 'Refresh' : 'Generate'}
-            </button>
-          </div>
-          {briefingLoading ? (
-            <div className="space-y-2 py-2">
-              <div className="h-3 w-full animate-pulse rounded bg-[#F3F4F6]" />
-              <div className="h-3 w-5/6 animate-pulse rounded bg-[#F3F4F6]" />
-              <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
-            </div>
-          ) : briefing ? (
-            <div className="text-[13.5px] leading-relaxed text-[#374151]">
-              <MarkdownText content={briefing.content} />
-              {(briefing.approvals_count > 0 || briefing.tasks_count > 0) && (
-                <p className="mt-3 text-[11px] text-[#9CA3AF]">
-                  Based on {briefing.tasks_count} open task{briefing.tasks_count === 1 ? '' : 's'}
-                  {briefing.approvals_count > 0
-                    ? ` · ${briefing.approvals_count} pending approval${briefing.approvals_count === 1 ? '' : 's'}`
-                    : ''}
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="text-[13px] text-[#9CA3AF]">
-              {briefingError || 'Click Generate and Alex will summarize what needs your attention today.'}
-            </p>
-          )}
-        </div>
-        ) : (
+        {/* Managers get a lightweight department snapshot; Alex users open the full
+            check-in from the strip above (popup), so the digest never bloats the page. */}
+        {!showAlex && (
         <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
           <p className="text-[13px] font-semibold text-[#323338]">Department snapshot</p>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#374151]">
             {(data?.stats.pending_approvals ?? 0) > 0
               ? `You have ${data!.stats.pending_approvals} approval${data!.stats.pending_approvals === 1 ? '' : 's'} waiting in ${deptNames[0] ?? 'your department'}.`
-              : `Nothing urgent in ${deptNames[0] ?? 'your department'} — check Work for active deliverables.`}
+              : `Nothing urgent in ${deptNames[0] ?? 'your department'} - check Work for active deliverables.`}
           </p>
         </div>
         )}
 
-        {/* KPI row — up to 5 tiles wide */}
+        {/* KPI row - up to 5 tiles wide */}
         <div className={`mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 ${STATS.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
           {STATS.map(s => (
             <div key={s.label} className="hover-lift min-w-0 rounded-xl border border-[#eceef2] bg-white p-3.5 shadow-soft sm:p-4">
@@ -585,26 +514,21 @@ export default function DashboardPage() {
             </div>
           </div>
         ) : tasks.length > 0 ? (
-          <div className={`mb-4 grid items-start gap-4 ${showOnTrack ? 'xl:grid-cols-3' : 'grid-cols-1'}`}>
-            <div className={showOnTrack ? 'xl:col-span-2' : ''}>
-              <WorkOverview tasks={tasks} />
-            </div>
-            {showOnTrack && <OnTrackMeter tasks={tasks} />}
-          </div>
+          <>
+            {/* Pie (work by status) + line (activity, last 7 days) - both from real data. */}
+            <DashboardCharts tasks={tasks} />
+            {showOnTrack && (
+              <div className="mb-4 grid grid-cols-1 lg:grid-cols-2">
+                <OnTrackMeter tasks={tasks} />
+              </div>
+            )}
+          </>
         ) : null}
 
-        {/* Departments — performance + capacity */}
-        {!loading && departments.length > 0 && (
-          <div className={`mb-4 grid items-start gap-4 ${hasForecasts ? 'lg:grid-cols-2' : 'grid-cols-1'}`}>
-            {hasForecasts && <DepartmentPerformance departments={departments} forecasts={forecasts} />}
-            <TeamCapacity departments={departments} />
-          </div>
-        )}
-
-        {/* AI insights — derived from live department forecasts */}
+        {/* AI insights - derived from live department forecasts */}
         {!loading && insights.length > 0 && <AiInsights insights={insights} />}
 
-        {/* Detail — recent work + approvals */}
+        {/* Detail - recent work + approvals */}
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
 
           {/* Recent Work */}
@@ -615,7 +539,7 @@ export default function DashboardPage() {
               <EmptyState message="No matches" hint="Try a different search or filter" />
             ) : (
               <div className="flex flex-col gap-0.5">
-                {filteredTasks.slice(0, 6).map(task => (
+                {filteredTasks.slice(0, 3).map(task => (
                   <div key={task.id} className="flex min-w-0 flex-col gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:flex-row sm:items-center sm:gap-2.5 sm:px-2.5">
                     <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
                       <TaskDot status={task.status} />
@@ -696,111 +620,92 @@ export default function DashboardPage() {
         }}
         onCancel={() => setRejectTarget(null)}
       />
+
+      {/* Alex check-in popup - the full daily digest, opened from the compact strip.
+          Backdrop button + dialog are SIBLINGS (never nested) so the HTML stays valid;
+          the wrapper is pointer-events-none so clicks beside the dialog fall through to
+          the backdrop and close it. */}
+      {showAlex && briefingOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close check-in"
+            className="fixed inset-0 z-50 bg-black/40"
+            onClick={() => setBriefingOpen(false)}
+          />
+          <div className="pointer-events-none fixed inset-0 z-50 flex items-start justify-center p-4 pt-[8vh] sm:pt-[12vh]">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="pointer-events-auto flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#e7e3f3] bg-white text-left shadow-soft-lg"
+          >
+            <div className="flex items-center gap-3 border-b border-[#eceef2] px-5 py-3.5">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
+              <img src={alexAvatar} alt="" className="h-9 w-9 shrink-0 rounded-[11px] object-cover ring-2 ring-[#8B5CF6]/30" />
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-bold tracking-[-0.01em] text-[#111318]">Alex&rsquo;s check-in</p>
+                <p className="truncate text-[11px] text-[#9CA3AF]">
+                  {briefing?.sent_at
+                    ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                    : 'Live summary - tasks, approvals, follow-ups'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refreshBriefing()}
+                disabled={briefingLoading}
+                className="flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] bg-white px-3 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50"
+              >
+                <RefreshCw size={12} className={briefingLoading ? 'animate-spin' : ''} />
+                {briefing ? 'Refresh' : 'Generate'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBriefingOpen(false)}
+                aria-label="Close"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#111318]"
+              >
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+                  <path d="M3.5 3.5l8 8M11.5 3.5l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/>
+                </svg>
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              {briefingLoading ? (
+                <div className="space-y-2 py-2">
+                  <div className="h-3 w-full animate-pulse rounded bg-[#F3F4F6]" />
+                  <div className="h-3 w-5/6 animate-pulse rounded bg-[#F3F4F6]" />
+                  <div className="h-3 w-4/6 animate-pulse rounded bg-[#F3F4F6]" />
+                </div>
+              ) : briefing ? (
+                <div className="text-[13.5px] leading-relaxed text-[#374151]">
+                  <MarkdownText content={briefing.content} />
+                  {(briefing.approvals_count > 0 || briefing.tasks_count > 0) && (
+                    <p className="mt-3 border-t border-[#f1f2f4] pt-3 text-[11px] text-[#9CA3AF]">
+                      Based on {briefing.tasks_count} open task{briefing.tasks_count === 1 ? '' : 's'}
+                      {briefing.approvals_count > 0
+                        ? ` · ${briefing.approvals_count} pending approval${briefing.approvals_count === 1 ? '' : 's'}`
+                        : ''}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <p className="py-2 text-[13px] text-[#676879]">
+                  {briefingError || 'Nothing yet today. Tap Run check on the strip and Alex will scan the company and summarize what needs you.'}
+                </p>
+              )}
+            </div>
+          </div>
+          </div>
+        </>
+      )}
     </div>
   )
 }
 
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-// Work overview — horizontal stacked status bar (part-to-whole). Status colours
-// mirror TaskPill/TaskDot; every segment carries a label + count in the legend so
-// identity is never colour-alone.
-const WORK_STATUS = [
-  { key: 'done',        label: 'Done',        color: '#22C55E' },
-  { key: 'in_progress', label: 'In Progress', color: '#3B82F6' },
-  { key: 'pending',     label: 'Pending',     color: '#9CA3AF' },
-  { key: 'cancelled',   label: 'Cancelled',   color: '#EF4444' },
-] as const
-
-function WorkOverview({ tasks }: { tasks: Task[] }) {
-  const total = tasks.length
-  const counts = WORK_STATUS
-    .map(s => ({ ...s, value: tasks.filter(t => t.status === s.key).length }))
-    .filter(s => s.value > 0)
-  const pct = (v: number) => (total > 0 ? Math.round((v / total) * 100) : 0)
-  const doneCount = tasks.filter(t => t.status === 'done').length
-
-  return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Work overview</h2>
-          <p className="mt-0.5 truncate text-[12px] text-[#676879]">
-            {total} recent task{total === 1 ? '' : 's'} · {pct(doneCount)}% done
-          </p>
-        </div>
-        <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.03em] text-[#111318] sm:text-[30px]">{total}</p>
-      </div>
-
-      {/* Stacked bar — 3px surface gaps between fills, rounded ends, per-segment hover tooltip */}
-      <div className="flex h-3.5 w-full gap-[3px]">
-        {counts.map(s => (
-          <div
-            key={s.key}
-            className="group relative h-full min-w-[6px] rounded-full transition-[flex-grow] duration-500"
-            style={{ flexGrow: s.value, backgroundColor: s.color }}
-          >
-            <div className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#111318] px-2.5 py-1.5 text-[11px] font-semibold text-white opacity-0 shadow-soft-lg transition-opacity group-hover:opacity-100">
-              {s.label} · {s.value} ({pct(s.value)}%)
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Legend — label + count so identity is never colour-alone */}
-      <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
-        {counts.map(s => (
-          <div key={s.key} className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-            <span className="min-w-0 flex-1 truncate text-[12px] text-[#676879]">{s.label}</span>
-            <span className="shrink-0 text-[12px] font-bold text-[#111318]">{s.value}</span>
-            <span className="w-9 shrink-0 text-right text-[11px] text-[#9CA3AF]">{pct(s.value)}%</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// Team capacity — AI employees per department. Magnitude comparison: thin bars,
-// slate stepped darker for the larger teams, value labelled at the end.
-const CAP_RAMP = ['#0F172A', '#1E293B', '#334155', '#475569', '#64748B']
-
-function TeamCapacity({ departments }: { departments: Department[] }) {
-  const rows = departments
-    .map(d => ({ name: d.name, value: d.employee_count ?? 0 }))
-    .sort((a, b) => b.value - a.value)
-  const max = Math.max(1, ...rows.map(r => r.value))
-  const total = rows.reduce((s, r) => s + r.value, 0)
-
-  return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-4 flex items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Team capacity</h2>
-          <p className="mt-0.5 text-[12px] text-[#676879]">AI employees per department</p>
-        </div>
-        <p className="shrink-0 text-[26px] font-bold leading-none tracking-[-0.03em] text-[#111318] sm:text-[30px]">{total}</p>
-      </div>
-      <div className="flex flex-col gap-3">
-        {rows.map((r, i) => (
-          <div key={r.name} className="grid grid-cols-[76px_1fr_26px] items-center gap-3 sm:grid-cols-[100px_1fr_28px]">
-            <span className="truncate text-[12.5px] font-semibold text-[#323338]" title={r.name}>{r.name}</span>
-            <div className="h-2.5 w-full rounded-full bg-[#eef0f3]">
-              <div
-                className="h-full rounded-full transition-[width] duration-500"
-                style={{ width: `${Math.max(4, (r.value / max) * 100)}%`, backgroundColor: CAP_RAMP[Math.min(i, CAP_RAMP.length - 1)] }}
-              />
-            </div>
-            <span className="text-right text-[12.5px] font-bold tabular-nums text-[#111318]">{r.value}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// On-track meter — share of tasks with a due date that aren't overdue. A single
+// On-track meter - share of tasks with a due date that aren't overdue. A single
 // ratio reads best as a meter, not a chart.
 function OnTrackMeter({ tasks }: { tasks: Task[] }) {
   const withDue = tasks.filter(t => t.due_date)
@@ -834,60 +739,7 @@ function usd(n: number): string {
   return `$${Math.round(n).toLocaleString('en-US')}`
 }
 
-// Department performance — success-rate bars from live forecasts, slate ramp,
-// with a trend arrow (status colour, paired with a title so it's never colour-alone).
-function TrendChip({ trend }: { trend: DepartmentForecast['trend'] }) {
-  if (trend === 'improving') return <span title="Improving" className="text-[11px] font-bold text-[#16A34A]">▲</span>
-  if (trend === 'declining') return <span title="Declining" className="text-[11px] font-bold text-[#DC2626]">▼</span>
-  return <span title="Stable" className="text-[12px] font-bold text-[#9CA3AF]">→</span>
-}
-
-function DepartmentPerformance({ departments, forecasts }: { departments: Department[]; forecasts: Record<string, DepartmentForecast> }) {
-  const rows = departments
-    .map(d => ({ name: d.name, fc: forecasts[d.id] }))
-    .filter((r): r is { name: string; fc: DepartmentForecast } => !!r.fc)
-    .map(r => {
-      const raw = r.fc.success_rate
-      const pct = Math.max(0, Math.min(100, Math.round(raw <= 1 ? raw * 100 : raw)))
-      return { name: r.name, pct, trend: r.fc.trend }
-    })
-    .sort((a, b) => b.pct - a.pct)
-
-  if (rows.length === 0) return null
-
-  return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">Department performance</h2>
-          <p className="mt-0.5 text-[12px] text-[#676879]">Success rate · this week</p>
-        </div>
-        <Link href={ROUTES.METRICS} className="group flex shrink-0 items-center gap-[3px] rounded-full px-2 py-1 text-[11px] font-semibold text-[#676879] transition hover:bg-[#f5f6f8] hover:text-[#111318] sm:text-[12px]">
-          Report
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" className="transition-transform group-hover:translate-x-0.5">
-            <path d="M2.5 6h7M6.5 3l3 3-3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-          </svg>
-        </Link>
-      </div>
-      <div className="flex flex-col gap-3.5">
-        {rows.map((r, i) => (
-          <div key={r.name} className="grid grid-cols-[84px_1fr_auto] items-center gap-3 sm:grid-cols-[110px_1fr_auto]">
-            <span className="truncate text-[12.5px] font-semibold text-[#323338]" title={r.name}>{r.name}</span>
-            <div className="h-2.5 w-full rounded-full bg-[#eef0f3]">
-              <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(4, r.pct)}%`, backgroundColor: CAP_RAMP[Math.min(i, CAP_RAMP.length - 1)] }} />
-            </div>
-            <div className="flex items-center justify-end gap-1.5">
-              <TrendChip trend={r.trend} />
-              <span className="w-9 text-right text-[12.5px] font-bold tabular-nums text-[#111318]">{r.pct}%</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-// AI insights — plain-language read of the forecast signals. Every line maps to a
+// AI insights - plain-language read of the forecast signals. Every line maps to a
 // real field (trend / bottleneck / success rate); nothing is invented.
 type Insight = { tone: 'good' | 'warn' | 'info'; title: string; sub: string }
 
@@ -897,7 +749,7 @@ function buildInsights(departments: Department[], forecasts: Record<string, Depa
     const fc = forecasts[d.id]
     if (!fc) continue
     const sr = Math.round(fc.success_rate <= 1 ? fc.success_rate * 100 : fc.success_rate)
-    if (fc.trend === 'declining') out.push({ tone: 'warn', title: `${d.name} is trending down`, sub: `${sr}% success rate — worth a look` })
+    if (fc.trend === 'declining') out.push({ tone: 'warn', title: `${d.name} is trending down`, sub: `${sr}% success rate - worth a look` })
     else if (fc.trend === 'improving') out.push({ tone: 'good', title: `${d.name} is improving`, sub: `${sr}% success rate and climbing` })
     if (fc.bottleneck_role) out.push({ tone: 'warn', title: `${d.name}: ${fc.bottleneck_role} is the bottleneck`, sub: 'Slowing throughput this week' })
     if (sr >= 85 && fc.trend !== 'declining') out.push({ tone: 'good', title: `${d.name} is performing well`, sub: `${sr}% success rate` })

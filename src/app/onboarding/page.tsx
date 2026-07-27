@@ -73,7 +73,7 @@ function prettyLabel(value: string): string {
 const providerLabel = (p: string) => PROVIDER_LABEL[p] ?? prettyLabel(p)
 
 // ─── Dept visual identity ─────────────────────────────────────────────────────
-// One tinted look per team — soft surface + a saturated icon, so the cards read as
+// One tinted look per team - soft surface + a saturated icon, so the cards read as
 // a set instead of a row of loud colour blocks.
 
 interface DeptStyle { Icon: LucideIcon; tile: string; icon: string; dot: string }
@@ -151,7 +151,7 @@ export default function OnboardingPage() {
   const [templateSearch, setTemplateSearch] = useState('')
   const [loadingTemplates, setLoadingTemplates] = useState(false)
 
-  // Step 3 — track which integrations the user clicked "Connect" on (local only)
+  // Step 3 - track which integrations the user clicked "Connect" on (local only)
   const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
 
   const [loading, setLoading] = useState(false)
@@ -161,7 +161,7 @@ export default function OnboardingPage() {
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({})
   const [deptError, setDeptError] = useState('')
 
-  // Invited team members skip company setup — only founders go through onboarding.
+  // Invited team members skip company setup - only founders go through onboarding.
   useEffect(() => {
     if (!isSignedIn) {
       router.replace(ROUTES.LOGIN)
@@ -186,7 +186,7 @@ export default function OnboardingPage() {
           return
         }
       } catch {
-        // New user — stay on onboarding
+        // New user - stay on onboarding
       }
       setGuardReady(true)
     })()
@@ -234,7 +234,7 @@ export default function OnboardingPage() {
     )
   }
 
-  /** Editing a flagged field clears its error immediately — no need to re-submit to see it go. */
+  /** Editing a flagged field clears its error immediately - no need to re-submit to see it go. */
   const updateProfile = <K extends keyof CompanyProfileFormValues>(
     key: K, value: CompanyProfileFormValues[K],
   ) => {
@@ -255,7 +255,7 @@ export default function OnboardingPage() {
     setFieldErrors(errs)
     if (Object.keys(errs).length > 0) {
       setError('')
-      // Bring the first offending field into view — the form scrolls.
+      // Bring the first offending field into view - the form scrolls.
       document
         .querySelector('[aria-invalid="true"]')
         ?.scrollIntoView({ behavior: 'smooth', block: 'center' })
@@ -315,7 +315,7 @@ export default function OnboardingPage() {
   }
 
   // Order comes from the AI ranking when available, else the catalog's own
-  // display_order — no local relevance heuristic to keep in sync with the backend.
+  // display_order - no local relevance heuristic to keep in sync with the backend.
   const filteredTemplates = templates.filter(t =>
     t.name.toLowerCase().includes(templateSearch.toLowerCase()) ||
     t.description.toLowerCase().includes(templateSearch.toLowerCase())
@@ -349,7 +349,7 @@ export default function OnboardingPage() {
             <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#0D0D0D]">
               <Bot size={17} className="text-white" />
             </div>
-            <span className="text-[16px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">OrgOS</span>
+            <span className="text-[16px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">Zavorik AI</span>
           </div>
           <span className="rounded-full bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-semibold text-[#52525B]">
             Step {step} of {TOTAL_STEPS} · {STEP_LABELS[step - 1]}
@@ -392,7 +392,7 @@ export default function OnboardingPage() {
 
           {step === 4 && <Step4Complete companyName={profile.companyName} />}
 
-          {/* Server/network failures only — missing fields are flagged on the field itself. */}
+          {/* Server/network failures only - missing fields are flagged on the field itself. */}
           {error && (
             <div className="mt-4 flex items-start gap-2 rounded-[10px] border-[1.5px] border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5">
               <AlertCircle size={14} className="mt-0.5 shrink-0 text-[#EF4444]" />
@@ -513,7 +513,7 @@ function Step2({
     <div className="max-w-xl">
       <StepHeader
         title="Choose your AI departments"
-        subtitle="These are the teams OrgOS ships fully staffed — each one arrives with trained agents and its tool integrations."
+        subtitle="These are the teams Zavorik AI ships fully staffed - each one arrives with trained agents and its tool integrations."
       />
 
       <div className="relative">
@@ -649,7 +649,7 @@ function Step2({
         )}
       </div>
 
-      {/* The catalog is deliberately small — anything else is built on demand. */}
+      {/* The catalog is deliberately small - anything else is built on demand. */}
       {!loading && (
         <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F5F3FF]">
@@ -658,7 +658,7 @@ function Step2({
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-[#0D0D0D]">Need a team that isn&apos;t here?</p>
             <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#72727E]">
-              Just ask Alex — &ldquo;add a legal team&rdquo; or &ldquo;I need a product designer&rdquo; — and
+              Just ask Alex - &ldquo;add a legal team&rdquo; or &ldquo;I need a product designer&rdquo; - and
               he builds the department and its agents around how you actually work.
             </p>
           </div>
@@ -735,7 +735,7 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
             } catch {
               setErrors(prev => ({
                 ...prev,
-                [provider]: 'Connected but failed to save — try again.',
+                [provider]: 'Connected but failed to save - try again.',
               }))
             }
           })()
@@ -786,7 +786,7 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
     <div className="max-w-xl">
       <StepHeader
         title="Connect your tools"
-        subtitle="Link the apps your AI teams need. Everything here is optional — you can connect more later."
+        subtitle="Link the apps your AI teams need. Everything here is optional - you can connect more later."
       />
 
       {totalTools > 0 && (
@@ -798,7 +798,7 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
             <p className="text-[13.5px] font-bold text-[#0D0D0D]">
               {connectedCount} of {totalTools} connected
             </p>
-            <p className="text-[12px] text-[#72727E]">Skip any tool — you can connect it later from Integrations</p>
+            <p className="text-[12px] text-[#72727E]">Skip any tool - you can connect it later from Integrations</p>
           </div>
         </div>
       )}
@@ -894,7 +894,7 @@ function Step4Complete({ companyName }: { companyName: string }) {
       </div>
       <h1 className="mt-6 text-[26px] font-extrabold tracking-[-0.7px] text-[#0D0D0D]">You&apos;re all set</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-[#72727E]">
-        <span className="font-bold text-[#0D0D0D]">{companyName || 'Your company'}</span> is ready —
+        <span className="font-bold text-[#0D0D0D]">{companyName || 'Your company'}</span> is ready -
         your AI teams are coming online now.
       </p>
 
@@ -1031,7 +1031,7 @@ const FLOATING_ICONS = [
 const PANEL_COPY = [
   { title: 'Your AI organization\nstarts here',    sub: 'The more your teams know about the business, the better they work.' },
   { title: 'Hire fully staffed\nAI teams',         sub: 'Each department arrives with trained agents. Need another? Alex builds it on request.' },
-  { title: 'Connect the tools\nyou already use',   sub: 'Your teams draft without them — they publish, send and sync with them.' },
+  { title: 'Connect the tools\nyou already use',   sub: 'Your teams draft without them - they publish, send and sync with them.' },
   { title: "You're ready\nto launch",              sub: 'Your AI organization is live.' },
 ]
 

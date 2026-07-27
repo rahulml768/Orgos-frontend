@@ -1,9 +1,12 @@
 import React from 'react'
 
-// Renders inline markdown: **bold** and `code`.
+// Renders inline markdown: **bold**, *italic*, [link](url) and `code`. Bold is matched
+// before italic (a `**` must win over a lone `*`), and italic forbids an inner asterisk so
+// it never eats into a bold run. Missing italic was why whole lines wrapped in single
+// asterisks - "*Report files attached: …*", "*Thin content*" - showed their raw stars.
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
-  const re = /\*\*(.+?)\*\*|`([^`]+?)`/g
+  const re = /\*\*(.+?)\*\*|\*([^*\n]+?)\*|`([^`]+?)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g
   let last = 0
   let m: RegExpExecArray | null
   let idx = 0
@@ -12,10 +15,19 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
     if (m[1] !== undefined) {
       nodes.push(<strong key={`${keyPrefix}-b${idx}`} className="font-semibold text-gray-900">{m[1]}</strong>)
     } else if (m[2] !== undefined) {
+      nodes.push(<em key={`${keyPrefix}-i${idx}`} className="italic text-inherit">{m[2]}</em>)
+    } else if (m[3] !== undefined) {
       nodes.push(
         <code key={`${keyPrefix}-c${idx}`} className="rounded bg-gray-100 px-1 py-0.5 font-mono text-[13px] text-gray-800">
-          {m[2]}
+          {m[3]}
         </code>,
+      )
+    } else if (m[4] !== undefined && m[5] !== undefined) {
+      nodes.push(
+        <a key={`${keyPrefix}-l${idx}`} href={m[5]} target="_blank" rel="noopener noreferrer"
+           className="text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]">
+          {m[4]}
+        </a>,
       )
     }
     last = re.lastIndex
@@ -28,7 +40,7 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
 // Any line belonging to a pipe table. Deliberately does NOT require the closing "|":
 // text streams in a character at a time, so the row being typed right now is always
 // half-written. Demanding a complete row makes every in-progress row fail the match and
-// fall through to plain text — which is why a streaming table showed its last line as
+// fall through to plain text - which is why a streaming table showed its last line as
 // raw "| Built-in features| Event loop, modu". Accept the partial row and render it in
 // the table; the next token completes it.
 const TABLE_LINE = /^\s*\|/
@@ -44,7 +56,7 @@ const splitRow = (line: string): string[] =>
     .map(c => c.trim())
 
 function Table({ head, body, keyPrefix }: { head: string[]; body: string[][]; keyPrefix: string }) {
-  // Wide comparison tables must scroll inside their own box — never push the chat
+  // Wide comparison tables must scroll inside their own box - never push the chat
   // column sideways.
   return (
     <div className="my-2 overflow-x-auto rounded-[10px] border border-[#E8E8EC]">
@@ -81,7 +93,7 @@ export function MarkdownText({ content, className }: { content: string; classNam
   const lines = content.split('\n')
 
   // Pull out pipe tables first. Without this a table renders as a wall of literal "|"
-  // characters — which is exactly what a reader sees as broken output.
+  // characters - which is exactly what a reader sees as broken output.
   const blocks: React.ReactNode[] = []
   const plain: { line: string; i: number }[] = []
 
@@ -96,7 +108,7 @@ export function MarkdownText({ content, className }: { content: string; classNam
     // Any run of consecutive lines starting with "|" is a table. We don't wait for the
     // |---| divider to prove it: mid-stream the divider hasn't arrived yet, and holding
     // out for it is what let raw pipes leak onto the screen. First line is the header,
-    // dividers are dropped, the rest are rows — so the table builds up row by row as the
+    // dividers are dropped, the rest are rows - so the table builds up row by row as the
     // answer types itself out.
     if (TABLE_LINE.test(line)) {
       flushPlain()

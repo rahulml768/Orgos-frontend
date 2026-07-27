@@ -87,7 +87,7 @@ export default function SettingsPage() {
       return
     }
     if (!accessToken) {
-      setError('Not signed in — please refresh the page.')
+      setError('Not signed in - please refresh the page.')
       return
     }
     setSaving(true)
@@ -111,7 +111,7 @@ export default function SettingsPage() {
   const handleSaveGuardrails = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!accessToken) {
-      setGuardrailsError('Not signed in — please refresh the page.')
+      setGuardrailsError('Not signed in - please refresh the page.')
       return
     }
     setGuardrailsSaving(true)
@@ -163,7 +163,7 @@ export default function SettingsPage() {
           <div>
             <h1 className="text-xl font-bold text-gray-900">Settings</h1>
             <p className="mt-0.5 text-sm text-gray-500">
-              Update your company profile — AI teams use this for research, content, and strategy
+              Update your company profile - AI teams use this for research, content, and strategy
             </p>
           </div>
         </div>
@@ -214,7 +214,7 @@ export default function SettingsPage() {
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">Agent guardrails</h2>
                 <p className="text-sm text-gray-500">
-                  Limits on workflow runtime, spend, and failures — enforced automatically
+                  Limits on workflow runtime, spend, and failures - enforced automatically
                 </p>
               </div>
             </div>

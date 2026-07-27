@@ -70,7 +70,7 @@ export function SiteFooter() {
       </div>
 
       <div style={{ maxWidth: 1260, margin: '28px auto 0', paddingTop: 22, borderTop: '1px solid rgba(255,255,255,.06)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <span style={{ fontSize: 12, color: 'rgba(255,255,255,.13)' }}>© {new Date().getFullYear()} OrgOS Inc. All rights reserved.</span>
+        <span style={{ fontSize: 12, color: 'rgba(255,255,255,.13)' }}>© {new Date().getFullYear()} Zavorik AI Inc. All rights reserved.</span>
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,.13)' }}>Made with care for builders</span>
       </div>
     </footer>

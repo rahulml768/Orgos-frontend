@@ -66,7 +66,7 @@ export default async function LandingPage({ params }: Props) {
           </div>
 
           {/* The form is the point of the page, so it sits beside the copy rather than
-              at the bottom — and it tags the lead with this page, which is how the
+              at the bottom - and it tags the lead with this page, which is how the
               analyst can later say which offer actually converted. */}
           <div className="lp__form" id="form">
             <DemoForm

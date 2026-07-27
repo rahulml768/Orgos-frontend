@@ -9,7 +9,7 @@
 /**
  * Bump when portraits are re-rendered.
  *
- * The files keep their names, so browsers — and Vercel's immutable asset cache — will
+ * The files keep their names, so browsers - and Vercel's immutable asset cache - will
  * happily serve the old picture forever. Anyone who already visited would keep seeing
  * the version we replaced, which is how a fixed image stays broken for the people who
  * saw it broken first.
@@ -27,7 +27,7 @@ export type Agent = {
   name: string
   role: string
   dept?: 'Marketing' | 'Sales' | 'HR & People'
-  /** One line on what they own — the reason this seat exists. */
+  /** One line on what they own - the reason this seat exists. */
   owns: string
   /** Real capabilities, phrased as the work rather than the tool name. */
   does: string[]
@@ -37,11 +37,11 @@ export type Agent = {
 }
 
 /**
- * Alex — the one you actually talk to.
+ * Alex - the one you actually talk to.
  *
  * Not in any department roster, and deliberately so: Alex sits above all three and
  * hands work down into them. Listing them as a fourteenth marketing seat would hide
- * the single most important thing about how OrgOS works — you brief one person, and
+ * the single most important thing about how Zavorik AI works - you brief one person, and
  * the company moves.
  */
 export const ALEX = {
@@ -55,7 +55,7 @@ export const ALEX = {
   does: [
     {
       title: 'Routes the work',
-      body: 'You describe an outcome, not a task list. Alex picks the department and the specialist, briefs them properly, and hands back the finished work — not a plan to do it.',
+      body: 'You describe an outcome, not a task list. Alex picks the department and the specialist, briefs them properly, and hands back the finished work - not a plan to do it.',
     },
     {
       title: 'Remembers, and connects',
@@ -67,7 +67,7 @@ export const ALEX = {
     },
     {
       title: 'Says when it does not know',
-      body: 'If a number was never measured, Alex says so and names what to connect — rather than producing a confident figure you might budget against.',
+      body: 'If a number was never measured, Alex says so and names what to connect - rather than producing a confident figure you might budget against.',
     },
   ],
 } as const
@@ -76,7 +76,7 @@ export const ROSTER: Agent[] = [
   {
     slug: 'taylor', name: 'Taylor', role: 'Marketing Director', lead: true,
     accent: '#C9B8E8',
-    owns: 'Runs the department — decides what gets worked on and who does it.',
+    owns: 'Runs the department - decides what gets worked on and who does it.',
     does: [
       'Turns a goal into assigned work across the team',
       'Researches the market before committing a plan',
@@ -86,7 +86,7 @@ export const ROSTER: Agent[] = [
   {
     slug: 'parker', name: 'Parker', role: 'Campaign & Growth Manager',
     accent: '#B8D4E8',
-    owns: 'Owns the funnel, not just the campaign — from spend to signed customer.',
+    owns: 'Owns the funnel, not just the campaign - from spend to signed customer.',
     does: [
       'Plans campaigns and splits budget with the reasoning attached',
       'Sets safety limits that auto-pause a campaign that bleeds cash',
@@ -106,7 +106,7 @@ export const ROSTER: Agent[] = [
   {
     slug: 'noa', name: 'Noa', role: 'Marketing Analyst',
     accent: '#BFDCC9',
-    owns: 'Says what actually worked — and what cannot be measured yet.',
+    owns: 'Says what actually worked - and what cannot be measured yet.',
     does: [
       'Traces leads back to the post, ad or campaign that produced them',
       'Reports the funnel from real captured leads, not estimates',
@@ -116,7 +116,7 @@ export const ROSTER: Agent[] = [
   {
     slug: 'blake', name: 'Blake', role: 'Content Writer',
     accent: '#C7E3C0',
-    owns: 'Writes the words — and gets them live.',
+    owns: 'Writes the words - and gets them live.',
     does: [
       'Long-form posts, landing copy, emails and ad copy',
       'Publishes to the site once a human approves',
@@ -126,7 +126,7 @@ export const ROSTER: Agent[] = [
   {
     slug: 'reese', name: 'Reese', role: 'SEO Specialist',
     accent: '#F3D9A4',
-    owns: 'Owns organic search — what to write about and why it will rank.',
+    owns: 'Owns organic search - what to write about and why it will rank.',
     does: [
       'Keyword research with intent and difficulty, not vanity volume',
       'Technical and on-page audits with the fixes listed',
@@ -140,13 +140,13 @@ export const ROSTER: Agent[] = [
     does: [
       'Adapts one idea into each platform’s native format',
       'Builds and holds the posting queue',
-      'Schedules live posts — always behind human approval',
+      'Schedules live posts - always behind human approval',
     ],
   },
   {
     slug: 'jordan', name: 'Jordan', role: 'Creative Designer',
     accent: '#D9C3EC',
-    owns: 'Makes the visuals — real image files, not descriptions of images.',
+    owns: 'Makes the visuals - real image files, not descriptions of images.',
     does: [
       'Ad creatives sized for each platform',
       'Blog headers and social share images',
@@ -164,9 +164,19 @@ export const ROSTER: Agent[] = [
     ],
   },
   {
+    slug: 'sterling', name: 'Sterling', role: 'Brand Strategist',
+    accent: '#CBB8E8',
+    owns: 'Decides what the company stands for, so every writer builds on it.',
+    does: [
+      'Defines the category you own and your sharp positioning',
+      'Sets the messaging pillars every piece of content reinforces',
+      'Names how you differ from real competitors, and the homepage message',
+    ],
+  },
+  {
     slug: 'elliot', name: 'Elliot', role: 'Email Marketing Manager',
     accent: '#BCD9D6',
-    owns: 'Runs email programs — who gets what, and when.',
+    owns: 'Runs email programs - who gets what, and when.',
     does: [
       'Segments the list instead of blasting everyone',
       'Builds automated flows: welcome, nurture, re-engagement',
@@ -180,7 +190,7 @@ export const ROSTER: Agent[] = [
     does: [
       'Campaign structure, audiences and placements',
       'Creative angles built for the feed, not repurposed banners',
-      'Scaling proposals — from real numbers or not at all',
+      'Scaling proposals - from real numbers or not at all',
     ],
   },
   {
@@ -196,7 +206,7 @@ export const ROSTER: Agent[] = [
   {
     slug: 'morgan', name: 'Morgan', role: 'Research Analyst',
     accent: '#D6CFC2',
-    owns: 'Brings evidence — and refuses to invent it.',
+    owns: 'Brings evidence - and refuses to invent it.',
     does: [
       'Competitor dossiers and multi-angle research briefs',
       'Fact-checks a claim before anyone publishes it',
@@ -219,7 +229,7 @@ export const SALES_ROSTER: Agent[] = [
   {
     slug: 'sales-dana', name: 'Dana', role: 'Sales Director', dept: 'Sales', lead: true,
     accent: '#F0B9A8',
-    owns: 'Runs the sales floor — territory, targets and who chases what.',
+    owns: 'Runs the sales floor - territory, targets and who chases what.',
     does: [
       'Sets the pipeline strategy and splits the target across the team',
       'Reviews forecast against what is actually in the pipeline',
@@ -243,7 +253,7 @@ export const SALES_ROSTER: Agent[] = [
     does: [
       'Cold email sequences and LinkedIn outreach, personalised to the person',
       'Follow-up cadences with a stated point at which to stop',
-      'Sends only through a platform built for it — never the founder’s own inbox',
+      'Sends only through a platform built for it - never the founder’s own inbox',
     ],
   },
   {
@@ -282,7 +292,7 @@ export const HR_ROSTER: Agent[] = [
   {
     slug: 'hr-quinn', name: 'Quinn', role: 'Talent Acquisition', dept: 'HR & People',
     accent: '#CBD9EF',
-    owns: 'Fills the seat — and owns the hiring pipeline end to end.',
+    owns: 'Fills the seat - and owns the hiring pipeline end to end.',
     does: [
       'Writes role briefs and job posts that describe the real job',
       'Sources candidates and runs the pipeline stages',
@@ -322,7 +332,7 @@ export const HR_ROSTER: Agent[] = [
   {
     slug: 'hr-devin', name: 'Devin', role: 'People Ops', dept: 'HR & People',
     accent: '#D2DCCF',
-    owns: 'The machinery — so nobody chases a form for a week.',
+    owns: 'The machinery - so nobody chases a form for a week.',
     does: [
       'Leave, records and the recurring people admin',
       'Engagement pulses and what the answers actually mean',

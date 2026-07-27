@@ -99,7 +99,7 @@ function planIntakeFields(plan: WorkflowPlan): WorkflowInputField[] {
 
 function apiErrorMessage(e: unknown): string {
   const ax = e as { response?: { data?: { message?: string } }; message?: string }
-  return ax.response?.data?.message ?? ax.message ?? 'Could not start — try again'
+  return ax.response?.data?.message ?? ax.message ?? 'Could not start - try again'
 }
 
 type Props = {
@@ -244,7 +244,7 @@ export default function WorkflowPlanPanel({
           <div>
             <p className="text-[13px] font-semibold text-neutral-900">{plan.name}</p>
             <p className="text-[11px] text-violet-600">
-              {editing ? 'Visual editor — drag to reorder' : 'Here’s what we’ll do'}
+              {editing ? 'Visual editor - drag to reorder' : 'Here’s what we’ll do'}
             </p>
           </div>
         </div>
@@ -346,7 +346,7 @@ export default function WorkflowPlanPanel({
           className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2.5 text-[12px] font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
         >
           {loading ? <Loader2 size={12} className="animate-spin" /> : <CheckCircle2 size={12} />}
-          {loading ? 'Starting…' : 'Looks good — go ahead'}
+          {loading ? 'Starting…' : 'Looks good - go ahead'}
         </button>
         {showSaveTemplate && (
           <button

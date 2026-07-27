@@ -6,7 +6,7 @@ import { submitDemoRequest, type LeadFormState } from '../actions'
 const initialState: LeadFormState = { ok: false, message: '' }
 
 type Props = {
-  /** Which page this form sits on — travels with the lead so the analyst can say
+  /** Which page this form sits on - travels with the lead so the analyst can say
    *  which offer converted, not just "a form was filled". */
   sourceDetail?: string
   submitLabel?: string
@@ -31,7 +31,7 @@ export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
   if (state.ok) {
     return (
       <div className="demo-form demo-form--done" role="status" aria-live="polite">
-        <h3>Thanks — we&rsquo;ll be in touch shortly.</h3>
+        <h3>Thanks - we&rsquo;ll be in touch shortly.</h3>
         <p>Someone from the team will reply to the email you gave us.</p>
       </div>
     )
@@ -73,7 +73,7 @@ export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
         />
       </div>
 
-      {/* Honeypot — hidden from people, irresistible to bots. */}
+      {/* Honeypot - hidden from people, irresistible to bots. */}
       <div className="demo-form__hp" aria-hidden="true">
         <label htmlFor="website">Website</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
@@ -94,7 +94,7 @@ export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
         </p>
       )}
       <p className="demo-form__note">
-        We&rsquo;ll only use this to reply about OrgOS. No newsletter, no sharing.
+        We&rsquo;ll only use this to reply about Zavorik AI. No newsletter, no sharing.
       </p>
     </form>
   )

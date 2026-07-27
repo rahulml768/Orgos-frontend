@@ -125,11 +125,11 @@ export default function AcceptInvitePage() {
         ) : invite && (
           <>
             <h1 className="mt-6 text-[17px] font-bold text-[#0D0D0D]">
-              Join {invite.company_name ?? 'OrgOS'}
+              Join {invite.company_name ?? 'Zavorik AI'}
             </h1>
             <p className="mt-1 text-[13px] text-[#72727E]">
               You&apos;ve been invited to join <strong className="text-[#0D0D0D]">{teamLabel}</strong>.
-              Set your password below — no company setup needed.
+              Set your password below - no company setup needed.
             </p>
 
             {alreadyLoggedInAsInvited ? (

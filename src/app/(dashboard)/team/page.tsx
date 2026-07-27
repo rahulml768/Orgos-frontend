@@ -24,7 +24,7 @@ function isExpired(row: InvitationRow) {
 }
 
 function formatDate(iso?: string) {
-  if (!iso) return '—'
+  if (!iso) return '-'
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
@@ -111,7 +111,7 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
       if (res.invite_url) setLastUrl(res.invite_url)
       setDone(res.email_sent
         ? `Invitation sent to ${res.email}.`
-        : 'Invite created — email not configured. Copy the link below.')
+        : 'Invite created - email not configured. Copy the link below.')
       onSuccess()
       setEmail(''); setFirstName(''); setLastName(''); setDept(''); setRole(MANAGER_OPTION)
     } catch (ex) {
@@ -199,7 +199,7 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
           <p className="-mt-1 text-[11px] text-[#9CA3AF]">
             {role === MANAGER_OPTION
               ? 'Manager reviews approvals for this department.'
-              : `Joins as ${humanizeRole(role)} — works on tasks in this role.`}
+              : `Joins as ${humanizeRole(role)} - works on tasks in this role.`}
           </p>
 
           {err && (
@@ -275,7 +275,7 @@ export default function TeamPage() {
       setDepts(deptList.map(d => ({
         id: d.id,
         name: d.name,
-        // The director is the AI head of the department — a human can't take that
+        // The director is the AI head of the department - a human can't take that
         // role (the "Department Manager" option covers the human-in-charge case).
         roles: Array.from(new Set(
           (d.employees ?? [])
@@ -319,13 +319,13 @@ export default function TeamPage() {
   const handleResend = async (row: InvitationRow) => {
     if (!accessToken) return
     if (!isExpired(row)) {
-      showFlashErr('Email already sent — you can only resend after this invitation expires (7 days).')
+      showFlashErr('Email already sent - you can only resend after this invitation expires (7 days).')
       return
     }
     setResending(row.id)
     try {
       const res = await invitationsApi.resend(accessToken, row.id)
-      showFlash(res.email_sent ? `Resent to ${row.email}.` : 'Refreshed — copy the link.')
+      showFlash(res.email_sent ? `Resent to ${row.email}.` : 'Refreshed - copy the link.')
       void load()
     } catch (e) {
       showFlashErr(apiErr(e, 'Could not resend.'))
@@ -453,12 +453,12 @@ export default function TeamPage() {
                   return (
                     <tr key={inv.id} className="border-b border-[#F5F5F7] last:border-0 hover:bg-[#FAFAFA]">
                       <td className="px-5 py-3.5 text-[13px] font-medium text-[#0D0D0D]">{inv.email}</td>
-                      <td className="px-5 py-3.5 text-[12.5px] text-[#6B7280]">{inv.department_name || '—'}</td>
+                      <td className="px-5 py-3.5 text-[12.5px] text-[#6B7280]">{inv.department_name || '-'}</td>
                       <td className="px-5 py-3.5">
                         <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#374151]">
                           {inv.department_role
                             ? humanizeRole(inv.department_role)
-                            : (inv.authority_type === 'head' ? 'Manager' : inv.role_name || '—')}
+                            : (inv.authority_type === 'head' ? 'Manager' : inv.role_name || '-')}
                         </span>
                       </td>
                       <td className="px-5 py-3.5">

@@ -57,11 +57,11 @@ export interface ActionTaken {
   summary?: string
   needs_execution?: boolean
   task?: string
-  // needs_clarification, and next_steps (moves offered after work lands — same shape,
+  // needs_clarification, and next_steps (moves offered after work lands - same shape,
   // rendered as the same tappable chips)
   question?: string
   options?: string[]
-  // visualization — canonical spec built by the backend (validated again client-side)
+  // visualization - canonical spec built by the backend (validated again client-side)
   viz_type?: string
   spec?: Record<string, unknown>
   // SEO two-level reports

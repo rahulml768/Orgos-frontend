@@ -16,7 +16,7 @@ import { matchSearch } from '@/lib/listSearch'
 
 function fmt(n: number) { return n.toLocaleString() }
 function fmtCost(n: number) { return `$${n.toFixed(4)}` }
-function fmtPct(n: number | null) { return n != null ? `${n.toFixed(0)}%` : '—' }
+function fmtPct(n: number | null) { return n != null ? `${n.toFixed(0)}%` : '-' }
 
 function getRoleName(role: string | null) {
   return (role ?? 'system').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
@@ -330,14 +330,14 @@ export default function MetricsPage() {
               {budget.token_limit && (
                 <BudgetBar
                   pct={budget.token_pct_used}
-                  label={`Tokens — ${fmt(budget.used_tokens)} / ${fmt(budget.token_limit)}`}
+                  label={`Tokens - ${fmt(budget.used_tokens)} / ${fmt(budget.token_limit)}`}
                   over={budget.over_budget}
                 />
               )}
               {budget.cost_limit_usd && (
                 <BudgetBar
                   pct={budget.cost_pct_used}
-                  label={`Cost — $${budget.used_cost_usd.toFixed(2)} / $${Number(budget.cost_limit_usd).toFixed(2)}`}
+                  label={`Cost - $${budget.used_cost_usd.toFixed(2)} / $${Number(budget.cost_limit_usd).toFixed(2)}`}
                   over={budget.over_budget}
                 />
               )}
@@ -364,7 +364,7 @@ export default function MetricsPage() {
             )}
             {(usage?.agents.length ?? 0) === 0 ? (
               <div className="py-12 text-center text-[13px] text-[#9CA3AF]">
-                No token data yet — agents will appear here after their first LLM call.
+                No token data yet - agents will appear here after their first LLM call.
               </div>
             ) : filteredAgents.length === 0 ? (
               <div className="py-12 text-center text-[13px] text-[#9CA3AF]">

@@ -47,7 +47,7 @@ function FieldError({ message }: { message?: string }) {
   return <p className="text-[11.5px] font-medium text-[#EF4444]">{message}</p>
 }
 
-/** Which fields a screen requires — keys map to CompanyProfileFormValues. */
+/** Which fields a screen requires - keys map to CompanyProfileFormValues. */
 export type ProfileFieldErrors = Partial<Record<keyof CompanyProfileFormValues | 'industry', string>>
 
 export interface CompanyProfileFormValues {
@@ -69,7 +69,7 @@ interface CompanyProfileFieldsProps {
   industries?: string[]
   onToggleIndustry?: (id: string) => void
   industryOptions?: { id: string; label: string; icon: ReactNode; color: string }[]
-  /** Per-field messages — a present key paints that field red. */
+  /** Per-field messages - a present key paints that field red. */
   errors?: ProfileFieldErrors
   /** Marks name/website/industry with a * (onboarding requires them; settings doesn't). */
   markRequired?: boolean
@@ -125,7 +125,7 @@ export function CompanyProfileFields({
           <label className={labelClass}>Team size</label>
           <input
             type="text"
-            placeholder="e.g. 11–50"
+            placeholder="e.g. 11-50"
             value={values.companySize}
             onChange={e => onChange('companySize', e.target.value)}
             className={fieldInput(!!err('companySize'))}
@@ -218,7 +218,7 @@ export function CompanyProfileFields({
           onChange={e => onChange('competitors', e.target.value)}
           className={inputClass}
         />
-        <p className={hintClass}>Comma-separated — helps AI teams research your market</p>
+        <p className={hintClass}>Comma-separated - helps AI teams research your market</p>
       </div>
 
       <div className="space-y-2">

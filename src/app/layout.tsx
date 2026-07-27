@@ -1,9 +1,13 @@
 import type { Viewport } from 'next'
 import { Plus_Jakarta_Sans } from 'next/font/google'
+import { Analytics } from '@vercel/analytics/next'
+import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Providers } from './providers'
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
+import { MicrosoftClarity } from '@/components/analytics/MicrosoftClarity'
 import './globals.css'
 
-// App-wide typeface — matches the OrgOS design (Plus Jakarta Sans).
+// App-wide typeface - matches the Zavorik AI design (Plus Jakarta Sans).
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],
@@ -22,6 +26,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`h-full antialiased ${jakarta.variable}`}>
       <body className="min-h-full bg-background font-sans text-foreground">
         <Providers>{children}</Providers>
+        <GoogleAnalytics />
+        <MicrosoftClarity />
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   )

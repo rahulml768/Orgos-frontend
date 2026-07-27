@@ -14,7 +14,7 @@ export function AuthLeftPanel() {
         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-900">
           <Brain size={16} className="text-white" />
         </div>
-        <span className="text-[15px] font-semibold text-white">OrgOS</span>
+        <span className="text-[15px] font-semibold text-white">Zavorik AI</span>
       </div>
 
       {/* Headline */}

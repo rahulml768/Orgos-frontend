@@ -12,7 +12,7 @@ const MARKETING_PREFIXES = ['/product', '/pricing', '/ai-departments', '/marketp
 const PUBLIC_EXACT = new Set(['/', '/robots.txt', '/sitemap.xml', '/og'])
 
 // Generated metadata images. Next serves these with a build hash appended
-// (/opengraph-image-pwu6ef?<hash>), so this has to be a plain prefix match — an exact
+// (/opengraph-image-pwu6ef?<hash>), so this has to be a plain prefix match - an exact
 // path never matches the real URL. They carry no extension either, so the matcher below
 // does not skip them. Left gated, every shared link previews as a redirect to /login.
 const PUBLIC_IMAGE_PREFIXES = ['/opengraph-image', '/twitter-image', '/icon', '/apple-icon']

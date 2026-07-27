@@ -291,7 +291,7 @@ function NavSection({
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const collapsed = useContext(CollapseContext)
-  // In the icon rail there's no room for a header — show items directly, with a
+  // In the icon rail there's no room for a header - show items directly, with a
   // subtle divider above the group.
   if (collapsed) {
     return (
@@ -340,7 +340,7 @@ export default function Sidebar({
   const pathname = usePathname()
   const router = useRouter()
   const { getToken } = useAuthToken()
-  // Narrow selectors — subscribing to the whole store re-rendered the sidebar on
+  // Narrow selectors - subscribing to the whole store re-rendered the sidebar on
   // every auth-store change. (useChatInit runs once in the dashboard layout.)
   const userProfile = useAuthStore(s => s.userProfile)
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
@@ -360,7 +360,7 @@ export default function Sidebar({
   const isRail = collapsed && !mobileOpen
 
   const handleNewChat = () => {
-    // Just open an empty thread — do NOT create the session yet.
+    // Just open an empty thread - do NOT create the session yet.
     //
     // This used to call createSession() on click, which wrote a row titled "New Chat"
     // the moment the button was pressed. Open the app, click around, change your mind:
@@ -441,13 +441,12 @@ export default function Sidebar({
       <div className={`flex items-center gap-2 pb-3.5 pt-5 ${isRail ? 'flex-col px-2' : 'justify-between px-4'}`}>
         {isRail ? (
           <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#0D0D0D]">
-            <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
-              <rect x="2" y="6" width="14" height="10" rx="2.5" stroke="white" strokeWidth="1.4" />
-              <circle cx="6.5" cy="10" r="1.5" fill="white" />
-              <circle cx="11.5" cy="10" r="1.5" fill="white" />
-              <path d="M6.5 13h5" stroke="white" strokeWidth="1.2" strokeLinecap="round" />
-              <line x1="9" y1="6" x2="9" y2="3.5" stroke="white" strokeWidth="1.4" strokeLinecap="round" />
-              <circle cx="9" cy="3" r="1.2" fill="white" />
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M5.5 6.5H18.5L5.5 17.5H18.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="5.5" cy="6.5" r="1.9" fill="#fff" />
+              <circle cx="18.5" cy="6.5" r="1.9" fill="#fff" />
+              <circle cx="5.5" cy="17.5" r="1.9" fill="#fff" />
+              <circle cx="18.5" cy="17.5" r="2.3" fill="#A78BFA" />
             </svg>
           </div>
         ) : (

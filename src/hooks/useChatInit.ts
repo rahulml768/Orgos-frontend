@@ -5,7 +5,7 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import { useChatStore } from '@/stores/chat.store'
 import { useAuthStore } from '@/stores/auth.store'
 
-/** Loads chat sessions for the sidebar — runs in the dashboard layout so sessions
+/** Loads chat sessions for the sidebar - runs in the dashboard layout so sessions
  *  are available on every page, not just /chat. */
 export function useChatInit() {
   const { getToken, isSignedIn } = useAuthToken()

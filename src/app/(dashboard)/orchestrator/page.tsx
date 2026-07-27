@@ -303,7 +303,7 @@ export default function OrchestratorPage() {
               </div>
             </div>
 
-            {/* Right col — AI team */}
+            {/* Right col - AI team */}
             <div className="flex flex-col gap-5">
               <div className="rounded-[14px] border border-[#E8E8EC] bg-white shadow-[0_1px_3px_rgba(0,0,0,.04)]">
                 <div className="border-b border-[#F4F4F5] px-4 py-4">

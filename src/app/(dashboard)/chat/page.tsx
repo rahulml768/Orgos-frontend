@@ -5,8 +5,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
-import { useChatStore } from '@/stores/chat.store'
-import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
+import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
 import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
@@ -44,7 +43,7 @@ import { stripDsmlMarkup, isDsmlNoise } from '@/lib/stripDsml'
 import { ROUTES } from '@/lib/constants'
 import Link from 'next/link'
 import {
-  Send, Paperclip, Smile, X,
+  Send, Paperclip, Smile, X, Square,
   Sparkles, Bookmark, BookmarkCheck,
   CheckSquare, ShieldCheck, ListChecks,
   CheckCircle2, XCircle, RefreshCw,
@@ -66,7 +65,7 @@ function assistantReplyFromStream(
   actions: ActionTaken[],
   connectSuggestions: ConnectSuggestion[],
 ): string {
-  // Strip DeepSeek DSML tool-call markup FIRST — otherwise an all-markup reply
+  // Strip DeepSeek DSML tool-call markup FIRST - otherwise an all-markup reply
   // looks non-empty here but renders to a blank bubble after MessageContent
   // strips it. If nothing real is left, fall through to the deliverable/action
   // fallbacks below.
@@ -97,7 +96,7 @@ function assistantReplyFromStream(
     const p = connectSuggestions[0].provider.replace(/_/g, ' ')
     return `Connect ${p} below to continue.`
   }
-  if (actions.length > 0) return 'Done — see the details below.'
+  if (actions.length > 0) return 'Done - see the details below.'
   return 'Hey! How can I help you today?'
 }
 
@@ -111,15 +110,20 @@ const EMOJIS = [
 
 // ─── Attached-file handling ───────────────────────────────────────────────────
 // Files are read client-side and embedded in the message so the agent receives the
-// actual data (no backend upload endpoint yet — real binary upload is a separate
+// actual data (no backend upload endpoint yet - real binary upload is a separate
 // feature). Text/CSV are inlined; binaries are noted by name only.
 const TEXT_FILE_RE = /\.(csv|tsv|txt|json|md|markdown|log|xml|ya?ml|ini|conf)$/i
-const FILE_CONTENT_CAP = 60_000 // chars — keeps large sheets from blowing the context
+// Stable empty refs so the per-session store selectors don't return a fresh [] each render
+// (which would loop). Orchestration lives in the store, keyed by session, so the cards and
+// activity survive the /chat -> /chat/[id] remount on a new chat's first message.
+const EMPTY_NODES: OrchestrationNode[] = []
+const EMPTY_STEPS: ActivityStep[] = []
+const FILE_CONTENT_CAP = 60_000 // chars - keeps large sheets from blowing the context
 
 // Markers the transcript parser recognises to render a file chip / image preview.
 const FILE_BLOCK_RE = /📎 Attached file: (.+?)\n```([\w-]*)\n([\s\S]*?)\n```/g
 const IMG_BLOCK_RE = /📷 Attached image: (.+?)\n⟦IMGDATA:([\s\S]+?)⟧/g
-// The raw base64 spreadsheet blob must never render in the user's own bubble — collapse
+// The raw base64 spreadsheet blob must never render in the user's own bubble - collapse
 // it to a clean chip line. (The backend strips it before the message is ever persisted.)
 const SHEET_BLOCK_RE = /📊 Attached spreadsheet: (.+?)\n⟦SHEETDATA:[\s\S]+?⟧/g
 
@@ -174,7 +178,7 @@ async function readAttachedFileBlock(file: File): Promise<string> {
   }
   // Spreadsheets (Excel + CSV) go up as raw bytes so the backend can parse them with
   // pandas. Excel is binary and was previously refused outright; CSV used to be pasted
-  // inline as text and truncated at 60k — both now route through the same real parse.
+  // inline as text and truncated at 60k - both now route through the same real parse.
   if (SHEET_FILE_RE.test(file.name)) {
     try {
       const b64 = await fileToBase64(file)
@@ -188,7 +192,7 @@ async function readAttachedFileBlock(file: File): Promise<string> {
     file.type.startsWith('text/') ||
     file.type === 'application/json'
   if (!isText) {
-    return `\n\n📎 Attached file: ${file.name} (binary — I can't read its contents here; paste the data inline or share a link)`
+    return `\n\n📎 Attached file: ${file.name} (binary - I can't read its contents here; paste the data inline or share a link)`
   }
   let txt = ''
   try {
@@ -228,6 +232,9 @@ function ChatPageInner() {
   const clearStreamDraft = useChatStore(s => s.clearStreamDraft)
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const alexAllowed = canAccessAlex(workspaceAccess)
+  // The team panel/pill carries THIS company's name, not a generic "Agent Team".
+  const companyName = useAuthStore(s => s.activeWorkspace?.name)?.trim()
+  const teamPanelTitle = companyName ? `${companyName} Team` : 'Agent Team'
   const sessionsLoading = useChatStore(s => s.sessionsLoading)
   const refreshSessionsStore = useChatStore(s => s.refreshSessions)
   const loadSessionMessagesStore = useChatStore(s => s.loadSessionMessages)
@@ -241,15 +248,21 @@ function ChatPageInner() {
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [liveStatus, setLiveStatus] = useState('')
-  const [agentSteps, setAgentSteps] = useState<AgentStep[]>([])
-  const [orchNodes, setOrchNodes] = useState<OrchestrationNode[]>([])
-  const [orchOpen, setOrchOpen] = useState(false)
+  // Orchestration is per-session in the store so it survives the first-message remount.
+  const orchNodes = useChatStore(s => (sessionId ? s.orchestrationBySession[sessionId]?.nodes : undefined) ?? EMPTY_NODES)
+  const agentSteps = useChatStore(s => (sessionId ? s.orchestrationBySession[sessionId]?.steps : undefined) ?? EMPTY_STEPS)
+  const storeSetOrchNodes = useChatStore(s => s.setOrchNodes)
+  const storeSetAgentSteps = useChatStore(s => s.setAgentSteps)
+  const storeResetOrchestration = useChatStore(s => s.resetOrchestration)
+  // Panel visibility is DERIVED from "are there nodes" + "did the user close it", not a
+  // stored flag - so after the remount the panel reopens on its own when nodes exist.
+  const [orchClosed, setOrchClosed] = useState(false)
   const [workflowPanelRun, setWorkflowPanelRun] = useState<WorkflowStarted | null>(null)
   const [requestStartedAt, setRequestStartedAt] = useState<number | null>(null)
   const [messagesLoading, setMessagesLoading] = useState(false)
   const [showEmoji, setShowEmoji] = useState(false)
   const [attachedFile, setAttachedFile] = useState<File | null>(null)
-  // A message typed while Alex is still working — auto-sent when the run finishes.
+  // A message typed while Alex is still working - auto-sent when the run finishes.
   const [queued, setQueued] = useState<string | null>(null)
   const [savedMsgIndices, setSavedMsgIndices] = useState<Set<string>>(new Set())
   const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
@@ -259,106 +272,87 @@ function ChatPageInner() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stepIdRef = useRef(0)
   const prevLoadingRef = useRef(false)
+  // Marks that an abort was user-initiated (Stop) so the catch treats it as a clean stop
+  // (keep the partial reply) rather than a dropped connection to recover. The controller
+  // itself lives in the module-level runAbortControllers map, keyed by session.
+  const stoppedRef = useRef(false)
   const uid = useId()
 
-  const pushAgentStatus = (message: string) => {
-    // Live label next to the typing dots — the user sees WHAT Alex is doing
-    // (Thinking / Writing response / Checking approvals) instead of bare dots.
+  // Abort the run for the CURRENT session - its controller lives in the module map, so
+  // the Stop button still reaches it after the first-message remount.
+  const stop = () => {
+    const c = sessionId ? runAbortControllers.get(sessionId) : null
+    if (!c) return
+    stoppedRef.current = true
+    c.abort()
+  }
+
+  const nextStepId = () => {
+    stepIdRef.current += 1
+    return `${Date.now()}-${stepIdRef.current}`
+  }
+
+  const pushAgentStatus = (sid: string, message: string) => {
+    // Live label next to the typing dots - the user sees WHAT Alex is doing.
     setLiveStatus(message)
-    // Plain status (Reading / Thinking / Writing) does NOT open the Agent Team
-    // panel — that's reserved for real delegation/orchestration work.
-    setAgentSteps(prev => applyActivityEvent(prev, message, () => {
-      stepIdRef.current += 1
-      return String(stepIdRef.current)
-    }))
+    storeSetAgentSteps(sid, prev => applyActivityEvent(prev, message, nextStepId))
   }
 
-  const pushOrchestration = (event: Record<string, unknown>) => {
-    setOrchOpen(true)
+  const pushOrchestration = (sid: string, event: Record<string, unknown>) => {
+    setOrchClosed(false)
     const kind = event.event as string | undefined
-    const nextStepId = () => {
-      stepIdRef.current += 1
-      return String(stepIdRef.current)
-    }
-
     if (kind === 'activity') {
-      setAgentSteps(prev =>
-        applyActivityEvent(
-          closeGenericDelegationSteps(prev),
-          String(event.message ?? ''),
-          nextStepId,
-        ),
-      )
+      storeSetAgentSteps(sid, prev =>
+        applyActivityEvent(closeGenericDelegationSteps(prev), String(event.message ?? ''), nextStepId))
       return
     }
-
     if (kind === 'node_start') {
-      setAgentSteps(prev =>
-        applyActivityEvent(
-          closeGenericDelegationSteps(prev),
-          activityLabelForNode(event),
-          nextStepId,
-        ),
-      )
-      setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+      storeSetAgentSteps(sid, prev =>
+        applyActivityEvent(closeGenericDelegationSteps(prev), activityLabelForNode(event), nextStepId))
+      storeSetOrchNodes(sid, prev => applyOrchestrationEvent(prev, event))
       return
     }
-
     if (kind === 'node_done') {
-      setOrchNodes(prev => applyOrchestrationEvent(prev, event))
-      setAgentSteps(prev =>
-        applyActivityEvent(
-          closeGenericDelegationSteps(prev),
-          activityLabelForNode(event, true),
-          nextStepId,
-        ),
-      )
+      storeSetOrchNodes(sid, prev => applyOrchestrationEvent(prev, event))
+      storeSetAgentSteps(sid, prev =>
+        applyActivityEvent(closeGenericDelegationSteps(prev), activityLabelForNode(event, true), nextStepId))
       return
     }
-
-    setOrchNodes(prev => applyOrchestrationEvent(prev, event))
+    storeSetOrchNodes(sid, prev => applyOrchestrationEvent(prev, event))
   }
 
-  const clearOrchestration = () => {
+  const clearOrchestration = (sid: string) => {
     stepIdRef.current = 0
-    setAgentSteps([])
-    setOrchNodes([])
+    storeResetOrchestration(sid)
     setRequestStartedAt(null)
   }
 
-  const beginOrchestration = () => {
-    clearOrchestration()
+  const beginOrchestration = (sid: string) => {
+    clearOrchestration(sid)
+    setOrchClosed(false)
     setRequestStartedAt(Date.now())
-    // Instant feedback — don't wait for the server round-trip (~5–15s on cold start).
+    // Instant feedback - don't wait for the server round-trip (~5-15s on cold start).
     stepIdRef.current = 1
-    setAgentSteps([{
-      id: '1',
+    storeSetAgentSteps(sid, () => [{
+      id: `${Date.now()}-1`,
       label: 'Reading your message',
       status: 'active',
       startedAt: Date.now(),
     }])
   }
 
-  const finishOrchestration = () => {
-    setAgentSteps(prev =>
-      prev.map(s =>
-        s.status === 'active'
-          ? { ...s, status: 'done' as const, durationMs: Date.now() - s.startedAt }
-          : s,
-      ),
-    )
-    setOrchNodes(prev =>
-      prev.map(n =>
-        n.status === 'active'
-          ? { ...n, status: 'done' as const, durationMs: Date.now() - n.startedAt }
-          : n,
-      ),
-    )
+  const finishOrchestration = (sid: string) => {
+    storeSetAgentSteps(sid, prev =>
+      prev.map(s => s.status === 'active'
+        ? { ...s, status: 'done' as const, durationMs: Date.now() - s.startedAt } : s))
+    storeSetOrchNodes(sid, prev =>
+      prev.map(n => n.status === 'active'
+        ? { ...n, status: 'done' as const, durationMs: Date.now() - n.startedAt } : n))
   }
 
   const openWorkflowPanel = (run: WorkflowStarted) => {
+    // The orchestration panel is gated on !workflowPanelRun, so setting this hides it.
     setWorkflowPanelRun(run)
-    setOrchOpen(false)
   }
 
   const isActiveWorkflow = (run: WorkflowStarted) =>
@@ -386,7 +380,6 @@ function ChatPageInner() {
       const fresh = await hydrateWorkflowRun(m.workflow_started)
       if (fresh && isActiveWorkflow(fresh)) {
         setWorkflowPanelRun(fresh)
-        setOrchOpen(false)
         return
       }
     }
@@ -443,7 +436,7 @@ function ChatPageInner() {
       if (outcome === 'awaiting_connection') {
         const prov = providers.map(p => p.replace(/_/g, ' ')).join(', ') || 'tool'
         return agent
-          ? `${dept} · ${agent} ready — connect ${prov} to build`
+          ? `${dept} · ${agent} ready - connect ${prov} to build`
           : `${dept} · connect ${prov} to continue`
       }
       const delegations = (action as { delegations?: Array<{name?: string; to?: string}> }).delegations ?? []
@@ -536,7 +529,6 @@ function ChatPageInner() {
         if (cancelled) return
         const started = runToWorkflowStarted(run)
         setWorkflowPanelRun(started)
-        setOrchOpen(false)
         const linkedSession = run.chat_session_id
         if (linkedSession && linkedSession !== sessionId) {
           router.replace(`/chat/${linkedSession}?workflow=${runId}`)
@@ -587,7 +579,7 @@ function ChatPageInner() {
       const token = await getToken()
       if (!token) return
 
-      // NOTE: no authApi.me()/sync() here — useAuthSync() already does this once
+      // NOTE: no authApi.me()/sync() here - useAuthSync() already does this once
       // per app load in the dashboard layout. Re-running it on every chat mount
       // (including every "New chat" click) added a full redundant network round
       // trip whose result wasn't even used.
@@ -614,7 +606,7 @@ function ChatPageInner() {
       const current = useChatStore.getState().sessions.find(s => s.id === sessionId)
       if (current) {
         // A freshly-created chat (e.g. via "New chat") is already loaded=true with
-        // an empty message list — skip the redundant fetch that would just
+        // an empty message list - skip the redundant fetch that would just
         // re-confirm "still empty" and add another network round trip.
         if (!current.loaded) {
           await loadSessionMessages(sessionId)
@@ -629,7 +621,7 @@ function ChatPageInner() {
   const send = async (override?: string) => {
     const text = (override ?? input).trim()
     // Read the attached file's contents (for text/CSV) so the agent actually
-    // RECEIVES the data — not just the filename. The same block renders as a
+    // RECEIVES the data - not just the filename. The same block renders as a
     // collapsible chip in the transcript (see MessageContent → FileAttachmentBlock).
     const fileBlock =
       override === undefined && attachedFile ? await readAttachedFileBlock(attachedFile) : ''
@@ -667,7 +659,7 @@ function ChatPageInner() {
 
     updateSession(targetId, baseMessages, title)
     // Send the full content (incl. any attached file data) to the agent, not just
-    // the typed text — otherwise the specialist never sees the file.
+    // the typed text - otherwise the specialist never sees the file.
     await runAgentStream(token, targetId, baseMessages, content)
   }
 
@@ -689,7 +681,7 @@ function ChatPageInner() {
 
     const who = proposal.display_name ?? 'the agent'
     const task = proposal.task ? `: ${proposal.task}` : ''
-    const confirmText = `Yes — create ${who} and go ahead${task}`
+    const confirmText = `Yes - create ${who} and go ahead${task}`
 
     const session = useChatStore.getState().sessions.find(s => s.id === targetId)
     const userMsg: ExtendedMessage = { role: 'user', content: confirmText }
@@ -707,7 +699,7 @@ function ChatPageInner() {
     const baseMessages = [...(session?.messages ?? [])]
 
     resetStreamUi(targetId)
-    beginOrchestration()
+    beginOrchestration(targetId)
     setLoading(true)
 
     try {
@@ -725,7 +717,7 @@ function ChatPageInner() {
         (action) => {
           const t = (action as { type: string }).type
           const statusLabel = actionStatusLabel(action)
-          if (statusLabel) pushAgentStatus(statusLabel)
+          if (statusLabel) pushAgentStatus(targetId, statusLabel)
           if (t === 'tool_action_draft') {
             pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
           } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
@@ -738,8 +730,8 @@ function ChatPageInner() {
         {
           documentsEnabled,
           autoMode,
-          onStatus: pushAgentStatus,
-          onOrchestration: pushOrchestration,
+          onStatus: (m) => pushAgentStatus(targetId, m),
+          onOrchestration: (e) => pushOrchestration(targetId, e),
         },
       )
 
@@ -749,7 +741,7 @@ function ChatPageInner() {
         connectSuggestions,
       )
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
 
       if (reply || collectedActions.length > 0 || connectSuggestions.length > 0) {
         updateSession(targetId, [
@@ -769,7 +761,7 @@ function ChatPageInner() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not resume after connecting.'
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
       updateSession(targetId, [
         ...baseMessages,
         { role: 'assistant', content: msg },
@@ -787,10 +779,13 @@ function ChatPageInner() {
     runOpts?: { confirmAgentCreation?: boolean },
   ) => {
     resetStreamUi(targetId)
-    beginOrchestration()
+    beginOrchestration(targetId)
+    const controller = new AbortController()
+    runAbortControllers.set(targetId, controller)
+    stoppedRef.current = false
     setLoading(true)
     // `loading` only describes the chat on screen. Mark the SESSION too, so its row in
-    // the history panel can show a spinner once you've navigated somewhere else — the
+    // the history panel can show a spinner once you've navigated somewhere else - the
     // reply keeps streaming into the store either way.
     setGenerating(targetId, true)
 
@@ -815,7 +810,7 @@ function ChatPageInner() {
         (action) => {
           const t = (action as { type: string }).type
           const statusLabel = actionStatusLabel(action)
-          if (statusLabel) pushAgentStatus(statusLabel)
+          if (statusLabel) pushAgentStatus(targetId, statusLabel)
           if (t === 'tool_action_draft') {
             pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
           } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
@@ -831,13 +826,13 @@ function ChatPageInner() {
           }
         },
         () => { /* session id already known */ },
-        undefined,
+        controller.signal,
         {
           documentsEnabled,
           autoMode,
           confirmAgentCreation: runOpts?.confirmAgentCreation ?? false,
-          onStatus: pushAgentStatus,
-          onOrchestration: pushOrchestration,
+          onStatus: (m) => pushAgentStatus(targetId, m),
+          onOrchestration: (e) => pushOrchestration(targetId, e),
         },
       )
 
@@ -848,7 +843,7 @@ function ChatPageInner() {
       )
 
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
 
       const hasSideEffects = collectedActions.length > 0
         || connectSuggestions.length > 0
@@ -885,9 +880,26 @@ function ChatPageInner() {
     } catch (e) {
       const partial = streamAccFor(targetId).trim()
       resetStreamUi(targetId)
-      finishOrchestration()
+      finishOrchestration(targetId)
 
-      // The stream died — but the WORK may not have. The backend persists whatever it
+      // User pressed Stop - a clean, deliberate halt, not a failure. Keep whatever had
+      // already streamed and mark it stopped; do NOT recover from the server or offer a
+      // retry (that would fight the very thing they asked to stop).
+      if (stoppedRef.current || (e instanceof DOMException && e.name === 'AbortError')) {
+        stoppedRef.current = false
+        updateSession(targetId, [
+          ...baseMessages,
+          {
+            role: 'assistant',
+            content: partial
+              ? `${partial}\n\n_(Stopped.)_`
+              : '_(Stopped before Alex replied.)_',
+          },
+        ])
+        return
+      }
+
+      // The stream died - but the WORK may not have. The backend persists whatever it
       // finished (a specialist's deliverable is saved before the reply is even written),
       // so ask the server what actually landed before assuming anything was lost. Redoing
       // a delegation that already ran costs the user minutes and gets them a different
@@ -902,7 +914,7 @@ function ChatPageInner() {
           recovered = true
         }
       } catch {
-        // couldn't reach the server either — fall through to the retry prompt
+        // couldn't reach the server either - fall through to the retry prompt
       }
 
       if (!recovered) {
@@ -912,12 +924,13 @@ function ChatPageInner() {
             role: 'assistant',
             content: partial
               ? `${partial}\n\n_(The connection dropped before I finished.)_`
-              : "The connection dropped before I could finish — nothing was lost, and nothing ran.",
+              : "The connection dropped before I could finish - nothing was lost, and nothing ran.",
             failed_message: messageText,
           },
         ])
       }
     } finally {
+      if (runAbortControllers.get(targetId) === controller) runAbortControllers.delete(targetId)
       setLoading(false)
       setGenerating(targetId, false)
       setTimeout(() => inputRef.current?.focus(), 50)
@@ -949,7 +962,7 @@ function ChatPageInner() {
   }
 
   // Re-run a message whose stream died. The failed bubble and the original user turn are
-  // dropped first, so the retry replays that exact request — rather than the user typing
+  // dropped first, so the retry replays that exact request - rather than the user typing
   // "do it again", which Alex reads as a brand-new instruction and starts the whole job
   // over from nothing.
   const retryFailed = async (text: string, failedIndex: number) => {
@@ -965,7 +978,7 @@ function ChatPageInner() {
     await runAgentStream(token, sessionId, baseMessages, text)
   }
 
-  // Feedback goes to Alex's learning memory, not a metrics counter — a thumbs-down on
+  // Feedback goes to Alex's learning memory, not a metrics counter - a thumbs-down on
   // an answer that missed becomes a lesson she carries into the next one.
   const sendFeedback = async (verdict: 'up' | 'down', content: string) => {
     try {
@@ -973,7 +986,7 @@ function ChatPageInner() {
       if (!token) return
       await chatApi.sendFeedback(token, verdict, content, currentSessionId)
     } catch {
-      // silent — the UI has already acknowledged the click
+      // silent - the UI has already acknowledged the click
     }
   }
 
@@ -1021,7 +1034,7 @@ function ChatPageInner() {
 
     messages.push({
       role: 'assistant',
-      content: `Got it — the team is on it.\n\n${statusNote}`,
+      content: `Got it - the team is on it.\n\n${statusNote}`,
       workflow_started: started,
     })
 
@@ -1073,7 +1086,7 @@ function ChatPageInner() {
 
     messages.push({
       role: 'assistant',
-      content: `Perfect — I’ve kicked this off.\n\n${statusNote}`,
+      content: `Perfect - I’ve kicked this off.\n\n${statusNote}`,
       workflow_started: started,
     })
 
@@ -1094,10 +1107,10 @@ function ChatPageInner() {
         {/* Persistent way back to the run's trail. Pinned rather than inline because the
             question "who actually did this?" comes up after scrolling, and an in-flow
             pill scrolls away with the message it belonged to. */}
-        {!orchOpen && !workflowPanelRun && orchNodes.length > 0 && (
+        {orchClosed && !workflowPanelRun && orchNodes.length > 0 && (
           <button
             type="button"
-            onClick={() => setOrchOpen(true)}
+            onClick={() => setOrchClosed(false)}
             title="See who did what"
             className="group absolute right-4 top-3 z-20 inline-flex items-center gap-2 rounded-full border border-[#E8E8EC] bg-white/95 px-3 py-1.5 text-[11.5px] font-semibold text-[#72727E] shadow-sm backdrop-blur transition hover:border-[#d6d9e0] hover:text-[#0D0D0D]"
           >
@@ -1106,7 +1119,7 @@ function ChatPageInner() {
                 <NodeFace key={n.id} name={n.agent} role={n.role} />
               ))}
             </span>
-            Agent Team
+            {teamPanelTitle}
             <Users size={12} className="text-[#9CA3AF] transition group-hover:text-[#0D0D0D]" />
           </button>
         )}
@@ -1195,7 +1208,11 @@ function ChatPageInner() {
                 {showTyping && !streamDraft && orchNodes.length === 0 && (
                   <TypingIndicator label={liveStatus} avatar={assistantAvatar} />
                 )}
-                {showTyping && !streamDraft && orchNodes.length > 0 && (
+                {/* Show WHO is working while any delegated agent is still active - even
+                    after Alex's conversational lead-in has begun streaming (that lead-in
+                    sets streamDraft, which previously hid the cards entirely). Cards drop
+                    away once every node is done and only the final reply is streaming. */}
+                {showTyping && orchNodes.length > 0 && orchNodes.some(n => n.status === 'active') && (
                   <AgentTeamCards nodes={orchNodes} assistantAvatar={assistantAvatar} />
                 )}
                 <div ref={bottomRef} />
@@ -1211,7 +1228,7 @@ function ChatPageInner() {
               {queued && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
                   <Loader2 size={13} className="animate-spin shrink-0" />
-                  <span className="flex-1 truncate">Queued — will send when Alex finishes: “{queued}”</span>
+                  <span className="flex-1 truncate">Queued - will send when Alex finishes: “{queued}”</span>
                   <button type="button" title="Cancel queued message" onClick={() => setQueued(null)}><X size={13} /></button>
                 </div>
               )}
@@ -1254,7 +1271,7 @@ function ChatPageInner() {
 
                   <button
                     type="button"
-                    title={documentsEnabled ? 'Documents on — Alex can search saved memory' : 'Documents off — chat only, no memory search'}
+                    title={documentsEnabled ? 'Documents on - Alex can search saved memory' : 'Documents off - chat only, no memory search'}
                     onClick={() => setDocumentsEnabled(!documentsEnabled)}
                     className={`flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition ${
                       documentsEnabled
@@ -1268,7 +1285,7 @@ function ChatPageInner() {
 
                   <button
                     type="button"
-                    title={autoMode ? 'Auto on — Alex can send emails, create tasks, etc.' : 'Auto off — chat only, no actions'}
+                    title={autoMode ? 'Auto on - Alex can send emails, create tasks, etc.' : 'Auto off - chat only, no actions'}
                     onClick={() => setAutoMode(!autoMode)}
                     className={`flex items-center gap-1 rounded-[8px] px-2 py-1 text-[11px] font-semibold transition ${
                       autoMode
@@ -1281,15 +1298,26 @@ function ChatPageInner() {
                   </button>
 
                   <div className="flex-1" />
-                  <button
-                    type="button"
-                    title={loading ? 'Queue — sends when Alex finishes' : 'Send'}
-                    onClick={() => void send()}
-                    disabled={!input.trim() && !attachedFile}
-                    className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
-                  >
-                    <Send size={14} />
-                  </button>
+                  {showTyping ? (
+                    <button
+                      type="button"
+                      title="Stop"
+                      onClick={stop}
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626]"
+                    >
+                      <Square size={12} fill="currentColor" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      title="Send"
+                      onClick={() => void send()}
+                      disabled={!input.trim() && !attachedFile}
+                      className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0D0D0D] text-white transition hover:bg-[#262626] disabled:opacity-40"
+                    >
+                      <Send size={14} />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -1302,13 +1330,13 @@ function ChatPageInner() {
           </div>
       </div>
 
-      {orchOpen && !workflowPanelRun && (
+      {!orchClosed && orchNodes.length > 0 && !workflowPanelRun && (
         <OrchestrationPanel
           nodes={orchNodes}
           steps={agentSteps}
-          loading={loading}
+          loading={showTyping}
           requestStartedAt={requestStartedAt}
-          onClose={() => setOrchOpen(false)}
+          onClose={() => setOrchClosed(true)}
         />
       )}
 
@@ -1343,8 +1371,9 @@ function WelcomeScreen() {
 
   return (
     <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
-      <OrgOsLogo />
-      <h1 className="mt-8 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
+      <RobotAvatar src={alexAvatar} size={14} />
+      <p className="mt-3 text-[13px] font-semibold text-[#72727E]">Alex · Chief of Staff</p>
+      <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
         Happy {day}, {firstName}
       </h1>
       <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
@@ -1443,7 +1472,7 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
   const [saved, setSaved] = useState(false)
 
   const label = (asset.platform || 'image').replace(/_/g, ' ')
-  const fileName = `orgos-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
+  const fileName = `zavorik-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
 
   useEffect(() => {
     let cancelled = false
@@ -1675,7 +1704,7 @@ function workSectionsFromActions(actions?: ActionTaken[], replyText = ''): WorkS
     const text = stripDsmlMarkup(body).trim()
     if (text.length < 60 || isDsmlNoise(body)) return
     // Skip if the reply already shows this content (Alex copies the deliverable
-    // verbatim into its message) — otherwise the same thing renders twice.
+    // verbatim into its message) - otherwise the same thing renders twice.
     //
     // Sampling only the FIRST 140 chars missed the common case: the deliverable opens
     // with its own preamble ("Here's the LinkedIn draft you can post…") that the reply
@@ -1702,7 +1731,7 @@ function workSectionsFromActions(actions?: ActionTaken[], replyText = ''): WorkS
     }
     if (a.deliverable) {
       const lead = a.agent || a.department || 'Team'
-      push(`${lead} — combined deliverable`, a.deliverable)
+      push(`${lead} - combined deliverable`, a.deliverable)
     }
   }
   return sections
@@ -1772,6 +1801,101 @@ function ClarifyOptions({
   )
 }
 
+// ─── Who actually did the work ────────────────────────────────────────────────
+
+type Credit = { name: string; role: string; dept: string; slug: string }
+
+// Portrait files are named by roster slug, with the department prefixed where a first
+// name repeats across teams (Quinn in Marketing vs Quinn in HR).
+function creditSlug(name: string, dept: string): string {
+  const first = name.trim().split(/\s+/)[0].toLowerCase()
+  const d = dept.toLowerCase()
+  if (d.startsWith('sales')) return `sales-${first}`
+  if (d.startsWith('hr') || d.includes('people')) return `hr-${first}`
+  return first
+}
+
+/**
+ * Alex relays a specialist's work verbatim, so without a byline the founder reads a
+ * post Blake wrote as something Alex typed itself - which makes the whole department
+ * look decorative. The delegation actions already carry who produced what; this just
+ * surfaces it.
+ */
+function creditsFromActions(actions?: ActionTaken[]): Credit[] {
+  if (!actions?.length) return []
+  const seen = new Set<string>()
+  const out: Credit[] = []
+  const add = (name?: string, role?: string, dept?: string) => {
+    const n = (name || '').trim()
+    if (!n || seen.has(n.toLowerCase())) return
+    seen.add(n.toLowerCase())
+    const d = (dept || '').trim()
+    out.push({
+      name: n,
+      role: (role || '').replace(/_/g, ' ').trim(),
+      dept: d,
+      slug: creditSlug(n, d),
+    })
+  }
+  for (const a of actions) {
+    if (a.type !== 'department_delegated') continue
+    const dept = (a as { department?: string }).department
+    const delegations = (a as { delegations?: Array<{ name?: string; to?: string }> }).delegations ?? []
+    // A director's own name is worth showing only when nobody under them is credited -
+    // otherwise the founder wants the makers, not the routing.
+    if (delegations.length > 0) {
+      for (const d of delegations) add(d.name, d.to, dept)
+    } else {
+      add((a as { agent?: string }).agent, (a as { role?: string }).role, dept)
+    }
+  }
+  return out
+}
+
+function CreditFace({ credit }: { credit: Credit }) {
+  const [broken, setBroken] = useState(false)
+  const initials = credit.name.slice(0, 2).toUpperCase()
+  if (broken) {
+    return (
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#E8E8EC] text-[9px] font-semibold text-[#52525B]">
+        {initials}
+      </span>
+    )
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/agents/${credit.slug}.webp?v=2`}
+      alt=""
+      width={24}
+      height={24}
+      className="h-6 w-6 rounded-full object-cover"
+      onError={() => setBroken(true)}
+    />
+  )
+}
+
+function TeamCredit({ credits }: { credits: Credit[] }) {
+  if (!credits.length) return null
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-[#F1F1F4] pt-2.5">
+      <span className="text-[11px] font-medium uppercase tracking-wide text-[#A1A1AA]">
+        Produced by
+      </span>
+      {credits.map(c => (
+        <span
+          key={c.name}
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#F7F7F8] py-0.5 pl-0.5 pr-2.5"
+        >
+          <CreditFace credit={c} />
+          <span className="text-[12px] font-medium text-[#3F3F46]">{c.name}</span>
+          {c.role && <span className="text-[11px] text-[#A1A1AA]">{c.role}</span>}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 function TeamDeliverables({ sections }: { sections: WorkSection[] }) {
   if (!sections.length) return null
   return (
@@ -1807,8 +1931,10 @@ function fileIconFor(format?: string, name?: string) {
 function DeliverableFileChip({ file }: { file: DeliverableFile }) {
   const { getToken } = useAuthToken()
   const [busy, setBusy] = useState(false)
-  const Icon = fileIconFor(file.format, file.name)
   const isExternal = Boolean(file.url?.startsWith('http'))
+  // An HTML report OPENS as a rendered web page (agency-style deliverable), not a download.
+  const isReport = file.format === 'html' || file.name.toLowerCase().endsWith('.html')
+  const Icon = isReport ? ExternalLink : fileIconFor(file.format, file.name)
 
   const handleClick = async () => {
     if (busy) return
@@ -1816,39 +1942,68 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
       window.open(file.url, '_blank', 'noopener,noreferrer')
       return
     }
+    // For a report, open the tab synchronously (before the async fetch) so popup
+    // blockers don't kill it, then point it at the fetched blob. NOTE: no 'noopener'
+    // here - window.open returns null when noopener is set, which left the tab blank
+    // and fell back to a download. It's our own generated report, so the opener ref
+    // is fine; a null tab (popup fully blocked) still falls back to download below.
+    const tab = isReport ? window.open('', '_blank') : null
     setBusy(true)
     try {
       const token = await getToken()
-      if (!token) return
+      if (!token) { tab?.close(); return }
       const path = `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('download failed')
       const blob = await res.blob()
       const objectUrl = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = objectUrl
-      link.download = file.name
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(objectUrl)
+      if (isReport && tab) {
+        tab.location.href = objectUrl
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+      } else {
+        const link = document.createElement('a')
+        link.href = objectUrl
+        link.download = file.name
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        URL.revokeObjectURL(objectUrl)
+      }
     } catch {
-      /* swallow — chip stays clickable to retry */
+      tab?.close()
+      /* swallow - chip stays clickable to retry */
     } finally {
       setBusy(false)
     }
   }
 
+  // Name each report from its (now distinct) filename so multiple reports in one message
+  // are told apart - "google-analytics-4-report.html" → "Google Analytics 4 Report" -
+  // instead of a row of identical "Open report" buttons.
+  const reportName = file.name
+    .replace(/\.html?$/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\bhttps?\b/gi, '')
+    .replace(/\bwww\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b(seo|ga4|gsc|ctr|url|eeat|e e a t)\b/gi, (m) => m.replace(/\s/g, '').toUpperCase())
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+  const label = isReport ? (reportName || 'Open report') : file.name
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={busy}
-      className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 transition hover:bg-gray-50 disabled:opacity-60"
+      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm transition disabled:opacity-60 ${
+        isReport
+          ? 'border-[#7C3AED]/25 bg-[#7C3AED]/[0.06] text-[#6D28D9] hover:bg-[#7C3AED]/10'
+          : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+      }`}
     >
-      <Icon size={15} className="text-gray-500" />
-      <span className="font-medium">{file.name}</span>
-      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : isExternal ? <ExternalLink size={14} className="text-gray-400" /> : <Download size={14} className="text-gray-400" />}
+      <Icon size={15} className={isReport ? 'text-[#7C3AED]' : 'text-gray-500'} />
+      <span className="font-medium">{label}</span>
+      {busy ? <Loader2 size={14} className="animate-spin text-gray-400" /> : (isExternal || isReport) ? <ExternalLink size={14} className={isReport ? 'text-[#7C3AED]/70' : 'text-gray-400'} /> : <Download size={14} className="text-gray-400" />}
     </button>
   )
 }
@@ -1892,28 +2047,28 @@ function NodeFace({ name, role }: { name: string; role?: string }) {
   )
 }
 
-function RobotAvatar({ src }: { src?: string }) {
+function RobotAvatar({ src, size = 8 }: { src?: string; size?: 8 | 14 }) {
   const [failed, setFailed] = useState(false)
+  const box = size === 14 ? 'h-14 w-14 rounded-[16px]' : 'h-8 w-8 rounded-[9px]'
   if (src && !failed) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- small fixed chat avatar
+      // eslint-disable-next-line @next/next/no-img-element -- fixed-size chat/hero avatar
       <img
         src={src}
         alt=""
         onError={() => setFailed(true)}
-        className="h-8 w-8 shrink-0 rounded-[9px] object-cover"
+        className={`${box} shrink-0 object-cover`}
       />
     )
   }
   return (
-    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#F0F0F3]">
-      <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
-        <rect x="2" y="6" width="14" height="10" rx="2.5" stroke="#0D0D0D" strokeWidth="1.4"/>
-        <circle cx="6.5" cy="10" r="1.5" fill="#0D0D0D"/>
-        <circle cx="11.5" cy="10" r="1.5" fill="#0D0D0D"/>
-        <path d="M6.5 13h5" stroke="#0D0D0D" strokeWidth="1.2" strokeLinecap="round"/>
-        <line x1="9" y1="6" x2="9" y2="3.5" stroke="#0D0D0D" strokeWidth="1.4" strokeLinecap="round"/>
-        <circle cx="9" cy="3" r="1.2" fill="#0D0D0D"/>
+    <div className={`flex ${box} shrink-0 items-center justify-center bg-[#F0F0F3]`}>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5.5 6.5H18.5L5.5 17.5H18.5" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="5.5" cy="6.5" r="1.9" fill="#0D0D0D"/>
+        <circle cx="18.5" cy="6.5" r="1.9" fill="#0D0D0D"/>
+        <circle cx="5.5" cy="17.5" r="1.9" fill="#0D0D0D"/>
+        <circle cx="18.5" cy="17.5" r="2.3" fill="#7C3AED"/>
       </svg>
     </div>
   )
@@ -1962,13 +2117,14 @@ function Message({
   const deliverableFiles = filesFromActions(msg.actions)
   const seoPreviews = collectSeoPreviews(msg.actions, deliverableFiles)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
-  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'OrgOS')
+  const teamCredits = creditsFromActions(msg.actions)
+  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik AI')
   const webinarPreview = buildWebinarPreview(msg.actions)
   const workspaceId = workspaceIdFromActions(msg.actions)
   const clarifyOptions =
     msg.actions?.find(a => a.type === 'needs_clarification' && (a.options?.length ?? 0) > 0)?.options ?? null
   // Offered only after real work landed. A clarification already asks the user something,
-  // so never stack both — the question wins.
+  // so never stack both - the question wins.
   const nextStepOptions = clarifyOptions
     ? null
     : msg.actions?.find(a => a.type === 'next_steps' && (a.options?.length ?? 0) > 0)?.options ?? null
@@ -1977,7 +2133,7 @@ function Message({
   ) ?? null
   const proposalAction = msg.actions?.find(a => a.type === 'agent_creation_proposal') ?? null
 
-  // Streaming with no text yet — handled by page-level TypingIndicator
+  // Streaming with no text yet - handled by page-level TypingIndicator
   if (!isUser && msg.streaming && !msg.content.trim()) {
     return null
   }
@@ -1999,6 +2155,7 @@ function Message({
           {msg.streaming && msg.content && (
             <span className={`ml-0.5 inline-block h-4 w-0.5 animate-pulse rounded-full ${isUser ? 'bg-[#0D0D0D]/60' : 'bg-[#0D0D0D]'}`} />
           )}
+          {!isUser && !msg.streaming && <TeamCredit credits={teamCredits} />}
         </div>
 
         {!isUser && msg.failed_message && onRetry && (
@@ -2212,7 +2369,7 @@ function FileAttachmentBlock({ name, body }: { name: string; body: string }) {
   )
 }
 
-// ─── Confirmation card (dynamic — works for any tool) ─────────────────────────
+// ─── Confirmation card (dynamic - works for any tool) ─────────────────────────
 
 function ConfirmActionCard({
   action,
@@ -2344,7 +2501,7 @@ function WorkflowIntakeCard({
       await onSubmit(values)
       setDone(true)
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'Could not start — try again')
+      setError((e as { message?: string }).message ?? 'Could not start - try again')
     } finally {
       setLoading(false)
     }
@@ -2511,13 +2668,13 @@ function WorkflowRunChip({
 
   const isDone = started.status === 'completed'
   const isFailed = started.status === 'failed' || started.status === 'cancelled'
-  // Paused waiting on a human decision (e.g. approve spend) — nothing is actually
+  // Paused waiting on a human decision (e.g. approve spend) - nothing is actually
   // running, so don't show a spinner implying otherwise.
   const isWaiting = !isDone && !isFailed && !!started.waiting_approval
   const isRunning = !isDone && !isFailed && !isWaiting
 
   // Approve/reject right here in chat. The approval id may not be on the message
-  // payload, so fetch the fresh run to get it before reviewing — self-contained,
+  // payload, so fetch the fresh run to get it before reviewing - self-contained,
   // doesn't depend on the side panel being open.
   const review = async (decision: 'approved' | 'rejected') => {
     if (busy) return
@@ -2562,8 +2719,8 @@ function WorkflowRunChip({
           <p className="text-[13px] font-semibold text-neutral-900">{started.workflow_name}</p>
           <p className="text-[11px] text-neutral-500">
             {isDone ? 'Complete' : isFailed ? 'Stopped' :
-             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved — resuming…' : 'Rejected') : 'Needs your approval — tap to review the work') :
-             'Running — tap to view live progress →'}
+             isWaiting ? (reviewed ? (reviewed === 'approved' ? 'Approved - resuming…' : 'Rejected') : 'Needs your approval - tap to review the work') :
+             'Running - tap to view live progress →'}
           </p>
         </div>
         {isRunning && <Loader2 size={14} className="shrink-0 animate-spin text-violet-500" />}
@@ -2589,7 +2746,7 @@ function WorkflowRunChip({
           </button>
         </div>
       )}
-      {err && <p className="mt-1 text-[11px] text-red-500">Couldn&apos;t submit — tap the card to review.</p>}
+      {err && <p className="mt-1 text-[11px] text-red-500">Couldn&apos;t submit - tap the card to review.</p>}
     </div>
   )
 }
@@ -2622,7 +2779,7 @@ function AgentProposalCard({
   if (status === 'declined') {
     return (
       <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-2.5 text-[12px] text-[#72727E]">
-        No problem — tell me what you’d like instead.
+        No problem - tell me what you’d like instead.
       </div>
     )
   }
@@ -2635,7 +2792,7 @@ function AgentProposalCard({
       </div>
       <p className="mb-3 text-[12px] leading-relaxed text-[#52525B]">
         <span className="font-semibold text-[#0D0D0D]">{displayName}</span>
-        {summary ? <> — {summary}</> : null}
+        {summary ? <> - {summary}</> : null}
         {proposal.needs_execution ? (
           <span className="ml-1.5 rounded-full border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700">
             can run code
@@ -2804,7 +2961,7 @@ function MessageActions({
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
     } catch {
-      /* clipboard blocked (insecure origin / denied) — nothing useful to say */
+      /* clipboard blocked (insecure origin / denied) - nothing useful to say */
     }
   }
 
@@ -2839,7 +2996,7 @@ function MessageActions({
       <button
         type="button"
         onClick={() => rate('down')}
-        title="Not helpful — Alex will remember"
+        title="Not helpful - Alex will remember"
         className={`${btn} ${verdict === 'down' ? 'text-[#0D0D0D]' : ''}`}
       >
         <ThumbsDown size={14} />

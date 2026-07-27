@@ -67,7 +67,7 @@ function DocumentRow({ doc }: { doc: CompanyDocument }) {
       link.remove()
       URL.revokeObjectURL(objectUrl)
     } catch {
-      /* swallow — row stays clickable to retry */
+      /* swallow - row stays clickable to retry */
     } finally {
       setBusy(false)
     }
@@ -160,7 +160,7 @@ export default function DocumentsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-gray-900">Documents</h1>
           <p className="text-sm text-gray-500">
-            Deliverables from your AI team — blogs, tables, and Google Slides decks.
+            Deliverables from your AI team - blogs, tables, and Google Slides decks.
           </p>
         </div>
       </div>
@@ -188,7 +188,7 @@ export default function DocumentsPage() {
           <FolderOpen size={28} className="text-gray-300" />
           <p className="mt-3 text-sm font-medium text-gray-600">No documents yet</p>
           <p className="mt-1 max-w-sm text-xs text-gray-400">
-            Ask Alex to write a blog, create a presentation, or build a table — files
+            Ask Alex to write a blog, create a presentation, or build a table - files
             and slide links are saved here automatically.
           </p>
         </div>

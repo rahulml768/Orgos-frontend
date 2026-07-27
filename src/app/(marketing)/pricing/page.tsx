@@ -4,12 +4,12 @@ import { FAQS } from '../_components/pricingData'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Pricing — Free to start, scale as you grow',
+  title: 'Pricing - Free to start, scale as you grow',
   description:
-    'Simple OrgOS pricing. Start free forever with the Starter plan (no credit card). Growth at $79/department per month. Enterprise with custom terms, SSO, and SLAs. Cancel any time.',
+    'Simple Zavorik AI pricing. Start free forever with the Starter plan (no credit card). Growth at $79/department per month. Enterprise with custom terms, SSO, and SLAs. Cancel any time.',
   alternates: { canonical: '/pricing' },
   openGraph: {
-    title: 'OrgOS Pricing — Simple, usage-based, free to start',
+    title: 'Zavorik AI Pricing - Simple, usage-based, free to start',
     description: 'Free forever Starter, $79/mo Growth, and custom Enterprise. Cancel any time.',
     url: '/pricing',
     images: [SITE.ogImage],

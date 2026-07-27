@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, ChevronRight, Loader2, X, Users } from 'lucide-react'
 import { agentAvatar } from '@/lib/agentAvatars'
+import { useAuthStore } from '@/stores/auth.store'
 
-/** The agent's face with its live status pinned to the corner — you can see WHO is
+/** The agent's face with its live status pinned to the corner - you can see WHO is
  *  working, not just that something is. Falls back to initials when we have no portrait. */
 function AgentFace({ name, role, status }: { name: string; role?: string; status: 'active' | 'done' }) {
   const src = agentAvatar(name, role)
@@ -88,6 +89,10 @@ export function OrchestrationPanel({
   onClose,
 }: OrchestrationPanelProps) {
   const now = useLiveClock(loading || nodes.some(n => n.status === 'active'))
+  // The panel is THIS company's team at work, so it carries the company's name rather
+  // than a generic "Agent Team". Falls back only when the workspace hasn't loaded yet.
+  const companyName = useAuthStore(s => s.activeWorkspace?.name)?.trim()
+  const teamTitle = companyName ? `${companyName} Team` : 'Agent Team'
   const activeCount = nodes.filter(n => n.status === 'active').length
   const doneCount = nodes.filter(n => n.status === 'done').length
   const totalElapsed = requestStartedAt ? now - requestStartedAt : 0
@@ -162,7 +167,7 @@ export function OrchestrationPanel({
             <Users size={15} className="text-[#8B5CF6]" />
           </span>
           <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-[#0D0D0D]">Agent Team</p>
+            <p className="truncate text-[13px] font-semibold text-[#0D0D0D]">{teamTitle}</p>
             <p className="truncate text-[11px] text-[#9CA3AF]">
               {loading
                 ? activeCount > 0
@@ -224,7 +229,7 @@ export function OrchestrationPanel({
                       className="flex items-start justify-between gap-2 border-b border-black/5 px-3 py-2.5 last:border-0"
                     >
                       <div className="flex min-w-0 items-start gap-2">
-                        {/* A step that names an agent shows that agent's face — you can
+                        {/* A step that names an agent shows that agent's face - you can
                             scan who did what instead of reading every line. */}
                         <StepIcon label={step.label} status={step.status} />
                         <span className={`text-xs leading-relaxed ${
@@ -337,7 +342,11 @@ export function activityLabelForNode(event: Record<string, unknown>, done = fals
 }
 
 function agentKeyFromLabel(label: string): string | null {
-  const head = label.trim().split(/[·(:]/)[0]?.trim().toLowerCase() ?? ''
+  // "Taylor → Blake: …" - the actor whose face we want is BEFORE the arrow. Splitting on
+  // ":" first returned "taylor → blake" (the ":" sits after Blake), which matched no
+  // avatar, so the director showed no face. Take the pre-arrow actor, then trim its role.
+  const actor = label.trim().split(/[→›]/)[0] ?? label
+  const head = actor.split(/[·(:]/)[0]?.trim().toLowerCase() ?? ''
   if (!head) return null
   if (['reading', 'thinking', 'writing', 'handing', 'coordinating', 'done', 'suggest', 'plan', 'started', 'need'].includes(head)) {
     return null

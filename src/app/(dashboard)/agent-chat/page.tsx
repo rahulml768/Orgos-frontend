@@ -47,7 +47,7 @@ const DEPT_COLORS: Record<string, string> = {
   Finance: 'bg-[#F59E0B]',
   HR: 'bg-[#8B5CF6]',
   Operations: 'bg-[#06B6D4]',
-  OrgOS: 'bg-[#0D0D0D]',
+  'Zavorik AI': 'bg-[#0D0D0D]',
 }
 
 function initials(name: string) {
@@ -67,7 +67,7 @@ const ALEX: AgentDef = {
   id: 'alex',
   name: 'Alex',
   role: 'Chief of Staff',
-  dept: 'OrgOS',
+  dept: 'Zavorik AI',
   initials: 'AL',
   color: 'bg-[#0D0D0D]',
   online: true,
@@ -124,7 +124,7 @@ function PendingActionCard({
         setDone(true)
         onExecuted(result.message ?? `${action.action_label} sent successfully.`)
       } else if (result.needs_reconnect) {
-        setError(`${providerLabel} needs to be reconnected — go to Integrations.`)
+        setError(`${providerLabel} needs to be reconnected - go to Integrations.`)
       } else {
         setError(result.error ?? 'Action failed.')
       }
@@ -409,7 +409,7 @@ export default function AgentChatPage() {
         },
       )
 
-      const reply = acc.trim() || "Connected — I'm ready to continue."
+      const reply = acc.trim() || "Connected - I'm ready to continue."
       setStreamText('')
       setTypingStatus('')
       setMessages(prev => [...prev, {
@@ -487,7 +487,7 @@ export default function AgentChatPage() {
         },
       )
 
-      const reply = acc.trim() || "I'm here — could you say that again?"
+      const reply = acc.trim() || "I'm here - could you say that again?"
       setStreamText('')
       setStreamSuggestions([])
       setTypingStatus('')
@@ -652,7 +652,7 @@ export default function AgentChatPage() {
                     type="button"
                     disabled={sending || loadingMessages}
                     onClick={() => {
-                      void send(kind === 'status' ? 'status — what are you working on?' : 'report')
+                      void send(kind === 'status' ? 'status - what are you working on?' : 'report')
                     }}
                     className="rounded-full border border-[#E8E8EC] bg-white px-3 py-1 text-[11px] font-semibold text-[#52525B] transition hover:border-[#0D0D0D] hover:text-[#0D0D0D] disabled:opacity-40"
                   >

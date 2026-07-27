@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
     default: SITE.title,
-    template: '%s — OrgOS',
+    template: '%s - Zavorik AI',
   },
   description: SITE.description,
   applicationName: SITE.name,
@@ -26,9 +26,13 @@ export const metadata: Metadata = {
     'AI for SMBs', 'AI marketing', 'AI sales SDR', 'AI customer support',
     'business automation', 'AI operating system',
   ],
-  authors: [{ name: 'OrgOS' }],
-  creator: 'OrgOS',
-  publisher: 'OrgOS',
+  authors: [{ name: 'Zavorik AI' }],
+  creator: 'Zavorik AI',
+  publisher: 'Zavorik AI',
+  // Google Search Console - only emits the meta tag if the token env is set.
+  // Easiest path: verify via the existing GA tag (same Google account) - then no
+  // token is needed here at all.
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION },
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',

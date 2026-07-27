@@ -64,7 +64,7 @@ function phaseRing(status: string) {
 }
 
 // A single produced deliverable, shown at the approval gate so the founder reads
-// the actual work (post copy, report) before approving — not just the gate title.
+// the actual work (post copy, report) before approving - not just the gate title.
 function ReviewCard({ item }: { item: WorkflowReviewItem }) {
   const [open, setOpen] = useState(false)
   const [imgOk, setImgOk] = useState(true)
@@ -123,7 +123,7 @@ function PhasesList({ phases, now }: { phases: WorkflowPhase[]; now: number }) {
           .map(s => s.agent_name ?? s.role?.replace(/_/g, ' '))
           .filter(Boolean)
         return (
-        // Phase ids can recur non-contiguously — combine with order for a unique key.
+        // Phase ids can recur non-contiguously - combine with order for a unique key.
         <div key={`${phase.id}-${phase.order ?? pidx}`} className={`rounded-[12px] border px-3.5 py-3 transition-colors ${phaseRing(phase.status)}`}>
           <div className="flex items-center gap-2.5">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[10px] font-bold text-[#72727E] shadow-sm">
@@ -203,15 +203,15 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
   const [approvalError, setApprovalError] = useState<string | null>(null)
   const [showRejectDialog, setShowRejectDialog] = useState(false)
   // Latest live value, so polling can merge without a functional setState (which
-  // must stay pure — calling onUpdate inside it would setState the parent mid-render).
+  // must stay pure - calling onUpdate inside it would setState the parent mid-render).
   const liveRef = useRef(started)
-  // Poll sequence guard — a slow response must not overwrite a newer one
+  // Poll sequence guard - a slow response must not overwrite a newer one
   // (e.g. the pre-approve snapshot landing after the post-approve refresh).
   const pollSeqRef = useRef(0)
 
   useEffect(() => {
     // Parent often re-passes a payload persisted at start time (no approval id,
-    // stale phases) — merge instead of replace so polling gains aren't lost.
+    // stale phases) - merge instead of replace so polling gains aren't lost.
     const prev = liveRef.current
     const next: WorkflowStarted = prev.run_id === started.run_id
       ? {
@@ -247,14 +247,14 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
         // Keep the known id if one response omits it while the gate is still open.
         pending_approval_id: run.pending_approval_id
           ?? (stillWaiting ? base.pending_approval_id : undefined),
-        // Same for the produced work — keep showing it while the gate is open.
+        // Same for the produced work - keep showing it while the gate is open.
         pending_review: stillWaiting
           ? (run.pending_review ?? base.pending_review)
           : undefined,
       }
       liveRef.current = next
       setLive(next)
-      onUpdate?.(next)   // async context, not during render — safe
+      onUpdate?.(next)   // async context, not during render - safe
       setAudit(run.audit_trail ?? [])
     } catch {
       // keep last state
@@ -267,14 +267,14 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
     try {
       const token = await getToken()
       if (!token) return
-      // The id may not have reached the panel yet — resolve it from the run itself.
+      // The id may not have reached the panel yet - resolve it from the run itself.
       let approvalId = liveRef.current.pending_approval_id
       if (!approvalId && liveRef.current.run_id) {
         const run = await workflowsApi.getRun(token, liveRef.current.run_id)
         approvalId = run.pending_approval_id
       }
       if (!approvalId) {
-        setApprovalError('Approval not ready yet — try again in a moment.')
+        setApprovalError('Approval not ready yet - try again in a moment.')
         return
       }
       await approvalsApi.review(token, approvalId, status, feedback)
@@ -283,8 +283,8 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
     } catch {
       setApprovalError(
         status === 'approved'
-          ? "Couldn't approve — try again."
-          : "Couldn't send rejection — try again.",
+          ? "Couldn't approve - try again."
+          : "Couldn't send rejection - try again.",
       )
     } finally {
       setApprovalBusy(null)
@@ -444,7 +444,7 @@ export default function WorkflowRunPanel({ started, onClose, onUpdate }: Props) 
                   <span className="font-medium text-[#9CA3AF]">
                     {entry.action_type.replace(/_/g, ' ')}
                   </span>
-                  {' — '}{entry.summary}
+                  {' - '}{entry.summary}
                 </li>
               ))}
             </ul>

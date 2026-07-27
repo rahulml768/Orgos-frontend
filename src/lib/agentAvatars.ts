@@ -1,10 +1,10 @@
 /**
- * Map a live agent (from the departments API — which only gives us name + role) to one
+ * Map a live agent (from the departments API - which only gives us name + role) to one
  * of the portrait images already shipped in /public/agents. The marketing roster is the
  * source of truth for slug↔role↔name, so we build the lookup from it rather than keeping
  * a second copy in sync.
  *
- * Match order: role first (roles are unique across the roster — "Content Writer" →
+ * Match order: role first (roles are unique across the roster - "Content Writer" →
  * blake), then name (Reese/Noa/Jordan repeat across departments, so name is the weaker
  * key). No match → null, and the caller falls back to initials. A company can rename its
  * agents, so a missing avatar is normal, not a bug.
@@ -43,11 +43,11 @@ export function agentAvatar(name?: string | null, role?: string | null): string 
   return null
 }
 
-/** Alex's portrait — the CEO / chief of staff, always available. */
+/** Alex's portrait - the CEO / chief of staff, always available. */
 export const alexAvatar = avatarUrl(ALEX.slug)
 
 /** Portrait URL from a slug the BACKEND assigned (the authoritative source), or null.
- *  Prefer this over the role guess above — the backend knows the real agent, even a
+ *  Prefer this over the role guess above - the backend knows the real agent, even a
  *  renamed or custom one, where role-matching would miss. */
 export function avatarFromSlug(slug?: string | null): string | null {
   return slug ? avatarUrl(slug) : null

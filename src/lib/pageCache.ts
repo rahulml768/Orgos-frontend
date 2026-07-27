@@ -12,7 +12,7 @@
  *   const [loading, setLoading] = useState(!cached)   // spinner only on first ever visit
  *   ... after fetch: setPageCache(CK, data)
  *
- * Lives for the browser session only (module scope) — a hard refresh starts clean.
+ * Lives for the browser session only (module scope) - a hard refresh starts clean.
  */
 
 const cache = new Map<string, unknown>()

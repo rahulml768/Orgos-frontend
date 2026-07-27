@@ -14,7 +14,7 @@ export function canAccessAlex(access: WorkspaceAccess | null | undefined): boole
   return can(access, 'chat.alex')
 }
 
-/** Company-wide token/cost metrics — owners/admins only (not department managers). */
+/** Company-wide token/cost metrics - owners/admins only (not department managers). */
 export function canAccessMetrics(access: WorkspaceAccess | null | undefined): boolean {
   if (!access) return true
   return Boolean(access.is_full_access)
