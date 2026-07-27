@@ -14,6 +14,7 @@ export type SeoIssuePreview = {
   title: string
   category?: string
   severity?: string
+  priority?: string
   status?: string
   score_impact?: number
   recommendation?: string
@@ -24,6 +25,7 @@ export type SeoIssuePreview = {
   effort?: string
   affected_pages?: string[]
   schema_code?: string | null
+  owner?: string
   detected_by?: TeamRef
   verified_by?: TeamRef
   ready_for?: string
@@ -39,6 +41,16 @@ export type SeoCategory = {
   status?: string
   present?: Array<{ title: string; detail?: string }>
   issues?: Array<{ title: string; detail?: string; severity?: string }>
+}
+
+export type SeoActionPlanItem = {
+  priority?: string
+  category?: string
+  action?: string
+  effort?: string
+  owner?: string
+  impact?: string
+  severity?: string
 }
 
 export type SeoPreview = {
@@ -58,6 +70,7 @@ export type SeoPreview = {
   strengths?: string[]
   gaps?: string[]
   issues?: SeoIssuePreview[]
+  action_plan?: SeoActionPlanItem[]
   meta?: { host?: string; pages_audited?: number; audit_date?: string; url?: string }
   team?: { detected_by?: TeamRef; verified_by?: TeamRef }
   deep_dive_available?: boolean
@@ -376,7 +389,10 @@ function IssueRow({
   const [open, setOpen] = useState(defaultOpen)
   const tone = severityTone(issue.severity || issue.status)
   return (
-    <div className="overflow-hidden rounded-xl border border-[#E8ECF1] bg-white">
+    <div
+      className="overflow-hidden rounded-xl border border-[#E8ECF1] bg-white"
+      style={{ borderLeftWidth: 5, borderLeftColor: tone.fg }}
+    >
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
@@ -392,8 +408,10 @@ function IssueRow({
           <p className="text-sm font-semibold text-[#0F172A]">{issue.title}</p>
           <p className="mt-0.5 text-[11px] text-[#64748B]">
             {issue.category || 'SEO'}
+            {issue.priority ? ` · ${issue.priority}` : ''}
             {issue.score_impact != null ? ` · +${issue.score_impact} potential` : ''}
             {issue.effort ? ` · ${issue.effort}` : ''}
+            {issue.owner || issue.ready_for ? ` · ${issue.owner || issue.ready_for}` : ''}
           </p>
         </div>
         <span className="text-[11px] font-medium text-[#1D4ED8]">
@@ -417,31 +435,162 @@ function IssueRow({
           ) : null}
           {(issue.fix_steps || []).length > 0 ? (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">Recommended fix</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">Fix</p>
               <ol className="mt-1 list-decimal space-y-1 pl-4">
                 {(issue.fix_steps || []).map((s, i) => <li key={i}>{s}</li>)}
               </ol>
             </div>
           ) : issue.recommendation ? (
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">Recommended fix</p>
+              <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">Fix</p>
               <p className="mt-1 leading-relaxed">{issue.recommendation}</p>
             </div>
           ) : null}
           {issue.schema_code ? (
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">Schema snippet</p>
+                <p className="text-[10px] font-bold uppercase tracking-wide text-[#94A3B8]">Recommended JSON-LD</p>
                 <CopyButton text={issue.schema_code} />
               </div>
               <pre className="overflow-x-auto rounded-lg bg-[#0F172A] p-3 text-[11px] text-[#E2E8F0]">{issue.schema_code}</pre>
             </div>
+          ) : null}
+          {issue.impact ? (
+            <p className="text-[12px] font-semibold text-[#1D4ED8]">☑ Impact: {issue.impact}</p>
           ) : null}
           <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-[#E8ECF1] pt-2 text-[11px] text-[#64748B]">
             {issue.detected_by?.name ? <span>Detected by <strong>{issue.detected_by.name}</strong></span> : null}
           </div>
         </div>
       ) : null}
+    </div>
+  )
+}
+
+function OpenReportButton({ file, label = 'Open Report' }: { file?: DeliverableFile; label?: string }) {
+  const { getToken } = useAuthToken()
+  const [busy, setBusy] = useState(false)
+  if (!file?.report_id || !file?.name) return null
+  const isExternal = Boolean(file.url?.startsWith('http'))
+
+  const onClick = async () => {
+    if (busy) return
+    if (isExternal && file.url) {
+      window.open(file.url, '_blank', 'noopener,noreferrer')
+      return
+    }
+    const tab = window.open('', '_blank')
+    setBusy(true)
+    try {
+      const token = await getToken()
+      if (!token) { tab?.close(); return }
+      const path = `${API_BASE.replace(/\/$/, '')}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
+      const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
+      if (!res.ok) throw new Error('open failed')
+      const blob = await res.blob()
+      const objectUrl = URL.createObjectURL(blob)
+      if (tab) {
+        tab.location.href = objectUrl
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+      }
+    } catch {
+      tab?.close()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => { void onClick() }}
+      disabled={busy}
+      className="inline-flex items-center gap-2 rounded-lg bg-[#0B1F3A] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#123458] disabled:opacity-60"
+    >
+      <ExternalLink size={14} />
+      {busy ? 'Opening…' : label}
+    </button>
+  )
+}
+
+/** Compact chat card — full colorful report opens via button, not inline. */
+function SeoChatSummary({
+  preview,
+  file,
+  onAskDeepDive,
+}: {
+  preview: SeoPreview
+  file?: DeliverableFile
+  onAskDeepDive?: () => void
+}) {
+  const isDeep = preview.variant === 'seo_deep_dive'
+  const counts = preview.counts || {}
+  const highlights = isDeep
+    ? (preview.action_plan || []).slice(0, 3).map(a => a.action || '').filter(Boolean)
+    : [
+        ...(preview.gaps || []).slice(0, 2),
+        ...(preview.quick_wins || []).slice(0, 1).map(q => q.title),
+      ].filter(Boolean)
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-white shadow-sm">
+      <div className="flex flex-wrap items-center gap-4 bg-[#0B1F3A] px-4 py-4 text-white">
+        <div
+          className="grid h-16 w-16 place-content-center rounded-full border-[5px] text-center"
+          style={{ borderColor: scoreColor(preview.overall ?? 0) }}
+        >
+          <span className="text-xl font-extrabold leading-none">{preview.overall ?? 0}</span>
+          <span className="text-[9px] text-white/60">/100</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/50">
+            {isDeep ? 'SEO Deep Dive ready' : 'SEO Executive summary'}
+          </p>
+          <h3 className="truncate text-[15px] font-bold">{preview.title || 'SEO Audit'}</h3>
+          <p className="mt-0.5 text-[12px] text-white/65">
+            {preview.overall_label || 'Scored'}
+            {counts.critical != null ? ` · ${counts.critical} critical` : ''}
+            {counts.warnings != null ? ` · ${counts.warnings} warnings` : ''}
+            {preview.meta?.pages_audited != null ? ` · ${preview.meta.pages_audited} pages` : ''}
+          </p>
+        </div>
+        <OpenReportButton file={file} label={isDeep ? 'Open Deep Dive' : 'Open Report'} />
+      </div>
+
+      <div className="space-y-3 px-4 py-3">
+        {preview.summary_blurb ? (
+          <p className="text-[13px] leading-relaxed text-[#475569]">{preview.summary_blurb}</p>
+        ) : null}
+        {highlights.length > 0 ? (
+          <ul className="space-y-1.5">
+            {highlights.map((h, i) => (
+              <li key={i} className="flex gap-2 text-[12px] text-[#334155]">
+                <span className="font-bold text-[#0B1F3A]">•</span>
+                <span>{h}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {!isDeep && preview.deep_dive_available && onAskDeepDive ? (
+          <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-3">
+            <p className="text-[12px] font-semibold text-[#0F172A]">Want the Deep Dive report?</p>
+            <p className="mt-1 text-[11px] text-[#64748B]">
+              Evidence, Core Web Vitals cards, prioritized fixes, and JSON-LD snippets — Monday-style.
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={onAskDeepDive}
+                className="rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#123458]"
+              >
+                Yes, show Deep Dive
+              </button>
+              <span className="self-center text-[11px] text-[#94A3B8]">or say “No, executive is enough”</span>
+            </div>
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }
@@ -455,84 +604,8 @@ export function SeoExecutiveReport({
   file?: DeliverableFile
   onAskDeepDive?: () => void
 }) {
-  const categories = preview.categories || []
-  const counts = preview.counts || {}
-  const scoreCats = categories.length
-    ? categories
-    : (preview.scores || []).map(s => ({
-        id: s.label, name: s.label, score: s.value, status: s.status, present: [], issues: [],
-      }))
-
-  return (
-    <div className="overflow-hidden rounded-2xl border border-[#DCE3EC] bg-[#F3F4F6] shadow-sm">
-      {/* Header — Monday dark bar */}
-      <div className="bg-[#0B1F3A] px-5 py-5 text-white">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/55">Comprehensive SEO Audit Report</p>
-            <h3 className="mt-1 text-xl font-bold tracking-tight">{preview.title || 'SEO Audit'}</h3>
-            <p className="mt-1 text-sm text-white/70">{preview.subtitle}</p>
-            <div className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1 text-[11px] text-white/65 sm:grid-cols-4">
-              {preview.meta?.url || preview.meta?.host ? (
-                <div>
-                  <p className="text-white/45">Target URL</p>
-                  <p className="truncate font-medium text-white/90">{preview.meta?.url || preview.meta?.host}</p>
-                </div>
-              ) : null}
-              {preview.meta?.audit_date ? (
-                <div>
-                  <p className="text-white/45">Audit Date</p>
-                  <p className="font-medium text-white/90">{preview.meta.audit_date}</p>
-                </div>
-              ) : null}
-              {preview.meta?.pages_audited != null ? (
-                <div>
-                  <p className="text-white/45">Pages</p>
-                  <p className="font-medium text-white/90">{preview.meta.pages_audited} audited</p>
-                </div>
-              ) : null}
-              <div>
-                <p className="text-white/45">Issues</p>
-                <p className="font-medium text-white/90">
-                  {counts.critical ?? 0} critical · {counts.warnings ?? 0} warnings
-                </p>
-              </div>
-            </div>
-          </div>
-          <div className="flex flex-col items-end gap-2">
-            <ScoreRing score={preview.overall ?? 0} label={preview.overall_label} />
-            {preview.grade ? (
-              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold">Grade {preview.grade}</span>
-            ) : null}
-            <DownloadHtml file={file} dark />
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-4 p-4">
-        <ScoreStrip categories={scoreCats} />
-
-        {categories.filter(c => c.id !== 'overall').map(cat => (
-          <CategorySectionCard key={cat.id || cat.name} cat={cat} />
-        ))}
-
-        <ExecutiveSummaryBoxes preview={preview} />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8ECF1] bg-white px-4 py-3">
-        <TeamLine preview={preview} />
-        {preview.deep_dive_available && onAskDeepDive ? (
-          <button
-            type="button"
-            onClick={onAskDeepDive}
-            className="rounded-lg bg-[#0B1F3A] px-3 py-2 text-xs font-semibold text-white hover:bg-[#123458]"
-          >
-            View Deep Dive report →
-          </button>
-        ) : null}
-      </div>
-    </div>
-  )
+  // Kept for downloads / modal reuse — full Monday layout lives in the HTML report.
+  return <SeoChatSummary preview={preview} file={file} onAskDeepDive={onAskDeepDive} />
 }
 
 export function SeoDeepDiveReport({
@@ -544,6 +617,7 @@ export function SeoDeepDiveReport({
 }) {
   const issues = preview.issues || []
   const categories = preview.categories || []
+  const plan = preview.action_plan || []
   const sorted = useMemo(
     () => [...issues].sort((a, b) => {
       const rank = (s?: string) => ({ critical: 0, warning: 1, info: 2 }[(s || '').toLowerCase()] ?? 3)
@@ -563,28 +637,58 @@ export function SeoDeepDiveReport({
           </div>
           <div className="flex flex-col items-end gap-2">
             <ScoreRing score={preview.overall ?? 0} label={preview.overall_label} />
+            <OpenReportButton file={file} label="Open Full Report" />
             <DownloadHtml file={file} dark />
           </div>
         </div>
       </div>
 
       <div className="space-y-4 p-4">
-        {categories.length > 0 ? (
-          <>
-            <ScoreStrip categories={categories} />
-            {categories.filter(c => c.id !== 'overall').map(cat => (
-              <CategorySectionCard key={cat.id || cat.name} cat={cat} />
-            ))}
-          </>
+        {categories.length > 0 ? <ScoreStrip categories={categories} /> : null}
+
+        {plan.length > 0 ? (
+          <div className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white">
+            <div className="border-b border-[#F1F5F9] px-4 py-3">
+              <h4 className="text-[14px] font-bold text-[#0F172A]">🚀 Prioritized Action Plan</h4>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-left text-[12px]">
+                <thead className="bg-[#F8FAFC] text-[10px] uppercase tracking-wide text-[#64748B]">
+                  <tr>
+                    <th className="px-3 py-2">Priority</th>
+                    <th className="px-3 py-2">Category</th>
+                    <th className="px-3 py-2">Action</th>
+                    <th className="px-3 py-2">Owner</th>
+                    <th className="px-3 py-2">Effort</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.map((p, i) => (
+                    <tr key={i} className="border-t border-[#F1F5F9]">
+                      <td className="px-3 py-2 font-bold">{p.priority}</td>
+                      <td className="px-3 py-2">{p.category}</td>
+                      <td className="px-3 py-2">{p.action}</td>
+                      <td className="px-3 py-2">{p.owner}</td>
+                      <td className="px-3 py-2">{p.effort}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         ) : null}
 
         <div className="space-y-2">
           <p className="text-[11px] font-bold uppercase tracking-wide text-[#64748B]">
             All issues · tap to expand
           </p>
-          {sorted.map((i, idx) => (
+          {sorted.length ? sorted.map((i, idx) => (
             <IssueRow key={i.id || idx} issue={i} defaultOpen={idx === 0} />
-          ))}
+          )) : (
+            <p className="rounded-xl border border-[#E8ECF1] bg-white px-4 py-6 text-sm text-[#64748B]">
+              No implementation issues were flagged for this audit run.
+            </p>
+          )}
         </div>
       </div>
 
@@ -615,20 +719,19 @@ export function SeoAuditReports({
         || (p.variant === 'seo_deep_dive' && /deep/i.test(f.name || f.title || ''))
     })
 
+  // Prefer showing one summary card per level — never dump the full Monday report inline.
   return (
-    <div className="space-y-4">
-      {previews.map((p, i) =>
-        p.variant === 'seo_deep_dive' ? (
-          <SeoDeepDiveReport key={`${p.variant}-${i}`} preview={p} file={fileFor(p)} />
-        ) : (
-          <SeoExecutiveReport
-            key={`${p.variant}-${i}`}
-            preview={p}
-            file={fileFor(p)}
-            onAskDeepDive={p.deep_dive_available ? onAskDeepDive : undefined}
-          />
-        ),
-      )}
+    <div className="space-y-3">
+      {previews.map((p, i) => (
+        <SeoChatSummary
+          key={`${p.variant}-${i}`}
+          preview={p}
+          file={fileFor(p)}
+          onAskDeepDive={
+            p.variant === 'seo_executive' && p.deep_dive_available ? onAskDeepDive : undefined
+          }
+        />
+      ))}
     </div>
   )
 }
