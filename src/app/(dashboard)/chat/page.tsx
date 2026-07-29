@@ -271,6 +271,12 @@ function ChatPageInner() {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const stepIdRef = useRef(0)
   const prevLoadingRef = useRef(false)
+  // Guards the narrow window between send() starting and `loading` actually flipping
+  // true - a double Enter/double-click fired in that window bypassed the `loading`
+  // queue-guard below entirely (it isn't true yet) and each concurrent call
+  // independently created its own new session for the SAME first message. Measured
+  // live: 3 sessions created ~1s apart from one submission.
+  const creatingSessionRef = useRef(false)
   // Marks that an abort was user-initiated (Stop) so the catch treats it as a clean stop
   // (keep the partial reply) rather than a dropped connection to recover. The controller
   // itself lives in the module-level runAbortControllers map, keyed by session.
@@ -641,7 +647,13 @@ function ChatPageInner() {
 
     let targetId = sessionId
     if (!targetId) {
-      targetId = await createSessionStore(token)
+      if (creatingSessionRef.current) return
+      creatingSessionRef.current = true
+      try {
+        targetId = await createSessionStore(token)
+      } finally {
+        creatingSessionRef.current = false
+      }
       if (!targetId) return
       router.push(`/chat/${targetId}`)
     }
