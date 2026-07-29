@@ -38,6 +38,7 @@ import {
   WebinarDeliverablePreview,
   buildWebinarPreview,
 } from '@/components/features/chat/WebinarDeliverablePreview'
+import { SeoAuditReports, collectSeoPreviews } from '@/components/features/chat/SeoAuditReport'
 import { stripDsmlMarkup, isDsmlNoise } from '@/lib/stripDsml'
 import { ROUTES } from '@/lib/constants'
 import Link from 'next/link'
@@ -1675,12 +1676,23 @@ function filesFromActions(actions?: ActionTaken[]): DeliverableFile[] {
   const seen = new Set<string>()
   const out: DeliverableFile[] = []
   for (const a of actions) {
-    if (a.type !== 'department_delegated') continue
+    // Files land on department_delegated OR directly on site_audit / deep_dive actions.
+    if (a.type !== 'department_delegated'
+        && a.type !== 'site_audit'
+        && a.type !== 'seo_audit_deep_dive'
+        && a.type !== 'deliverable_created') continue
     for (const f of a.files ?? []) {
       const key = f.url?.startsWith('http') ? f.url : `${f.report_id}/${f.name}`
       if (f.url && !seen.has(key)) {
         seen.add(key)
-        out.push(f)
+        // Bubble SEO preview from the parent action when the file entry lacks it.
+        const enriched: DeliverableFile = { ...f }
+        if (!enriched.seo_preview && a.seo_preview) {
+          enriched.seo_preview = a.seo_preview
+          enriched.report_variant = a.report_variant || enriched.report_variant
+          enriched.deep_dive_available = a.deep_dive_available ?? enriched.deep_dive_available
+        }
+        out.push(enriched)
       }
     }
   }
@@ -1955,7 +1967,9 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
       const path = `${API_BASE}/deliverables/${file.report_id}/${encodeURIComponent(file.name)}`
       const res = await fetch(path, { headers: { Authorization: `Bearer ${token}` } })
       if (!res.ok) throw new Error('download failed')
-      const blob = await res.blob()
+      const blob = isReport
+        ? new Blob([await res.text()], { type: 'text/html;charset=utf-8' })
+        : await res.blob()
       const objectUrl = URL.createObjectURL(blob)
       if (isReport && tab) {
         tab.location.href = objectUrl
@@ -2115,6 +2129,7 @@ function Message({
   const vizActions = (msg.actions ?? []).filter(a => a.type === 'visualization' && a.spec)
   const generatedAssets = assetsFromActions(msg.actions)
   const deliverableFiles = filesFromActions(msg.actions)
+  const seoPreviews = collectSeoPreviews(msg.actions, deliverableFiles)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
   const teamCredits = creditsFromActions(msg.actions)
   const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik AI')
@@ -2247,11 +2262,26 @@ function Message({
           ) : (
             <>
               <GeneratedAssetsGallery assets={generatedAssets} />
-              <TeamDeliverables sections={teamDeliverables} />
+              {seoPreviews.length === 0 ? <TeamDeliverables sections={teamDeliverables} /> : null}
             </>
           )}
-          <DeliverableFiles files={deliverableFiles} />
-          {!isUser && nextStepOptions && (
+          {seoPreviews.length > 0 ? (
+            <SeoAuditReports
+              actions={msg.actions}
+              files={deliverableFiles}
+              onAskDeepDive={() => onQuickReply?.('Yes, show the Deep Dive report')}
+              onDeclineDeepDive={() => onQuickReply?.('No, executive report is enough')}
+            />
+          ) : null}
+          <DeliverableFiles files={seoPreviews.length > 0
+            ? deliverableFiles.filter(f => {
+                const v = (f as DeliverableFile).report_variant
+                  || ((f as DeliverableFile).seo_preview as { variant?: string } | undefined)?.variant
+                return v !== 'seo_executive' && v !== 'seo_deep_dive'
+                  && !/seo.*(executive|deep)/i.test(f.name || '')
+              })
+            : deliverableFiles} />
+          {!isUser && nextStepOptions && seoPreviews.length === 0 && (
             <ClarifyOptions options={nextStepOptions} onQuickReply={onQuickReply} />
           )}
         </div>

@@ -18,9 +18,14 @@ export interface GeneratedAsset {
 export interface DeliverableFile {
   report_id: string
   name: string
+  title?: string
   format?: string
   size_bytes?: number
   url: string
+  report_type?: string
+  report_variant?: string
+  seo_preview?: Record<string, unknown>
+  deep_dive_available?: boolean
 }
 
 export interface ActionTaken {
@@ -59,6 +64,12 @@ export interface ActionTaken {
   // visualization - canonical spec built by the backend (validated again client-side)
   viz_type?: string
   spec?: Record<string, unknown>
+  // SEO two-level reports
+  report_variant?: string
+  seo_preview?: Record<string, unknown>
+  deep_dive_available?: boolean
+  report_id?: string
+  url?: string
 }
 
 export interface PendingAction {
