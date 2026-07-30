@@ -1945,7 +1945,15 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
   const [busy, setBusy] = useState(false)
   const isExternal = Boolean(file.url?.startsWith('http'))
   // An HTML report OPENS as a rendered web page (agency-style deliverable), not a download.
-  const isReport = file.format === 'html' || file.name.toLowerCase().endsWith('.html')
+  // The FILENAME decides, not `format`: a chip carrying format:'html' with an .xlsx name
+  // (formats can be stale or crossed when several manifests share a report folder) made
+  // this fetch the spreadsheet and wrap it in a text/html blob, so clicking it opened a
+  // tab full of raw ZIP bytes ("PK...docProps/app.xml") instead of downloading the file.
+  // `format` is only consulted when the name carries no extension to judge by.
+  const fileExt = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase()
+  const isReport = fileExt
+    ? fileExt === 'html' || fileExt === 'htm'
+    : file.format === 'html'
   const Icon = isReport ? ExternalLink : fileIconFor(file.format, file.name)
 
   const handleClick = async () => {
