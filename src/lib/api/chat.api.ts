@@ -28,6 +28,21 @@ export interface DeliverableFile {
   deep_dive_available?: boolean
 }
 
+/**
+ * Whether a deliverable opens as a rendered web page rather than downloading.
+ *
+ * The FILENAME decides, not `format`. Several manifests can share one report folder,
+ * so a chip can carry format:'html' next to an .xlsx name - and a spreadsheet read as
+ * text and wrapped in a text/html blob opens a tab full of raw ZIP bytes
+ * ("PK..docProps/app.xml"). `format` is consulted only when the name has no extension
+ * to judge by. Every place that opens a deliverable shares this rule; the same bug
+ * has now appeared twice in two components that each decided it for themselves.
+ */
+export function opensAsWebPage(file: { name?: string; format?: string }): boolean {
+  const ext = (file.name?.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase()
+  return ext ? ext === 'html' || ext === 'htm' : file.format === 'html'
+}
+
 export interface ActionTaken {
   type: string
   task_id?: string

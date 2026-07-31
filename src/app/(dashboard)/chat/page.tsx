@@ -8,7 +8,7 @@ import { canAccessAlex } from '@/lib/auth/permissions'
 import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
-import { chatApi, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
+import { chatApi, opensAsWebPage, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
@@ -1945,15 +1945,9 @@ function DeliverableFileChip({ file }: { file: DeliverableFile }) {
   const [busy, setBusy] = useState(false)
   const isExternal = Boolean(file.url?.startsWith('http'))
   // An HTML report OPENS as a rendered web page (agency-style deliverable), not a download.
-  // The FILENAME decides, not `format`: a chip carrying format:'html' with an .xlsx name
-  // (formats can be stale or crossed when several manifests share a report folder) made
-  // this fetch the spreadsheet and wrap it in a text/html blob, so clicking it opened a
-  // tab full of raw ZIP bytes ("PK...docProps/app.xml") instead of downloading the file.
-  // `format` is only consulted when the name carries no extension to judge by.
-  const fileExt = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || '').toLowerCase()
-  const isReport = fileExt
-    ? fileExt === 'html' || fileExt === 'htm'
-    : file.format === 'html'
+  // Shared with the SEO audit card so both cannot drift - see opensAsWebPage for why the
+  // filename decides this and `format` does not.
+  const isReport = opensAsWebPage(file)
   const Icon = isReport ? ExternalLink : fileIconFor(file.format, file.name)
 
   const handleClick = async () => {

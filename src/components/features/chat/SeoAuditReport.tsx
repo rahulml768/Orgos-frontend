@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, Copy, Check, Download, ExternalLink } from 'lucide-react'
 import type { ActionTaken, DeliverableFile } from '@/lib/api/chat.api'
+import { opensAsWebPage } from '@/lib/api/chat.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
@@ -479,7 +480,11 @@ function OpenReportButton({ file, label = 'Open Report' }: { file?: DeliverableF
       window.open(file.url, '_blank', 'noopener,noreferrer')
       return
     }
-    const tab = window.open('', '_blank')
+    // Only a web page gets opened in a tab. Anything else is a file and downloads -
+    // reading a spreadsheet with res.text() both corrupts it and, wrapped in a
+    // text/html blob, renders its raw ZIP bytes as a page.
+    const asPage = opensAsWebPage(file)
+    const tab = asPage ? window.open('', '_blank') : null
     setBusy(true)
     try {
       const token = await getToken()
@@ -489,12 +494,21 @@ function OpenReportButton({ file, label = 'Open Report' }: { file?: DeliverableF
       if (!res.ok) throw new Error('open failed')
       // Force an HTML MIME type. Some deployments/proxies return octet-stream even
       // though the endpoint says inline, which makes the blob URL download instead.
-      const body = await res.text()
-      const blob = new Blob([body], { type: 'text/html;charset=utf-8' })
+      const blob = asPage
+        ? new Blob([await res.text()], { type: 'text/html;charset=utf-8' })
+        : await res.blob()
       const objectUrl = URL.createObjectURL(blob)
-      if (tab) {
+      if (asPage && tab) {
         tab.location.href = objectUrl
         setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
+      } else {
+        const link = document.createElement('a')
+        link.href = objectUrl
+        link.download = file.name
+        document.body.appendChild(link)
+        link.click()
+        link.remove()
+        URL.revokeObjectURL(objectUrl)
       }
     } catch {
       tab?.close()
@@ -726,8 +740,12 @@ export function SeoAuditReports({
   const previews = collectSeoPreviews(actions, files)
   if (!previews.length) return null
 
+  // This card fronts a styled HTML audit, so only a web page can be the file behind it.
+  // Without that filter the loose name match below ("deep", "executive") would happily
+  // bind the card to a spreadsheet sharing the report folder, and "Open Deep Dive"
+  // opened the .xlsx. No matching page means no button, which beats opening the wrong file.
   const fileFor = (p: SeoPreview) =>
-    (files || []).find(f => {
+    (files || []).filter(opensAsWebPage).find(f => {
       const ff = f as DeliverableFile & { seo_preview?: SeoPreview; report_variant?: string }
       return ff.seo_preview?.variant === p.variant || ff.report_variant === p.variant
         || (p.variant === 'seo_executive' && /executive/i.test(f.name || f.title || ''))
