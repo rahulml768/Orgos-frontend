@@ -38,7 +38,8 @@ export type SeoCategory = {
   name: string
   icon?: string
   index?: number
-  score: number
+  /** null when the category's measurement did not run — render it as unmeasured, not 0. */
+  score: number | null
   status?: string
   present?: Array<{ title: string; detail?: string }>
   issues?: Array<{ title: string; detail?: string; severity?: string }>
@@ -230,14 +231,20 @@ function ScoreStrip({ categories }: { categories: SeoCategory[] }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-4">
       {show.map(c => {
-        const col = scoreColor(c.score)
+        // A null score means the check never ran. Rendering it as a number would state a
+        // verdict nobody reached - User Experience was showing a flat 50 when PageSpeed
+        // simply had not responded.
+        const measured = c.score != null
+        const col = c.score != null ? scoreColor(c.score) : '#94A3B8'
         return (
           <div
             key={c.id || c.name}
             className="rounded-xl border bg-white px-3 py-3 text-center shadow-sm"
             style={{ borderColor: `${col}44` }}
           >
-            <p className="text-2xl font-extrabold tabular-nums" style={{ color: col }}>{c.score}</p>
+            <p className="text-2xl font-extrabold tabular-nums" style={{ color: col }}>
+              {measured ? c.score : '—'}
+            </p>
             <p className="mt-1 text-[11px] font-semibold text-[#1B2430]">{c.name}</p>
             <p className="mt-0.5 text-[10px] font-medium" style={{ color: col }}>{c.status}</p>
           </div>
@@ -250,7 +257,8 @@ function ScoreStrip({ categories }: { categories: SeoCategory[] }) {
 /** Monday-style category card: What's Present | Issues Found */
 function CategorySectionCard({ cat }: { cat: SeoCategory }) {
   if (cat.id === 'overall') return null
-  const col = scoreColor(cat.score)
+  const measured = cat.score != null
+  const col = cat.score != null ? scoreColor(cat.score) : '#94A3B8'
   const present = cat.present || []
   const issues = cat.issues || []
   return (
@@ -262,9 +270,9 @@ function CategorySectionCard({ cat }: { cat: SeoCategory }) {
         </h4>
         <span
           className="rounded-full px-2.5 py-1 text-[11px] font-bold"
-          style={{ background: scorePillBg(cat.score), color: col }}
+          style={{ background: cat.score != null ? scorePillBg(cat.score) : '#F1F5F9', color: col }}
         >
-          Score: {cat.score}/100
+          {measured ? `Score: ${cat.score}/100` : 'Not measured'}
         </span>
       </div>
       <div className="grid gap-0 md:grid-cols-2">
