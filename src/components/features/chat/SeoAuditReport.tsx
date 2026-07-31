@@ -339,7 +339,10 @@ function ExecutiveSummaryBoxes({ preview }: { preview: SeoPreview }) {
       items: (preview.quick_wins || []).map(q => q.title),
     },
     {
-      title: 'Long-Term Wins',
+      // Outstanding issues that need more than a week - not achievements, despite the
+      // payload key. Titled "Long-Term Wins" this listed "Reduce unused JavaScript" and
+      // "Thin content detected" as things the site had won.
+      title: 'Longer-Term Fixes',
       tone: 'blue' as const,
       items: preview.long_term_wins || [],
     },
