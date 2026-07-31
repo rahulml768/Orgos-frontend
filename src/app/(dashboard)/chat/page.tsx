@@ -1681,13 +1681,21 @@ function filesFromActions(actions?: ActionTaken[]): DeliverableFile[] {
         && a.type !== 'site_audit'
         && a.type !== 'seo_audit_deep_dive'
         && a.type !== 'deliverable_created') continue
-    for (const f of a.files ?? []) {
+    const files = a.files ?? []
+    for (const f of files) {
       const key = f.url?.startsWith('http') ? f.url : `${f.report_id}/${f.name}`
       if (f.url && !seen.has(key)) {
         seen.add(key)
-        // Bubble SEO preview from the parent action when the file entry lacks it.
+        // Bubble the SEO preview down from the action only when this delegation produced
+        // ONE report, so there is no doubt which file it describes. A delegation that
+        // fanned out - analytics, a competitor dossier and an SEO audit in one run - hoists
+        // the audit's preview to the action, and stamping it on every file marked the
+        // dossier and the GA4 report as seo_executive too. They were then filtered out as
+        // "already shown as a card", so a run that produced four deliverables surfaced one.
+        // The backend sets seo_preview on the file it belongs to; with several files that
+        // per-file value is the only trustworthy one.
         const enriched: DeliverableFile = { ...f }
-        if (!enriched.seo_preview && a.seo_preview) {
+        if (!enriched.seo_preview && a.seo_preview && files.length === 1) {
           enriched.seo_preview = a.seo_preview
           enriched.report_variant = a.report_variant || enriched.report_variant
           enriched.deep_dive_available = a.deep_dive_available ?? enriched.deep_dive_available
