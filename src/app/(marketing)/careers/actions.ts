@@ -19,6 +19,9 @@ export type ApplyFormState = {
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
 
+/** Matches the cap the backend enforces - the message here is just the kinder one. */
+const MAX_RESUME_BYTES = 10 * 1024 * 1024
+
 export async function submitApplication(
   _prev: ApplyFormState,
   formData: FormData,
@@ -47,20 +50,32 @@ export async function submitApplication(
     .map(v => String(v ?? '').trim())
     .filter(Boolean)
 
+  const resume = formData.get('resume')
+  const hasResume = resume instanceof File && resume.size > 0
+  if (hasResume && resume.size > MAX_RESUME_BYTES) {
+    // Caught here so an oversized file is refused before it is uploaded twice - once to
+    // this action, once onward to the API.
+    return { ok: false, message: `Please attach a résumé under ${MAX_RESUME_BYTES / (1024 * 1024)} MB.` }
+  }
+
+  // Sent as a form rather than JSON because of the file: a résumé is the one part of an
+  // application that cannot travel as a string.
+  const payload = new FormData()
+  payload.set('name', name)
+  payload.set('email', email)
+  payload.set('phone', String(formData.get('phone') ?? '').trim())
+  payload.set('location', String(formData.get('location') ?? '').trim())
+  payload.set('cover_note', String(formData.get('cover_note') ?? '').trim())
+  for (const link of links) payload.append('links', link)
+  if (hasResume) payload.set('resume', resume, resume.name)
+
   try {
     const res = await fetch(
       `${API}/hiring/public/${encodeURIComponent(company)}/jobs/${encodeURIComponent(slug)}/apply`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          email,
-          phone: String(formData.get('phone') ?? '').trim(),
-          location: String(formData.get('location') ?? '').trim(),
-          links,
-          cover_note: String(formData.get('cover_note') ?? '').trim(),
-        }),
+        // No Content-Type header: fetch sets it, with the multipart boundary attached.
+        body: payload,
         cache: 'no-store',
       },
     )

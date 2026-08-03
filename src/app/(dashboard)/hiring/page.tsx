@@ -10,13 +10,18 @@ import {
   type Entitlement,
   type HireKind,
   type HireType,
+  type TalentSummary,
+  type TalentHistory,
+  type HiringAnalytics,
 } from '@/lib/api/hiring.api'
+import { HiringAnalyticsPanel } from './HiringAnalytics'
 import { departmentsApi, type DepartmentOverview } from '@/lib/api/departments.api'
 import { companyApi } from '@/lib/api/company.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import {
   Briefcase, Users, Bot, DollarSign, Plus, RefreshCw, X,
-  PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck, Globe, ExternalLink,
+  PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck, Globe, ExternalLink, FileText,
+  History, Search, BarChart3,
 } from 'lucide-react'
 import { SITE } from '@/lib/site'
 import { scrollPage, pageContainer, pagePad, btnSecondary, btnPrimary } from '@/components/layout/responsive'
@@ -87,6 +92,13 @@ export default function HiringPage() {
   const [publishing, setPublishing] = useState<Requisition | null>(null)
   // This workspace's own public address - every careers link on this page is built from it.
   const [companySlug, setCompanySlug] = useState<string | null>(null)
+  // Talent pool: "have we seen this person before?" - searched on the server because it
+  // covers everyone ever met, not just the listings currently loaded on this page.
+  const [talentQuery, setTalentQuery] = useState('')
+  const [talentResults, setTalentResults] = useState<TalentSummary[]>([])
+  const [history, setHistory] = useState<TalentHistory | null>(null)
+  const [analytics, setAnalytics] = useState<HiringAnalytics | null>(null)
+  const [showAnalytics, setShowAnalytics] = useState(false)
   const [search, setSearch] = useState('')
   const [kindFilter, setKindFilter] = useState('all')
 
@@ -106,6 +118,8 @@ export default function HiringPage() {
       ])
       setReqs(r); setListings(l); setEntitlements(e); setDepartments(d)
       setCompanySlug(profile?.public_slug ?? null)
+      // Reporting is a second question from the board's, so it never blocks it.
+      hiringApi.analytics(token).then(setAnalytics).catch(() => setAnalytics(null))
       if (!selected && r.length) setSelected(r[0].id)
     } catch {
       // silent
@@ -206,6 +220,34 @@ export default function HiringPage() {
     }
   }
 
+  const runTalentSearch = async (q: string) => {
+    setTalentQuery(q)
+    const token = await getToken()
+    if (!token || !q.trim()) { setTalentResults([]); return }
+    try { setTalentResults(await hiringApi.searchTalent(token, q.trim())) } catch { /* silent */ }
+  }
+
+  const openHistory = async (listingId: string) => {
+    const token = await getToken()
+    if (!token) return
+    try { setHistory(await hiringApi.talentHistory(token, listingId)) } catch { note('Could not load their history') }
+  }
+
+  const openResume = async (candidateId: string, candidateName: string) => {
+    const token = await getToken()
+    if (!token) return
+    try {
+      const blob = await hiringApi.downloadResume(token, candidateId)
+      // Opened in a new tab rather than downloaded silently: a recruiter reading a
+      // pipeline wants to glance at it, not collect files.
+      const url = URL.createObjectURL(blob)
+      window.open(url, '_blank', 'noopener')
+      setTimeout(() => URL.revokeObjectURL(url), 60_000)
+    } catch {
+      note(`Could not open ${candidateName}'s résumé`)
+    }
+  }
+
   const addFromListing = async (listingId: string) => {
     const token = await getToken()
     if (!token || !selected) return
@@ -242,6 +284,9 @@ export default function HiringPage() {
         subtitle="Source → screen → interview → offer → deploy → onboard. Humans, AI agents, and paid externals share one pipeline."
         actions={
           <>
+            <button onClick={() => setShowAnalytics(v => !v)} className={btnSecondary}>
+              <BarChart3 size={13} /> {showAnalytics ? 'Hide' : 'Reporting'}
+            </button>
             <button onClick={load} className={btnSecondary}>
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
             </button>
@@ -310,6 +355,13 @@ export default function HiringPage() {
         <div className="mb-5 rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-10 text-center">
           <p className="text-[13px] font-semibold text-[#0D0D0D]">No open requisitions</p>
           <p className="mt-1 text-[12px] text-[#9CA3AF]">Create one, or ask Harper (HR Director) in chat.</p>
+        </div>
+      )}
+
+      {showAnalytics && analytics && <HiringAnalyticsPanel data={analytics} />}
+      {showAnalytics && !analytics && (
+        <div className="mb-5 rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-10 text-center">
+          <p className="text-[12px] text-[#9CA3AF]">Reporting could not be loaded.</p>
         </div>
       )}
 
@@ -390,11 +442,28 @@ export default function HiringPage() {
                           {c.interview != null && ` · ${c.interview}`}
                         </p>
                         {c.email && <p className="truncate text-[10px] text-[#9CA3AF]" title={c.email}>{c.email}</p>}
-                        {c.source === 'careers' && (
-                          <span className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-semibold text-sky-700">
-                            <Globe size={8} /> Applied
-                          </span>
-                        )}
+                        <div className="mt-1 flex flex-wrap items-center gap-1">
+                          {c.source === 'careers' && (
+                            <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-semibold text-sky-700">
+                              <Globe size={8} /> Applied
+                            </span>
+                          )}
+                          {c.has_resume && (
+                            <button type="button" onClick={() => openResume(c.id, c.name)}
+                              className="inline-flex items-center gap-0.5 rounded-full border border-[#E4E4E7] px-1.5 py-px text-[9px] font-semibold text-[#374151] hover:bg-[#F4F4F5]">
+                              <FileText size={8} /> Résumé
+                            </button>
+                          )}
+                          {/* The whole point of the pool: nobody gets screened twice from
+                              scratch because the team forgot they had already met them. */}
+                          {c.prior_applications > 0 && c.listing_id && (
+                            <button type="button" onClick={() => openHistory(c.listing_id!)}
+                              title="Seen before - open their history"
+                              className="inline-flex items-center gap-0.5 rounded-full bg-amber-50 px-1.5 py-px text-[9px] font-semibold text-amber-700 hover:bg-amber-100">
+                              <History size={8} /> Applied before · {c.prior_applications}
+                            </button>
+                          )}
+                        </div>
                         {stage !== 'onboarded' && (
                           <div className="mt-1.5 flex gap-1">
                             {(stage === 'offer' || stage === 'hired') && selectedReq?.approval_id && (
@@ -445,6 +514,48 @@ export default function HiringPage() {
               <Plus size={11} /> Add
             </button>
           </div>
+
+          {/* Searches everyone ever met - including people already hired or passed over,
+              who are exactly the ones worth remembering. */}
+          <div className="border-b border-[#F0F0F2] px-4 py-2.5">
+            <div className="flex items-center gap-2 rounded-[8px] border border-[#EBEBED] px-2.5 py-1.5">
+              <Search size={12} className="shrink-0 text-[#9CA3AF]" />
+              <input
+                value={talentQuery}
+                onChange={e => runTalentSearch(e.target.value)}
+                placeholder="Have we seen them before? Name, email, skill…"
+                className="w-full text-[12px] text-[#0D0D0D] outline-none placeholder:text-[#9CA3AF]"
+              />
+            </div>
+          </div>
+
+          {talentQuery.trim() ? (
+            <div className="divide-y divide-[#F5F5F7]">
+              {talentResults.map(p => (
+                <button key={p.id} type="button" onClick={() => openHistory(p.id)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#FAFAFA]">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[#9CA3AF]">{kindIcon(p.kind)}</span>
+                      <span className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{p.name}</span>
+                      {p.has_resume && <FileText size={10} className="text-[#9CA3AF]" />}
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] text-[#9CA3AF]">
+                      {p.email || p.source || 'no email on file'}
+                      {' · '}{p.total_applications} application{p.total_applications === 1 ? '' : 's'}
+                      {p.last_stage && ` · last: ${p.last_stage}`}
+                    </p>
+                  </div>
+                  <History size={13} className="shrink-0 text-[#9CA3AF]" />
+                </button>
+              ))}
+              {talentResults.length === 0 && (
+                <p className="px-4 py-8 text-center text-[12px] text-[#9CA3AF]">
+                  Nobody in the pool matches &ldquo;{talentQuery}&rdquo;.
+                </p>
+              )}
+            </div>
+          ) : (
           <div className="divide-y divide-[#F5F5F7]">
             {filteredListings.map(l => (
               <div key={l.id} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -476,6 +587,7 @@ export default function HiringPage() {
               </p>
             )}
           </div>
+          )}
         </div>
 
         {/* Paid external agents */}
@@ -536,6 +648,9 @@ export default function HiringPage() {
             note('Requisition opened - Harper\'s team can now source for it')
           }}
         />
+      )}
+      {history && (
+        <TalentHistoryModal history={history} onClose={() => setHistory(null)} />
       )}
       {publishing && (
         <PublishRoleModal
@@ -648,6 +763,62 @@ function NewRequisitionModal({ departments, onClose, onCreate }: {
           className="w-full rounded-[9px] bg-[#0D0D0D] py-2.5 text-[13px] font-semibold text-white hover:bg-[#26262B] disabled:opacity-50">
           {saving ? 'Opening…' : 'Open requisition'}
         </button>
+      </div>
+    </ModalShell>
+  )
+}
+
+function TalentHistoryModal({ history, onClose }: { history: TalentHistory; onClose: () => void }) {
+  return (
+    <ModalShell title={history.name} onClose={onClose}>
+      <div className="space-y-3">
+        <div className="rounded-[9px] bg-[#FAFAFA] px-3 py-2.5">
+          <p className="break-all text-[12px] text-[#374151]">
+            {[history.email, history.phone, history.location].filter(Boolean).join(' · ') || 'No contact details on file'}
+          </p>
+          <p className="mt-1 text-[11px] text-[#9CA3AF]">
+            {history.total_applications} application{history.total_applications === 1 ? '' : 's'}
+            {' · '}first seen {new Date(history.first_seen).toLocaleDateString()}
+          </p>
+          {history.links.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {history.links.map(url => (
+                <a key={url} href={url} target="_blank" rel="noreferrer"
+                  className="truncate text-[11px] text-blue-600 hover:underline">{url}</a>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="max-h-[320px] space-y-1.5 overflow-y-auto">
+          {history.applications.map(a => (
+            <div key={a.candidate_id} className="rounded-[9px] border border-[#EBEBED] px-3 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">
+                  {a.role ?? 'Role removed'}
+                </span>
+                <span className={`shrink-0 rounded-full border px-1.5 py-px text-[9.5px] font-semibold ${statusPill(a.stage)}`}>
+                  {a.stage}
+                </span>
+              </div>
+              <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+                Applied {new Date(a.applied_at).toLocaleDateString()}
+                {a.screen_score != null && ` · screen ${a.screen_score}`}
+                {a.interview_score != null && ` · interview ${a.interview_score}`}
+              </p>
+              {/* Why they stopped last time is the single most useful thing here - it is
+                  what stops the team repeating a decision they already made. */}
+              {a.reject_reason && (
+                <p className="mt-1 text-[11px] text-red-600">{a.reject_reason}</p>
+              )}
+            </div>
+          ))}
+          {history.applications.length === 0 && (
+            <p className="py-6 text-center text-[12px] text-[#9CA3AF]">
+              In the pool, but never put into a pipeline yet.
+            </p>
+          )}
+        </div>
       </div>
     </ModalShell>
   )

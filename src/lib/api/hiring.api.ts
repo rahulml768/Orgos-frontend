@@ -79,8 +79,89 @@ export interface PipelineView {
     interview: number | null
     source: string | null
     email: string | null
+    has_resume: boolean
+    listing_id: string | null
+    /** How many OTHER roles this person has been through here. */
+    prior_applications: number
   }[]>
   total: number
+}
+
+/** A person in the talent pool - one record, however many roles they applied to. */
+export interface TalentSummary {
+  id: string
+  name: string
+  kind: HireKind
+  email: string | null
+  source: string | null
+  status: string
+  first_seen: string
+  total_applications: number
+  last_stage: string | null
+  has_resume: boolean
+}
+
+export interface TalentHistory {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+  location: string | null
+  links: string[]
+  has_resume: boolean
+  first_seen: string
+  total_applications: number
+  applications: {
+    candidate_id: string
+    requisition_id: string
+    role: string | null
+    stage: string
+    screen_score: number | null
+    interview_score: number | null
+    reject_reason: string | null
+    applied_at: string
+  }[]
+}
+
+/** Hiring funnel analytics. Every figure carries the sample it was measured from -
+ *  `null` means "not measured", which is never the same as zero. */
+export interface HiringAnalytics {
+  requisitions: number
+  candidates: number
+  funnel: {
+    steps: {
+      stage: string
+      count: number
+      from_previous_pct: number | null
+      from_applied_pct: number | null
+    }[]
+    rejected: number
+    withdrawn: number
+    biggest_drop: { from: string; to: string; lost: number; drop_pct: number | null } | null
+  }
+  time_to_hire: {
+    median_days: number | null
+    fastest_days: number | null
+    slowest_days: number | null
+    measured_hires: number
+    not_measurable: number
+    stages: Record<string, { median_days: number | null; measured: number }>
+  }
+  sources: {
+    source: string
+    applied: number
+    screened: number
+    interviewed: number
+    hired: number
+    hire_rate_pct: number | null
+  }[]
+  stalls: {
+    requisition_id: string
+    title: string
+    status: string
+    candidates: number
+    idle_days: number
+  }[]
 }
 
 export interface DeployResult {
@@ -207,6 +288,37 @@ export const hiringApi = {
       first_task: firstTask,
     })
     return res.data.data
+  },
+
+  analytics: async (token: string, requisitionId?: string): Promise<HiringAnalytics> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<HiringAnalytics>>('/hiring/analytics', {
+      params: requisitionId ? { requisition_id: requisitionId } : {},
+    })
+    return res.data.data
+  },
+
+  searchTalent: async (token: string, q?: string): Promise<TalentSummary[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<TalentSummary[]>>('/hiring/talent', {
+      params: q ? { q } : {},
+    })
+    return res.data.data
+  },
+
+  talentHistory: async (token: string, listingId: string): Promise<TalentHistory> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<TalentHistory>>(`/hiring/talent/${listingId}`)
+    return res.data.data
+  },
+
+  /** Fetches the résumé as a blob - it is behind auth, so it cannot be a plain href. */
+  downloadResume: async (token: string, candidateId: string): Promise<Blob> => {
+    const client = createApiClient(token)
+    const res = await client.get<Blob>(`/hiring/candidates/${candidateId}/resume`, {
+      responseType: 'blob',
+    })
+    return res.data
   },
 
   listEntitlements: async (token: string): Promise<Entitlement[]> => {

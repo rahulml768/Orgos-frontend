@@ -24,7 +24,8 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
         <h3>Application received.</h3>
         <p>
           Someone on the hiring team reads every application for {roleTitle}. If it looks
-          like a fit, we&rsquo;ll reply to the email you gave us.
+          like a fit, we&rsquo;ll reply to the email you gave us - and a confirmation is on
+          its way there now.
         </p>
       </div>
     )
@@ -70,6 +71,18 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
           <label htmlFor="portfolio">Portfolio / GitHub</label>
           <input id="portfolio" name="portfolio" type="url" placeholder="https://…" />
         </div>
+      </div>
+
+      <div className="apply-form__row">
+        <label htmlFor="resume">Résumé</label>
+        <input
+          id="resume"
+          name="resume"
+          type="file"
+          className="apply-form__file"
+          accept=".pdf,.doc,.docx,.odt,.rtf,.txt,.md"
+        />
+        <span className="apply-form__hint">PDF, Word, ODT, RTF or text · up to 10 MB</span>
       </div>
 
       <div className="apply-form__row">

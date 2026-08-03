@@ -968,6 +968,24 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   background: rgba(59, 130, 246, .06);
 }
 .orgos-site .apply-form textarea { resize: vertical; min-height: 110px; }
+.orgos-site .apply-form__hint { color: #6b6b6b; font-size: 12.5px; }
+/* The native file button is unstyleable and light-themed - the field around it is dark,
+   so the button gets restyled rather than left as a bright rectangle. */
+.orgos-site .apply-form__file { padding: 9px 12px; font-size: 14px; }
+.orgos-site .apply-form__file::file-selector-button {
+  margin-right: 12px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 7px;
+  padding: 7px 14px;
+  color: #e4e4e4;
+  font-size: 13.5px;
+  font-family: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background .18s ease;
+}
+.orgos-site .apply-form__file::file-selector-button:hover { background: rgba(255, 255, 255, .14); }
 .orgos-site .apply-form__submit {
   margin-top: 4px;
   justify-self: start;
