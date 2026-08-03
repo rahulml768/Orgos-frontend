@@ -13,15 +13,20 @@ import {
   type TalentSummary,
   type TalentHistory,
   type HiringAnalytics,
+  type FeedbackPanel,
+  type InterviewKit,
+  type OfferLetter,
 } from '@/lib/api/hiring.api'
 import { HiringAnalyticsPanel } from './HiringAnalytics'
+import { InterviewFeedbackModal } from './InterviewFeedbackModal'
+import { OfferLetterModal } from './OfferLetterModal'
 import { departmentsApi, type DepartmentOverview } from '@/lib/api/departments.api'
 import { companyApi } from '@/lib/api/company.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import {
   Briefcase, Users, Bot, DollarSign, Plus, RefreshCw, X,
   PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck, Globe, ExternalLink, FileText,
-  History, Search, BarChart3,
+  History, Search, BarChart3, ClipboardList, FileSignature,
 } from 'lucide-react'
 import { SITE } from '@/lib/site'
 import { scrollPage, pageContainer, pagePad, btnSecondary, btnPrimary } from '@/components/layout/responsive'
@@ -99,6 +104,14 @@ export default function HiringPage() {
   const [history, setHistory] = useState<TalentHistory | null>(null)
   const [analytics, setAnalytics] = useState<HiringAnalytics | null>(null)
   const [showAnalytics, setShowAnalytics] = useState(false)
+  const [feedbackFor, setFeedbackFor] = useState<{ id: string; name: string } | null>(null)
+  const [panel, setPanel] = useState<FeedbackPanel | null>(null)
+  const [kit, setKit] = useState<InterviewKit>({})
+  // Remembered across candidates so a panel member types their name once, and so the
+  // anti-anchoring lock knows whose feedback to look for.
+  const [meAsInterviewer, setMeAsInterviewer] = useState('')
+  const [offerFor, setOfferFor] = useState<{ id: string; name: string } | null>(null)
+  const [offers, setOffers] = useState<OfferLetter[]>([])
   const [search, setSearch] = useState('')
   const [kindFilter, setKindFilter] = useState('all')
 
@@ -231,6 +244,31 @@ export default function HiringPage() {
     const token = await getToken()
     if (!token) return
     try { setHistory(await hiringApi.talentHistory(token, listingId)) } catch { note('Could not load their history') }
+  }
+
+  const openFeedback = async (candidateId: string, candidateName: string) => {
+    const token = await getToken()
+    if (!token) return
+    try {
+      const [p, k] = await Promise.all([
+        hiringApi.listFeedback(token, candidateId, meAsInterviewer.trim() || undefined),
+        selected ? hiringApi.getInterviewKit(token, selected).catch(() => ({})) : Promise.resolve({}),
+      ])
+      setPanel(p); setKit(k); setFeedbackFor({ id: candidateId, name: candidateName })
+    } catch {
+      note('Could not load the interview panel')
+    }
+  }
+
+  const openOffers = async (candidateId: string, candidateName: string) => {
+    const token = await getToken()
+    if (!token) return
+    try {
+      setOffers(await hiringApi.listOfferLetters(token, candidateId))
+      setOfferFor({ id: candidateId, name: candidateName })
+    } catch {
+      note('Could not load the offer letters')
+    }
   }
 
   const openResume = async (candidateId: string, candidateName: string) => {
@@ -448,6 +486,21 @@ export default function HiringPage() {
                               <Globe size={8} /> Applied
                             </span>
                           )}
+                          {/* The panel matters from the moment someone is screened -
+                              waiting until "interviewed" would mean the first assessment
+                              has nowhere to go. */}
+                          {stage !== 'sourced' && (
+                            <button type="button" onClick={() => openFeedback(c.id, c.name)}
+                              className="inline-flex items-center gap-0.5 rounded-full border border-[#E4E4E7] px-1.5 py-px text-[9px] font-semibold text-[#374151] hover:bg-[#F4F4F5]">
+                              <ClipboardList size={8} /> Panel
+                            </button>
+                          )}
+                          {(stage === 'offer' || stage === 'hired') && c.kind === 'human' && (
+                            <button type="button" onClick={() => openOffers(c.id, c.name)}
+                              className="inline-flex items-center gap-0.5 rounded-full border border-[#E4E4E7] px-1.5 py-px text-[9px] font-semibold text-[#374151] hover:bg-[#F4F4F5]">
+                              <FileSignature size={8} /> Offer
+                            </button>
+                          )}
                           {c.has_resume && (
                             <button type="button" onClick={() => openResume(c.id, c.name)}
                               className="inline-flex items-center gap-0.5 rounded-full border border-[#E4E4E7] px-1.5 py-px text-[9px] font-semibold text-[#374151] hover:bg-[#F4F4F5]">
@@ -651,6 +704,84 @@ export default function HiringPage() {
       )}
       {history && (
         <TalentHistoryModal history={history} onClose={() => setHistory(null)} />
+      )}
+      {feedbackFor && panel && (
+        <InterviewFeedbackModal
+          key={feedbackFor.id}
+          candidateName={feedbackFor.name}
+          panel={panel}
+          kit={kit}
+          interviewer={meAsInterviewer}
+          onInterviewerChange={setMeAsInterviewer}
+          onClose={() => { setFeedbackFor(null); setPanel(null) }}
+          onSubmit={async (body) => {
+            const token = await getToken()
+            if (!token) return
+            try {
+              await hiringApi.submitFeedback(token, feedbackFor.id, body)
+              // Reload as the same person: filing is exactly what unlocks the panel.
+              setPanel(await hiringApi.listFeedback(token, feedbackFor.id, body.interviewer))
+              note('Assessment filed')
+            } catch (e: unknown) {
+              const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
+              note(msg || 'Could not file that assessment')
+            }
+          }}
+        />
+      )}
+      {offerFor && (
+        <OfferLetterModal
+          candidateName={offerFor.name}
+          offers={offers}
+          onClose={() => setOfferFor(null)}
+          onDraft={async (terms) => {
+            const token = await getToken()
+            if (!token) return
+            try {
+              const r = await hiringApi.draftOfferLetter(token, offerFor.id, terms)
+              setOffers(await hiringApi.listOfferLetters(token, offerFor.id))
+              note(r.note)
+            } catch (e: unknown) {
+              const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
+              note(msg || 'Could not draft the letter')
+            }
+          }}
+          onPreview={async (offerId) => {
+            const token = await getToken()
+            if (!token) return
+            try {
+              const html = await hiringApi.previewOfferLetter(token, offerId)
+              const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+              window.open(url, '_blank', 'noopener')
+              setTimeout(() => URL.revokeObjectURL(url), 60_000)
+            } catch { note('Could not open the letter') }
+          }}
+          onSend={async (offerId) => {
+            const token = await getToken()
+            if (!token) return
+            try {
+              await hiringApi.sendOfferLetter(token, offerId)
+              setOffers(await hiringApi.listOfferLetters(token, offerFor.id))
+              note('Marked as sent - the letter goes out from your own email')
+            } catch (e: unknown) {
+              const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
+              note(msg || 'Could not mark it sent')
+            }
+          }}
+          onRespond={async (offerId, accepted, noteText) => {
+            const token = await getToken()
+            if (!token) return
+            try {
+              await hiringApi.recordOfferResponse(token, offerId, accepted, noteText)
+              setOffers(await hiringApi.listOfferLetters(token, offerFor.id))
+              if (selected) await loadPipeline(selected)
+              note(accepted ? 'Acceptance recorded' : 'Decline recorded')
+            } catch (e: unknown) {
+              const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
+              note(msg || 'Could not record that')
+            }
+          }}
+        />
       )}
       {publishing && (
         <PublishRoleModal

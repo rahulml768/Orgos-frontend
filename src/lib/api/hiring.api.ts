@@ -164,6 +164,56 @@ export interface HiringAnalytics {
   }[]
 }
 
+export type Recommendation = 'strong_yes' | 'yes' | 'no' | 'strong_no'
+
+/** One panel member's assessment. `hidden` means the viewer has not filed theirs yet,
+ *  so only the fact that it exists is shown - not what it says. */
+export interface InterviewFeedback {
+  id?: string
+  interviewer: string
+  interviewer_type: 'human' | 'agent'
+  round: string | null
+  overall_score?: number | null
+  recommendation?: Recommendation | null
+  competencies?: { name: string; score: number | null; notes: string | null }[]
+  notes?: string | null
+  submitted_at: string
+  hidden: boolean
+}
+
+export interface FeedbackPanel {
+  candidate_id: string
+  feedback: InterviewFeedback[]
+  locked: boolean
+  lock_reason: string | null
+  summary: {
+    submissions: number
+    median_score: number | null
+    score_spread: number | null
+    recommendations: Partial<Record<Recommendation, number>>
+    split_decision: boolean
+    verdict: string | null
+  } | null
+}
+
+export interface InterviewKit {
+  competencies?: { name: string; description?: string }[]
+  questions?: string[]
+}
+
+export interface OfferLetter {
+  id: string
+  candidate_id: string
+  version: number
+  terms: Record<string, string | number>
+  missing_fields: string[]
+  status: 'draft' | 'sent' | 'accepted' | 'declined' | 'withdrawn'
+  created_by: string | null
+  sent_at: string | null
+  responded_at: string | null
+  created_at: string
+}
+
 export interface DeployResult {
   deployed?: boolean
   kind?: HireKind
@@ -287,6 +337,86 @@ export const hiringApi = {
       ramp_plan: rampPlan,
       first_task: firstTask,
     })
+    return res.data.data
+  },
+
+  // ── Interview feedback ──────────────────────────────────────────────────────
+
+  getInterviewKit: async (token: string, requisitionId: string): Promise<InterviewKit> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<InterviewKit>>(`/hiring/requisitions/${requisitionId}/interview-kit`)
+    return res.data.data
+  },
+
+  setInterviewKit: async (token: string, requisitionId: string, kit: InterviewKit): Promise<{ kit: InterviewKit }> => {
+    const client = createApiClient(token)
+    const res = await client.put<ApiResponse<{ kit: InterviewKit }>>(
+      `/hiring/requisitions/${requisitionId}/interview-kit`,
+      { competencies: kit.competencies ?? [], questions: kit.questions ?? [] })
+    return res.data.data
+  },
+
+  /** `asInterviewer` opts into the anti-anchoring rule: the panel stays hidden until
+   *  that person has filed their own. Omit it to read as whoever runs the process. */
+  listFeedback: async (token: string, candidateId: string, asInterviewer?: string): Promise<FeedbackPanel> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<FeedbackPanel>>(`/hiring/candidates/${candidateId}/feedback`, {
+      params: asInterviewer ? { as_interviewer: asInterviewer } : {},
+    })
+    return res.data.data
+  },
+
+  submitFeedback: async (token: string, candidateId: string, body: {
+    interviewer: string
+    round?: string
+    overall_score?: number
+    recommendation?: Recommendation
+    competencies?: { name: string; score?: number | null; notes?: string }[]
+    notes?: string
+  }): Promise<{ submitted: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ submitted: boolean }>>(
+      `/hiring/candidates/${candidateId}/feedback`, body)
+    return res.data.data
+  },
+
+  // ── Offer letters ───────────────────────────────────────────────────────────
+
+  draftOfferLetter: async (token: string, candidateId: string, terms: Record<string, unknown>): Promise<{
+    offer: OfferLetter; missing_fields: string[]; ready_to_send: boolean; note: string
+  }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{
+      offer: OfferLetter; missing_fields: string[]; ready_to_send: boolean; note: string
+    }>>(`/hiring/candidates/${candidateId}/offer-letter`, { terms })
+    return res.data.data
+  },
+
+  listOfferLetters: async (token: string, candidateId: string): Promise<OfferLetter[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<OfferLetter[]>>(`/hiring/candidates/${candidateId}/offer-letters`)
+    return res.data.data
+  },
+
+  /** The letter is behind auth, so it is fetched and opened rather than linked. */
+  previewOfferLetter: async (token: string, offerId: string): Promise<string> => {
+    const client = createApiClient(token)
+    const res = await client.get<string>(`/hiring/offer-letters/${offerId}/preview`, {
+      responseType: 'text',
+    })
+    return res.data
+  },
+
+  sendOfferLetter: async (token: string, offerId: string): Promise<{ sent: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ sent: boolean }>>(`/hiring/offer-letters/${offerId}/send`, {})
+    return res.data.data
+  },
+
+  recordOfferResponse: async (token: string, offerId: string, accepted: boolean, note = ''): Promise<{ recorded: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ recorded: boolean }>>(
+      `/hiring/offer-letters/${offerId}/response`, { accepted, note })
     return res.data.data
   },
 
