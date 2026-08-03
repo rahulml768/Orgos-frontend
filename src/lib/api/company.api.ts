@@ -4,6 +4,9 @@ import type { ApiResponse } from '@/types'
 export interface CompanyProfile {
   id: string
   name: string
+  /** The company's public address (its careers page). Null until it first publishes
+   *  something - the backend mints it at that moment, not at signup. */
+  public_slug?: string | null
   website?: string
   industry?: string
   description?: string

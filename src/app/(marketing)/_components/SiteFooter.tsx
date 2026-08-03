@@ -46,7 +46,7 @@ export function SiteFooter() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
             <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">About</Link>
             <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Blog</Link>
-            <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Careers</Link>
+            <Link href={MARKETING_ROUTES.careers} style={colLink} className="site-nav-link">Careers</Link>
           </div>
         </div>
 

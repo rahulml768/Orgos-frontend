@@ -12,11 +12,13 @@ import {
   type HireType,
 } from '@/lib/api/hiring.api'
 import { departmentsApi, type DepartmentOverview } from '@/lib/api/departments.api'
+import { companyApi } from '@/lib/api/company.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import {
   Briefcase, Users, Bot, DollarSign, Plus, RefreshCw, X,
-  PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck,
+  PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck, Globe, ExternalLink,
 } from 'lucide-react'
+import { SITE } from '@/lib/site'
 import { scrollPage, pageContainer, pagePad, btnSecondary, btnPrimary } from '@/components/layout/responsive'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
@@ -54,6 +56,13 @@ function statusPill(status: string) {
   return map[status] || 'bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7]'
 }
 
+/** Only a role a person can actually take belongs on a public careers page - the
+ *  backend refuses the rest, so the button never offers what would be rejected. */
+function canPublish(r: Requisition) {
+  return (r.hire_type === 'human' || r.hire_type === 'either')
+    && !['closed', 'cancelled', 'filled'].includes(r.status)
+}
+
 function fmtPrice(l: { price_amount: number | null; price_currency: string | null; price_period: string | null }) {
   if (l.price_amount == null) return 'price not set'
   return `${l.price_currency === 'USD' ? '$' : `${l.price_currency ?? ''} `}${l.price_amount.toLocaleString()}/${l.price_period ?? 'month'}`
@@ -75,6 +84,9 @@ export default function HiringPage() {
   const [flash, setFlash] = useState('')
   const [showNewReq, setShowNewReq] = useState(false)
   const [showNewListing, setShowNewListing] = useState(false)
+  const [publishing, setPublishing] = useState<Requisition | null>(null)
+  // This workspace's own public address - every careers link on this page is built from it.
+  const [companySlug, setCompanySlug] = useState<string | null>(null)
   const [search, setSearch] = useState('')
   const [kindFilter, setKindFilter] = useState('all')
 
@@ -85,13 +97,15 @@ export default function HiringPage() {
     if (!token) return
     setLoading(true)
     try {
-      const [r, l, e, d] = await Promise.all([
+      const [r, l, e, d, profile] = await Promise.all([
         hiringApi.listRequisitions(token),
         hiringApi.listListings(token),
         hiringApi.listEntitlements(token),
         departmentsApi.list(token),
+        companyApi.getProfile(token).catch(() => null),
       ])
       setReqs(r); setListings(l); setEntitlements(e); setDepartments(d)
+      setCompanySlug(profile?.public_slug ?? null)
       if (!selected && r.length) setSelected(r[0].id)
     } catch {
       // silent
@@ -176,6 +190,20 @@ export default function HiringPage() {
       note(`Removed - ${r.memories_purged} memories purged`)
       await load()
     } catch { /* silent */ }
+  }
+
+  const unpublish = async (requisitionId: string) => {
+    const token = await getToken()
+    if (!token) return
+    if (!window.confirm('Take this role off the careers page? The link stops working and no new applications can arrive.')) return
+    try {
+      await hiringApi.unpublishRequisition(token, requisitionId)
+      await load()
+      note('Role removed from the careers page')
+    } catch (e: unknown) {
+      const msg = (e as { response?: { data?: { message?: string } } })?.response?.data?.message
+      note(msg || 'Could not unpublish the role')
+    }
   }
 
   const addFromListing = async (listingId: string) => {
@@ -285,6 +313,53 @@ export default function HiringPage() {
         </div>
       )}
 
+      {/* Careers page - publishing is its own decision, separate from opening the req */}
+      {selectedReq && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#E8E8EC] bg-white px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,.04)]">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#0D0D0D]">
+              <Globe size={13} className="text-[#9CA3AF]" /> Your careers page
+            </p>
+            <p className="mt-0.5 break-all text-[11.5px] text-[#9CA3AF]">
+              {selectedReq.published_at
+                ? (companySlug && selectedReq.public_slug
+                    ? `Live at ${SITE.url}/careers/${companySlug}/${selectedReq.public_slug} - applications land in this pipeline.`
+                    : 'Live - applications land in this pipeline.')
+                : canPublish(selectedReq)
+                  ? 'Not published. Open roles stay private until you put them on your careers page.'
+                  : 'Agent-only requisitions have nothing for a person to apply to.'}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {selectedReq.published_at && selectedReq.public_slug && companySlug && (
+              <a href={`${SITE.url}/careers/${companySlug}/${selectedReq.public_slug}`} target="_blank" rel="noreferrer"
+                className="flex items-center gap-1 rounded-[7px] border border-[#E8E8EC] px-2.5 py-1.5 text-[11.5px] font-medium text-[#374151] hover:bg-[#FAFAFA]">
+                <ExternalLink size={12} /> View
+              </a>
+            )}
+            {companySlug && (
+              <a href={`${SITE.url}/careers/${companySlug}`} target="_blank" rel="noreferrer"
+                className="rounded-[7px] border border-[#E8E8EC] px-2.5 py-1.5 text-[11.5px] font-medium text-[#374151] hover:bg-[#FAFAFA]">
+                All roles
+              </a>
+            )}
+            {canPublish(selectedReq) && (
+              selectedReq.published_at ? (
+                <button onClick={() => unpublish(selectedReq.id)}
+                  className="rounded-[7px] border border-[#E8E8EC] px-2.5 py-1.5 text-[11.5px] font-medium text-red-500 hover:bg-red-50">
+                  Take down
+                </button>
+              ) : (
+                <button onClick={() => setPublishing(selectedReq)}
+                  className="rounded-[7px] bg-[#0D0D0D] px-3 py-1.5 text-[11.5px] font-semibold text-white hover:bg-[#26262B]">
+                  Publish role
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Pipeline board */}
       {pipeline && (
         <div className="mb-5 overflow-hidden rounded-[12px] border border-[#E8E8EC] bg-white shadow-[0_1px_3px_rgba(0,0,0,.04)]">
@@ -314,6 +389,12 @@ export default function HiringPage() {
                           {c.screen != null && ` · ${c.screen}`}
                           {c.interview != null && ` · ${c.interview}`}
                         </p>
+                        {c.email && <p className="truncate text-[10px] text-[#9CA3AF]" title={c.email}>{c.email}</p>}
+                        {c.source === 'careers' && (
+                          <span className="mt-1 inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-semibold text-sky-700">
+                            <Globe size={8} /> Applied
+                          </span>
+                        )}
                         {stage !== 'onboarded' && (
                           <div className="mt-1.5 flex gap-1">
                             {(stage === 'offer' || stage === 'hired') && selectedReq?.approval_id && (
@@ -456,6 +537,20 @@ export default function HiringPage() {
           }}
         />
       )}
+      {publishing && (
+        <PublishRoleModal
+          requisition={publishing}
+          onClose={() => setPublishing(null)}
+          onPublish={async (body) => {
+            const token = await getToken()
+            if (!token) return
+            const r = await hiringApi.publishRequisition(token, publishing.id, body)
+            setPublishing(null)
+            await load()
+            note(r.careers_path ? `Live at ${SITE.url}${r.careers_path}` : 'Role published')
+          }}
+        />
+      )}
       {showNewListing && (
         <NewListingModal
           onClose={() => setShowNewListing(false)}
@@ -552,6 +647,68 @@ function NewRequisitionModal({ departments, onClose, onCreate }: {
           }}
           className="w-full rounded-[9px] bg-[#0D0D0D] py-2.5 text-[13px] font-semibold text-white hover:bg-[#26262B] disabled:opacity-50">
           {saving ? 'Opening…' : 'Open requisition'}
+        </button>
+      </div>
+    </ModalShell>
+  )
+}
+
+function PublishRoleModal({ requisition, onClose, onPublish }: {
+  requisition: Requisition
+  onClose: () => void
+  onPublish: (body: { description?: string; location?: string; employment_type?: string }) => Promise<void>
+}) {
+  // Pre-filled from the internal record only where the two genuinely say the same thing:
+  // the mission is one line written for a person. The rest of role_spec is the screening
+  // bar, and publishing that would tell every applicant exactly what to claim.
+  const [description, setDescription] = useState(
+    requisition.public_description ?? requisition.role_spec?.mission ?? '')
+  const [location, setLocation] = useState(requisition.location ?? '')
+  const [employmentType, setEmploymentType] = useState(requisition.employment_type ?? 'Full-time')
+  const [saving, setSaving] = useState(false)
+
+  return (
+    <ModalShell title="Publish to the careers page" onClose={onClose}>
+      <div className="space-y-3">
+        <div className="rounded-[9px] bg-[#FAFAFA] px-3 py-2.5">
+          <p className="text-[12.5px] font-semibold text-[#0D0D0D]">{requisition.title}</p>
+          <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
+            This text is public the moment you publish. Applications arrive as candidates in this pipeline.
+          </p>
+        </div>
+        <div>
+          <label className={labelCls}>What the candidate reads (markdown)</label>
+          <textarea
+            className={`${inputCls} min-h-[140px] resize-y`}
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+            placeholder={'What they\'ll own, who they work with, what a good first six months looks like.'}
+          />
+        </div>
+        <div className="flex gap-2">
+          <div className="flex-1">
+            <label className={labelCls}>Location</label>
+            <input className={inputCls} value={location} onChange={e => setLocation(e.target.value)} placeholder="Remote / Bengaluru" />
+          </div>
+          <div className="w-[150px]">
+            <label className={labelCls}>Type</label>
+            <input className={inputCls} value={employmentType} onChange={e => setEmploymentType(e.target.value)} placeholder="Full-time" />
+          </div>
+        </div>
+        <button
+          disabled={!description.trim() || saving}
+          onClick={async () => {
+            setSaving(true)
+            try {
+              await onPublish({
+                description: description.trim(),
+                location: location.trim(),
+                employment_type: employmentType.trim(),
+              })
+            } finally { setSaving(false) }
+          }}
+          className="w-full rounded-[9px] bg-[#0D0D0D] py-2.5 text-[13px] font-semibold text-white hover:bg-[#26262B] disabled:opacity-50">
+          {saving ? 'Publishing…' : 'Publish role'}
         </button>
       </div>
     </ModalShell>

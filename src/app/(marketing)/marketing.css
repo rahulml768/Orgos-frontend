@@ -840,6 +840,164 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .demo-page { grid-template-columns: 1fr; gap: 40px; padding: 110px 20px 72px; }
 }
 
+/* ── Careers ──────────────────────────────────────────────────────────── */
+/* These pages belong to whichever company is hiring, not to us - the company's name
+   leads, and our own mention sits quietly at the bottom. */
+.orgos-site .careers { max-width: 820px; margin: 0 auto; padding: 140px 24px 96px; }
+.orgos-site .careers__eyebrow {
+  color: #8a8a8a; font-size: 13px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px;
+}
+.orgos-site .careers__site { margin: -32px 0 44px; font-size: 14px; }
+.orgos-site .careers__site a { color: #60A5FA; text-decoration: none; }
+.orgos-site .careers__powered {
+  margin: 56px 0 0; padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, .06);
+  color: #5f5f5f; font-size: 12.5px;
+}
+.orgos-site .careers__powered a { color: #8a8a8a; text-decoration: none; }
+.orgos-site .careers__powered a:hover { color: #fff; }
+.orgos-site .careers__head h1 {
+  font-size: clamp(32px, 4vw, 46px);
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+}
+.orgos-site .careers__head p {
+  color: #a1a1a1; font-size: 17px; line-height: 1.65; margin: 0 0 44px; max-width: 620px;
+}
+.orgos-site .careers__count {
+  color: #6b6b6b; font-size: 12.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: .8px; margin: 0 0 14px;
+}
+.orgos-site .careers__empty {
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 16px;
+  padding: 40px 32px;
+  background: rgba(255, 255, 255, .02);
+}
+.orgos-site .careers__empty h2 { font-size: 20px; margin: 0 0 10px; letter-spacing: -.01em; }
+.orgos-site .careers__empty p { color: #a1a1a1; font-size: 15px; line-height: 1.65; margin: 0; }
+.orgos-site .careers__empty a { color: #60A5FA; text-underline-offset: 3px; }
+
+.orgos-site .careers-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.orgos-site .careers-card a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 14px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .2s ease, background .2s ease;
+}
+.orgos-site .careers-card a:hover {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .02);
+}
+.orgos-site .careers-card__main { min-width: 0; }
+.orgos-site .careers-card h2 { font-size: 20px; margin: 0 0 7px; letter-spacing: -.01em; }
+.orgos-site .careers-card p { color: #a1a1a1; font-size: 15px; line-height: 1.55; margin: 0 0 10px; }
+.orgos-site .careers-card__meta { color: #5f5f5f; font-size: 13px; }
+.orgos-site .careers-card__cta { color: #8a8a8a; font-size: 14px; white-space: nowrap; }
+.orgos-site .careers-card a:hover .careers-card__cta { color: #fff; }
+
+.orgos-site .job { max-width: 680px; margin: 0 auto; padding: 120px 24px 96px; }
+.orgos-site .job__back { color: #8a8a8a; font-size: 14px; text-decoration: none; }
+.orgos-site .job__back:hover { color: #fff; }
+.orgos-site .job__head { margin: 28px 0 40px; }
+.orgos-site .job__head h1 {
+  font-size: clamp(30px, 4.2vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+  text-wrap: balance;
+}
+.orgos-site .job__meta { color: #6b6b6b; font-size: 14px; margin: 0; }
+.orgos-site .job__mission {
+  color: #d9d9d9; font-size: 17px; line-height: 1.6; margin: 18px 0 0;
+}
+
+/* Same long-form reading measure as a post - a job description is read the same way. */
+.orgos-site .job__body { font-size: 16.5px; line-height: 1.75; color: #d9d9d9; }
+.orgos-site .job__body h2 { font-size: 22px; letter-spacing: -.01em; margin: 40px 0 14px; color: #fff; }
+.orgos-site .job__body h3 { font-size: 18px; margin: 30px 0 10px; color: #fff; }
+.orgos-site .job__body p { margin: 0 0 20px; }
+.orgos-site .job__body ul, .orgos-site .job__body ol { margin: 0 0 20px; padding-left: 22px; }
+.orgos-site .job__body li { margin-bottom: 8px; }
+.orgos-site .job__body a { color: #60A5FA; text-underline-offset: 3px; }
+.orgos-site .job__body strong { color: #fff; font-weight: 600; }
+
+.orgos-site .job__apply {
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+.orgos-site .job__apply h2 { font-size: 24px; letter-spacing: -.01em; margin: 0 0 8px; }
+.orgos-site .job__apply-note { color: #a1a1a1; font-size: 15px; margin: 0 0 26px; }
+
+/* The apply form reuses the demo form's field styling - same site, same input. */
+.orgos-site .apply-form { display: grid; gap: 16px; }
+.orgos-site .apply-form__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.orgos-site .apply-form__row { display: grid; gap: 7px; min-width: 0; }
+.orgos-site .apply-form label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #b4b4b4;
+  letter-spacing: .01em;
+}
+.orgos-site .apply-form input,
+.orgos-site .apply-form textarea {
+  width: 100%;
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 15px;
+  font-family: inherit;
+  transition: border-color .18s ease, background .18s ease;
+}
+.orgos-site .apply-form input::placeholder,
+.orgos-site .apply-form textarea::placeholder { color: #5c5c5c; }
+.orgos-site .apply-form input:focus-visible,
+.orgos-site .apply-form textarea:focus-visible {
+  outline: none;
+  border-color: #3B82F6;
+  background: rgba(59, 130, 246, .06);
+}
+.orgos-site .apply-form textarea { resize: vertical; min-height: 110px; }
+.orgos-site .apply-form__submit {
+  margin-top: 4px;
+  justify-self: start;
+  background: #fff;
+  color: #060606;
+  border: 0;
+  border-radius: 9px;
+  padding: 13px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  transition: opacity .18s ease, transform .18s ease;
+}
+.orgos-site .apply-form__submit:hover:not(:disabled) { transform: translateY(-1px); }
+.orgos-site .apply-form__submit:disabled { opacity: .55; cursor: default; }
+
+.orgos-site .apply-form--done {
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .025);
+  padding: 36px 32px;
+}
+.orgos-site .apply-form--done h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.01em; }
+.orgos-site .apply-form--done p { margin: 0; color: #a1a1a1; font-size: 15px; line-height: 1.6; }
+
+@media (max-width: 640px) {
+  .orgos-site .careers, .orgos-site .job { padding-top: 110px; }
+  .orgos-site .careers-card a { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .orgos-site .apply-form__pair { grid-template-columns: 1fr; }
+}
+
 /* responsive */
 @media (max-width: 900px) {
   .orgos-site .site-nav-links { display: none !important; }

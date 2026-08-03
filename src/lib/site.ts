@@ -26,6 +26,7 @@ export const MARKETING_ROUTES = {
   marketplace: '/marketplace-agents',
   pricing: '/pricing',
   blog: '/blog',
+  careers: '/careers',
   docs: '/docs',
   changelog: '/changelog',
   help: '/help',

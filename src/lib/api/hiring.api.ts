@@ -17,6 +17,13 @@ export interface Requisition {
   target_department_id: string | null
   approval_id: string | null
   created_at: string
+  // Careers page. published_at is the switch - a slug alone only means the role has
+  // had an address at some point, not that it is live.
+  public_slug: string | null
+  published_at: string | null
+  public_description: string | null
+  location: string | null
+  employment_type: string | null
 }
 
 export interface Candidate {
@@ -70,6 +77,8 @@ export interface PipelineView {
     kind: HireKind
     screen: number | null
     interview: number | null
+    source: string | null
+    email: string | null
   }[]>
   total: number
 }
@@ -109,6 +118,25 @@ export const hiringApi = {
   getPipeline: async (token: string, requisitionId: string): Promise<PipelineView> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<PipelineView>>(`/hiring/requisitions/${requisitionId}/pipeline`)
+    return res.data.data
+  },
+
+  publishRequisition: async (token: string, requisitionId: string, body: {
+    description?: string
+    location?: string
+    employment_type?: string
+  } = {}): Promise<{ published: boolean; slug: string; company_slug: string | null; careers_path: string | null }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{
+      published: boolean; slug: string; company_slug: string | null; careers_path: string | null
+    }>>(`/hiring/requisitions/${requisitionId}/publish`, body)
+    return res.data.data
+  },
+
+  unpublishRequisition: async (token: string, requisitionId: string): Promise<{ published: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.delete<ApiResponse<{ published: boolean }>>(
+      `/hiring/requisitions/${requisitionId}/publish`)
     return res.data.data
   },
 

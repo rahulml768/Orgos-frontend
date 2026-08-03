@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { SITE, MARKETING_ROUTES } from '@/lib/site'
 import { listPosts } from './(marketing)/blog/data'
+import { listJobs, OWN_WORKSPACE_ID } from './(marketing)/careers/data'
 
 
 export const revalidate = 300
@@ -19,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: MARKETING_ROUTES.marketplace, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.team, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.blog, priority: 0.7, changeFrequency: 'weekly' },
+    { path: MARKETING_ROUTES.careers, priority: 0.6, changeFrequency: 'weekly' },
     { path: '/demo', priority: 0.6, changeFrequency: 'monthly' },
   ]
 
@@ -42,5 +44,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     postEntries = []
   }
 
-  return [...staticEntries, ...postEntries]
+  // Our own open roles are indexed individually - a job that only exists inside the list
+  // page is a job Google's job search never sees. Tenants' careers pages are deliberately
+  // absent: they are their pages to submit, not ours to enumerate.
+  let jobEntries: MetadataRoute.Sitemap = []
+  try {
+    const data = await listJobs(OWN_WORKSPACE_ID)
+    const companySlug = data?.company.slug
+    jobEntries = companySlug
+      ? (data?.jobs ?? []).map(j => ({
+          url: new URL(`/careers/${companySlug}/${j.slug}`, SITE.url).toString(),
+          lastModified: j.posted_at ? new Date(j.posted_at) : now,
+          changeFrequency: 'weekly' as const,
+          priority: 0.5,
+        }))
+      : []
+  } catch {
+    jobEntries = []
+  }
+
+  return [...staticEntries, ...postEntries, ...jobEntries]
 }

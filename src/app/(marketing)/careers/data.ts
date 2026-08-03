@@ -1,0 +1,77 @@
+/**
+ * Reads a company's published roles from the backend's public hiring endpoints.
+ *
+ * Hiring is per-company: every workspace runs its own requisitions, so every workspace
+ * has its own careers page at /careers/<company>. The company is named in the URL by its
+ * public slug, which is a deliberate public handle - never the workspace uuid.
+ *
+ * Only roles a human explicitly published are exposed by these endpoints, so an
+ * unfinished requisition cannot leak by guessing a URL.
+ */
+
+export type Job = {
+  slug: string
+  title: string
+  team: string | null
+  location: string | null
+  employment_type: string | null
+  posted_at: string | null
+  summary?: string | null
+}
+
+export type JobDetail = Job & {
+  description: string | null
+  mission: string | null
+}
+
+export type CompanyBrand = {
+  slug: string | null
+  name: string | null
+  description: string | null
+  website: string | null
+  industry: string | null
+}
+
+const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+
+/** Zavorik's own workspace. Its careers page is not a special case - it is one of these
+ *  companies, reached through the same routes as every tenant. */
+export const OWN_WORKSPACE_ID = process.env.ORGOS_COMPANY_ID ?? ''
+
+export async function listJobs(company: string): Promise<{ company: CompanyBrand; jobs: Job[] } | null> {
+  if (!company) return null
+  try {
+    const res = await fetch(`${API}/hiring/public/${encodeURIComponent(company)}/jobs`, {
+      next: { revalidate: 300 },
+    })
+    if (!res.ok) return null
+    const body = await res.json()
+    return (body?.data ?? null) as { company: CompanyBrand; jobs: Job[] } | null
+  } catch {
+    // An unreachable API should render "no roles", not crash the site.
+    return null
+  }
+}
+
+export async function getJob(
+  company: string,
+  slug: string,
+): Promise<{ company: CompanyBrand; job: JobDetail } | null> {
+  if (!company || !slug) return null
+  try {
+    const res = await fetch(
+      `${API}/hiring/public/${encodeURIComponent(company)}/jobs/${encodeURIComponent(slug)}`,
+      { next: { revalidate: 300 } },
+    )
+    if (!res.ok) return null
+    const body = await res.json()
+    return (body?.data ?? null) as { company: CompanyBrand; job: JobDetail } | null
+  } catch {
+    return null
+  }
+}
+
+/** The one line under a role's title - team, place and shape of the work. */
+export function jobMeta(job: Job): string {
+  return [job.team, job.location, job.employment_type].filter(Boolean).join(' · ')
+}
