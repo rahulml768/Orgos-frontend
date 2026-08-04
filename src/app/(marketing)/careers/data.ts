@@ -32,7 +32,11 @@ export type CompanyBrand = {
   industry: string | null
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+const RAW_API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+/** Accept both `http://host:8000` and `http://host:8000/api/v1`. */
+const API = RAW_API.replace(/\/$/, '').endsWith('/api/v1')
+  ? RAW_API.replace(/\/$/, '')
+  : `${RAW_API.replace(/\/$/, '')}/api/v1`
 
 /** Zavorik's own workspace. Its careers page is not a special case - it is one of these
  *  companies, reached through the same routes as every tenant. */
@@ -42,7 +46,8 @@ export async function listJobs(company: string): Promise<{ company: CompanyBrand
   if (!company) return null
   try {
     const res = await fetch(`${API}/hiring/public/${encodeURIComponent(company)}/jobs`, {
-      next: { revalidate: 300 },
+      // Publish from chat must show up quickly — long cache looked like a 404 after go-live.
+      next: { revalidate: 15 },
     })
     if (!res.ok) return null
     const body = await res.json()
@@ -61,7 +66,7 @@ export async function getJob(
   try {
     const res = await fetch(
       `${API}/hiring/public/${encodeURIComponent(company)}/jobs/${encodeURIComponent(slug)}`,
-      { next: { revalidate: 300 } },
+      { next: { revalidate: 15 } },
     )
     if (!res.ok) return null
     const body = await res.json()

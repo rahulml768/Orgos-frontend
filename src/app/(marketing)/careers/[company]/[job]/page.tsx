@@ -8,7 +8,7 @@ import { ApplyForm } from '../../../_components/ApplyForm'
 import { SITE } from '@/lib/site'
 import { getJob, jobMeta } from '../../data'
 
-export const revalidate = 300
+export const revalidate = 15
 
 type Props = { params: Promise<{ company: string; job: string }> }
 

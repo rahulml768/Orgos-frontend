@@ -17,7 +17,10 @@ export type ApplyFormState = {
   message: string
 }
 
-const API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+const RAW_API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+const API = RAW_API.replace(/\/$/, '').endsWith('/api/v1')
+  ? RAW_API.replace(/\/$/, '')
+  : `${RAW_API.replace(/\/$/, '')}/api/v1`
 
 /** Matches the cap the backend enforces - the message here is just the kinder one. */
 const MAX_RESUME_BYTES = 10 * 1024 * 1024

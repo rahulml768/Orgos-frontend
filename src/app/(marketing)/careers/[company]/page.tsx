@@ -7,7 +7,7 @@ import { listJobs, jobMeta } from '../data'
 
 // Roles go up and come down whenever someone publishes one from their hiring board, so
 // the list is revalidated on a short interval rather than baked in at build time.
-export const revalidate = 300
+export const revalidate = 15
 
 type Props = { params: Promise<{ company: string }> }
 
