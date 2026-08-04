@@ -30,6 +30,9 @@ const MAX_RESUME_BYTES = 10 * 1024 * 1024
 export function ApplyForm({ company, slug, roleTitle }: Props) {
   const [pending, setPending] = useState(false)
   const [done, setDone] = useState(false)
+  const [receiptEmail, setReceiptEmail] = useState<
+    'sent' | 'failed' | 'skipped' | 'already' | ''
+  >('')
   const [error, setError] = useState('')
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -42,6 +45,7 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
 
     // Honeypot - bots fill this; look successful and store nothing.
     if (String(raw.get('website') ?? '').trim()) {
+      setReceiptEmail('skipped')
       setDone(true)
       setPending(false)
       return
@@ -102,6 +106,22 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
         setError(body?.message ?? 'We could not submit that. Please try again.')
         return
       }
+      const body = await res.json().catch(() => ({})) as {
+        data?: { receipt_email?: string; duplicate?: boolean }
+      }
+      const receipt = body?.data?.receipt_email
+      if (
+        receipt === 'sent' ||
+        receipt === 'failed' ||
+        receipt === 'skipped' ||
+        receipt === 'already'
+      ) {
+        setReceiptEmail(receipt)
+      } else if (body?.data?.duplicate) {
+        setReceiptEmail('already')
+      } else {
+        setReceiptEmail('skipped')
+      }
       setDone(true)
     } catch (err) {
       console.error('careers application failed', err)
@@ -112,13 +132,17 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
   }
 
   if (done) {
+    const emailLine =
+      receiptEmail === 'sent'
+        ? 'A confirmation is on its way to the email you gave us — check spam if you do not see it in a few minutes.'
+        : receiptEmail === 'already'
+          ? 'We already have an application from this email for this role — no second confirmation was sent.'
+          : 'If it looks like a fit, we will reply to the email you gave us.'
     return (
       <div className="apply-form apply-form--done" role="status" aria-live="polite">
         <h3>Application received.</h3>
         <p>
-          Someone on the hiring team reads every application for {roleTitle}. If it looks
-          like a fit, we&rsquo;ll reply to the email you gave us - and a confirmation is on
-          its way there now.
+          Our HR department reads every application for {roleTitle}. {emailLine}
         </p>
       </div>
     )

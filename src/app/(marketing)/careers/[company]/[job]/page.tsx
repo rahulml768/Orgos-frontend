@@ -100,7 +100,7 @@ export default async function JobPage({ params }: Props) {
         <section className="job__apply" id="apply">
           <h2>Apply</h2>
           <p className="job__apply-note">
-            No account needed, no ten-step form. A person reads every application.
+            No account needed, no ten-step form. Our HR department reads every application.
             {posted && ` Posted ${posted}.`}
           </p>
           <ApplyForm company={company} slug={job.slug} roleTitle={job.title} />
