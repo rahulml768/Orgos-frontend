@@ -41,6 +41,10 @@ export interface CompanyGuardrails {
   max_daily_agent_failures?: number | null
   monitoring_enabled?: boolean
   alert_stale_approval_hours?: number | null
+  /** ATS: every must-have required when true (default). */
+  ats_strict?: boolean
+  /** ATS: when not strict, % of must-haves needed to pass (e.g. 80). */
+  ats_minimum_must_match?: number | null
 }
 
 export const companyApi = {

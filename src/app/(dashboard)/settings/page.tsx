@@ -243,6 +243,52 @@ export default function SettingsPage() {
               </span>
             </label>
 
+            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-3">
+              <p className="text-sm font-semibold text-gray-900">Hiring ATS skills gate</p>
+              <p className="text-xs text-gray-500">
+                Strict = every must-have required. Turn off and set a minimum % (e.g. 80) for a
+                more flexible company.
+              </p>
+              <label className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  checked={guardrails.ats_strict !== false}
+                  onChange={e => {
+                    setGuardrails(prev => ({
+                      ...prev,
+                      ats_strict: e.target.checked,
+                      ats_minimum_must_match: e.target.checked
+                        ? 100
+                        : (prev.ats_minimum_must_match ?? 80),
+                    }))
+                    setGuardrailsSaved(false)
+                  }}
+                  className="h-4 w-4 rounded border-gray-300"
+                />
+                <span className="text-sm text-gray-700">Strict ATS (all must-haves required)</span>
+              </label>
+              {guardrails.ats_strict === false && (
+                <label className="block text-sm text-gray-700">
+                  Minimum must-have match (%)
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={guardrails.ats_minimum_must_match ?? 80}
+                    onChange={e => {
+                      const n = Number(e.target.value)
+                      setGuardrails(prev => ({
+                        ...prev,
+                        ats_minimum_must_match: Number.isFinite(n) ? n : 80,
+                      }))
+                      setGuardrailsSaved(false)
+                    }}
+                    className="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
+                  />
+                </label>
+              )}
+            </div>
+
             {guardrailsError && <p className="text-sm text-red-500">{guardrailsError}</p>}
             {guardrailsSaved && (
               <div className="flex items-center gap-2 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">

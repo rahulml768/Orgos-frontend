@@ -276,13 +276,24 @@ export default function HiringPage() {
     if (!token) return
     try {
       const blob = await hiringApi.downloadResume(token, candidateId)
-      // Opened in a new tab rather than downloaded silently: a recruiter reading a
-      // pipeline wants to glance at it, not collect files.
+      if (!blob || blob.size === 0) {
+        note(`Could not open ${candidateName}'s résumé — file missing. Ask them to re-apply with the PDF.`)
+        return
+      }
+      // Force a real download with a filename. Opening a blob in a new tab used to
+      // show a blank page when the API sent application/octet-stream.
       const url = URL.createObjectURL(blob)
-      window.open(url, '_blank', 'noopener')
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `${candidateName.replace(/[^\w.-]+/g, '_') || 'resume'}.pdf`
+      a.rel = 'noopener'
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
       setTimeout(() => URL.revokeObjectURL(url), 60_000)
+      note(`Downloading ${candidateName}'s résumé`)
     } catch {
-      note(`Could not open ${candidateName}'s résumé`)
+      note(`Could not open ${candidateName}'s résumé — file may be missing. Ask them to re-apply with the PDF.`)
     }
   }
 
@@ -476,14 +487,93 @@ export default function HiringPage() {
                         </div>
                         <p className="text-[10px] text-[#9CA3AF]">
                           {KIND_LABEL[c.kind]}
-                          {c.screen != null && ` · ${c.screen}`}
-                          {c.interview != null && ` · ${c.interview}`}
+                          {c.screen != null && ` · ${c.screen}/10`}
+                          {c.interview != null && ` · iv ${c.interview}`}
                         </p>
+                        {c.awaiting_decision && (
+                          <p className="mt-0.5 text-[10px] font-medium text-amber-700">
+                            Auto-screened — your call (Next or Reject)
+                          </p>
+                        )}
+                        {c.ats && !c.ats.skipped && (
+                          <div className="mt-1 space-y-1">
+                            {c.ats.must_match_pct != null && (
+                              <p className="text-[9px] font-medium text-[#71717A]">
+                                Must-haves {Math.round(c.ats.must_match_pct)}%
+                                {c.ats.policy && !c.ats.policy.strict
+                                  ? ` · min ${Math.round(c.ats.policy.minimum_must_match ?? 100)}%`
+                                  : ' · strict'}
+                                {c.ats.passed === false ? ' · fail' : c.ats.passed ? ' · pass' : ''}
+                              </p>
+                            )}
+                            {(c.ats.explanation?.matched?.length || c.ats.matched_must?.length) ? (
+                              <div className="flex flex-wrap gap-0.5">
+                                {(c.ats.explanation?.matched || c.ats.matched_must?.map(s => ({ skill: s, how: 'exact' as const })) || [])
+                                  .slice(0, 6)
+                                  .map(row => (
+                                    <span
+                                      key={`mm-${row.skill}`}
+                                      title={row.how === 'adjacent' && row.via ? `via ${row.via}` : undefined}
+                                      className="rounded-full bg-emerald-50 px-1.5 py-px text-[9px] font-semibold text-emerald-800"
+                                    >
+                                      ✓ {row.skill}
+                                    </span>
+                                  ))}
+                              </div>
+                            ) : null}
+                            {(c.ats.explanation?.missing?.length || c.ats.missed_must?.length) ? (
+                              <div className="flex flex-wrap gap-0.5">
+                                {(c.ats.explanation?.missing || c.ats.missed_must?.map(s => ({ skill: s })) || [])
+                                  .slice(0, 6)
+                                  .map(row => (
+                                    <span
+                                      key={`xm-${row.skill}`}
+                                      className="rounded-full bg-red-50 px-1.5 py-px text-[9px] font-semibold text-red-700"
+                                    >
+                                      ✗ {row.skill}
+                                    </span>
+                                  ))}
+                              </div>
+                            ) : null}
+                            {(c.ats.explanation?.adjacent?.length
+                              || Object.keys(c.ats.adjacent_must || {}).length) ? (
+                              <div className="flex flex-wrap gap-0.5">
+                                {(c.ats.explanation?.adjacent
+                                  || Object.entries(c.ats.adjacent_must || {}).map(([skill, via]) => ({ skill, via })))
+                                  .slice(0, 4)
+                                  .map(row => (
+                                    <span
+                                      key={`adj-${row.skill}`}
+                                      className="rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-medium text-sky-800"
+                                    >
+                                      ✓ {row.via || '?'} → {row.skill}
+                                    </span>
+                                  ))}
+                              </div>
+                            ) : null}
+                            {(c.ats.explanation?.nice_missing || c.ats.missed_nice || []).slice(0, 3).map(item => {
+                              const skill = typeof item === 'string' ? item : item.skill
+                              return (
+                                <span
+                                  key={`xn-${skill}`}
+                                  className="mr-0.5 inline-flex rounded-full bg-[#F4F4F5] px-1.5 py-px text-[9px] font-medium text-[#71717A]"
+                                >
+                                  {skill}
+                                </span>
+                              )
+                            })}
+                          </div>
+                        )}
                         {c.email && <p className="truncate text-[10px] text-[#9CA3AF]" title={c.email}>{c.email}</p>}
                         <div className="mt-1 flex flex-wrap items-center gap-1">
                           {c.source === 'careers' && (
                             <span className="inline-flex items-center gap-0.5 rounded-full bg-sky-50 px-1.5 py-px text-[9px] font-semibold text-sky-700">
                               <Globe size={8} /> Applied
+                            </span>
+                          )}
+                          {c.awaiting_decision && (
+                            <span className="inline-flex items-center rounded-full bg-amber-50 px-1.5 py-px text-[9px] font-semibold text-amber-800">
+                              Needs you
                             </span>
                           )}
                           {/* The panel matters from the moment someone is screened -

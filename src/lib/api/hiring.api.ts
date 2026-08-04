@@ -77,6 +77,28 @@ export interface PipelineView {
     kind: HireKind
     screen: number | null
     interview: number | null
+    /** Auto-screen finished but a person must decide (human fail stays at sourced). */
+    awaiting_decision?: boolean
+    /** Deterministic ATS checklist result for this role's must/nice skills. */
+    ats?: {
+      matched_must?: string[]
+      missed_must?: string[]
+      matched_nice?: string[]
+      missed_nice?: string[]
+      adjacent_must?: Record<string, string>
+      passed?: boolean
+      skipped?: boolean
+      must_match_pct?: number | null
+      policy?: { strict?: boolean; minimum_must_match?: number }
+      explanation?: {
+        matched?: { skill: string; how?: string; via?: string | null }[]
+        missing?: { skill: string }[]
+        adjacent?: { skill: string; via?: string }[]
+        nice_matched?: { skill: string }[]
+        nice_missing?: { skill: string }[]
+        summary?: string
+      }
+    } | null
     source: string | null
     email: string | null
     has_resume: boolean
@@ -447,8 +469,21 @@ export const hiringApi = {
     const client = createApiClient(token)
     const res = await client.get<Blob>(`/hiring/candidates/${candidateId}/resume`, {
       responseType: 'blob',
+      validateStatus: () => true,
     })
-    return res.data
+    const blob = res.data
+    // Axios turns error JSON into a blob too - surface that instead of a corrupt download.
+    if (res.status >= 400) {
+      let message = 'Résumé file is missing'
+      try {
+        const text = await blob.text()
+        const parsed = JSON.parse(text) as { message?: string }
+        if (parsed?.message) message = parsed.message
+      } catch { /* keep default */ }
+      throw new Error(message)
+    }
+    const type = res.headers['content-type'] || blob.type || 'application/octet-stream'
+    return blob.type === type ? blob : new Blob([blob], { type })
   },
 
   listEntitlements: async (token: string): Promise<Entitlement[]> => {
