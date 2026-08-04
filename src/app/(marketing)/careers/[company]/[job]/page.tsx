@@ -1,10 +1,9 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import ReactMarkdown from 'react-markdown'
-import remarkGfm from 'remark-gfm'
 import { PageGlow } from '../../../_components/PageGlow'
 import { ApplyForm } from '../../../_components/ApplyForm'
+import { JobDescription } from '../../../_components/JobDescription'
 import { SITE } from '@/lib/site'
 import { getJob, jobMeta } from '../../data'
 
@@ -88,7 +87,8 @@ export default async function JobPage({ params }: Props) {
         <div className="job__body">
           {job.description ? (
             // Raw HTML is deliberately not enabled - same rule the blog follows.
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{job.description}</ReactMarkdown>
+            // Guard: a bad markdown tree must not take down the whole apply page.
+            <JobDescription markdown={job.description} />
           ) : (
             <p>
               The long version of this one isn&rsquo;t written yet. Tell them below what

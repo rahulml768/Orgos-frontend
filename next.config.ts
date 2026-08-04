@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: false,
   experimental: {
     optimizePackageImports: ['lucide-react'],
+    // Résumé uploads on careers apply (kept as a safety net if any server action remains).
+    serverActions: {
+      bodySizeLimit: '11mb',
+    },
   },
   images: {
     // Agent portraits carry a ?v= cache-buster so a re-rendered face actually reaches

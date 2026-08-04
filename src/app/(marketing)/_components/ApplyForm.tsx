@@ -1,9 +1,6 @@
 'use client'
 
-import { useActionState } from 'react'
-import { submitApplication, type ApplyFormState } from '../careers/actions'
-
-const initialState: ApplyFormState = { ok: false, message: '' }
+import { useState, type FormEvent } from 'react'
 
 type Props = {
   /** Whose careers page this is. Carried from the URL so the application lands in the
@@ -15,10 +12,106 @@ type Props = {
   roleTitle: string
 }
 
-export function ApplyForm({ company, slug, roleTitle }: Props) {
-  const [state, formAction, pending] = useActionState(submitApplication, initialState)
+const RAW_API = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+const API = RAW_API.replace(/\/$/, '').endsWith('/api/v1')
+  ? RAW_API.replace(/\/$/, '')
+  : `${RAW_API.replace(/\/$/, '')}/api/v1`
 
-  if (state.ok) {
+const MAX_RESUME_BYTES = 10 * 1024 * 1024
+
+/**
+ * Apply in the browser → public hiring API.
+ *
+ * A Server Action + résumé used to soft-navigate the whole careers page into
+ * Chrome's "This page couldn't load" when the upload exceeded the action body
+ * limit or the action round-trip failed. Multipart from the client keeps the
+ * page mounted and surfaces a normal error message instead.
+ */
+export function ApplyForm({ company, slug, roleTitle }: Props) {
+  const [pending, setPending] = useState(false)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setError('')
+    setPending(true)
+
+    const form = e.currentTarget
+    const raw = new FormData(form)
+
+    // Honeypot - bots fill this; look successful and store nothing.
+    if (String(raw.get('website') ?? '').trim()) {
+      setDone(true)
+      setPending(false)
+      return
+    }
+
+    const name = String(raw.get('name') ?? '').trim()
+    const email = String(raw.get('email') ?? '').trim()
+    if (!name) {
+      setError('Please tell us your name.')
+      setPending(false)
+      return
+    }
+    if (!email.includes('@')) {
+      setError('Please enter a valid email address.')
+      setPending(false)
+      return
+    }
+
+    const resume = raw.get('resume')
+    if (resume instanceof File && resume.size > 0) {
+      const name = resume.name.toLowerCase()
+      const okExt = ['.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt', '.md'].some(ext =>
+        name.endsWith(ext),
+      )
+      if (!okExt) {
+        setError('Attach a PDF, Word, ODT, RTF or text résumé — that file type is not accepted.')
+        setPending(false)
+        return
+      }
+      if (resume.size > MAX_RESUME_BYTES) {
+        setError(`Please attach a résumé under ${MAX_RESUME_BYTES / (1024 * 1024)} MB.`)
+        setPending(false)
+        return
+      }
+    }
+
+    const payload = new FormData()
+    payload.set('name', name)
+    payload.set('email', email)
+    payload.set('phone', String(raw.get('phone') ?? '').trim())
+    payload.set('location', String(raw.get('location') ?? '').trim())
+    payload.set('cover_note', String(raw.get('cover_note') ?? '').trim())
+    const links = [raw.get('portfolio'), raw.get('linkedin')]
+      .map(v => String(v ?? '').trim())
+      .filter(Boolean)
+    for (const link of links) payload.append('links', link)
+    if (resume instanceof File && resume.size > 0) {
+      payload.set('resume', resume, resume.name)
+    }
+
+    try {
+      const res = await fetch(
+        `${API}/hiring/public/${encodeURIComponent(company)}/jobs/${encodeURIComponent(slug)}/apply`,
+        { method: 'POST', body: payload },
+      )
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({})) as { message?: string }
+        setError(body?.message ?? 'We could not submit that. Please try again.')
+        return
+      }
+      setDone(true)
+    } catch (err) {
+      console.error('careers application failed', err)
+      setError('Something went wrong. Please try again in a moment.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  if (done) {
     return (
       <div className="apply-form apply-form--done" role="status" aria-live="polite">
         <h3>Application received.</h3>
@@ -32,10 +125,7 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
   }
 
   return (
-    <form action={formAction} className="apply-form" noValidate>
-      <input type="hidden" name="company" value={company} />
-      <input type="hidden" name="slug" value={slug} />
-
+    <form onSubmit={onSubmit} className="apply-form" noValidate>
       <div className="apply-form__pair">
         <div className="apply-form__row">
           <label htmlFor="name">
@@ -47,7 +137,7 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
           <label htmlFor="email">
             Email <span aria-hidden="true">*</span>
           </label>
-          <input id="email" name="email" type="email" required autoComplete="email" placeholder="you@example.com" />
+          <input id="email" name="email" type="email" required autoComplete="email" placeholder="you@email.com" />
         </div>
       </div>
 
@@ -95,7 +185,6 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
         />
       </div>
 
-      {/* Honeypot - hidden from people, irresistible to bots. */}
       <div className="demo-form__hp" aria-hidden="true">
         <label htmlFor="website">Website</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
@@ -105,9 +194,9 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
         {pending ? 'Sending…' : `Apply for ${roleTitle}`}
       </button>
 
-      {state.message && !state.ok && (
+      {error && (
         <p className="demo-form__error" role="alert" aria-live="polite">
-          {state.message}
+          {error}
         </p>
       )}
       <p className="demo-form__note">
