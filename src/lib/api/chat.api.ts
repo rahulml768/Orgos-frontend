@@ -106,6 +106,8 @@ export interface WorkflowInputField {
   label: string
   required?: boolean
   type?: string
+  placeholder?: string
+  options?: string[]
 }
 
 export interface WorkflowIntake {
@@ -113,6 +115,17 @@ export interface WorkflowIntake {
   department_id: string
   department: string
   slug: string
+  name: string
+  description?: string
+  missing_fields: WorkflowInputField[]
+  input_specs?: WorkflowInputField[]
+  inputs_partial?: Record<string, string>
+}
+
+export interface HireTermsIntake {
+  type: 'hire_terms_intake'
+  requisition_id: string
+  title?: string
   name: string
   description?: string
   missing_fields: WorkflowInputField[]
@@ -232,6 +245,7 @@ export interface BackendChatMessage {
     connect_suggestion?: ConnectSuggestion
     connect_suggestions?: ConnectSuggestion[]
     workflow_intake?: WorkflowIntake
+    hire_terms_intake?: HireTermsIntake
     workflow_plan?: WorkflowPlan
     workflow_started?: WorkflowStarted
     system_resume?: boolean
@@ -246,6 +260,7 @@ export interface ExtendedChatMessage extends ChatMessage {
   connect_suggestion?: ConnectSuggestion | null
   connect_suggestions?: ConnectSuggestion[] | null
   workflow_intake?: WorkflowIntake | null
+  hire_terms_intake?: HireTermsIntake | null
   workflow_plan?: WorkflowPlan | null
   workflow_started?: WorkflowStarted | null
   // Set when a run died mid-stream: the message the user sent, so Retry can re-send that
@@ -266,6 +281,7 @@ function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
     connect_suggestion: meta?.connect_suggestion ?? suggestions?.[0] ?? null,
     connect_suggestions: suggestions,
     workflow_intake: meta?.workflow_intake ?? null,
+    hire_terms_intake: meta?.hire_terms_intake ?? null,
     workflow_plan: meta?.workflow_plan ?? null,
     workflow_started: meta?.workflow_started ?? null,
   }
@@ -497,6 +513,23 @@ export const chatApi = {
       '/chat/workflow-intake',
       payload,
     )
+    return res.data.data
+  },
+
+  submitHireTermsIntake: async (
+    token: string,
+    payload: {
+      session_id?: string
+      requisition_id: string
+      inputs: Record<string, string>
+    },
+  ): Promise<{ requisition_id: string; terms: Record<string, unknown>; continue_message: string }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{
+      requisition_id: string
+      terms: Record<string, unknown>
+      continue_message: string
+    }>>('/chat/hire-terms-intake', payload)
     return res.data.data
   },
 

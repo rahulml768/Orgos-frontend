@@ -423,6 +423,7 @@ function ChatPageInner() {
       return names ? `Need to connect: ${names}` : 'Platform connection needed'
     }
     if (t === 'workflow_intake') return 'Need a few details'
+    if (t === 'hire_terms_intake') return 'Need hiring details'
     if (t === 'needs_clarification') return 'Need a quick detail before we start'
     if (t === 'workflow_plan') {
       const n = (action as { name?: string }).name ?? 'Your request'
@@ -808,6 +809,7 @@ function ChatPageInner() {
       let pendingAction: import('@/lib/api/chat.api').PendingAction | null = null
       const connectSuggestions: import('@/lib/api/chat.api').ConnectSuggestion[] = []
       let workflowIntake: import('@/lib/api/chat.api').WorkflowIntake | null = null
+      let hireTermsIntake: import('@/lib/api/chat.api').HireTermsIntake | null = null
       let workflowPlan: import('@/lib/api/chat.api').WorkflowPlan | null = null
       let workflowStarted: import('@/lib/api/chat.api').WorkflowStarted | null = null
 
@@ -829,6 +831,8 @@ function ChatPageInner() {
             collectConnectFromAction(connectSuggestions, action)
           } else if (t === 'workflow_intake') {
             workflowIntake = action as unknown as import('@/lib/api/chat.api').WorkflowIntake
+          } else if (t === 'hire_terms_intake') {
+            hireTermsIntake = action as unknown as import('@/lib/api/chat.api').HireTermsIntake
           } else if (t === 'workflow_plan') {
             workflowPlan = action as unknown as import('@/lib/api/chat.api').WorkflowPlan
           } else if (t === 'workflow_started') {
@@ -861,6 +865,7 @@ function ChatPageInner() {
         || connectSuggestions.length > 0
         || pendingAction
         || workflowIntake
+        || hireTermsIntake
         || workflowPlan
         || workflowStarted
 
@@ -875,6 +880,7 @@ function ChatPageInner() {
             connect_suggestion: connectSuggestions[0] ?? null,
             connect_suggestions: connectSuggestions.length > 0 ? connectSuggestions : undefined,
             workflow_intake: workflowIntake,
+            hire_terms_intake: hireTermsIntake,
             workflow_plan: workflowPlan,
             workflow_started: workflowStarted,
           },
@@ -1000,6 +1006,37 @@ function ChatPageInner() {
     } catch {
       // silent - the UI has already acknowledged the click
     }
+  }
+
+  const handleHireTermsIntakeSubmit = async (
+    intake: import('@/lib/api/chat.api').HireTermsIntake,
+    values: Record<string, string>,
+    messageIndex: number,
+  ) => {
+    if (!sessionId) return
+    const token = await getToken()
+    if (!token) return
+
+    const result = await chatApi.submitHireTermsIntake(token, {
+      session_id: sessionId,
+      requisition_id: intake.requisition_id,
+      inputs: values,
+    })
+
+    const session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+    const messages = [...(session?.messages ?? [])]
+    if (messages[messageIndex]) {
+      messages[messageIndex] = {
+        ...messages[messageIndex],
+        hire_terms_intake: null,
+      }
+    }
+    const userMsg: ExtendedMessage = { role: 'user', content: result.continue_message }
+    const baseMessages = [...messages, userMsg]
+    updateSession(sessionId, baseMessages)
+
+    // Continue the hire with the confirmed terms (Alex → Harper → Quinn).
+    await runAgentStream(token, sessionId, baseMessages, result.continue_message)
   }
 
   const handleWorkflowIntakeSubmit = async (
@@ -1180,6 +1217,11 @@ function ChatPageInner() {
                     onWorkflowIntakeSubmit={
                       (m as ExtendedMessage).workflow_intake
                         ? (values) => handleWorkflowIntakeSubmit((m as ExtendedMessage).workflow_intake!, values, i)
+                        : undefined
+                    }
+                    onHireTermsIntakeSubmit={
+                      (m as ExtendedMessage).hire_terms_intake
+                        ? (values) => handleHireTermsIntakeSubmit((m as ExtendedMessage).hire_terms_intake!, values, i)
                         : undefined
                     }
                     onWorkflowPlanApprove={
@@ -2108,6 +2150,7 @@ function Message({
   onSave,
   onExecute,
   onWorkflowIntakeSubmit,
+  onHireTermsIntakeSubmit,
   onWorkflowPlanApprove,
   onOpenWorkflowPanel,
   onDynamicTeamDecision,
@@ -2125,6 +2168,7 @@ function Message({
   onSave?: () => void
   onExecute?: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
   onWorkflowIntakeSubmit?: (values: Record<string, string>) => Promise<void>
+  onHireTermsIntakeSubmit?: (values: Record<string, string>) => Promise<void>
   onWorkflowPlanApprove?: (plan: import('@/lib/api/chat.api').WorkflowPlan) => Promise<void>
   onOpenWorkflowPanel?: (run: WorkflowStarted) => void
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
@@ -2230,6 +2274,12 @@ function Message({
             <WorkflowIntakeCard
               intake={msg.workflow_intake}
               onSubmit={onWorkflowIntakeSubmit}
+            />
+          )}
+          {msg.hire_terms_intake && onHireTermsIntakeSubmit && (
+            <HireTermsIntakeCard
+              intake={msg.hire_terms_intake}
+              onSubmit={onHireTermsIntakeSubmit}
             />
           )}
           {msg.workflow_plan && onWorkflowPlanApprove && (
@@ -2579,6 +2629,125 @@ function WorkflowIntakeCard({
       >
         {loading ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
         {loading ? 'Starting…' : 'Go'}
+      </button>
+    </div>
+  )
+}
+
+function HireTermsIntakeCard({
+  intake,
+  onSubmit,
+}: {
+  intake: import('@/lib/api/chat.api').HireTermsIntake
+  onSubmit: (values: Record<string, string>) => Promise<void>
+}) {
+  const fields = intake.missing_fields?.length
+    ? intake.missing_fields
+    : (intake.input_specs ?? [])
+  const [values, setValues] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {}
+    for (const f of fields) {
+      const v = intake.inputs_partial?.[f.key]
+      if (v) init[f.key] = v
+    }
+    return init
+  })
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [done, setDone] = useState(false)
+
+  const setField = (key: string, value: string) =>
+    setValues(prev => ({ ...prev, [key]: value }))
+
+  const handleSubmit = async () => {
+    setError('')
+    for (const f of fields) {
+      if (f.required && !values[f.key]?.trim()) {
+        setError(`Please fill in ${f.label}`)
+        return
+      }
+    }
+    setLoading(true)
+    try {
+      await onSubmit(values)
+      setDone(true)
+    } catch (e) {
+      setError((e as { message?: string }).message ?? 'Could not save - try again')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+        <CheckCircle2 size={15} /> Saved — continuing hire…
+      </div>
+    )
+  }
+
+  return (
+    <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div className="mb-2 flex items-center gap-2">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900">
+          <ListChecks size={13} className="text-white" />
+        </div>
+        <div>
+          <p className="text-[13px] font-semibold text-neutral-900">{intake.name}</p>
+          <p className="text-[11px] text-neutral-500">Fill once — we won’t invent salary or location</p>
+        </div>
+      </div>
+      {intake.description && (
+        <p className="mb-3 text-[12px] text-neutral-500">{intake.description}</p>
+      )}
+      <div className="space-y-3">
+        {fields.map(f => (
+          <div key={f.key}>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              {f.label}{f.required ? ' *' : ''}
+            </label>
+            {f.type === 'choice' && f.options?.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {f.options.map(opt => {
+                  const selected = (values[f.key] ?? '') === opt
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setField(f.key, opt)}
+                      className={`rounded-full border px-3 py-1 text-[12px] font-medium transition ${
+                        selected
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <input
+                type={f.type === 'number' ? 'number' : 'text'}
+                value={values[f.key] ?? ''}
+                onChange={e => setField(f.key, e.target.value)}
+                className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-[13px] outline-none focus:border-neutral-400"
+                placeholder={f.placeholder || f.label}
+                min={f.type === 'number' ? 1 : undefined}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p className="mt-2 text-[12px] text-red-500">{error}</p>}
+      <button
+        type="button"
+        onClick={() => void handleSubmit()}
+        disabled={loading}
+        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
+      >
+        {loading ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
+        {loading ? 'Saving…' : 'Continue hire'}
       </button>
     </div>
   )
