@@ -1,6 +1,7 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { warmBackend } from '@/lib/warmBackend'
 
 type Props = {
   /** Whose careers page this is. Carried from the URL so the application lands in the
@@ -35,6 +36,17 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
   >('')
   const [error, setError] = useState('')
 
+  useEffect(() => {
+    warmBackend()
+  }, [])
+
+  async function postApply(payload: FormData): Promise<Response> {
+    return fetch(
+      `${API}/hiring/public/${encodeURIComponent(company)}/jobs/${encodeURIComponent(slug)}/apply`,
+      { method: 'POST', body: payload },
+    )
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError('')
@@ -66,9 +78,9 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
 
     const resume = raw.get('resume')
     if (resume instanceof File && resume.size > 0) {
-      const name = resume.name.toLowerCase()
+      const fname = resume.name.toLowerCase()
       const okExt = ['.pdf', '.doc', '.docx', '.odt', '.rtf', '.txt', '.md'].some(ext =>
-        name.endsWith(ext),
+        fname.endsWith(ext),
       )
       if (!okExt) {
         setError('Attach a PDF, Word, ODT, RTF or text résumé — that file type is not accepted.')
@@ -97,13 +109,27 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
     }
 
     try {
-      const res = await fetch(
-        `${API}/hiring/public/${encodeURIComponent(company)}/jobs/${encodeURIComponent(slug)}/apply`,
-        { method: 'POST', body: payload },
-      )
+      warmBackend()
+      let res: Response
+      try {
+        res = await postApply(payload)
+      } catch (first) {
+        // Render free-tier cold start / brief outage: wait and retry once.
+        console.warn('careers apply first attempt failed, retrying', first)
+        await new Promise(r => setTimeout(r, 4000))
+        res = await postApply(payload)
+      }
+
       if (!res.ok) {
         const body = await res.json().catch(() => ({})) as { message?: string }
-        setError(body?.message ?? 'We could not submit that. Please try again.')
+        if (res.status >= 500 || res.status === 502 || res.status === 503) {
+          setError(
+            body?.message
+              ?? 'Our server is waking up or temporarily down. Wait ~30 seconds and try Apply again.',
+          )
+        } else {
+          setError(body?.message ?? 'We could not submit that. Please try again.')
+        }
         return
       }
       const body = await res.json().catch(() => ({})) as {
@@ -125,7 +151,9 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
       setDone(true)
     } catch (err) {
       console.error('careers application failed', err)
-      setError('Something went wrong. Please try again in a moment.')
+      setError(
+        'Could not reach the server (it may be asleep or offline). Wait ~30 seconds and try Apply again.',
+      )
     } finally {
       setPending(false)
     }

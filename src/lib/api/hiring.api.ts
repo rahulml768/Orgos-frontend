@@ -79,6 +79,8 @@ export interface PipelineView {
     interview: number | null
     /** Auto-screen finished but a person must decide (human fail stays at sourced). */
     awaiting_decision?: boolean
+    screen_notes?: string | null
+    reject_reason?: string | null
     /** Deterministic ATS checklist result for this role's must/nice skills. */
     ats?: {
       matched_must?: string[]
@@ -482,7 +484,8 @@ export const hiringApi = {
       } catch { /* keep default */ }
       throw new Error(message)
     }
-    const type = res.headers['content-type'] || blob.type || 'application/octet-stream'
+    const rawType = res.headers['content-type']
+    const type = (typeof rawType === 'string' ? rawType : blob.type) || 'application/octet-stream'
     return blob.type === type ? blob : new Blob([blob], { type })
   },
 

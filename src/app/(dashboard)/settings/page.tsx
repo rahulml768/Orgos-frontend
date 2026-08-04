@@ -130,7 +130,7 @@ export default function SettingsPage() {
 
   const numField = (
     label: string,
-    key: Exclude<keyof CompanyGuardrails, 'monitoring_enabled'>,
+    key: Exclude<keyof CompanyGuardrails, 'monitoring_enabled' | 'ats_strict'>,
     hint?: string,
   ) => (
     <label className="block">

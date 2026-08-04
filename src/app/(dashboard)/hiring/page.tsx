@@ -36,7 +36,7 @@ import { matchSearch } from '@/lib/listSearch'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const STAGES = ['sourced', 'screened', 'interviewed', 'offer', 'hired', 'deployed', 'onboarded'] as const
+const STAGES = ['sourced', 'screened', 'interviewed', 'offer', 'hired', 'deployed', 'onboarded', 'rejected'] as const
 
 const KIND_LABEL: Record<HireKind, string> = {
   human: 'Human',
@@ -495,6 +495,16 @@ export default function HiringPage() {
                             Auto-screened — your call (Next or Reject)
                           </p>
                         )}
+                        {(c.reject_reason || (stage === 'rejected' && c.screen_notes)) && (
+                          <p className="mt-0.5 line-clamp-3 text-[10px] text-red-700" title={c.reject_reason || c.screen_notes || ''}>
+                            {c.reject_reason || c.screen_notes}
+                          </p>
+                        )}
+                        {c.awaiting_decision && c.screen_notes && !c.reject_reason && (
+                          <p className="mt-0.5 line-clamp-2 text-[10px] text-[#71717A]" title={c.screen_notes}>
+                            {c.screen_notes}
+                          </p>
+                        )}
                         {c.ats && !c.ats.skipped && (
                           <div className="mt-1 space-y-1">
                             {c.ats.must_match_pct != null && (
@@ -607,7 +617,7 @@ export default function HiringPage() {
                             </button>
                           )}
                         </div>
-                        {stage !== 'onboarded' && (
+                        {stage !== 'onboarded' && stage !== 'rejected' && (
                           <div className="mt-1.5 flex gap-1">
                             {(stage === 'offer' || stage === 'hired') && selectedReq?.approval_id && (
                               <button type="button" disabled={busy} onClick={() => approveHire(selectedReq!.approval_id!)}
@@ -639,11 +649,6 @@ export default function HiringPage() {
             })}
           </div>
           </div>
-          {(pipeline.candidates_by_stage['rejected']?.length ?? 0) > 0 && (
-            <p className="border-t border-[#F0F0F2] px-4 py-2.5 text-[11px] text-[#9CA3AF]">
-              Rejected: {pipeline.candidates_by_stage['rejected'].map(c => c.name).join(', ')}
-            </p>
-          )}
         </div>
       )}
 
