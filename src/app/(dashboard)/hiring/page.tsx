@@ -21,6 +21,8 @@ import {
   type ScoreExplanation,
   type BiasAuditReport,
   type RetentionPolicy,
+  type DistributionChannels,
+  type DistributionStatus,
 } from '@/lib/api/hiring.api'
 import { CompliancePanel } from './CompliancePanel'
 import { HiringAnalyticsPanel } from './HiringAnalytics'
@@ -33,14 +35,16 @@ import {
   Briefcase, Users, Bot, DollarSign, Plus, RefreshCw, X,
   PauseCircle, PlayCircle, Trash2, ArrowRight, ShieldCheck, Globe, ExternalLink, FileText,
   History, Search, BarChart3, ClipboardList, FileSignature, Star, Clock, CalendarDays,
-  Gift, Sparkles, Store, ChevronRight, Check, TrendingUp, TrendingDown, Info, Calculator,
-  ShieldAlert, BadgeCheck,
+  Gift, Sparkles, Store, Check, TrendingUp, TrendingDown, Info, Calculator,
+  ShieldAlert, BadgeCheck, Rss,
 } from 'lucide-react'
 import { SITE } from '@/lib/site'
-import { scrollPage, pagePad, btnSecondary, btnPrimary } from '@/components/layout/responsive'
+import { btnSecondary, btnPrimary } from '@/components/layout/responsive'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
+import { useAuthStore } from '@/stores/auth.store'
+import { can, HIRING } from '@/lib/auth/permissions'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -158,6 +162,19 @@ function adjacentSkills(c: PipelineCandidate): { skill: string; via?: string }[]
     ?? Object.entries(c.ats?.adjacent_must || {}).map(([skill, via]) => ({ skill, via }))
 }
 
+/** Whether a published role can appear in Google's job search.
+ *
+ *  Google reads the JobPosting data on the careers page, and a role with no location
+ *  states neither a place nor "remote" - which is a hard eligibility failure. The role
+ *  then looks published and gets no traffic, and nothing anywhere says why. Mirrors
+ *  `jobPostingEligibility` on the public side. */
+function googleJobsBlocker(r: Requisition): string | null {
+  if (!r.published_at) return null
+  if (!(r.location || '').trim()) return 'a location (or “Remote”)'
+  if (!(r.public_description || '').trim()) return 'a description'
+  return null
+}
+
 /** Only a role a person can actually take belongs on a public careers page - the
  *  backend refuses the rest, so the button never offers what would be rejected. */
 function canPublish(r: Requisition) {
@@ -176,6 +193,18 @@ const CARD = 'rounded-[12px] border border-[#e6e9ef] bg-white shadow-soft'
 
 export default function HiringPage() {
   const { getToken } = useAuthToken()
+
+  // What this person is allowed to do. Buttons they cannot use are not shown rather
+  // than shown-and-refused: an action that 403s on click is a worse answer than an
+  // action that was never offered, and the server refuses either way.
+  const workspaceAccess = useAuthStore(s => s.workspaceAccess)
+  const may = {
+    manage: can(workspaceAccess, HIRING.manage),
+    publish: can(workspaceAccess, HIRING.publish),
+    deploy: can(workspaceAccess, HIRING.deploy),
+    audit: can(workspaceAccess, HIRING.audit),
+    erase: can(workspaceAccess, HIRING.erase),
+  }
 
   const [reqs, setReqs] = useState<Requisition[]>([])
   const [listings, setListings] = useState<Listing[]>([])
@@ -215,11 +244,18 @@ export default function HiringPage() {
   // "Why does this person have this score?" - fetched per candidate, only when asked.
   const [scoreFor, setScoreFor] = useState<ScoreExplanation | null>(null)
   const [scoreLoading, setScoreLoading] = useState(false)
+  // Which work area fills the space under the fixed header. One at a time, because the
+  // page is not allowed to grow taller than the screen.
+  const [workTab, setWorkTab] = useState<'pipeline' | 'pool' | 'agents'>('pipeline')
   const [showCompliance, setShowCompliance] = useState(false)
   const [audit, setAudit] = useState<BiasAuditReport | null>(null)
   const [retention, setRetention] = useState<RetentionPolicy | null>(null)
   const [complianceLoading, setComplianceLoading] = useState(false)
   const [sweeping, setSweeping] = useState(false)
+  // Where roles go beyond this company's own careers page.
+  const [channels, setChannels] = useState<DistributionChannels | null>(null)
+  const [distribution, setDistribution] = useState<DistributionStatus[]>([])
+  const [copiedFeed, setCopiedFeed] = useState(false)
 
   const note = (m: string) => { setFlash(m); setTimeout(() => setFlash(''), 4000) }
 
@@ -240,6 +276,7 @@ export default function HiringPage() {
       // Reporting is a second question from the board's, so it never blocks it.
       hiringApi.analytics(token).then(setAnalytics).catch(() => setAnalytics(null))
       hiringApi.boardStats(token).then(setBoardStats).catch(() => setBoardStats(null))
+      hiringApi.distributionChannels(token).then(setChannels).catch(() => setChannels(null))
       if (!selected && r.length) setSelected(r[0].id)
     } catch {
       // silent
@@ -252,6 +289,32 @@ export default function HiringPage() {
     const token = await getToken()
     if (!token) return
     try { setPipeline(await hiringApi.getPipeline(token, id)) } catch { /* silent */ }
+    // Where this role went. A separate question from the pipeline, so it never delays it.
+    hiringApi.distributionStatus(token, id).then(setDistribution).catch(() => setDistribution([]))
+  }
+
+  const retryDistribution = async () => {
+    const token = await getToken()
+    if (!token || !selected) return
+    try {
+      await hiringApi.distributionRetry(token, selected)
+      setDistribution(await hiringApi.distributionStatus(token, selected))
+      note('Sent to the job boards again')
+    } catch {
+      note('Could not re-run distribution')
+    }
+  }
+
+  const copyFeedUrl = async () => {
+    const url = channels?.feed_urls.xml
+    if (!url) return
+    try {
+      await navigator.clipboard.writeText(url)
+      setCopiedFeed(true)
+      setTimeout(() => setCopiedFeed(false), 2500)
+    } catch {
+      note('Could not copy - the feed URL is in the box next to the button')
+    }
   }
 
   useEffect(() => { load() }, [])
@@ -564,7 +627,11 @@ export default function HiringPage() {
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div className={scrollPage}>
+    // App-shell layout: the page itself never scrolls. Header, headline numbers and the
+    // requisition strip are fixed; only the work area below them owns any overflow, the
+    // way a board is expected to behave. A page-level scrollbar here also meant the
+    // candidate rail scrolled away from the board it describes.
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[#f6f7f9]">
       <PageHeader
         icon={<Briefcase size={15} />}
         title="Hiring"
@@ -574,33 +641,37 @@ export default function HiringPage() {
             <button onClick={() => setShowAnalytics(v => !v)} className={btnSecondary}>
               <BarChart3 size={13} /> {showAnalytics ? 'Hide' : 'Reporting'}
             </button>
-            <button onClick={toggleCompliance} className={btnSecondary}>
-              <ShieldCheck size={13} /> {showCompliance ? 'Hide' : 'Fairness'}
-            </button>
+            {may.audit && (
+              <button onClick={toggleCompliance} className={btnSecondary}>
+                <ShieldCheck size={13} /> {showCompliance ? 'Hide' : 'Fairness'}
+              </button>
+            )}
             <button onClick={load} className={btnSecondary}>
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
             </button>
-            <button onClick={() => setShowNewReq(true)} className={btnPrimary}>
-              <Plus size={13} /> New requisition
-            </button>
+            {may.manage && (
+              <button onClick={() => setShowNewReq(true)} className={btnPrimary}>
+                <Plus size={13} /> New requisition
+              </button>
+            )}
           </>
         }
       />
 
-      <div className={`mx-auto w-full max-w-[1480px] ${pagePad}`}>
+      <div className="mx-auto flex w-full min-h-0 max-w-[1480px] flex-1 flex-col px-4 py-3 sm:px-6 lg:px-8">
 
         {flash && (
-          <div className="mb-4 flex items-center gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[12.5px] text-emerald-800">
+          <div className="mb-3 flex shrink-0 items-center gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-[12.5px] text-emerald-800">
             <ShieldCheck size={14} className="shrink-0" /> {flash}
           </div>
         )}
 
-        <div className="flex gap-4">
+        <div className="flex min-h-0 flex-1 gap-4">
           {/* ── Main column ───────────────────────────────────────────────── */}
-          <div className="min-w-0 flex-1">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 
-            {/* Headline numbers */}
-            <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {/* Headline numbers - fixed height, never scrolls out of the way */}
+            <div className="mb-3 grid shrink-0 grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
               <StatCard label="Open requisitions" stat={stats.open_requisitions} unit="opened"
                 fallback={`${reqs.length} total`} icon={<Briefcase size={16} />} tint="bg-[#e7f1ff] text-[#0060b9]" />
               <StatCard label="Applications" stat={stats.applications} unit="applied"
@@ -615,7 +686,7 @@ export default function HiringPage() {
 
             {!loading && (reqs.length > 0 || listings.length > 0 || entitlements.length > 0) && (
               <PageListToolbar
-                className="mb-4"
+                className="mb-3 shrink-0"
                 search={search}
                 onSearchChange={setSearch}
                 searchPlaceholder="Search requisitions, pool, externals…"
@@ -631,33 +702,34 @@ export default function HiringPage() {
               />
             )}
 
-            {/* Requisition cards */}
+            {/* Requisitions as pills, not cards. Fourteen open roles as cards was four
+                rows of vertical space before the board even started - on a screen that
+                is not allowed to scroll, that is the whole board. */}
             {filteredReqs.length > 0 && (
-              <div className="scrollbar-none mb-4 flex gap-3 overflow-x-auto pb-1">
+              <div className="mb-3 flex shrink-0 flex-wrap gap-1.5">
                 {filteredReqs.map(r => {
                   const active = selected === r.id
-                  // The open board is the freshest count there is; every other card uses
+                  // The open board is the freshest count there is; every other pill uses
                   // the count the server sent with the requisition.
                   const count = active && pipeline ? pipeline.total : r.candidate_count
                   return (
                     <button key={r.id} onClick={() => setSelected(r.id)}
-                      className={`hover-lift w-[210px] shrink-0 rounded-[12px] border bg-white p-3 text-left transition ${
+                      title={`${r.title} · ${r.status}`}
+                      className={`flex max-w-[240px] items-center gap-1.5 rounded-full border px-2.5 py-1 text-left transition ${
                         active
-                          ? 'border-[#0073ea] shadow-[0_0_0_3px_rgba(0,115,234,.10)]'
-                          : 'border-[#e6e9ef] shadow-soft'
+                          ? 'border-[#0073ea] bg-[#e7f1ff] text-[#0060b9]'
+                          : 'border-[#e6e9ef] bg-white text-[#323338] hover:border-[#c5c7d0]'
                       }`}>
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="truncate text-[12.5px] font-semibold text-[#323338]">{r.title}</span>
-                        <span className={`shrink-0 rounded-full border px-1.5 py-px text-[9.5px] font-semibold ${statusPill(r.status)}`}>
-                          {r.status}
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{ background: active ? '#0073ea' : '#c5c7d0' }} />
+                      <span className="truncate text-[11.5px] font-medium">{r.title}</span>
+                      {count != null && (
+                        <span className={`shrink-0 rounded-full px-1.5 text-[10px] font-semibold ${
+                          active ? 'bg-white/70 text-[#0060b9]' : 'bg-[#f5f6f8] text-[#676879]'
+                        }`}>
+                          {count}
                         </span>
-                      </div>
-                      <div className="mt-2 flex items-center justify-between">
-                        <span className="text-[11.5px] text-[#9aa0b3]">
-                          {count == null ? 'candidates not counted' : `${count} candidate${count === 1 ? '' : 's'}`}
-                        </span>
-                        <ChevronRight size={14} className={active ? 'text-[#0073ea]' : 'text-[#c5c7d0]'} />
-                      </div>
+                      )}
                     </button>
                   )
                 })}
@@ -674,6 +746,36 @@ export default function HiringPage() {
                 <p className="mt-1 text-[12px] text-[#9aa0b3]">Create one, or ask Harper (HR Director) in chat.</p>
               </div>
             )}
+
+            {/* One work area at a time. Stacking the board, the pool, the assistant and
+                the externals down one column is what made the page taller than any
+                screen; as tabs they each get the full remaining height instead. */}
+            <div className="mb-2.5 flex shrink-0 items-center gap-1 border-b border-[#e6e9ef]">
+              {([
+                { id: 'pipeline', label: 'Pipeline', count: pipeline?.total },
+                { id: 'pool', label: 'Candidate pool', count: listings.length },
+                { id: 'agents', label: 'AI & externals', count: entitlements.length },
+              ] as const).map(t => (
+                <button key={t.id} onClick={() => setWorkTab(t.id)}
+                  className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 pb-2 text-[12px] font-medium transition ${
+                    workTab === t.id
+                      ? 'border-[#0073ea] text-[#0073ea]'
+                      : 'border-transparent text-[#676879] hover:text-[#323338]'
+                  }`}>
+                  {t.label}
+                  {t.count != null && t.count > 0 && (
+                    <span className={`rounded-full px-1.5 text-[10px] font-semibold ${
+                      workTab === t.id ? 'bg-[#e7f1ff] text-[#0060b9]' : 'bg-[#f5f6f8] text-[#676879]'
+                    }`}>
+                      {t.count}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {/* The only element on the page that owns overflow. */}
+            <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto pb-1">
 
             {showCompliance && (
               <CompliancePanel
@@ -693,7 +795,7 @@ export default function HiringPage() {
             )}
 
             {/* Careers page - publishing is its own decision, separate from opening the req */}
-            {selectedReq && (
+            {workTab === 'pipeline' && selectedReq && (
               <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${CARD}`}>
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#323338]">
@@ -722,7 +824,7 @@ export default function HiringPage() {
                       All roles
                     </a>
                   )}
-                  {canPublish(selectedReq) && (
+                  {may.publish && canPublish(selectedReq) && (
                     selectedReq.published_at ? (
                       <button onClick={() => unpublish(selectedReq.id)}
                         className="rounded-[7px] border border-[#e6e9ef] px-2.5 py-1.5 text-[11.5px] font-medium text-red-500 hover:bg-red-50">
@@ -736,12 +838,79 @@ export default function HiringPage() {
                     )
                   )}
                 </div>
+
+                {/* Beyond the company's own site. A feed is pulled, so this says where
+                    the role is LISTED and never claims a board has picked it up. */}
+                {selectedReq.published_at && (
+                  <div className="w-full border-t border-[#f0f1f4] pt-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#323338]">
+                        <Rss size={12} className="text-[#9aa0b3]" /> Job boards
+                      </p>
+                      {distribution.map(d => (
+                        <span key={d.channel} title={d.detail || undefined}
+                          className={`rounded-full border px-2 py-px text-[10px] font-semibold ${
+                            d.state === 'failed' || d.state === 'not_configured'
+                              ? 'border-amber-200 bg-amber-50 text-amber-700'
+                              : d.state === 'withdrawn'
+                                ? 'border-[#e6e9ef] bg-[#f5f6f8] text-[#676879]'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-700'
+                          }`}>
+                          {d.channel} · {d.state}
+                        </span>
+                      ))}
+                      {distribution.length === 0 && (
+                        <span className="text-[11px] text-[#9aa0b3]">not sent anywhere yet</span>
+                      )}
+                      {may.publish && (
+                        <button onClick={retryDistribution}
+                          className="ml-auto rounded-[7px] border border-[#e6e9ef] px-2.5 py-1 text-[11px] font-medium text-[#323338] hover:bg-[#f5f6f8]">
+                          Re-send
+                        </button>
+                      )}
+                    </div>
+
+                    {/* The one thing that reaches a job board with no account and no
+                        approval - and the one field that silently disqualifies it. */}
+                    {googleJobsBlocker(selectedReq) && (
+                      <p className="mt-2 flex items-start gap-1.5 rounded-[8px] border border-[#f5d9a8] bg-[#fff8ec] px-2.5 py-1.5 text-[10.5px] leading-snug text-[#8a5a10]">
+                        <ShieldAlert size={11} className="mt-px shrink-0" />
+                        Google job search will not list this role until it has{' '}
+                        {googleJobsBlocker(selectedReq)}. It is still reachable from a
+                        direct link.
+                      </p>
+                    )}
+
+                    {channels?.feed_urls.xml && (
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <code className="min-w-0 flex-1 truncate rounded-[7px] bg-[#f5f6f8] px-2.5 py-1.5 text-[10.5px] text-[#676879]">
+                          {channels.feed_urls.xml}
+                        </code>
+                        <button onClick={copyFeedUrl}
+                          className="rounded-[7px] border border-[#e6e9ef] px-2.5 py-1.5 text-[11px] font-medium text-[#323338] hover:bg-[#f5f6f8]">
+                          {copiedFeed ? 'Copied' : 'Copy feed URL'}
+                        </button>
+                        <p className="w-full text-[10.5px] leading-snug text-[#9aa0b3]">
+                          {channels.note}
+                        </p>
+                        {companySlug && (
+                          <p className="w-full text-[10.5px] leading-snug text-[#9aa0b3]">
+                            Sitemap for search engines:{' '}
+                            <code className="text-[#676879]">
+                              {SITE.url}/careers/{companySlug}/sitemap.xml
+                            </code>
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
             {/* Pipeline board */}
-            {pipeline && (
-              <div className={`mb-4 overflow-hidden ${CARD}`}>
+            {workTab === 'pipeline' && pipeline && (
+              <div className={`mb-1 overflow-hidden ${CARD}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f1f4] px-4 py-3">
                   <p className="text-[12.5px] font-semibold text-[#323338]">
                     Pipeline{selectedReq ? ` · ${selectedReq.title}` : ''}
@@ -757,20 +926,26 @@ export default function HiringPage() {
                   </div>
                 </div>
 
-                <div className="scroll-region-x p-3 sm:p-4">
-                  <div className="flex min-w-[980px] gap-2.5">
+                <div className="p-3 sm:p-4">
+                  {/* Auto-fitting columns rather than a fixed-width row that scrolls.
+                      Scrollbars are hidden app-wide, so a board wider than its container
+                      does not read as "scroll me" - it reads as a card sliced in half at
+                      the right edge. Columns wrap to a second row when the width runs
+                      out, which still reads left-to-right as the pipeline order does. */}
+                  <div className="grid gap-2.5"
+                    style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(128px, 1fr))' }}>
                     {visibleStages.map(stage => {
                       const cards = pipeline.candidates_by_stage[stage] || []
                       const meta = STAGE_META[stage]
                       return (
-                        <div key={stage} className="min-w-[132px] flex-1">
+                        <div key={stage} className="min-w-0">
                           <div className="mb-2 flex items-center gap-1.5 px-0.5">
                             <span className="h-1.5 w-1.5 rounded-full" style={{ background: meta.dot }} />
                             <p className="text-[11px] font-semibold text-[#323338]">{meta.label}</p>
                             <span className="text-[11px] font-medium text-[#9aa0b3]">{cards.length}</span>
                           </div>
 
-                          {stage === 'sourced' && (
+                          {stage === 'sourced' && may.manage && (
                             <button onClick={() => setShowNewListing(true)}
                               className="mb-1.5 flex w-full items-center justify-center gap-1 rounded-[9px] border border-dashed border-[#d7dae2] bg-white py-2 text-[11px] font-medium text-[#676879] transition hover:border-[#0073ea] hover:text-[#0073ea]">
                               <Plus size={11} /> Add candidate
@@ -893,7 +1068,7 @@ export default function HiringPage() {
                                     )}
                                   </div>
 
-                                  {stage !== 'onboarded' && stage !== 'rejected' && (
+                                  {stage !== 'onboarded' && stage !== 'rejected' && may.manage && (
                                     <div className="mt-1.5 flex gap-1" onClick={e => e.stopPropagation()}>
                                       {(stage === 'offer' || stage === 'hired') && selectedReq?.approval_id && (
                                         <button type="button" disabled={busy} onClick={() => approveHire(selectedReq!.approval_id!)}
@@ -942,10 +1117,9 @@ export default function HiringPage() {
               </div>
             )}
 
-            {/* Bottom row */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-              {/* Candidate pool */}
-              <div className={`overflow-hidden lg:col-span-2 ${CARD}`}>
+            {/* Candidate pool */}
+            {workTab === 'pool' && (
+              <div className={`overflow-hidden ${CARD}`}>
                 <div className="flex items-center justify-between gap-2 border-b border-[#f0f1f4] px-4 py-3">
                   <h2 className="text-[13px] font-semibold text-[#323338]">Candidate pool</h2>
                   <button onClick={() => setShowNewListing(true)}
@@ -1009,13 +1183,17 @@ export default function HiringPage() {
                     )}
                   </div>
                 ) : (
-                  <div className="scroll-region-x">
-                    <table className="w-full min-w-[560px] border-collapse">
+                  // Columns drop out as the width does, rather than the table
+                  // overflowing into a scrollbar nobody can see.
+                  <div>
+                    <table className="w-full table-fixed border-collapse">
                       <thead>
                         <tr className="border-b border-[#f0f1f4] text-left">
-                          {['Candidate', 'Type', 'Status', 'Source', ''].map((h, i) => (
-                            <th key={h || i} className="px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9aa0b3]">{h}</th>
-                          ))}
+                          <th className="px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9aa0b3]">Candidate</th>
+                          <th className="hidden px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9aa0b3] lg:table-cell">Type</th>
+                          <th className="w-[90px] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9aa0b3]">Status</th>
+                          <th className="hidden px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9aa0b3] sm:table-cell">Source</th>
+                          <th className="w-[70px] px-4 py-2" />
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#f0f1f4]">
@@ -1029,7 +1207,7 @@ export default function HiringPage() {
                                 <span className="truncate text-[12.5px] font-semibold text-[#323338]">{l.title}</span>
                               </div>
                             </td>
-                            <td className="px-4 py-2.5">
+                            <td className="hidden px-4 py-2.5 lg:table-cell">
                               <span className="inline-flex items-center gap-1 text-[11.5px] text-[#676879]">
                                 <span className="text-[#9aa0b3]">{kindIcon(l.kind)}</span>
                                 {KIND_LABEL[l.kind]}
@@ -1038,9 +1216,11 @@ export default function HiringPage() {
                             <td className="px-4 py-2.5">
                               <span className={`rounded-full border px-1.5 py-px text-[9.5px] font-semibold ${statusPill(l.status)}`}>{l.status}</span>
                             </td>
-                            <td className="truncate px-4 py-2.5 text-[11.5px] text-[#9aa0b3]">
-                              {l.source || 'manual'}
-                              {l.kind === 'external_agent' && ` · ${l.vendor ?? 'vendor?'} · ${fmtPrice(l)}`}
+                            <td className="hidden px-4 py-2.5 text-[11.5px] text-[#9aa0b3] sm:table-cell">
+                              <span className="block truncate">
+                                {l.source || 'manual'}
+                                {l.kind === 'external_agent' && ` · ${l.vendor ?? 'vendor?'} · ${fmtPrice(l)}`}
+                              </span>
                             </td>
                             <td className="px-4 py-2.5 text-right">
                               {l.status === 'open' && selected && (
@@ -1065,8 +1245,10 @@ export default function HiringPage() {
                   </div>
                 )}
               </div>
+            )}
 
-              <div className="space-y-4">
+            {workTab === 'agents' && (
+              <div className="grid gap-4 lg:grid-cols-2">
                 {/* What the automation has already done on this board */}
                 <div className={`overflow-hidden ${CARD}`}>
                   <div className="border-b border-[#f0f1f4] px-4 py-3">
@@ -1138,12 +1320,15 @@ export default function HiringPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            )}
+
+            </div>{/* /work area scroll */}
           </div>
 
           {/* ── Candidate detail (desktop rail) ───────────────────────────── */}
-          <aside className="hidden w-[300px] shrink-0 xl:block">
-            <div className="sticky top-4">
+          {/* Scrolls within itself so a long breakdown never pushes the page taller. */}
+          <aside className="scrollbar-none hidden w-[300px] shrink-0 overflow-y-auto xl:block">
+            <div>
               {detail ? (
                 <CandidateDetail
                   stage={detail.stage}
@@ -1162,6 +1347,7 @@ export default function HiringPage() {
                   onErase={() => eraseCandidate(detail.c.id, detail.c.name)}
                   score={scoreFor?.candidate_id === detail.c.id ? scoreFor : null}
                   scoreLoading={scoreLoading}
+                  may={may}
                 />
               ) : (
                 <div className={`px-4 py-10 text-center ${CARD}`}>
@@ -1198,6 +1384,7 @@ export default function HiringPage() {
                   onErase={() => eraseCandidate(detail.c.id, detail.c.name)}
               score={scoreFor?.candidate_id === detail.c.id ? scoreFor : null}
               scoreLoading={scoreLoading}
+              may={may}
             />
           </div>
         </div>
@@ -1342,12 +1529,12 @@ function StatCard({ label, stat, unit, fallback, icon, tint }: {
   const up = stat.change > 0
   const flat = stat.change === 0
   return (
-    <div className={`hover-lift flex items-start justify-between gap-2 p-3.5 ${CARD}`}>
+    <div className={`hover-lift flex items-start justify-between gap-2 p-3 ${CARD}`}>
       <div className="min-w-0">
         <p className="truncate text-[11.5px] font-medium text-[#676879]">{label}</p>
-        <p className="mt-1.5 text-[24px] font-bold leading-none tracking-[-0.03em] text-[#323338]">{stat.value}</p>
+        <p className="mt-1 text-[21px] font-bold leading-none tracking-[-0.03em] text-[#323338]">{stat.value}</p>
         {measured ? (
-          <p className={`mt-1.5 flex items-center gap-1 truncate text-[10.5px] font-medium ${
+          <p className={`mt-1 flex items-center gap-1 truncate text-[10.5px] font-medium ${
             flat ? 'text-[#9aa0b3]' : up ? 'text-[#00875a]' : 'text-[#d83a52]'
           }`}
             title={stat.change_pct == null
@@ -1359,10 +1546,10 @@ function StatCard({ label, stat, unit, fallback, icon, tint }: {
               : `${up ? '+' : ''}${stat.change_pct}% vs last week`}
           </p>
         ) : (
-          <p className="mt-1.5 truncate text-[10.5px] text-[#9aa0b3]">{fallback}</p>
+          <p className="mt-1 truncate text-[10.5px] text-[#9aa0b3]">{fallback}</p>
         )}
       </div>
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] ${tint}`}>{icon}</span>
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-[8px] ${tint}`}>{icon}</span>
     </div>
   )
 }
@@ -1567,7 +1754,7 @@ function ScoreBreakdown({ score, loading }: { score: ScoreExplanation | null; lo
 // ── Candidate detail panel ────────────────────────────────────────────────────
 
 function CandidateDetail({ stage, c, tab, onTab, busy, onClose, onAdvance, onReject, onResume,
-  onPanel, onOffer, onHistory, onScore, onErase, score, scoreLoading }: {
+  onPanel, onOffer, onHistory, onScore, onErase, score, scoreLoading, may }: {
   stage: string
   c: PipelineCandidate
   tab: DetailTab
@@ -1584,6 +1771,7 @@ function CandidateDetail({ stage, c, tab, onTab, busy, onClose, onAdvance, onRej
   onErase: () => void
   score: ScoreExplanation | null
   scoreLoading: boolean
+  may: { manage: boolean; erase: boolean }
 }) {
   const pct = atsPct(c)
   const rec = recommendation(c)
@@ -1902,32 +2090,35 @@ function CandidateDetail({ stage, c, tab, onTab, busy, onClose, onAdvance, onRej
             Review candidate <ArrowRight size={13} />
           </button>
         )}
-        {stage !== 'onboarded' && stage !== 'rejected' && (
+        {stage !== 'onboarded' && stage !== 'rejected' && may.manage && (
           <button disabled={busy} onClick={onAdvance}
             className="flex w-full items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] py-2.5 text-[12.5px] font-semibold text-[#323338] transition hover:bg-[#f5f6f8] disabled:opacity-50">
             {nextLabel}
           </button>
         )}
         <div className="flex gap-1.5">
-          {(stage === 'offer' || stage === 'hired') && c.kind === 'human' && (
+          {may.manage && (stage === 'offer' || stage === 'hired') && c.kind === 'human' && (
             <button onClick={onOffer}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] py-2 text-[11.5px] font-medium text-[#323338] hover:bg-[#f5f6f8]">
               <FileSignature size={12} /> Offer letter
             </button>
           )}
-          {(stage === 'sourced' || stage === 'screened' || stage === 'interviewed') && (
+          {may.manage && (stage === 'sourced' || stage === 'screened' || stage === 'interviewed') && (
             <button disabled={busy} onClick={onReject}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-[9px] border border-[#e6e9ef] py-2 text-[11.5px] font-medium text-red-500 transition hover:bg-red-50 disabled:opacity-50">
               <X size={12} /> Reject
             </button>
           )}
         </div>
-        {/* Their right, not a housekeeping action - kept quiet but always reachable, so
-            a request never waits on someone finding the right screen. */}
-        <button onClick={onErase}
-          className="mt-1 w-full text-center text-[10.5px] font-medium text-[#9aa0b3] underline-offset-2 transition hover:text-red-500 hover:underline">
-          Erase personal data on request
-        </button>
+        {/* Their right, not a housekeeping action - kept quiet but always reachable to
+            whoever is trusted with it, so a request never waits on someone finding the
+            right screen. */}
+        {may.erase && (
+          <button onClick={onErase}
+            className="mt-1 w-full text-center text-[10.5px] font-medium text-[#9aa0b3] underline-offset-2 transition hover:text-red-500 hover:underline">
+            Erase personal data on request
+          </button>
+        )}
       </div>
     </div>
   )

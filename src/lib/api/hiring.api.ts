@@ -359,6 +359,31 @@ export interface RetentionPolicy {
   due: { candidate_id: string; stage: string; last_activity: string; days_held: number }[]
 }
 
+/** Where a role can be sent. `pull` channels are crawled from a feed we publish;
+ *  `push` channels are APIs we call and need credentials. */
+export interface DistributionChannel {
+  key: string
+  label: string
+  delivery: 'pull' | 'push'
+  configured: boolean
+}
+
+export interface DistributionChannels {
+  channels: DistributionChannel[]
+  feed_urls: { xml: string | null; json: string | null }
+  note: string
+}
+
+/** How far one role got on one channel. `listed` means it is in a document a crawler can
+ *  read - not that anyone has read it. Only a push channel can honestly report `live`. */
+export interface DistributionStatus {
+  channel: string
+  state: 'listed' | 'submitted' | 'live' | 'withdrawn' | 'failed' | 'not_configured'
+  detail: string | null
+  url: string | null
+  last_synced_at: string
+}
+
 export type Recommendation = 'strong_yes' | 'yes' | 'no' | 'strong_no'
 
 /** One panel member's assessment. `hidden` means the viewer has not filed theirs yet,
@@ -444,6 +469,26 @@ export const hiringApi = {
   boardStats: async (token: string, days = 7): Promise<BoardStats> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<BoardStats>>('/hiring/board-stats', { params: { days } })
+    return res.data.data
+  },
+
+  distributionChannels: async (token: string): Promise<DistributionChannels> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<DistributionChannels>>('/hiring/distribution')
+    return res.data.data
+  },
+
+  distributionStatus: async (token: string, requisitionId: string): Promise<DistributionStatus[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<DistributionStatus[]>>(
+      `/hiring/requisitions/${requisitionId}/distribution`)
+    return res.data.data
+  },
+
+  distributionRetry: async (token: string, requisitionId: string): Promise<DistributionStatus[]> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<DistributionStatus[]>>(
+      `/hiring/requisitions/${requisitionId}/distribution/retry`)
     return res.data.data
   },
 

@@ -7,6 +7,7 @@ import { AiScreeningNotice } from '../../../_components/AiScreeningNotice'
 import { JobDescription } from '../../../_components/JobDescription'
 import { SITE } from '@/lib/site'
 import { getJob, jobMeta } from '../../data'
+import { buildJobPostingJsonLd } from '../../jobPosting'
 
 export const revalidate = 15
 
@@ -39,26 +40,14 @@ export default async function JobPage({ params }: Props) {
 
   const { company: brand, job, ai_notice: aiNotice } = data
 
-  // Google reads this to list the role in job search. The hiring organisation is the
-  // company doing the hiring, not the platform - and only fields they actually filled in
-  // are emitted, because a guessed salary or location would be a lie in structured form.
-  const jobJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'JobPosting',
-    title: job.title,
-    description: job.description ?? job.mission ?? job.title,
-    ...(job.posted_at ? { datePosted: job.posted_at } : {}),
-    ...(job.employment_type ? { employmentType: job.employment_type } : {}),
-    hiringOrganization: {
-      '@type': 'Organization',
-      name: brand.name ?? SITE.name,
-      ...(brand.website ? { sameAs: brand.website } : {}),
-    },
-    ...(job.location
-      ? { jobLocation: { '@type': 'Place', address: { '@type': 'PostalAddress', addressLocality: job.location } } }
-      : {}),
-    directApply: true,
-  }
+  // Google reads this to list the role in job search - it does not read our XML feed, so
+  // this is the whole integration with the largest job-search surface there is. The
+  // builder returns null rather than emit a posting that would fail validation: invalid
+  // structured data risks a manual action against the site, not just this page.
+  const jobJsonLd = buildJobPostingJsonLd(job, brand, {
+    url: `${SITE.url}/careers/${company}/${job.slug}`,
+    siteName: SITE.name,
+  })
 
   const posted = job.posted_at
     ? new Date(job.posted_at).toLocaleDateString('en-GB', {
@@ -69,10 +58,12 @@ export default async function JobPage({ params }: Props) {
   return (
     <div className="orgos-site">
       {/* `<` is escaped so a description containing markup can never close this tag early. */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobJsonLd).replace(/</g, '\\u003c') }}
-      />
+      {jobJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jobJsonLd).replace(/</g, '\\u003c') }}
+        />
+      )}
       <PageGlow />
       <article className="job">
         <Link href={`/careers/${company}`} className="job__back">

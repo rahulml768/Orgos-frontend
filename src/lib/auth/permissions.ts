@@ -38,5 +38,19 @@ export const NAV_PERMISSIONS: Record<string, string | null> = {
   alexChat: 'chat.alex',
   aiModels: 'workflows.manage',
   metrics: null,
-  hiring: 'team.invite',
+  // Hiring borrowed 'team.invite' before it had permissions of its own. Anyone who could
+  // invite a teammate could read every applicant's résumé, and anyone who could not was
+  // shut out of a board they were expected to work.
+  hiring: 'hiring.view',
 }
+
+/** Hiring is split by consequence, not seniority - see migration 077. */
+export const HIRING = {
+  view: 'hiring.view',
+  interview: 'hiring.interview',
+  manage: 'hiring.manage',
+  publish: 'hiring.publish',
+  deploy: 'hiring.deploy',
+  audit: 'hiring.audit',
+  erase: 'hiring.data.erase',
+} as const
