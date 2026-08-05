@@ -2,7 +2,8 @@ import { createApiClient } from './client'
 import type { ApiResponse } from '@/types'
 
 export type CalendarItemStatus = 'draft' | 'scheduled' | 'published' | 'cancelled'
-export type CalendarContentType = 'post' | 'email' | 'campaign' | 'blog' | 'other'
+// 'event' is a real meeting (interview, call) rather than something to be published.
+export type CalendarContentType = 'post' | 'email' | 'campaign' | 'blog' | 'event' | 'other'
 
 export interface CalendarItem {
   id: string
@@ -21,8 +22,46 @@ export interface CalendarItem {
   task_id?: string | null
   approval_id?: string | null
   metadata?: Record<string, unknown>
+  /** Set when this row mirrors an event in a connected calendar ('google'). */
+  external_source?: string | null
+  external_id?: string | null
+  external_link?: string | null
+  external_hangout_link?: string | null
   created_at: string
   updated_at: string
+}
+
+export interface GoogleCalendarStatus {
+  provider: string
+  /** Server has the OAuth client configured at all. */
+  configured: boolean
+  connected: boolean
+  /** We hold a token, but the provider has stopped honouring it - revoked, or expired
+   *  (Google expires grants after 7 days while an app is in Testing). */
+  needs_reconnect?: boolean
+  reconnect_reason?: string | null
+  grant_failed_at?: string | null
+  account?: string | null
+  calendar_id?: string
+  last_synced_at?: string | null
+  last_sync?: { pulled?: number; updated?: number; pushed?: number; skipped?: number } | null
+  push_content_slots?: boolean
+}
+
+export interface CalendarSyncResult {
+  pulled: number
+  updated: number
+  pushed: number
+  skipped?: number
+  errors?: string[]
+  synced_at?: string
+}
+
+export interface CalendarDisconnectResult {
+  disconnected: boolean
+  imported_events_removed: number
+  pushed_events_left_in_google: number
+  note?: string
 }
 
 export interface CreateCalendarItemPayload {
@@ -80,5 +119,40 @@ export const calendarApi = {
   deleteItem: async (token: string, itemId: string): Promise<void> => {
     const client = createApiClient(token)
     await client.delete(`/calendar/items/${itemId}`)
+  },
+
+  // ── Google Calendar ────────────────────────────────────────────────────────
+
+  googleStatus: async (token: string): Promise<GoogleCalendarStatus> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<GoogleCalendarStatus>>('/calendar/google/status')
+    return res.data.data
+  },
+
+  /** Google consent lives on Google - this only fetches where to send them. */
+  googleAuthorizeUrl: async (token: string): Promise<string> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<{ authorize_url: string }>>(
+      '/integrations/google-calendar/authorize',
+    )
+    return res.data.data.authorize_url
+  },
+
+  /** Safe to call repeatedly - events are matched on Google's own id. */
+  googleSync: async (
+    token: string,
+    direction: 'both' | 'in' | 'out' = 'both',
+  ): Promise<CalendarSyncResult> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<CalendarSyncResult>>(
+      `/calendar/google/sync?direction=${direction}`,
+    )
+    return res.data.data
+  },
+
+  googleDisconnect: async (token: string): Promise<CalendarDisconnectResult> => {
+    const client = createApiClient(token)
+    const res = await client.delete<ApiResponse<CalendarDisconnectResult>>('/calendar/google')
+    return res.data.data
   },
 }

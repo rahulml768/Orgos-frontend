@@ -133,6 +133,66 @@ export interface HireTermsIntake {
   inputs_partial?: Record<string, string>
 }
 
+// One step of a company's own hiring process. `stage` is the canonical spine stage the
+// step belongs to - it is what keeps reporting, the funnel and the stage guard working
+// while the steps themselves are whatever this company actually runs.
+export interface HiringProcessStep {
+  key?: string
+  name: string
+  stage: string
+  // Who executes the step. A type alone can be printed; an identity can be acted on -
+  // which agent runs it, or which role is holding it up.
+  owner?: {
+    type: 'agent' | 'human' | 'hybrid'
+    agent_id?: string
+    agent_role?: string
+    human_role?: string
+  }
+  required?: boolean
+  description?: string
+  sla_days?: number
+  // What the step DOES on arrival and on completion. Only keys from the intake's
+  // `actions` catalog are accepted - anything else is refused when the process is saved.
+  on_enter?: string[]
+  on_exit?: string[]
+  /** Where a failure sends them. Absent = the application ends. */
+  on_fail?: string
+  /** A pass that skips ahead. Absent = the next step in the list. */
+  on_pass?: string
+  interview?: {
+    mode?: string
+    duration_minutes?: number
+    panel?: string[]
+    focus?: string
+    scoring?: string
+    /** Independent write-ups this round is not complete without. */
+    required_reviewers?: number
+    /** Whether a slot has to be booked - a take-home needs none, a panel does. */
+    calendar_required?: boolean
+  }
+}
+
+export interface HiringProcessIntake {
+  type: 'hiring_process_intake'
+  requisition_id: string
+  title?: string
+  name: string
+  description?: string
+  // 'saved' = their own default, 'model' = a draft for this role, 'spine' = the bare stages
+  source?: 'saved' | 'model' | 'spine'
+  process_name?: string
+  saved_process_id?: string | null
+  steps: HiringProcessStep[]
+  stages: { stage: string; label: string; hint: string }[]
+  stage_options: string[]
+  interview_modes: string[]
+  owner_options: string[]
+  /** Everything a step can be made to do. `needs_approval` marks the ones a candidate
+   *  would see, which wait for a person rather than firing. */
+  actions?: { key: string; label: string; hooks: string[]; needs_approval: boolean }[]
+  save_as_default_label?: string
+}
+
 export interface WorkflowPlanStep {
   id?: string
   kind: 'agent' | 'approval' | 'discussion' | 'review'
@@ -246,6 +306,7 @@ export interface BackendChatMessage {
     connect_suggestions?: ConnectSuggestion[]
     workflow_intake?: WorkflowIntake
     hire_terms_intake?: HireTermsIntake
+    hiring_process_intake?: HiringProcessIntake
     workflow_plan?: WorkflowPlan
     workflow_started?: WorkflowStarted
     system_resume?: boolean
@@ -261,6 +322,7 @@ export interface ExtendedChatMessage extends ChatMessage {
   connect_suggestions?: ConnectSuggestion[] | null
   workflow_intake?: WorkflowIntake | null
   hire_terms_intake?: HireTermsIntake | null
+  hiring_process_intake?: HiringProcessIntake | null
   workflow_plan?: WorkflowPlan | null
   workflow_started?: WorkflowStarted | null
   // Set when a run died mid-stream: the message the user sent, so Retry can re-send that
@@ -282,6 +344,7 @@ function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
     connect_suggestions: suggestions,
     workflow_intake: meta?.workflow_intake ?? null,
     hire_terms_intake: meta?.hire_terms_intake ?? null,
+    hiring_process_intake: meta?.hiring_process_intake ?? null,
     workflow_plan: meta?.workflow_plan ?? null,
     workflow_started: meta?.workflow_started ?? null,
   }
@@ -535,13 +598,48 @@ export const chatApi = {
       requisition_id: string
       inputs: Record<string, string>
     },
-  ): Promise<{ requisition_id: string; terms: Record<string, unknown>; continue_message: string }> => {
+  ): Promise<{
+    requisition_id: string
+    terms: Record<string, unknown>
+    // Set when the next thing to answer is the hiring steps - the role does not go live
+    // until they are confirmed, so the chat shows that card instead of continuing.
+    hiring_process_intake?: HiringProcessIntake | null
+    message?: string
+    continue_message?: string
+  }> => {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<{
       requisition_id: string
       terms: Record<string, unknown>
-      continue_message: string
+      hiring_process_intake?: HiringProcessIntake | null
+      message?: string
+      continue_message?: string
     }>>('/chat/hire-terms-intake', payload)
+    return res.data.data
+  },
+
+  submitHiringProcessIntake: async (
+    token: string,
+    payload: {
+      session_id?: string
+      requisition_id: string
+      steps: HiringProcessStep[]
+      name?: string
+      save_as_default?: boolean
+    },
+  ): Promise<{
+    requisition_id: string
+    process: { name: string; steps: HiringProcessStep[] }
+    saved_as_default: boolean
+    continue_message: string
+  }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{
+      requisition_id: string
+      process: { name: string; steps: HiringProcessStep[] }
+      saved_as_default: boolean
+      continue_message: string
+    }>>('/chat/hiring-process-intake', payload)
     return res.data.data
   },
 

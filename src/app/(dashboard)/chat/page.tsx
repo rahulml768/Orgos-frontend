@@ -26,6 +26,7 @@ import { AgentTeamCards } from '@/components/features/chat/AgentTeamCards'
 import WorkflowPlanPanel from '@/components/features/workflows/WorkflowPlanPanel'
 import WorkflowRunPanel from '@/components/features/workflows/WorkflowRunPanel'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
+import { HiringProcessCard } from '@/components/features/chat/HiringProcessCard'
 import { VisualizationCard } from '@/components/features/chat/visualizations/VisualizationCard'
 import { ConnectToolCard } from '@/components/features/chat/ConnectToolCard'
 import { collectConnectFromAction } from '@/lib/chat/connectSuggestions'
@@ -424,6 +425,7 @@ function ChatPageInner() {
     }
     if (t === 'workflow_intake') return 'Need a few details'
     if (t === 'hire_terms_intake') return 'Need hiring details'
+    if (t === 'hiring_process_intake') return 'Confirm your hiring steps'
     if (t === 'needs_clarification') return 'Need a quick detail before we start'
     if (t === 'workflow_plan') {
       const n = (action as { name?: string }).name ?? 'Your request'
@@ -810,6 +812,7 @@ function ChatPageInner() {
       const connectSuggestions: import('@/lib/api/chat.api').ConnectSuggestion[] = []
       let workflowIntake: import('@/lib/api/chat.api').WorkflowIntake | null = null
       let hireTermsIntake: import('@/lib/api/chat.api').HireTermsIntake | null = null
+      let hiringProcessIntake: import('@/lib/api/chat.api').HiringProcessIntake | null = null
       let workflowPlan: import('@/lib/api/chat.api').WorkflowPlan | null = null
       let workflowStarted: import('@/lib/api/chat.api').WorkflowStarted | null = null
 
@@ -833,6 +836,8 @@ function ChatPageInner() {
             workflowIntake = action as unknown as import('@/lib/api/chat.api').WorkflowIntake
           } else if (t === 'hire_terms_intake') {
             hireTermsIntake = action as unknown as import('@/lib/api/chat.api').HireTermsIntake
+          } else if (t === 'hiring_process_intake') {
+            hiringProcessIntake = action as unknown as import('@/lib/api/chat.api').HiringProcessIntake
           } else if (t === 'workflow_plan') {
             workflowPlan = action as unknown as import('@/lib/api/chat.api').WorkflowPlan
           } else if (t === 'workflow_started') {
@@ -866,6 +871,7 @@ function ChatPageInner() {
         || pendingAction
         || workflowIntake
         || hireTermsIntake
+        || hiringProcessIntake
         || workflowPlan
         || workflowStarted
 
@@ -881,6 +887,7 @@ function ChatPageInner() {
             connect_suggestions: connectSuggestions.length > 0 ? connectSuggestions : undefined,
             workflow_intake: workflowIntake,
             hire_terms_intake: hireTermsIntake,
+            hiring_process_intake: hiringProcessIntake,
             workflow_plan: workflowPlan,
             workflow_started: workflowStarted,
           },
@@ -1031,11 +1038,57 @@ function ChatPageInner() {
         hire_terms_intake: null,
       }
     }
-    const userMsg: ExtendedMessage = { role: 'user', content: result.continue_message }
+
+    // The steps card comes back instead of a continue message: the role does not go live
+    // until the owner has said how they hire, so this is one more card, not a new turn.
+    if (result.hiring_process_intake) {
+      const assistantMsg: ExtendedMessage = {
+        role: 'assistant',
+        content: result.message ?? 'Terms saved. Now confirm the steps you run candidates through.',
+        hiring_process_intake: result.hiring_process_intake,
+      }
+      updateSession(sessionId, [...messages, assistantMsg])
+      return
+    }
+
+    const userMsg: ExtendedMessage = { role: 'user', content: result.continue_message ?? '' }
     const baseMessages = [...messages, userMsg]
     updateSession(sessionId, baseMessages)
 
     // Continue the hire with the confirmed terms (Alex → Harper → Quinn).
+    await runAgentStream(token, sessionId, baseMessages, result.continue_message ?? '')
+  }
+
+  const handleHiringProcessIntakeSubmit = async (
+    intake: import('@/lib/api/chat.api').HiringProcessIntake,
+    steps: import('@/lib/api/chat.api').HiringProcessStep[],
+    saveAsDefault: boolean,
+    messageIndex: number,
+  ) => {
+    if (!sessionId) return
+    const token = await getToken()
+    if (!token) return
+
+    const result = await chatApi.submitHiringProcessIntake(token, {
+      session_id: sessionId,
+      requisition_id: intake.requisition_id,
+      steps,
+      name: intake.process_name,
+      save_as_default: saveAsDefault,
+    })
+
+    const session = useChatStore.getState().sessions.find(s => s.id === sessionId)
+    const messages = [...(session?.messages ?? [])]
+    if (messages[messageIndex]) {
+      messages[messageIndex] = {
+        ...messages[messageIndex],
+        hiring_process_intake: null,
+      }
+    }
+    const userMsg: ExtendedMessage = { role: 'user', content: result.continue_message }
+    const baseMessages = [...messages, userMsg]
+    updateSession(sessionId, baseMessages)
+
     await runAgentStream(token, sessionId, baseMessages, result.continue_message)
   }
 
@@ -1222,6 +1275,12 @@ function ChatPageInner() {
                     onHireTermsIntakeSubmit={
                       (m as ExtendedMessage).hire_terms_intake
                         ? (values) => handleHireTermsIntakeSubmit((m as ExtendedMessage).hire_terms_intake!, values, i)
+                        : undefined
+                    }
+                    onHiringProcessIntakeSubmit={
+                      (m as ExtendedMessage).hiring_process_intake
+                        ? (steps, saveAsDefault) => handleHiringProcessIntakeSubmit(
+                            (m as ExtendedMessage).hiring_process_intake!, steps, saveAsDefault, i)
                         : undefined
                     }
                     onWorkflowPlanApprove={
@@ -2151,6 +2210,7 @@ function Message({
   onExecute,
   onWorkflowIntakeSubmit,
   onHireTermsIntakeSubmit,
+  onHiringProcessIntakeSubmit,
   onWorkflowPlanApprove,
   onOpenWorkflowPanel,
   onDynamicTeamDecision,
@@ -2169,6 +2229,10 @@ function Message({
   onExecute?: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
   onWorkflowIntakeSubmit?: (values: Record<string, string>) => Promise<void>
   onHireTermsIntakeSubmit?: (values: Record<string, string>) => Promise<void>
+  onHiringProcessIntakeSubmit?: (
+    steps: import('@/lib/api/chat.api').HiringProcessStep[],
+    saveAsDefault: boolean,
+  ) => Promise<void>
   onWorkflowPlanApprove?: (plan: import('@/lib/api/chat.api').WorkflowPlan) => Promise<void>
   onOpenWorkflowPanel?: (run: WorkflowStarted) => void
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
@@ -2280,6 +2344,12 @@ function Message({
             <HireTermsIntakeCard
               intake={msg.hire_terms_intake}
               onSubmit={onHireTermsIntakeSubmit}
+            />
+          )}
+          {msg.hiring_process_intake && onHiringProcessIntakeSubmit && (
+            <HiringProcessCard
+              intake={msg.hiring_process_intake}
+              onSubmit={onHiringProcessIntakeSubmit}
             />
           )}
           {msg.workflow_plan && onWorkflowPlanApprove && (

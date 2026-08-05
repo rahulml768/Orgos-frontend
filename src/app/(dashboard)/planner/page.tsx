@@ -6,6 +6,7 @@ import {
   Mail, Megaphone, FileText, Share2, Trash2, Ban,
 } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { GoogleCalendarPanel } from '@/components/features/planner/GoogleCalendarPanel'
 import { appPage } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
@@ -365,6 +366,11 @@ export default function PlannerPage() {
         {/* Drafts sidebar (calendar view only) */}
         {viewMode === 'calendar' && (
           <aside className="hidden w-[280px] shrink-0 flex-col border-l border-gray-200 bg-white md:flex">
+            {/* Above the drafts on purpose: whether the real diary is connected changes
+                how everything below it should be read. */}
+            <div className="border-b border-gray-100 p-3">
+              <GoogleCalendarPanel getToken={getToken} onChanged={() => void load()} />
+            </div>
             <div className="border-b border-gray-100 px-4 py-3">
               <p className="text-xs font-bold uppercase tracking-wide text-gray-500">Drafts (no date)</p>
               <p className="text-[11px] text-gray-400">From Blake - assign a slot in chat</p>

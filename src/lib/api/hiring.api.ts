@@ -139,9 +139,37 @@ export interface PipelineView {
     /** Whether the attached résumé looks like it belongs to this applicant. */
     identity: IdentityCheck | null
     listing_id: string | null
+    /** Where they stand in THIS company's own steps. The stage says how far along the
+     *  canonical spine they are; this says what the recruiter is waiting for. */
+    step?: {
+      configured: boolean
+      process?: string | null
+      step?: string | null
+      step_key?: string | null
+      step_number?: number | null
+      total_steps?: number
+      completed?: string[]
+      next?: string | null
+      /** Parked at this step by a decision. Invisible everywhere else - the stage does
+       *  not change and neither does the step - so held people are the ones who quietly
+       *  never hear back unless the board says it. */
+      on_hold?: boolean
+    }
     /** How many OTHER roles this person has been through here. */
     prior_applications: number
   }[]>
+  /** The steps this role runs candidates through, frozen when the owner confirmed them. */
+  process?: {
+    name: string
+    steps: {
+      key: string
+      name: string
+      stage: string
+      owner?: string
+      required?: boolean
+      interview?: { mode?: string; duration_minutes?: number; panel?: string[]; focus?: string }
+    }[]
+  } | null
   total: number
 }
 
@@ -443,6 +471,41 @@ export interface DeployResult {
 }
 
 // ── API ───────────────────────────────────────────────────────────────────────
+
+// ── The company's own hiring steps, and when it can interview ────────────────
+
+export interface HiringProcess {
+  id?: string
+  name: string
+  hire_type?: string | null
+  department_id?: string | null
+  steps: import('./chat.api').HiringProcessStep[]
+  is_default?: boolean
+  updated_at?: string
+}
+
+export interface HiringProcessCatalog {
+  processes: HiringProcess[]
+  stages: { stage: string; label: string; hint: string }[]
+  stage_options: string[]
+  interview_modes: string[]
+  owner_options: string[]
+  actions: { key: string; label: string; hooks: string[]; needs_approval: boolean }[]
+}
+
+/** When this company is available to interview. `configured` is false until a time zone
+ *  has been recorded - and until then nothing proposes times automatically. */
+export interface HiringScheduling {
+  timezone: string | null
+  work_days: number[]
+  work_start: string
+  work_end: string
+  slot_minutes: number
+  lead_time_hours: number
+  horizon_days: number
+  options_offered: number
+  configured: boolean
+}
 
 export const hiringApi = {
   listRequisitions: async (token: string, status?: string): Promise<Requisition[]> => {
@@ -769,6 +832,54 @@ export const hiringApi = {
   removeExternalAgent: async (token: string, employeeId: string): Promise<{ removed: boolean; memories_purged: number }> => {
     const client = createApiClient(token)
     const res = await client.delete<ApiResponse<{ removed: boolean; memories_purged: number }>>(`/hiring/external-agents/${employeeId}`)
+    return res.data.data
+  },
+  // ── Hiring process + interview hours ───────────────────────────────────────
+
+  listProcesses: async (token: string): Promise<HiringProcessCatalog> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<HiringProcessCatalog>>('/hiring/processes')
+    return res.data.data
+  },
+
+  saveProcess: async (token: string, body: {
+    name?: string
+    steps: import('./chat.api').HiringProcessStep[]
+    hire_type?: string | null
+    department_id?: string | null
+    process_id?: string | null
+    make_default?: boolean
+  }): Promise<{ process: HiringProcess; reordered?: boolean; errors?: string[] }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ process: HiringProcess; reordered?: boolean; errors?: string[] }>>(
+      '/hiring/processes', body)
+    return res.data.data
+  },
+
+  getScheduling: async (token: string): Promise<HiringScheduling> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<HiringScheduling>>('/hiring/scheduling')
+    return res.data.data
+  },
+
+  saveScheduling: async (token: string, body: Partial<HiringScheduling>): Promise<{ scheduling: HiringScheduling }> => {
+    const client = createApiClient(token)
+    const res = await client.put<ApiResponse<{ scheduling: HiringScheduling }>>('/hiring/scheduling', body)
+    return res.data.data
+  },
+
+  /** The times a candidate would actually be offered - shown before anyone is sent any. */
+  previewSlots: async (token: string, durationMinutes = 45): Promise<{ slots: string[]; timezone: string }> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<{ slots: string[]; timezone: string }>>(
+      '/hiring/scheduling/preview', { params: { duration_minutes: durationMinutes } })
+    return res.data.data
+  },
+
+  liftHold: async (token: string, candidateId: string, notes?: string): Promise<{ held: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ held: boolean }>>(
+      `/hiring/candidates/${candidateId}/lift-hold`, { notes: notes ?? '' })
     return res.data.data
   },
 }

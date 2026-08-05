@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, useMemo } from 'react'
+import Link from 'next/link'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import {
   hiringApi,
@@ -552,6 +553,19 @@ export default function HiringPage() {
     }
   }
 
+  const liftHold = async (candidateId: string) => {
+    const token = await getToken()
+    if (!token) return
+    try {
+      await hiringApi.liftHold(token, candidateId)
+      // Deliberately no advance: the hold is lifted, the round still has to be decided.
+      note('Hold lifted — they are back in the pipeline at the same step')
+      if (selected) await loadPipeline(selected)
+    } catch {
+      note('Could not lift the hold')
+    }
+  }
+
   const addFromListing = async (listingId: string) => {
     const token = await getToken()
     if (!token || !selected) return
@@ -649,6 +663,12 @@ export default function HiringPage() {
             <button onClick={load} className={btnSecondary}>
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
             </button>
+            {may.view && (
+              <Link href="/hiring/process"
+                className="flex items-center gap-1.5 rounded-[9px] border border-[#e6e9ef] px-3 py-2 text-[12px] font-medium text-[#323338] transition hover:border-[#0073ea] hover:text-[#0073ea]">
+                How you hire
+              </Link>
+            )}
             {may.manage && (
               <button onClick={() => setShowNewReq(true)} className={btnPrimary}>
                 <Plus size={13} /> New requisition
@@ -666,7 +686,7 @@ export default function HiringPage() {
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 gap-4">
+        <div className="flex min-h-0 flex-1">
           {/* ── Main column ───────────────────────────────────────────────── */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
 
@@ -926,6 +946,31 @@ export default function HiringPage() {
                   </div>
                 </div>
 
+                {/* The company's own steps, in the order they run. The columns below are
+                    our fixed stages - useful for counting, useless for answering "what is
+                    this person waiting on", which is what a recruiter actually opens the
+                    board to find out. */}
+                {pipeline.process?.steps?.length ? (
+                  <div className="flex flex-wrap items-center gap-1 border-b border-[#f0f1f4] px-4 py-2">
+                    <span className="mr-1 text-[10px] font-semibold uppercase tracking-[0.04em] text-[#9aa0b3]">
+                      Your steps
+                    </span>
+                    {pipeline.process.steps.map((st, i) => (
+                      <span key={st.key} className="flex items-center gap-1">
+                        {i > 0 && <span className="text-[10px] text-[#c5c7d0]">→</span>}
+                        <span
+                          title={st.interview?.focus || undefined}
+                          className="rounded-[6px] bg-[#f5f6f8] px-2 py-0.5 text-[10.5px] font-medium text-[#323338]">
+                          {st.name}
+                          {st.required === false && (
+                            <span className="ml-1 text-[9px] text-[#9aa0b3]">optional</span>
+                          )}
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+
                 <div className="p-3 sm:p-4">
                   {/* Auto-fitting columns rather than a fixed-width row that scrolls.
                       Scrollbars are hidden app-wide, so a board wider than its container
@@ -981,6 +1026,20 @@ export default function HiringPage() {
                                     <p className="mt-0.5 truncate text-[9.5px] text-[#9aa0b3]">
                                       {[c.experience_years == null ? null : `${c.experience_years} yrs`, c.location]
                                         .filter(Boolean).join(' · ')}
+                                    </p>
+                                  )}
+
+                                  {c.step?.configured && c.step.step && (
+                                    <p className={`mt-1 truncate rounded-[5px] px-1.5 py-px text-[9.5px] font-semibold ${
+                                      c.step.on_hold
+                                        ? 'bg-[#fff4e4] text-[#b35c00]'
+                                        : 'bg-[#eef3ff] text-[#0073ea]'
+                                    }`}
+                                      title={c.step.on_hold
+                                        ? 'On hold at this step - nothing advances until the hold is lifted'
+                                        : c.step.next ? `Next: ${c.step.next}` : 'Last step'}>
+                                      {c.step.on_hold ? 'On hold · ' : ''}{c.step.step}
+                                      {c.step.step_number ? ` · ${c.step.step_number}/${c.step.total_steps}` : ''}
                                     </p>
                                   )}
 
@@ -1325,48 +1384,16 @@ export default function HiringPage() {
             </div>{/* /work area scroll */}
           </div>
 
-          {/* ── Candidate detail (desktop rail) ───────────────────────────── */}
-          {/* Scrolls within itself so a long breakdown never pushes the page taller. */}
-          <aside className="scrollbar-none hidden w-[300px] shrink-0 overflow-y-auto xl:block">
-            <div>
-              {detail ? (
-                <CandidateDetail
-                  stage={detail.stage}
-                  c={detail.c}
-                  tab={detailTab}
-                  onTab={setDetailTab}
-                  busy={busy}
-                  onClose={() => setDetailId(null)}
-                  onAdvance={() => advance(detail.c.id, detail.stage)}
-                  onReject={() => reject(detail.c.id, detail.stage)}
-                  onResume={() => openResume(detail.c.id, detail.c.name)}
-                  onPanel={() => openFeedback(detail.c.id, detail.c.name)}
-                  onOffer={() => openOffers(detail.c.id, detail.c.name)}
-                  onHistory={detail.c.listing_id ? () => openHistory(detail.c.listing_id!) : undefined}
-                  onScore={() => openScore(detail.c.id)}
-                  onErase={() => eraseCandidate(detail.c.id, detail.c.name)}
-                  score={scoreFor?.candidate_id === detail.c.id ? scoreFor : null}
-                  scoreLoading={scoreLoading}
-                  may={may}
-                />
-              ) : (
-                <div className={`px-4 py-10 text-center ${CARD}`}>
-                  <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#f5f6f8] text-[#9aa0b3]">
-                    <Users size={17} />
-                  </div>
-                  <p className="mt-2.5 text-[12.5px] font-semibold text-[#323338]">No candidate open</p>
-                  <p className="mt-0.5 text-[11.5px] text-[#9aa0b3]">Pick a card on the board to see their score, skills match and next step.</p>
-                </div>
-              )}
-            </div>
-          </aside>
         </div>
       </div>
 
-      {/* Candidate detail as an overlay below xl, where the rail does not fit */}
+      {/* Candidate detail, as a drawer over the board at every width.
+          It used to be a 300px rail that was there whether or not anything was selected -
+          so the board ran narrow all day to hold an empty panel saying nothing was open.
+          A drawer costs that space only while somebody is actually reading a candidate. */}
       {detail && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-black/25 xl:hidden" onClick={() => setDetailId(null)}>
-          <div className="h-full w-[320px] max-w-[92vw] overflow-y-auto bg-[#f6f7f9] p-3" onClick={e => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 flex justify-end bg-black/25" onClick={() => setDetailId(null)}>
+          <div className="h-full w-[380px] max-w-[92vw] overflow-y-auto border-l border-[#e6e9ef] bg-[#f6f7f9] p-3 shadow-[-8px_0_24px_rgba(0,0,0,.08)]" onClick={e => e.stopPropagation()}>
             <CandidateDetail
               stage={detail.stage}
               c={detail.c}
@@ -1382,6 +1409,7 @@ export default function HiringPage() {
               onHistory={detail.c.listing_id ? () => openHistory(detail.c.listing_id!) : undefined}
               onScore={() => openScore(detail.c.id)}
                   onErase={() => eraseCandidate(detail.c.id, detail.c.name)}
+                  onLiftHold={detail.c.step?.on_hold ? () => liftHold(detail.c.id) : undefined}
               score={scoreFor?.candidate_id === detail.c.id ? scoreFor : null}
               scoreLoading={scoreLoading}
               may={may}
@@ -1754,7 +1782,7 @@ function ScoreBreakdown({ score, loading }: { score: ScoreExplanation | null; lo
 // ── Candidate detail panel ────────────────────────────────────────────────────
 
 function CandidateDetail({ stage, c, tab, onTab, busy, onClose, onAdvance, onReject, onResume,
-  onPanel, onOffer, onHistory, onScore, onErase, score, scoreLoading, may }: {
+  onPanel, onOffer, onHistory, onScore, onErase, onLiftHold, score, scoreLoading, may }: {
   stage: string
   c: PipelineCandidate
   tab: DetailTab
@@ -1769,6 +1797,9 @@ function CandidateDetail({ stage, c, tab, onTab, busy, onClose, onAdvance, onRej
   onHistory?: () => void
   onScore: () => void
   onErase: () => void
+  /** Only passed when they are actually on hold - a button that does nothing is worse
+   *  than no button, and "lift hold" on somebody moving normally reads as a bug. */
+  onLiftHold?: () => void
   score: ScoreExplanation | null
   scoreLoading: boolean
   may: { manage: boolean; erase: boolean }
@@ -2088,6 +2119,12 @@ function CandidateDetail({ stage, c, tab, onTab, busy, onClose, onAdvance, onRej
           <button onClick={onPanel}
             className="flex w-full items-center justify-center gap-1.5 rounded-[9px] bg-[#323338] py-2.5 text-[12.5px] font-semibold text-white transition hover:bg-[#1f1f23]">
             Review candidate <ArrowRight size={13} />
+          </button>
+        )}
+        {onLiftHold && may.manage && (
+          <button onClick={onLiftHold}
+            className="flex w-full items-center justify-center gap-1.5 rounded-[9px] border border-[#f0d9b5] bg-[#fff8ec] py-2.5 text-[12.5px] font-semibold text-[#b35c00] transition hover:bg-[#fff3df]">
+            Lift hold
           </button>
         )}
         {stage !== 'onboarded' && stage !== 'rejected' && may.manage && (
