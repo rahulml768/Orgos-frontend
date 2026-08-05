@@ -76,6 +76,14 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
       return
     }
 
+    // `required` on the checkbox is bypassed by noValidate, so it is checked here -
+    // an application stored without a recorded basis is the thing this prevents.
+    if (!raw.get('consent')) {
+      setError('Please tick the box to confirm we may store and review your application.')
+      setPending(false)
+      return
+    }
+
     const resume = raw.get('resume')
     if (resume instanceof File && resume.size > 0) {
       const fname = resume.name.toLowerCase()
@@ -99,6 +107,16 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
     payload.set('email', email)
     payload.set('phone', String(raw.get('phone') ?? '').trim())
     payload.set('location', String(raw.get('location') ?? '').trim())
+    // Sent only when answered. An empty box is "did not say", and the server records
+    // that as unknown rather than as zero years.
+    const years = String(raw.get('experience_years') ?? '').trim()
+    if (years) payload.set('experience_years', years)
+    // Sent under their own prefix so the server can lift them into a separate table
+    // rather than ever merging them into the applicant's profile.
+    for (const field of ['gender', 'race_ethnicity', 'disability', 'veteran_status']) {
+      const answer = String(raw.get(`demographic_${field}`) ?? '').trim()
+      if (answer) payload.set(`demographic_${field}`, answer)
+    }
     payload.set('cover_note', String(raw.get('cover_note') ?? '').trim())
     const links = [raw.get('portfolio'), raw.get('linkedin')]
       .map(v => String(v ?? '').trim())
@@ -206,6 +224,23 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
 
       <div className="apply-form__pair">
         <div className="apply-form__row">
+          <label htmlFor="experience_years">Years of experience</label>
+          <input
+            id="experience_years"
+            name="experience_years"
+            type="number"
+            min={0}
+            max={60}
+            step={0.5}
+            inputMode="decimal"
+            placeholder="e.g. 4"
+          />
+          <span className="apply-form__hint">Leave it blank if it doesn&rsquo;t apply.</span>
+        </div>
+      </div>
+
+      <div className="apply-form__pair">
+        <div className="apply-form__row">
           <label htmlFor="linkedin">LinkedIn</label>
           <input id="linkedin" name="linkedin" type="url" placeholder="https://linkedin.com/in/…" />
         </div>
@@ -235,6 +270,87 @@ export function ApplyForm({ company, slug, roleTitle }: Props) {
           rows={5}
           placeholder="A few lines on what you've built and why this one interests you. Links to real work beat a list of tools."
         />
+      </div>
+
+      {/* Voluntary, separated from the application, and stored apart from it. The
+          answers never reach the screening tool or the hiring team - which is only
+          worth saying because it is enforced in the schema, not by convention. */}
+      <details className="apply-form__eeo">
+        <summary>Equal opportunity questions (optional)</summary>
+        <p className="apply-form__hint">
+          These answers are stored separately from your application. They are never shown
+          to the automated screening, never shown to the people deciding, and are used
+          only to check that the hiring process treats groups equally. Skipping them
+          affects nothing.
+        </p>
+
+        <div className="apply-form__pair">
+          <div className="apply-form__row">
+            <label htmlFor="demographic_gender">Gender</label>
+            <select id="demographic_gender" name="demographic_gender" defaultValue="">
+              <option value="">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="non_binary">Non-binary</option>
+              <option value="self_describe">Prefer to self-describe</option>
+              <option value="declined">Decline to answer</option>
+            </select>
+          </div>
+          <div className="apply-form__row">
+            <label htmlFor="demographic_race_ethnicity">Race / ethnicity</label>
+            <select
+              id="demographic_race_ethnicity"
+              name="demographic_race_ethnicity"
+              defaultValue=""
+            >
+              <option value="">Prefer not to say</option>
+              <option value="asian">Asian</option>
+              <option value="black">Black or African descent</option>
+              <option value="hispanic_latino">Hispanic or Latino</option>
+              <option value="middle_eastern_north_african">Middle Eastern or North African</option>
+              <option value="native_indigenous">Native or Indigenous</option>
+              <option value="white">White</option>
+              <option value="two_or_more">Two or more</option>
+              <option value="declined">Decline to answer</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="apply-form__pair">
+          <div className="apply-form__row">
+            <label htmlFor="demographic_disability">Disability</label>
+            <select id="demographic_disability" name="demographic_disability" defaultValue="">
+              <option value="">Prefer not to say</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="declined">Decline to answer</option>
+            </select>
+          </div>
+          <div className="apply-form__row">
+            <label htmlFor="demographic_veteran_status">Veteran status</label>
+            <select
+              id="demographic_veteran_status"
+              name="demographic_veteran_status"
+              defaultValue=""
+            >
+              <option value="">Prefer not to say</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+              <option value="declined">Decline to answer</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <div className="apply-form__consent">
+        <label htmlFor="consent">
+          <input id="consent" name="consent" type="checkbox" required />
+          <span>
+            I agree that my application, including my résumé, may be stored and reviewed —
+            including by automated screening — so I can be considered for this role. I can
+            ask for it to be deleted at any time.
+          </span>
+        </label>
       </div>
 
       <div className="demo-form__hp" aria-hidden="true">

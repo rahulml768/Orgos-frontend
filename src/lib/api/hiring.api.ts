@@ -24,6 +24,9 @@ export interface Requisition {
   public_description: string | null
   location: string | null
   employment_type: string | null
+  /** How many candidates sit on this requisition right now, and where. */
+  candidate_count?: number
+  candidates_by_stage?: Record<string, number>
 }
 
 export interface Candidate {
@@ -61,6 +64,19 @@ export interface Entitlement {
   price_period: string | null
   status: 'active' | 'paused' | 'cancelled'
   started_at: string
+}
+
+/** Whether the attached résumé looks like it belongs to the person who applied.
+ *  A flag with its evidence, never a decision - `needs_human` is the only field that
+ *  should gate anything, and a work address on a CV never sets it. */
+export interface IdentityCheck {
+  status: 'confirmed' | 'different_contact' | 'weak' | 'mismatch' | 'unreadable' | 'unstated' | 'no_resume'
+  needs_human: boolean
+  headline: string
+  detail: string
+  email_matches: boolean | null
+  name_matches: boolean | null
+  other_emails: string[]
 }
 
 export interface PipelineView {
@@ -103,12 +119,107 @@ export interface PipelineView {
     } | null
     source: string | null
     email: string | null
+    phone: string | null
+    location: string | null
+    /** Self-reported on the application form. null means unanswered, never zero years. */
+    experience_years: number | null
+    links: string[]
+    /** One line naming what produced the number on the card. */
+    score_reason: { source: 'checklist' | 'ai' | 'human'; text: string } | null
+    /** Structured résumé fields - what a recruiter filters and sorts on. */
+    skills: string[]
+    current_title: string | null
+    education: { qualification: string | null; institution: string | null; year: string | null }[]
+    applied_at: string | null
+    last_activity_at: string | null
+    screened_at: string | null
+    screened_by: string | null
+    interviewed_at: string | null
     has_resume: boolean
+    /** Whether the attached résumé looks like it belongs to this applicant. */
+    identity: IdentityCheck | null
     listing_id: string | null
     /** How many OTHER roles this person has been through here. */
     prior_applications: number
   }[]>
   total: number
+}
+
+/** One headline number on the board, with its movement over the comparison window.
+ *  `change_pct` is null when the previous window was empty - not zero. */
+export interface BoardStat {
+  value: number
+  this_period: number
+  previous_period: number
+  change: number
+  change_pct: number | null
+  label: string
+}
+
+export interface BoardStats {
+  period_days: number
+  open_requisitions: BoardStat
+  applications: BoardStat
+  waiting_review: BoardStat
+  interviews: BoardStat
+  offers: BoardStat
+}
+
+/** Why a candidate has the score they have. The checklist half is arithmetic; the
+ *  screen half is a model's judgement. They are kept apart on purpose. */
+export interface ScoreExplanation {
+  candidate_id: string
+  name: string
+  stage: string
+  role: string | null
+  headline: { label: string; value: number | null; unit: string; source: string | null }
+  identity: IdentityCheck | null
+  ats: {
+    ran: boolean
+    value_pct: number | null
+    matched_count?: number
+    must_total?: number
+    passed: boolean
+    formula?: string
+    bar_pct?: number
+    strict?: boolean
+    bar_explained?: string
+    headline: string
+    why?: string
+    steps: { n: number; title: string; detail: string }[]
+    matched: { skill: string; how?: string; via?: string | null }[]
+    missing: { skill: string }[]
+    adjacent: { skill: string; via?: string }[]
+    nice: {
+      matched: { skill: string }[]
+      missing: { skill: string }[]
+      hit_rate_pct: number | null
+    } | null
+    summary?: string | null
+  } | null
+  screen: {
+    value: number | null
+    scale: number
+    by: string
+    by_label: string
+    is_machine: boolean
+    at: string | null
+    awaiting_human: boolean
+    notes: string | null
+    evidence_used: string[]
+    headline: string
+    steps: { n: number; title: string; detail: string }[]
+  } | null
+  interview: {
+    value: number | null
+    scale: number
+    at: string | null
+    notes: string | null
+    live_test: boolean
+    test_task: string | null
+    test_error: string | null
+  } | null
+  note: string
 }
 
 /** A person in the talent pool - one record, however many roles they applied to. */
@@ -123,6 +234,9 @@ export interface TalentSummary {
   total_applications: number
   last_stage: string | null
   has_resume: boolean
+  /** From the parsed résumé - empty when nothing has been parsed for this person yet. */
+  skills?: string[]
+  experience_years?: number | null
 }
 
 export interface TalentHistory {
@@ -131,6 +245,7 @@ export interface TalentHistory {
   email: string | null
   phone: string | null
   location: string | null
+  experience_years: number | null
   links: string[]
   has_resume: boolean
   first_seen: string
@@ -186,6 +301,62 @@ export interface HiringAnalytics {
     candidates: number
     idle_days: number
   }[]
+}
+
+/** Adverse-impact audit. A group with fewer applicants than `minimum_group_for_rate`
+ *  comes back with counts and a null rate - never a percentage over a handful of people. */
+export interface BiasAuditGroup {
+  group: string
+  eligible: number
+  selected: number
+  selection_rate_pct: number | null
+  impact_ratio: number | null
+  reportable: boolean
+  flagged: boolean
+  note: string | null
+}
+
+export interface BiasAuditReport {
+  window_days: number
+  applicants: number
+  self_identified: number
+  self_identification_rate_pct: number | null
+  minimum_group_for_rate: number
+  impact_ratio_floor: number
+  decision_points: {
+    key: string
+    title: string
+    description: string
+    automated: boolean
+    eligible: number
+    selected: number
+    selection_rate_pct: number | null
+    categories: {
+      category: string
+      groups: BiasAuditGroup[]
+      benchmark_rate_pct: number | null
+      reportable: boolean
+      note: string | null
+    }[]
+    reportable: boolean
+  }[]
+  flagged: {
+    decision_point: string
+    category: string
+    group: string
+    impact_ratio: number | null
+    selection_rate_pct: number | null
+  }[]
+  reportable: boolean
+  note: string
+}
+
+export interface RetentionPolicy {
+  retention_days: number
+  consent_version: string
+  consent_text: string
+  explanation: string
+  due: { candidate_id: string; stage: string; last_activity: string; days_held: number }[]
 }
 
 export type Recommendation = 'strong_yes' | 'yes' | 'no' | 'strong_no'
@@ -267,6 +438,46 @@ export const hiringApi = {
   }): Promise<Requisition> => {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<Requisition>>('/hiring/requisitions', body)
+    return res.data.data
+  },
+
+  boardStats: async (token: string, days = 7): Promise<BoardStats> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<BoardStats>>('/hiring/board-stats', { params: { days } })
+    return res.data.data
+  },
+
+  biasAudit: async (token: string, days = 365): Promise<BiasAuditReport> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<BiasAuditReport>>('/hiring/bias-audit',
+      { params: { days } })
+    return res.data.data
+  },
+
+  retention: async (token: string): Promise<RetentionPolicy> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<RetentionPolicy>>('/hiring/retention')
+    return res.data.data
+  },
+
+  retentionSweep: async (token: string): Promise<{ due: number; erased: number; failed: number }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ due: number; erased: number; failed: number }>>(
+      '/hiring/retention/sweep')
+    return res.data.data
+  },
+
+  eraseCandidate: async (token: string, candidateId: string): Promise<{ erased: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ erased: boolean }>>(
+      `/hiring/candidates/${candidateId}/erase`)
+    return res.data.data
+  },
+
+  candidateScore: async (token: string, candidateId: string): Promise<ScoreExplanation> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<ScoreExplanation>>(
+      `/hiring/candidates/${candidateId}/score`)
     return res.data.data
   },
 
@@ -452,10 +663,19 @@ export const hiringApi = {
     return res.data.data
   },
 
-  searchTalent: async (token: string, q?: string): Promise<TalentSummary[]> => {
+  searchTalent: async (token: string, q?: string, filters: {
+    skill?: string
+    minExperienceYears?: number
+  } = {}): Promise<TalentSummary[]> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<TalentSummary[]>>('/hiring/talent', {
-      params: q ? { q } : {},
+      params: {
+        ...(q ? { q } : {}),
+        ...(filters.skill ? { skill: filters.skill } : {}),
+        ...(filters.minExperienceYears != null
+          ? { min_experience_years: filters.minExperienceYears }
+          : {}),
+      },
     })
     return res.data.data
   },

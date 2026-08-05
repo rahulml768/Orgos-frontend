@@ -1010,10 +1010,100 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
 .orgos-site .apply-form--done h3 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.01em; }
 .orgos-site .apply-form--done p { margin: 0; color: #a1a1a1; font-size: 15px; line-height: 1.6; }
 
+/* ── Automated-screening notice, consent and voluntary self-ID ─────────────── */
+/* Sits above the form and must read as part of it, not as small print bolted on -
+   a disclosure styled like a cookie banner is one people have learned to skip. */
+.orgos-site .ai-notice {
+  border: 1px solid rgba(255, 255, 255, .09);
+  border-left: 2px solid rgba(255, 255, 255, .28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .022);
+  padding: 20px 22px;
+  margin-bottom: 26px;
+}
+.orgos-site .ai-notice__head {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.orgos-site .ai-notice__summary,
+.orgos-site .ai-notice__assesses {
+  margin: 0 0 8px;
+  color: #a1a1a1;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.orgos-site .ai-notice__assesses { color: #c9c9c9; }
+.orgos-site .ai-notice__more > summary,
+.orgos-site .apply-form__eeo > summary {
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #d4d4d4;
+  padding: 6px 0;
+}
+.orgos-site .ai-notice__more h4 {
+  margin: 16px 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #e4e4e4;
+}
+.orgos-site .ai-notice__more ul { margin: 0; padding-left: 18px; }
+.orgos-site .ai-notice__more li {
+  color: #a1a1a1;
+  font-size: 13.5px;
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+.orgos-site .ai-notice__more strong { color: #d4d4d4; font-weight: 600; }
+.orgos-site .ai-notice__accommodation {
+  margin: 16px 0 0;
+  color: #a1a1a1;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.orgos-site .apply-form__eeo {
+  border-top: 1px solid rgba(255, 255, 255, .07);
+  padding-top: 14px;
+}
+.orgos-site .apply-form__eeo .apply-form__hint { margin: 6px 0 14px; }
+.orgos-site .apply-form__eeo .apply-form__pair { margin-bottom: 14px; }
+.orgos-site .apply-form__eeo select {
+  background: rgba(255, 255, 255, .04);
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 9px;
+  padding: 11px 12px;
+  color: #ededed;
+  font-size: 14.5px;
+}
+.orgos-site .apply-form__eeo select option { background: #101010; color: #ededed; }
+
+.orgos-site .apply-form__consent label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  color: #a1a1a1;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.6;
+  cursor: pointer;
+}
+.orgos-site .apply-form__consent input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: #fff;
+  cursor: pointer;
+}
+
 @media (max-width: 640px) {
   .orgos-site .careers, .orgos-site .job { padding-top: 110px; }
   .orgos-site .careers-card a { flex-direction: column; align-items: flex-start; gap: 14px; }
   .orgos-site .apply-form__pair { grid-template-columns: 1fr; }
+  .orgos-site .ai-notice { padding: 16px 16px; }
 }
 
 /* responsive */

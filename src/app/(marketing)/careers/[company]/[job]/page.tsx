@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { PageGlow } from '../../../_components/PageGlow'
 import { ApplyForm } from '../../../_components/ApplyForm'
+import { AiScreeningNotice } from '../../../_components/AiScreeningNotice'
 import { JobDescription } from '../../../_components/JobDescription'
 import { SITE } from '@/lib/site'
 import { getJob, jobMeta } from '../../data'
@@ -36,7 +37,7 @@ export default async function JobPage({ params }: Props) {
   const data = await getJob(company, jobSlug)
   if (!data) notFound()
 
-  const { company: brand, job } = data
+  const { company: brand, job, ai_notice: aiNotice } = data
 
   // Google reads this to list the role in job search. The hiring organisation is the
   // company doing the hiring, not the platform - and only fields they actually filled in
@@ -103,6 +104,9 @@ export default async function JobPage({ params }: Props) {
             No account needed, no ten-step form. Our HR department reads every application.
             {posted && ` Posted ${posted}.`}
           </p>
+          {/* Above the form on purpose - the notice is owed before the tool is used,
+              and the moment of use is the submit button below it. */}
+          {aiNotice && <AiScreeningNotice notice={aiNotice} />}
           <ApplyForm company={company} slug={job.slug} roleTitle={job.title} />
         </section>
       </article>

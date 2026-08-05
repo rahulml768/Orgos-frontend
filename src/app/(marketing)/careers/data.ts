@@ -24,6 +24,23 @@ export type JobDetail = Job & {
   mission: string | null
 }
 
+/** The disclosure an applicant is owed before an automated tool screens them.
+ *  Served with the job because "before use" is the only timing the law accepts, and the
+ *  application form is on that same page. */
+export type AiNotice = {
+  version: string
+  headline: string
+  summary: string
+  what_it_assesses: string
+  assessed_skills: string[]
+  helpful_skills: string[]
+  how_it_works: { title: string; detail: string }[]
+  data_used: string[]
+  data_not_used: string[]
+  your_rights: { title: string; detail: string }[]
+  accommodation: string
+}
+
 export type CompanyBrand = {
   slug: string | null
   name: string | null
@@ -61,7 +78,7 @@ export async function listJobs(company: string): Promise<{ company: CompanyBrand
 export async function getJob(
   company: string,
   slug: string,
-): Promise<{ company: CompanyBrand; job: JobDetail } | null> {
+): Promise<{ company: CompanyBrand; job: JobDetail; ai_notice: AiNotice | null } | null> {
   if (!company || !slug) return null
   try {
     const res = await fetch(
@@ -70,7 +87,9 @@ export async function getJob(
     )
     if (!res.ok) return null
     const body = await res.json()
-    return (body?.data ?? null) as { company: CompanyBrand; job: JobDetail } | null
+    return (body?.data ?? null) as {
+      company: CompanyBrand; job: JobDetail; ai_notice: AiNotice | null
+    } | null
   } catch {
     return null
   }
