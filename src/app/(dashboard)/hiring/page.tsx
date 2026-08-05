@@ -663,7 +663,10 @@ export default function HiringPage() {
             <button onClick={load} className={btnSecondary}>
               <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Refresh
             </button>
-            {may.view && (
+            {/* Gated on manage, not view: the page it opens is an editor. Reaching the
+                hiring board at all already requires hiring.view, so there is no separate
+                flag for it here. */}
+            {may.manage && (
               <Link href="/hiring/process"
                 className="flex items-center gap-1.5 rounded-[9px] border border-[#e6e9ef] px-3 py-2 text-[12px] font-medium text-[#323338] transition hover:border-[#0073ea] hover:text-[#0073ea]">
                 How you hire

@@ -1,0 +1,20 @@
+{
+  // Typechecking OUR code, without Next's generated route types.
+  //
+  // The default config cannot do this. `next-env.d.ts` imports `.next/dev/types/routes.d.ts`,
+  // those files are written by Next's own bundled TypeScript, and the locally installed
+  // `tsc` cannot parse them. It stops at those syntax errors before semantic checking, so
+  // `npx tsc --noEmit` printed a wall of complaints about `.next` and NOTHING about src -
+  // a real type error in a page passed a "clean" check and only failed in the deploy build.
+  //
+  //   npx tsc --noEmit -p tsconfig.check.json
+  //
+  // `include` is replaced rather than filtered: `exclude` does not drop a file that another
+  // file imports, and next-env.d.ts imports the broken one directly.
+  //
+  // A pre-flight, not a replacement for `npm run build` - that is what the deploy runs, and
+  // it is the only check that also validates the generated route types.
+  "extends": "./tsconfig.json",
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.mts"],
+  "exclude": ["node_modules", ".next"]
+}
