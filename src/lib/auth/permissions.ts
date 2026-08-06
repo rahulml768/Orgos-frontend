@@ -22,6 +22,9 @@ export function canAccessMetrics(access: WorkspaceAccess | null | undefined): bo
 
 export const NAV_PERMISSIONS: Record<string, string | null> = {
   dashboard: 'dashboard.view',
+  // Alex's inbox is Alex talking to you, so it rides on the same permission as talking
+  // back to him - anyone who can't chat with him has nothing to read here.
+  alex: 'chat.alex',
   departments: 'departments.view',
   tasks: null,
   work: null,

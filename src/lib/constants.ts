@@ -4,6 +4,7 @@ export const ROUTES = {
   SIGNUP: '/signup',
   ONBOARDING: '/onboarding',
   DASHBOARD: '/dashboard',
+  ALEX: '/alex',
   DEPARTMENTS: '/departments',
   APPROVALS: '/approvals',
   TASKS: '/tasks',

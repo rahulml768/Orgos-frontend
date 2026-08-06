@@ -22,6 +22,8 @@ import { scrollPage, pagePad } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
+import { KindBadge } from '@/components/features/alex/KindBadge'
+import { kindStyle } from '@/components/features/alex/kinds'
 
 // First readable line of the briefing, stripped of markdown - for the collapsed
 // Alex strip preview so the full digest can live in the popup instead.
@@ -391,23 +393,36 @@ export default function DashboardPage() {
               <span className="absolute -bottom-px -right-px h-3 w-3 rounded-full border-2 border-white bg-[#22C55E]" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8B5CF6] opacity-75" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
+                {/* What the preview line below actually is. Without it the strip reads as
+                    the morning check-in whatever Alex last wrote. */}
+                {briefing?.kind && briefing.kind !== 'daily' && !proactiveRunning ? (
+                  <KindBadge kind={briefing.kind} />
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8B5CF6] opacity-75" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#8B5CF6]" />
+                    </span>
+                    Working in the background
                   </span>
-                  Working in the background
-                </span>
+                )}
               </div>
-              <p className="mt-0.5 truncate text-[12px] leading-snug text-[#676879]">
+              {/* The preview opens the full text in place - reading the latest thing
+                  shouldn't cost a navigation, while the Inbox button goes to all of it. */}
+              <button
+                type="button"
+                onClick={() => briefing && setBriefingOpen(true)}
+                disabled={!briefing}
+                className="mt-0.5 block w-full truncate text-left text-[12px] leading-snug text-[#676879] transition hover:text-[#374151] disabled:cursor-default disabled:hover:text-[#676879]"
+              >
                 {proactiveRunning
                   ? (proactiveNote || 'Checking the company…')
                   : briefing
                     ? briefingPreview(briefing.content)
                     : 'Your Chief of Staff checks the company on his own and flags what needs you.'}
-              </p>
+              </button>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -421,17 +436,18 @@ export default function DashboardPage() {
               <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
               <span className="hidden sm:inline">{proactiveRunning ? 'Checking…' : 'Run check'}</span>
             </button>
-            <button
-              type="button"
-              onClick={() => setBriefingOpen(true)}
-              title="Open Alex's check-in"
+            {/* The strip shows the latest ONE. Everything Alex has said, plus anything he
+                is still waiting on an answer for, lives on his own page. */}
+            <Link
+              href={ROUTES.ALEX}
+              title="Open Alex's inbox"
               className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 text-[12px] font-bold text-white transition hover:bg-[#262626]"
             >
               <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
                 <path d="M8.5 1.5h4v4M12.5 1.5l-5 5M5.5 12.5h-4v-4M1.5 12.5l5-5" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
               </svg>
-              <span className="hidden sm:inline">Check-in</span>
-            </button>
+              <span className="hidden sm:inline">Inbox</span>
+            </Link>
             <Link
               href={ROUTES.CHAT}
               title="Open chat"
@@ -643,7 +659,19 @@ export default function DashboardPage() {
               {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
               <img src={alexAvatar} alt="" className="h-9 w-9 shrink-0 rounded-[11px] object-cover ring-2 ring-[#8B5CF6]/30" />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold tracking-[-0.01em] text-[#111318]">Alex&rsquo;s check-in</p>
+                {/* Named by what it IS, not by a hardcoded heading. This popup showed the
+                    newest row in daily_briefings under "Alex's check-in" - so a meeting
+                    brief written at 3pm claimed to be the morning briefing. */}
+                <div className="flex items-center gap-2">
+                  <p className="text-[14px] font-bold tracking-[-0.01em] text-[#111318]">
+                    {briefing?.kind && briefing.kind !== 'daily'
+                      ? kindStyle(briefing.kind).label
+                      : 'Alex’s check-in'}
+                  </p>
+                  {briefing?.kind && briefing.kind !== 'daily' && (
+                    <KindBadge kind={briefing.kind} />
+                  )}
+                </div>
                 <p className="truncate text-[11px] text-[#9CA3AF]">
                   {briefing?.sent_at
                     ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`

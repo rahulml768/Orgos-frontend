@@ -41,6 +41,15 @@ function IconDashboard({ active }: { active: boolean }) {
   )
 }
 
+function IconAlex({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <path d="M2 3.2A1.2 1.2 0 0 1 3.2 2h7.6A1.2 1.2 0 0 1 12 3.2v5.6A1.2 1.2 0 0 1 10.8 10H5.6L3 12.2V10h-.2A1.2 1.2 0 0 1 2 8.8V3.2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
+      <circle cx="7" cy="6" r="1" fill="currentColor"/>
+    </svg>
+  )
+}
+
 function IconDepts({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -385,6 +394,7 @@ export default function Sidebar({
     || firstName.slice(0, 2).toUpperCase()
 
   const isDashboard = pathname === ROUTES.DASHBOARD
+  const isAlex = pathname === ROUTES.ALEX || pathname.startsWith(ROUTES.ALEX + '/')
   const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
   const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
@@ -496,6 +506,9 @@ export default function Sidebar({
         <nav className="border-t border-[#e6e9ef] px-2.5 py-1.5">
           {showNav('dashboard') && (
             <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} onNavigate={onClose} />
+          )}
+          {showNav('alex') && (
+            <NavItem href={ROUTES.ALEX} label="Alex" icon={<IconAlex active={isAlex} />} onNavigate={onClose} />
           )}
 
           {hasWorkspaceGroup && <NavGroupHeader label="Workspace" />}

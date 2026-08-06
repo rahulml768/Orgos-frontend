@@ -12,6 +12,7 @@ import {
 } from '@/components/features/company/CompanyProfileFields'
 import { Settings, Loader2, Check, Shield } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
+import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
 
 const EMPTY: CompanyProfileFormValues = {
   companyName: '',
@@ -170,6 +171,13 @@ export default function SettingsPage() {
       </div>
 
       <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {/* Above the company form on purpose: this is about YOU, and it is the one setting
+            without which a whole channel silently does nothing. It saves on its own, so a
+            half-filled company form never blocks linking a phone. */}
+        <div className="mb-6">
+          <ReachAlexCard />
+        </div>
+
         {loading ? (
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Loader2 size={16} className="animate-spin" />

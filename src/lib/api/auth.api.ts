@@ -4,6 +4,14 @@ import type { ApiResponse, User } from '@/types'
 interface SyncPayload {
   first_name?: string
   last_name?: string
+  /**
+   * The number Alex reaches you on, and the only thing that identifies you to WhatsApp -
+   * our business number is shared, so the sender's phone is the login. Empty string
+   * unlinks it; omitting the field leaves it untouched.
+   *
+   * The server normalises it to digits, so any way of typing it works here.
+   */
+  phone_number?: string
 }
 
 interface MeResponse {
