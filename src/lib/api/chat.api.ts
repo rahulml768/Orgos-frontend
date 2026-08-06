@@ -93,6 +93,47 @@ export interface PendingAction {
   action_name: string       // Pipedream action key
   action_label: string      // Human-readable label
   props: Record<string, string>  // action properties
+  /** Set when this draft was filled from saved wording, so its use isn't counted as
+   *  fresh evidence for automating the same playbook. */
+  playbook_id?: string | null
+}
+
+/**
+ * Something that went out WITHOUT a confirmation step - because the action is set to
+ * Allow, or because it came from a playbook the founder marked auto-send.
+ *
+ * `why` is not decoration. Nobody was asked, so a message appearing with no explanation
+ * reads as something happening behind their back - which is how automation loses trust
+ * faster than a mistake would.
+ */
+export interface SentAction {
+  type: 'tool_action_sent'
+  provider: string
+  action_name: string
+  action_label: string
+  props: Record<string, string>
+  why: string
+  auto: true
+  playbook_id?: string | null
+  link?: string | null
+}
+
+/** The offer, once the same wording has genuinely been approved enough times. */
+export interface PlaybookOffer {
+  times: number
+  provider: string
+  action_name: string
+  message: string
+}
+
+export interface ExecuteActionResult {
+  success: boolean
+  message?: string
+  error?: string
+  needs_reconnect?: boolean
+  provider?: string
+  /** Present only when this confirmation was the one that earned the offer. */
+  playbook_offer?: PlaybookOffer
 }
 
 export interface ConnectSuggestion {
@@ -498,11 +539,17 @@ export const chatApi = {
     actionName: string,
     props: Record<string, string>,
     sessionId?: string,
-  ): Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }> => {
+    playbookId?: string | null,
+  ): Promise<ExecuteActionResult> => {
     const client = createApiClient(token)
-    const res = await client.post<ApiResponse<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>>(
+    const res = await client.post<ApiResponse<ExecuteActionResult>>(
       '/chat/execute',
-      { provider, action_name: actionName, props, session_id: sessionId ?? null },
+      {
+        provider, action_name: actionName, props, session_id: sessionId ?? null,
+        // Passed so a playbook's own use is not counted as fresh evidence for
+        // automating that playbook - it would otherwise approve of itself.
+        playbook_id: playbookId ?? null,
+      },
     )
     return res.data.data
   },

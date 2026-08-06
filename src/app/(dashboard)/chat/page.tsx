@@ -9,6 +9,7 @@ import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
 import { chatApi, opensAsWebPage, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
+import { playbooksApi } from '@/lib/api/playbooks.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
@@ -413,6 +414,10 @@ function ChatPageInner() {
     if (t === 'tool_action_draft') {
       const label = (action as { action_label?: string }).action_label
       return label ? `Draft ready: ${label}` : 'Action draft ready'
+    }
+    if (t === 'tool_action_sent') {
+      const label = (action as { action_label?: string }).action_label
+      return label ? `Sent: ${label}` : 'Sent'
     }
     if (t === 'connect_tool_suggestion') {
       const p = ((action as { provider?: string }).provider ?? 'tool').replace(/_/g, ' ')
@@ -1262,10 +1267,12 @@ function ChatPageInner() {
                     onSave={m.role === 'assistant' && !m.streaming ? () => saveToMemory(m.content, `${uid}-${i}`) : undefined}
                     onFeedback={(verdict) => void sendFeedback(verdict, m.content)}
                     onRetry={(text) => void retryFailed(text, i)}
-                    onExecute={async (provider, actionName, props) => {
+                    onExecute={async (provider, actionName, props, playbookId) => {
                       const token = await getToken()
                       if (!token) return { success: false, error: 'Not authenticated' }
-                      return chatApi.executeAction(token, provider, actionName, props, currentSessionId)
+                      return chatApi.executeAction(
+                        token, provider, actionName, props, currentSessionId, playbookId,
+                      )
                     }}
                     onWorkflowIntakeSubmit={
                       (m as ExtendedMessage).workflow_intake
@@ -2226,7 +2233,7 @@ function Message({
   assistantAvatar?: string
   onConnected?: (provider: string) => void
   onSave?: () => void
-  onExecute?: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
+  onExecute?: (provider: string, actionName: string, props: Record<string, string>, playbookId?: string | null) => Promise<import('@/lib/api/chat.api').ExecuteActionResult>
   onWorkflowIntakeSubmit?: (values: Record<string, string>) => Promise<void>
   onHireTermsIntakeSubmit?: (values: Record<string, string>) => Promise<void>
   onHiringProcessIntakeSubmit?: (
@@ -2521,21 +2528,28 @@ function ConfirmActionCard({
   onExecute,
 }: {
   action: import('@/lib/api/chat.api').PendingAction
-  onExecute: (provider: string, actionName: string, props: Record<string, string>) => Promise<{ success: boolean; message?: string; error?: string; needs_reconnect?: boolean; provider?: string }>
+  onExecute: (provider: string, actionName: string, props: Record<string, string>, playbookId?: string | null) => Promise<import('@/lib/api/chat.api').ExecuteActionResult>
 }) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'reconnect'>('idle')
   const [resultMsg, setResultMsg] = useState('')
   const [reconnectProvider, setReconnectProvider] = useState('')
+  // Surfaced only when this confirmation was the one that earned it - see the backend's
+  // record_approval. Never shown speculatively.
+  const [offer, setOffer] = useState<import('@/lib/api/chat.api').PlaybookOffer | null>(null)
+  const [saveOpen, setSaveOpen] = useState(false)
 
   const providerLabel = action.provider.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
   const handleConfirm = async () => {
     setStatus('loading')
     try {
-      const res = await onExecute(action.provider, action.action_name, action.props)
+      const res = await onExecute(
+        action.provider, action.action_name, action.props, action.playbook_id ?? null,
+      )
       if (res.success) {
         setStatus('success')
         setResultMsg(res.message ?? 'Done!')
+        setOffer(res.playbook_offer ?? null)
       } else if (res.needs_reconnect) {
         setStatus('reconnect')
         setReconnectProvider(res.provider ?? action.provider)
@@ -2552,8 +2566,17 @@ function ConfirmActionCard({
 
   if (status === 'success') {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
-        <CheckCircle2 size={15} /> {resultMsg}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+          <CheckCircle2 size={15} /> {resultMsg}
+        </div>
+        {offer && (
+          <SavePlaybookCard
+            offer={offer}
+            action={action}
+            onDone={() => setOffer(null)}
+          />
+        )}
       </div>
     )
   }
@@ -2596,15 +2619,168 @@ function ConfirmActionCard({
         ))}
       </div>
 
-      <button
-        type="button"
-        onClick={handleConfirm}
-        disabled={status === 'loading'}
-        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
-      >
-        {status === 'loading' ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-        {status === 'loading' ? 'Executing…' : `Confirm & Run`}
-      </button>
+      {action.playbook_id && (
+        <p className="mt-2 text-[11px] text-[#7C3AED]">
+          Filled from a saved playbook — only the variables changed.
+        </p>
+      )}
+
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          onClick={handleConfirm}
+          disabled={status === 'loading'}
+          className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
+        >
+          {status === 'loading' ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
+          {status === 'loading' ? 'Executing…' : 'Confirm & Run'}
+        </button>
+        {/* Saving is a separate, quieter action - never bundled into the send button.
+            Automating something has to be a thing you chose, not a thing you did by
+            reaching for the primary button. */}
+        {!action.playbook_id && (
+          <button
+            type="button"
+            onClick={() => setSaveOpen(o => !o)}
+            title="Save this wording to reuse"
+            aria-expanded={saveOpen}
+            className="flex shrink-0 items-center justify-center rounded-lg border border-neutral-200 px-3 text-[12px] font-medium text-neutral-600 transition hover:bg-neutral-50"
+          >
+            Save…
+          </button>
+        )}
+      </div>
+
+      {saveOpen && (
+        <SavePlaybookCard action={action} onDone={() => setSaveOpen(false)} compact />
+      )}
+    </div>
+  )
+}
+
+// ─── Saving approved wording ─────────────────────────────────────────────────
+
+/**
+ * Turn a message the founder approved into wording Alex can reuse.
+ *
+ * Two paths reach this: they pressed "Save…" themselves, or the same wording has now been
+ * approved enough times that Alex offered. Either way the SAME rule holds - auto-send is a
+ * separate checkbox, unticked, and never rides along with saving. Saving means "use these
+ * words again"; auto-send means "and don't ask me". Bundling them would make automation
+ * something you acquire by accident.
+ */
+function SavePlaybookCard({
+  action,
+  offer,
+  onDone,
+  compact = false,
+}: {
+  action: import('@/lib/api/chat.api').PendingAction
+  offer?: import('@/lib/api/chat.api').PlaybookOffer
+  onDone: () => void
+  compact?: boolean
+}) {
+  const { getToken } = useAuthToken()
+  const [name, setName] = useState(action.action_label || '')
+  const [autoSend, setAutoSend] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [saved, setSaved] = useState('')
+
+  const save = async () => {
+    if (!name.trim() || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const token = await getToken()
+      if (!token) throw new Error('no token')
+      const res = await playbooksApi.save(token, {
+        name: name.trim(),
+        provider: action.provider,
+        action_name: action.action_name,
+        template: action.props,
+        auto_send: autoSend,
+      })
+      if (!res.saved) {
+        setError(res.message ?? 'Could not save that.')
+        return
+      }
+      setSaved(autoSend
+        ? `Saved. “${name.trim()}” will send without asking from now on.`
+        : `Saved as “${name.trim()}”.`)
+      setTimeout(onDone, 2500)
+    } catch {
+      setError('Could not save that. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (saved) {
+    return (
+      <div className="rounded-xl border border-[#e7e3f3] bg-[#FAF9FE] px-3.5 py-2.5 text-[12.5px] text-[#5B21B6]">
+        {saved}{' '}
+        <Link href={ROUTES.SETTINGS} className="underline">Manage playbooks</Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className={`rounded-xl border border-[#e7e3f3] bg-white p-3.5 ${compact ? 'mt-2' : ''}`}>
+      {offer && (
+        <p className="mb-2 text-[12.5px] leading-relaxed text-[#374151]">
+          You’ve approved this same wording{' '}
+          <span className="font-semibold">{offer.times} times</span>. Save it so Alex reuses
+          it instead of writing a new one each time?
+        </p>
+      )}
+
+      <label className="block text-[11px] font-medium uppercase tracking-[0.04em] text-[#9aa0b3]">
+        Playbook name
+      </label>
+      <input
+        value={name}
+        onChange={e => setName(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); void save() } }}
+        placeholder="Meeting confirmation"
+        className="mt-1 w-full rounded-[10px] border border-[#e6e9ef] bg-[#fbfbfd] px-3 py-2 text-[13px] outline-none transition focus:border-[#8B5CF6] focus:bg-white"
+      />
+
+      <label className="mt-2.5 flex cursor-pointer items-start gap-2 text-[12.5px] text-[#374151]">
+        <input
+          type="checkbox"
+          checked={autoSend}
+          onChange={e => setAutoSend(e.target.checked)}
+          className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#7C3AED]"
+        />
+        <span>
+          Send this automatically next time
+          <span className="block text-[11.5px] text-[#9CA3AF]">
+            Only this exact wording — the variables change, nothing else. You can turn it
+            off in Settings.
+          </span>
+        </span>
+      </label>
+
+      {error && <p className="mt-2 text-[12px] text-red-600">{error}</p>}
+
+      <div className="mt-3 flex gap-2">
+        <button
+          type="button"
+          onClick={() => void save()}
+          disabled={!name.trim() || busy}
+          className="rounded-[10px] bg-[#0D0D0D] px-3.5 py-1.5 text-[12px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-40"
+        >
+          {busy ? 'Saving…' : 'Save playbook'}
+        </button>
+        <button
+          type="button"
+          onClick={onDone}
+          className="rounded-[10px] border border-[#e6e9ef] px-3 py-1.5 text-[12px] font-medium text-[#676879] transition hover:bg-[#f5f6f8]"
+        >
+          Not now
+        </button>
+      </div>
     </div>
   )
 }

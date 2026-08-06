@@ -13,6 +13,7 @@ import {
 import { Settings, Loader2, Check, Shield } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
+import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
 
 const EMPTY: CompanyProfileFormValues = {
   companyName: '',
@@ -176,6 +177,13 @@ export default function SettingsPage() {
             half-filled company form never blocks linking a phone. */}
         <div className="mb-6">
           <ReachAlexCard />
+        </div>
+
+        {/* What Alex sends without asking, and the switch to stop it. Above the company
+            form for the same reason as the phone number: it is about the founder's own
+            control, and it is the one page that answers "what goes out without me?". */}
+        <div className="mb-6">
+          <PlaybooksCard />
         </div>
 
         {loading ? (
