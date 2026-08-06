@@ -9,7 +9,7 @@ import {
   Megaphone, Wallet, Sparkles, MessageSquare, AlertCircle, type LucideIcon,
 } from 'lucide-react'
 import axios from 'axios'
-import { createFrontendClient } from '@pipedream/sdk/browser'
+import { startConnect } from '@/lib/integrations/connect'
 import { onboardingApi } from '@/lib/api/onboarding.api'
 import { authApi } from '@/lib/api/auth.api'
 import {
@@ -708,42 +708,18 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
 
       const companyId = await resolveCompanyId(authToken)
 
-      const pd = createFrontendClient({
-        externalUserId: companyId,
-        tokenCallback: async () => {
-          const { token, connect_link_url } = await integrationsApi.getConnectToken(authToken, provider)
-          return {
-            token,
-            expiresAt: new Date(Date.now() + 3_600_000),
-            connectLinkUrl: connect_link_url,
-          }
-        },
-      })
+      const outcome = await startConnect({ authToken, provider, companyId })
 
-      await pd.connectAccount({
-        app: provider,
-        onSuccess: ({ id: accountId }) => {
-          void (async () => {
-            try {
-              await integrationsApi.saveConnection(authToken, {
-                provider,
-                account_id: accountId,
-              })
-              const next = new Set(connectedProviders)
-              next.add(provider)
-              setConnectedProviders(next)
-            } catch {
-              setErrors(prev => ({
-                ...prev,
-                [provider]: 'Connected but failed to save - try again.',
-              }))
-            }
-          })()
-        },
-        onError: (err) => {
-          setErrors(prev => ({ ...prev, [provider]: err.message ?? 'Connection failed' }))
-        },
-      })
+      if (outcome.status === 'connected') {
+        const next = new Set(connectedProviders)
+        next.add(provider)
+        setConnectedProviders(next)
+      } else if (outcome.status === 'failed') {
+        setErrors(prev => ({ ...prev, [provider]: outcome.error }))
+      }
+      // 'redirecting' - onboarding is being left for the hosted sign-in page. Composio
+      // sends them back to /integrations rather than here, which is a real gap: see the
+      // note in startConnect. It is better than the modal that never opened.
     } catch (e) {
       let msg = 'Could not connect'
       if (axios.isAxiosError(e)) {

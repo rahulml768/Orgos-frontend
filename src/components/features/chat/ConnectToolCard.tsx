@@ -2,10 +2,9 @@
 
 import { useState } from 'react'
 import { CheckCircle2, Loader2, Plug } from 'lucide-react'
-import { createFrontendClient } from '@pipedream/sdk/browser'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
-import { integrationsApi } from '@/lib/api/integrations.api'
+import { startConnect } from '@/lib/integrations/connect'
 import type { ConnectSuggestion } from '@/lib/api/chat.api'
 
 export function ConnectToolCard({
@@ -35,39 +34,20 @@ export function ConnectToolCard({
       const companyId = activeWorkspace?.id
       if (!companyId) throw new Error('Workspace not found - please refresh')
 
-      const pd = createFrontendClient({
-        externalUserId: companyId,
-        tokenCallback: async () => {
-          const { token, connect_link_url } = await integrationsApi.getConnectToken(
-            authToken,
-            suggestion.provider,
-          )
-          return {
-            token,
-            expiresAt: new Date(Date.now() + 3_600_000),
-            connectLinkUrl: connect_link_url,
-          }
-        },
+      const outcome = await startConnect({
+        authToken,
+        provider: suggestion.provider,
+        companyId,
+        onConnected,
       })
 
-      await pd.connectAccount({
-        app: suggestion.provider,
-        onSuccess: ({ id: accountId }) => {
-          void (async () => {
-            try {
-              await integrationsApi.saveConnection(authToken, {
-                provider: suggestion.provider,
-                account_id: accountId,
-              })
-              setDone(true)
-              onConnected?.(suggestion.provider)
-            } catch {
-              setError('Connected but failed to save - please try again.')
-            }
-          })()
-        },
-        onError: err => setError(err.message ?? 'Connection failed'),
-      })
+      if (outcome.status === 'connected') {
+        setDone(true)
+      } else if (outcome.status === 'failed') {
+        setError(outcome.error)
+      }
+      // 'redirecting' - the browser is leaving for the hosted sign-in page; there is no
+      // "done" state to show because this card will not be here when they come back.
     } catch (e) {
       setError((e as { message?: string }).message ?? 'Could not connect')
     } finally {

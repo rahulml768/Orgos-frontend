@@ -2,10 +2,25 @@ import { createApiClient } from './client'
 import type { ApiResponse } from '@/types'
 import type { ActionPermission } from '@/lib/integrations/catalog'
 
+/**
+ * What the backend hands back to start an OAuth flow.
+ *
+ * The two integrations backends answer differently and are NOT interchangeable: Pipedream
+ * returns a short-lived token its browser SDK consumes in-page, Composio returns a hosted
+ * URL to send the browser to. `backend` says which shape arrived - branching on a missing
+ * `token` would guess.
+ */
 export interface ConnectTokenResponse {
-  token: string
-  connect_link_url: string
   provider: string
+  backend?: 'pipedream' | 'composio'
+  /** pipedream */
+  token?: string
+  connect_link_url?: string
+  /** composio - the hosted sign-in page, and the account it will fill in */
+  redirect_url?: string
+  connection_id?: string
+  /** composio - the link is short-lived, so a stale tab can say so */
+  expires_at?: string | null
 }
 
 export interface IntegrationConfig {
@@ -54,7 +69,10 @@ export const integrationsApi = {
 
   saveConnection: async (
     token: string,
-    data: { provider: string; account_id: string; department_id?: string },
+    // `backend` is echoed back from the connect step rather than re-derived, so the row
+    // records where the user ACTUALLY connected - even if the server's default changed
+    // while they were on the OAuth page.
+    data: { provider: string; account_id: string; department_id?: string; backend?: string },
   ): Promise<Integration> => {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<Integration>>('/integrations/save', data)

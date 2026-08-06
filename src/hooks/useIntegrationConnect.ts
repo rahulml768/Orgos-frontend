@@ -3,8 +3,8 @@
 import { useState, useCallback } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import axios from 'axios'
-import { createFrontendClient } from '@pipedream/sdk/browser'
 import { integrationsApi } from '@/lib/api/integrations.api'
+import { startConnect } from '@/lib/integrations/connect'
 import { resolveCompanyId } from '@/lib/integrations/resolve-company'
 import { normalizeProvider } from '@/lib/integrations/providers'
 
@@ -28,42 +28,17 @@ export function useIntegrationConnect(
 
       const companyId = await resolveCompanyId(authToken)
 
-      const pd = createFrontendClient({
-        externalUserId: companyId,
-        tokenCallback: async () => {
-          const { token, connect_link_url } = await integrationsApi.getConnectToken(authToken, app)
-          return {
-            token,
-            expiresAt: new Date(Date.now() + 3_600_000),
-            connectLinkUrl: connect_link_url,
-          }
-        },
-      })
+      const outcome = await startConnect({ authToken, provider, app, companyId })
 
-      await pd.connectAccount({
-        app,
-        onSuccess: ({ id: accountId }) => {
-          void (async () => {
-            try {
-              await integrationsApi.saveConnection(authToken, {
-                provider: app,
-                account_id: accountId,
-              })
-              const next = new Set(connectedProviders)
-              next.add(provider)
-              setConnectedProviders(next)
-            } catch {
-              setErrors(prev => ({
-                ...prev,
-                [provider]: 'Connected but failed to save - try again.',
-              }))
-            }
-          })()
-        },
-        onError: (err) => {
-          setErrors(prev => ({ ...prev, [provider]: err.message ?? 'Connection failed' }))
-        },
-      })
+      if (outcome.status === 'connected') {
+        const next = new Set(connectedProviders)
+        next.add(provider)
+        setConnectedProviders(next)
+      } else if (outcome.status === 'failed') {
+        setErrors(prev => ({ ...prev, [provider]: outcome.error }))
+      }
+      // 'redirecting' - the browser is already on its way to the hosted sign-in page, so
+      // there is nothing to update here and no spinner worth clearing.
     } catch (e) {
       let msg = 'Could not connect'
       if (axios.isAxiosError(e)) {

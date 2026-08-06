@@ -1,0 +1,99 @@
+'use client'
+
+import { createFrontendClient } from '@pipedream/sdk/browser'
+import { integrationsApi } from '@/lib/api/integrations.api'
+
+/**
+ * Starting an OAuth flow, whichever integrations backend the server is on.
+ *
+ * This lived three times - the integrations page, the onboarding wizard, and Alex's
+ * "connect this tool" card - and all three called the Pipedream SDK directly. So the
+ * moment the server started answering with Composio, all three kept showing a Pipedream
+ * modal for a token that was never coming.
+ *
+ * The two flows are genuinely different and cannot be papered over:
+ *
+ *   PIPEDREAM stays on the page. Its SDK opens a modal, and the account id comes back to
+ *   a callback, so the connection can be saved before anything has moved.
+ *
+ *   COMPOSIO leaves. The browser goes to a hosted sign-in page and comes back later, by
+ *   which time this function - and its callbacks - are gone. So the id is saved BEFORE the
+ *   redirect: it is already known (the link response carries it), and a row saved for an
+ *   OAuth somebody abandons is harmless, because an account that never went ACTIVE fails
+ *   loudly on first use rather than pretending to work.
+ */
+export type ConnectOutcome =
+  | { status: 'connected'; provider: string }
+  | { status: 'redirecting'; provider: string }
+  | { status: 'failed'; provider: string; error: string }
+
+export async function startConnect(opts: {
+  authToken: string
+  /** Our provider id, e.g. 'google_calendar' - what the UI and the row use. */
+  provider: string
+  /** The backend's app slug where it differs, e.g. 'facebook_developer_app'. */
+  app?: string
+  /** Pipedream's SDK needs this; Composio does not. */
+  companyId: string
+  onConnected?: (provider: string) => void
+}): Promise<ConnectOutcome> {
+  const { authToken, provider, companyId, onConnected } = opts
+  const app = opts.app ?? provider
+
+  const started = await integrationsApi.getConnectToken(authToken, app)
+
+  if (started.backend === 'composio') {
+    if (!started.redirect_url || !started.connection_id) {
+      return { status: 'failed', provider, error: 'Could not start that connection.' }
+    }
+    try {
+      await integrationsApi.saveConnection(authToken, {
+        provider: app,
+        account_id: started.connection_id,
+        backend: 'composio',
+      })
+    } catch {
+      return { status: 'failed', provider, error: 'Could not start that connection.' }
+    }
+    // Full navigation, not a new tab: pop-up blockers eat the tab silently, and a
+    // blocked pop-up looks exactly like a button that does nothing.
+    window.location.href = started.redirect_url
+    return { status: 'redirecting', provider }
+  }
+
+  // Pipedream - the in-page SDK flow.
+  return new Promise<ConnectOutcome>(resolve => {
+    const pd = createFrontendClient({
+      externalUserId: companyId,
+      tokenCallback: async () => ({
+        token: started.token ?? '',
+        expiresAt: new Date(Date.now() + 3_600_000),
+        connectLinkUrl: started.connect_link_url ?? '',
+      }),
+    })
+
+    void pd.connectAccount({
+      app,
+      onSuccess: ({ id: accountId }) => {
+        void (async () => {
+          try {
+            await integrationsApi.saveConnection(authToken, {
+              provider: app,
+              account_id: accountId,
+              backend: 'pipedream',
+            })
+            onConnected?.(provider)
+            resolve({ status: 'connected', provider })
+          } catch {
+            resolve({
+              status: 'failed', provider,
+              error: 'Connected but failed to save - try again.',
+            })
+          }
+        })()
+      },
+      onError: err =>
+        resolve({ status: 'failed', provider, error: err.message ?? 'Connection failed' }),
+    })
+  })
+}
