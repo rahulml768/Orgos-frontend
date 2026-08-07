@@ -7,6 +7,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
+import { DigestView } from '@/components/features/alex/DigestView'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
 import { chatApi, opensAsWebPage, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { playbooksApi } from '@/lib/api/playbooks.api'
@@ -2290,7 +2291,15 @@ function Message({
             ? 'rounded-[16px_16px_4px_16px] border border-[#E8E8EC] bg-[#F4F4F5] px-4 py-2.5 text-[#0D0D0D]'
             : 'rounded-[4px_14px_14px_14px] border border-[#E8E8EC] bg-white px-4 py-3 text-[#3F3F46]'
         }`}>
-          <MessageContent content={msg.content} />
+          {/* A digest Alex opened this thread with is written in labelled sections, and a
+              reply is not. Both went through the same markdown renderer, so the one that
+              had structure was the one that lost it - the dashboard, the inbox and the
+              email all render these properly and the chat thread was the last grey wall. */}
+          {!isUser && msg.unprompted && !msg.streaming ? (
+            <DigestView content={msg.content} />
+          ) : (
+            <MessageContent content={msg.content} />
+          )}
           {msg.streaming && msg.content && (
             <span className={`ml-0.5 inline-block h-4 w-0.5 animate-pulse rounded-full ${isUser ? 'bg-[#0D0D0D]/60' : 'bg-[#0D0D0D]'}`} />
           )}
