@@ -57,10 +57,23 @@ const TONES: Record<string, DigestTone> = {
   opportunities: 'plan',
 }
 
+/**
+ * The tone for a heading, tolerant of how it happens to be worded.
+ *
+ * Matched by CONTAINMENT rather than equality, because the prompt keeps being tuned and
+ * the headings move with it — "Did" becomes "What I did", "Needs you" becomes "What needs
+ * you". Each of those is an improvement to the digest, and an exact-match lookup would
+ * answer every one of them by quietly dropping the section to the neutral tone. A styling
+ * rule that stops applying is worse than one that never did: nothing fails, the founder
+ * just gets a greyer page and nobody finds out why.
+ *
+ * Longest key first, so "risks" can't be claimed by a shorter key contained in it.
+ */
 function toneFor(title: string): DigestTone {
   const key = title.trim().toLowerCase().replace(/^\d+[.)]\s*/, '')
-  for (const [known, tone] of Object.entries(TONES)) {
-    if (key === known || key.startsWith(known)) return tone
+  const known = Object.keys(TONES).sort((a, b) => b.length - a.length)
+  for (const k of known) {
+    if (key.includes(k)) return TONES[k]
   }
   return 'note'
 }

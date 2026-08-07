@@ -351,6 +351,16 @@ export interface BackendChatMessage {
     workflow_plan?: WorkflowPlan
     workflow_started?: WorkflowStarted
     system_resume?: boolean
+    /**
+     * Alex opened this thread himself — it holds a check-in, a review or a meeting brief
+     * that nobody asked for. Set by `digest_delivery.open_chat_thread`.
+     *
+     * The distinction matters at render time: a digest is written in labelled sections and
+     * a reply is not, so feeding both to the same markdown renderer flattened the one that
+     * had structure. Everywhere else already renders these properly; the chat thread was
+     * the last place showing the founder a grey wall.
+     */
+    unprompted?: boolean
   }
   created_at: string
 }
@@ -366,6 +376,8 @@ export interface ExtendedChatMessage extends ChatMessage {
   hiring_process_intake?: HiringProcessIntake | null
   workflow_plan?: WorkflowPlan | null
   workflow_started?: WorkflowStarted | null
+  /** A digest Alex wrote on his own — rendered as sections rather than as one blob. */
+  unprompted?: boolean
   // Set when a run died mid-stream: the message the user sent, so Retry can re-send that
   // exact text instead of making them re-type it (or type "do it again", which the agent
   // reads as a fresh instruction and re-runs the whole job from scratch).
@@ -388,6 +400,7 @@ function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
     hiring_process_intake: meta?.hiring_process_intake ?? null,
     workflow_plan: meta?.workflow_plan ?? null,
     workflow_started: meta?.workflow_started ?? null,
+    unprompted: meta?.unprompted ?? false,
   }
 }
 
