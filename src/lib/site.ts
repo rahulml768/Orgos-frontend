@@ -30,4 +30,6 @@ export const MARKETING_ROUTES = {
   docs: '/docs',
   changelog: '/changelog',
   help: '/help',
+  privacy: '/privacy',
+  terms: '/terms',
 } as const
