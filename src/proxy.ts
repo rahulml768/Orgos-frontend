@@ -6,7 +6,11 @@ const PUBLIC_PREFIXES = ['/login', '/signup']
 
 // Public marketing site (root domain). These render for everyone; the home
 // route additionally redirects logged-in visitors to their dashboard.
-const MARKETING_PREFIXES = ['/product', '/pricing', '/ai-departments', '/marketplace-agents', '/demo', '/blog', '/p/', '/ai-team', '/docs', '/changelog', '/help', '/careers']
+const MARKETING_PREFIXES = ['/product', '/pricing', '/ai-departments', '/marketplace-agents', '/demo', '/blog', '/p/', '/ai-team', '/docs', '/changelog', '/help', '/careers',
+  // Legal pages are public by definition: a privacy policy behind a login is one
+  // nobody deciding whether to trust us can read, and a platform reviewer checking
+  // it before approving the app sees a sign-in screen.
+  '/privacy', '/terms']
 
 // Exact public paths (home + crawler files).
 const PUBLIC_EXACT = new Set(['/', '/robots.txt', '/sitemap.xml', '/og'])
