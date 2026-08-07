@@ -34,7 +34,17 @@ export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl
 
   if (!token && !isPublic(pathname)) {
-    return NextResponse.redirect(new URL('/login', request.url))
+    // Sign-in, not the landing page. A protected URL is not discoverable - it is in no
+    // sitemap and linked from nowhere public - so whoever opens one already knows the
+    // product and has simply been signed out. Marketing would make them hunt for the
+    // login button; this asks the one question they need to answer.
+    //
+    // Where they were going travels with them. The proactive digest mails a link to a
+    // chat thread days after it was written, and losing that thread at the door is how a
+    // founder decides the link does not work.
+    const login = new URL('/login', request.url)
+    login.searchParams.set('next', pathname + request.nextUrl.search)
+    return NextResponse.redirect(login)
   }
 
   if (token && (pathname === '/login' || pathname === '/signup')) {

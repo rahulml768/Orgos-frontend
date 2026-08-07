@@ -8,7 +8,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
-import { authDestination } from '@/lib/auth/post-auth'
+import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 
@@ -44,7 +44,7 @@ export default function LoginPage() {
         } as never)
       }
       if (result.access) setWorkspaceAccess(result.access)
-      router.push(authDestination(result))
+      router.push(authDestination(result, nextParam()))
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { message?: string; detail?: string } } })?.response?.data
       setError(
