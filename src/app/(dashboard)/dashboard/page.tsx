@@ -24,6 +24,8 @@ import { matchSearch } from '@/lib/listSearch'
 import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
 import { KindBadge } from '@/components/features/alex/KindBadge'
 import { kindStyle } from '@/components/features/alex/kinds'
+import { DigestView } from '@/components/features/alex/DigestView'
+import { parseDigest, actionCount } from '@/components/features/alex/digest'
 
 // First readable line of the briefing, stripped of markdown - for the collapsed
 // Alex strip preview so the full digest can live in the popup instead.
@@ -69,6 +71,13 @@ export default function DashboardPage() {
   // The full check-in / daily briefing now lives in a popup, opened from the
   // compact Alex strip - so the digest never dominates the dashboard.
   const [briefingOpen, setBriefingOpen] = useState(false)
+
+  // Memoised because it re-parses the whole digest, and this renders on every dashboard
+  // tick - the strip is above a page that polls.
+  const needsYou = useMemo(
+    () => (briefing ? actionCount(parseDigest(briefing.content)) : 0),
+    [briefing],
+  )
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (pollRef.current) clearTimeout(pollRef.current) }, [])
 
@@ -408,6 +417,15 @@ export default function DashboardPage() {
                     Working in the background
                   </span>
                 )}
+                {/* Whether this needs the founder at all, before they open it. The strip
+                    showed the first line of the digest, so a morning that needed nothing
+                    and one holding two decisions looked identical - and if every check-in
+                    looks equally urgent, none of them do. */}
+                {!proactiveRunning && briefing && needsYou > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#8B5CF6] px-2 py-0.5 text-[10.5px] font-bold text-white shadow-[0_1px_4px_rgba(124,58,237,0.35)]">
+                    {needsYou} need{needsYou === 1 ? 's' : ''} you
+                  </span>
+                )}
               </div>
               {/* The preview opens the full text in place - reading the latest thing
                   shouldn't cost a navigation, while the Inbox button goes to all of it. */}
@@ -707,9 +725,9 @@ export default function DashboardPage() {
                 </div>
               ) : briefing ? (
                 <div className="text-[13.5px] leading-relaxed text-[#374151]">
-                  <MarkdownText content={briefing.content} />
+                  <DigestView content={briefing.content} />
                   {(briefing.approvals_count > 0 || briefing.tasks_count > 0) && (
-                    <p className="mt-3 border-t border-[#f1f2f4] pt-3 text-[11px] text-[#9CA3AF]">
+                    <p className="mt-4 border-t border-[#f1f2f4] pt-3 text-[11px] text-[#9CA3AF]">
                       Based on {briefing.tasks_count} open task{briefing.tasks_count === 1 ? '' : 's'}
                       {briefing.approvals_count > 0
                         ? ` · ${briefing.approvals_count} pending approval${briefing.approvals_count === 1 ? '' : 's'}`
