@@ -711,6 +711,52 @@ function ChatPageInner() {
     await runAgentStream(token, targetId, baseMessages, confirmText, { confirmAgentCreation: true })
   }
 
+  // Coming back from a hosted OAuth page with an action that was waiting on it.
+  //
+  // Reported from the running product: the founder reconnected Gmail several times and no
+  // email ever went. The connection was fine every time - what was missing was anything
+  // that finished the job. The hosted flow leaves the page, so the component holding the
+  // draft is gone by the time the grant exists; only what was written down survives.
+  //
+  // Read once and cleared before anything is sent, so a refresh cannot fire the same
+  // email twice. Five minutes is generous for an OAuth round trip and short enough that
+  // a tab reopened tomorrow does not silently send yesterday's message.
+  useEffect(() => {
+    const raw = (() => {
+      try {
+        const v = sessionStorage.getItem('orgos:resume-action')
+        if (v) sessionStorage.removeItem('orgos:resume-action')
+        return v
+      } catch { return null }
+    })()
+    if (!raw) return
+
+    const run = async () => {
+      try {
+        const saved = JSON.parse(raw) as {
+          provider: string; action_name: string
+          props: Record<string, string>; playbook_id?: string | null; at?: number
+        }
+        if (!saved?.provider || !saved.action_name) return
+        if (saved.at && Date.now() - saved.at > 5 * 60_000) return
+        const token = await getToken()
+        if (!token) return
+        await chatApi.executeAction(
+          token, saved.provider, saved.action_name, saved.props,
+          currentSessionId, saved.playbook_id ?? null,
+        )
+        // Ask the server to carry on the conversation, so the thread says what happened
+        // rather than the founder having to guess from a card that changed colour.
+        if (currentSessionId) await resumeAfterConnect(currentSessionId, saved.provider)
+      } catch {
+        // The Try again button is still on the card - this is the shortcut, not the only way.
+      }
+    }
+    void run()
+    // Once per mount: this is a one-shot handoff, not a subscription.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   const resumeAfterConnect = async (targetId: string, provider: string) => {
     if (loading) return
     const token = await getToken()
@@ -2549,6 +2595,23 @@ function ConfirmActionCard({
 
   const providerLabel = action.provider.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 
+  // What to re-run when the founder comes back from a hosted OAuth page. Composio's flow
+  // navigates away, so this component - and any callback it holds - is gone by the time
+  // the connection exists. sessionStorage is what survives that round trip, and it is
+  // per-tab and cleared on read, so a stashed action cannot fire twice or leak into
+  // another tab.
+  const stashForResume = () => {
+    try {
+      sessionStorage.setItem('orgos:resume-action', JSON.stringify({
+        provider: action.provider,
+        action_name: action.action_name,
+        props: action.props,
+        playbook_id: action.playbook_id ?? null,
+        at: Date.now(),
+      }))
+    } catch { /* private mode - the Try again button still covers it */ }
+  }
+
   const handleConfirm = async () => {
     setStatus('loading')
     try {
@@ -2590,10 +2653,30 @@ function ConfirmActionCard({
     )
   }
   if (status === 'reconnect') {
+    // Reported from the running product, and the reason this is not just a Connect card:
+    // the founder reconnected Gmail several times and nothing ever sent. The connection
+    // was fine every time - the send was gone. This card is frozen into the transcript at
+    // the moment the action failed, so after reconnecting there was a Connect button and
+    // no way back to the email they had spent four corrections getting right.
+    //
+    // So the retry lives here, next to the action it retries. `onConnected` fires only on
+    // the in-page (Pipedream) flow; the hosted flow leaves the page entirely, which is why
+    // Try again stays visible rather than depending on a callback that may never run.
     return (
-      <ConnectToolCard
-        suggestion={{ type: 'connect_tool_suggestion', provider: reconnectProvider, reason: resultMsg }}
-      />
+      <div className="flex flex-col gap-2">
+        <ConnectToolCard
+          suggestion={{ type: 'connect_tool_suggestion', provider: reconnectProvider, reason: resultMsg }}
+          onConnected={() => { void handleConfirm() }}
+          onBeforeConnect={stashForResume}
+        />
+        <button
+          type="button"
+          onClick={() => { void handleConfirm() }}
+          className="flex items-center justify-center gap-1.5 self-start rounded-lg border border-neutral-200 px-3 py-2 text-[12px] font-semibold text-neutral-700 transition hover:bg-neutral-50"
+        >
+          Try sending again
+        </button>
+      </div>
     )
   }
   if (status === 'error') {

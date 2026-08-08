@@ -10,9 +10,14 @@ import type { ConnectSuggestion } from '@/lib/api/chat.api'
 export function ConnectToolCard({
   suggestion,
   onConnected,
+  onBeforeConnect,
 }: {
   suggestion: ConnectSuggestion
   onConnected?: (provider: string) => void
+  /** Called just before a flow that may leave the page, so the caller can record what
+   *  should happen when the browser comes back. The hosted OAuth page does not return
+   *  to this component - it returns to a fresh one. */
+  onBeforeConnect?: () => void
 }) {
   const { getToken } = useAuthToken()
   const { activeWorkspace } = useAuthStore()
@@ -33,6 +38,8 @@ export function ConnectToolCard({
       if (!authToken) throw new Error('Not authenticated')
       const companyId = activeWorkspace?.id
       if (!companyId) throw new Error('Workspace not found - please refresh')
+
+      onBeforeConnect?.()
 
       const outcome = await startConnect({
         authToken,
