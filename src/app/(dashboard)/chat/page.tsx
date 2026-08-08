@@ -221,7 +221,7 @@ export default function ChatPage() {
 }
 
 function ChatPageInner() {
-  const { getToken } = useAuthToken()
+  const { getToken, isSignedIn } = useAuthToken()
   const router = useRouter()
   const searchParams = useSearchParams()
   const params = useParams()
@@ -718,22 +718,31 @@ function ChatPageInner() {
   // that finished the job. The hosted flow leaves the page, so the component holding the
   // draft is gone by the time the grant exists; only what was written down survives.
   //
-  // Read once and cleared before anything is sent, so a refresh cannot fire the same
-  // email twice. Five minutes is generous for an OAuth round trip and short enough that
-  // a tab reopened tomorrow does not silently send yesterday's message.
+  // WAITS for the token before claiming the stash. The first version read and deleted it
+  // on mount and then bailed if `getToken()` came back empty - which it does on a cold
+  // page load, because the auth store hydrates a tick later. So the one record of what to
+  // send was destroyed before anything could use it, every time, and the founder was left
+  // pressing Connect on a card that could no longer lead anywhere. The bug was mine and it
+  // is the reason a working Gmail connection still sent nothing.
+  //
+  // Claimed immediately BEFORE executing, not on read: that is what makes a refresh
+  // unable to send the same email twice, without throwing it away on a run that never
+  // got as far as sending. Five minutes is generous for an OAuth round trip and short
+  // enough that a tab reopened tomorrow does not silently send yesterday's message.
+  const resumeFired = useRef(false)
   useEffect(() => {
-    const raw = (() => {
-      try {
-        const v = sessionStorage.getItem('orgos:resume-action')
-        if (v) sessionStorage.removeItem('orgos:resume-action')
-        return v
-      } catch { return null }
-    })()
+    if (resumeFired.current) return
+    // Both are hydrated asynchronously; without them there is nothing to send WITH and
+    // nowhere to report back TO.
+    if (!isSignedIn || !currentSessionId) return
+
+    let raw: string | null = null
+    try { raw = sessionStorage.getItem('orgos:resume-action') } catch { return }
     if (!raw) return
 
     const run = async () => {
       try {
-        const saved = JSON.parse(raw) as {
+        const saved = JSON.parse(raw as string) as {
           provider: string; action_name: string
           props: Record<string, string>; playbook_id?: string | null; at?: number
         }
@@ -741,21 +750,24 @@ function ChatPageInner() {
         if (saved.at && Date.now() - saved.at > 5 * 60_000) return
         const token = await getToken()
         if (!token) return
+
+        resumeFired.current = true
+        try { sessionStorage.removeItem('orgos:resume-action') } catch { /* ignore */ }
+
         await chatApi.executeAction(
           token, saved.provider, saved.action_name, saved.props,
           currentSessionId, saved.playbook_id ?? null,
         )
         // Ask the server to carry on the conversation, so the thread says what happened
         // rather than the founder having to guess from a card that changed colour.
-        if (currentSessionId) await resumeAfterConnect(currentSessionId, saved.provider)
+        await resumeAfterConnect(currentSessionId, saved.provider)
       } catch {
         // The Try again button is still on the card - this is the shortcut, not the only way.
       }
     }
     void run()
-    // Once per mount: this is a one-shot handoff, not a subscription.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isSignedIn, currentSessionId])
 
   const resumeAfterConnect = async (targetId: string, provider: string) => {
     if (loading) return
