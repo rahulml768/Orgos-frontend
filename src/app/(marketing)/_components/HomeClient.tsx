@@ -14,7 +14,7 @@ import {
   GmailMark, GoogleMark, HubSpotMark, InstagramMark, LinkedInMark, MailchimpMark,
   MetaMark, PipedriveMark, SalesforceMark, SlackMark, TikTokMark, WhatsAppMark,
   WordPressMark, XMark, ZohoMark,
-} from './logos'
+} from '@/components/brand/logos'
 
 const ACCENT = { pink: '#EC4899', green: '#22C55E', blue: '#3B82F6', amber: '#F59E0B', purple: '#8B5CF6' }
 

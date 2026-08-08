@@ -8,6 +8,9 @@
  * Inline rather than files because there is no image request to fail, nothing to
  * configure, and they inherit the page's own rendering. The Google apps share the G,
  * with the product named beside it, which is how Google itself distinguishes them.
+ *
+ * Outside the marketing route group because the login page needs them too - and the
+ * login page is where a returning buyer looks hardest at whether this is a real product.
  */
 
 type Props = { size?: number }

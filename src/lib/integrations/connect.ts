@@ -40,7 +40,15 @@ export async function startConnect(opts: {
   const { authToken, provider, companyId, onConnected } = opts
   const app = opts.app ?? provider
 
-  const started = await integrationsApi.getConnectToken(authToken, app)
+  // Where the founder actually is. Composio's flow leaves the page entirely, so without
+  // this they come back to the integrations list and have to find their way back to the
+  // chat they were mid-sentence in - which is where people give up.
+  const returnTo =
+    typeof window === 'undefined'
+      ? ''
+      : window.location.pathname + window.location.search
+
+  const started = await integrationsApi.getConnectToken(authToken, app, returnTo)
 
   if (started.backend === 'composio') {
     if (!started.redirect_url || !started.connection_id) {

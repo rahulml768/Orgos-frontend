@@ -273,7 +273,7 @@ export function ApprovalCard() {
 import { Fragment } from 'react'
 
 import { avatarUrl } from './agentRoster'
-import { GmailMark, SlackMark, WhatsAppMark } from './logos'
+import { GmailMark, SlackMark, WhatsAppMark } from '@/components/brand/logos'
 
 /* ── Where the work reaches you ──────────────────────────────────────────────────
    These are drawn as the actual apps - WhatsApp's wallpaper and green bubbles,

@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { warmBackend } from '@/lib/warmBackend'
 import Link from 'next/link'
+import {
+  GmailMark, HubSpotMark, LinkedInMark, SalesforceMark, SlackMark, WhatsAppMark,
+} from '@/components/brand/logos'
 import { Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
@@ -141,8 +144,10 @@ export default function LoginPage() {
       <div className="relative hidden flex-1 flex-col justify-center overflow-hidden bg-[#0A0A0A] px-8 py-12 lg:flex lg:px-18 lg:py-16">
         {/* Dot grid */}
         <div className="auth-dot-grid pointer-events-none absolute inset-0" />
-        {/* Glow */}
-        <div className="pointer-events-none absolute -right-20 -top-20 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,.035),transparent_65%)]" />
+        {/* Glow. Violet rather than white: white on near-black is just a lighter patch of
+            nothing, and this panel is the only colour a returning user sees on the way in. */}
+        <div className="pointer-events-none absolute -right-24 -top-24 h-[480px] w-[480px] rounded-full bg-[radial-gradient(circle,rgba(139,92,246,.16),transparent_65%)]" />
+        <div className="pointer-events-none absolute -bottom-32 -left-20 h-[400px] w-[400px] rounded-full bg-[radial-gradient(circle,rgba(59,130,246,.08),transparent_65%)]" />
 
         <div className="relative z-10">
           <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/6 px-3.5 py-1.5">
@@ -152,47 +157,65 @@ export default function LoginPage() {
 
           <h2 className="mb-5 text-[52px] font-extrabold leading-[1.04] tracking-[-1.8px]">
             <span className="block text-white">Your whole team.</span>
-            <span className="block text-[#444]">One login away.</span>
+            {/* The second line carried the sentence and was drawn in #444, which is
+                barely above the background - the half of the headline that says what
+                this is was the half nobody could read. */}
+            <span className="block bg-gradient-to-r from-[#A78BFA] to-[#60A5FA] bg-clip-text text-transparent">
+              One login away.
+            </span>
           </h2>
 
+          {/* Named the five departments, three of which are marked "coming soon"
+              everywhere else on the site. Someone signing in today gets Marketing and
+              HR - promising them Sales, Support and Finance at the door is a promise
+              broken thirty seconds later, on the dashboard. */}
           <p className="mb-11 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            Marketing, Sales, Support, HR and Finance - AI employees that work alongside your people, orchestrated end-to-end, with you always in control.
+            AI employees who write your content, run your SEO and hire your team -
+            working alongside your people, with your sign-off on anything that matters.
           </p>
 
           {/* Integration pills */}
           <div className="mb-10 flex flex-wrap gap-2">
-            {([
-              ['HubSpot', 'bg-brand-hubspot'],
-              ['Slack', 'bg-brand-slack'],
-              ['Gmail', 'bg-[#EA4335]'],
-              ['LinkedIn', 'bg-brand-linkedin'],
-              ['Salesforce', 'bg-brand-salesforce'],
-            ] as [string, string][]).map(([label, bg]) => (
-              <div key={label} className="flex items-center gap-[7px] rounded-full border border-white/8 bg-white/5 px-3.5 py-1.5">
-                <div className={`h-3.5 w-3.5 shrink-0 rounded ${bg}`} />
-                <span className="text-[12px] font-medium text-white/45">{label}</span>
+            {/* The real marks. Coloured squares read as placeholder chips - which is a
+                bad thing to look like on the page where someone decides whether the
+                product they are signing into is finished. */}
+            {[
+              { label: 'Slack', mark: <SlackMark size={15} /> },
+              { label: 'WhatsApp', mark: <WhatsAppMark size={15} /> },
+              { label: 'Gmail', mark: <GmailMark size={15} /> },
+              { label: 'LinkedIn', mark: <LinkedInMark size={15} /> },
+              { label: 'HubSpot', mark: <HubSpotMark size={15} /> },
+              { label: 'Salesforce', mark: <SalesforceMark size={15} /> },
+            ].map(({ label, mark }) => (
+              <div key={label} className="flex items-center gap-[7px] rounded-full border border-white/8 bg-white/5 px-3.5 py-1.5 transition-colors hover:border-white/16 hover:bg-white/8">
+                {mark}
+                <span className="text-[12px] font-medium text-white/55">{label}</span>
               </div>
             ))}
             <div className="rounded-full border border-white/7 bg-white/3 px-3.5 py-1.5">
-              <span className="text-[12px] font-medium text-white/20">+10 more</span>
+              <span className="text-[12px] font-medium text-white/25">+13 more</span>
             </div>
           </div>
 
           {/* Feature list */}
           <div className="flex flex-col gap-2.5">
+            {/* "Enterprise-grade security and compliance" is gone. Compliance means
+                certifications, and naming none of them in front of the exact buyer who
+                would ask is a claim that costs more than it earns. What replaced it is
+                specific, true, and the thing that actually worries people here. */}
             {[
-              'Multi-agent orchestration across every department',
-              'Human-in-the-loop control and approvals',
-              'Works alongside your existing human team',
-              'Enterprise-grade security and compliance',
+              'Named specialists, not a chatbot - they do the work and hand it back',
+              'You sign off on anything a customer would see',
+              'Never invents a number - it says what it could not find',
+              'Your data stays yours and never trains our models',
             ].map(text => (
               <div key={text} className="flex items-center gap-2.5">
-                <div className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] bg-white/[.07]">
+                <div className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border border-[#8B5CF6]/25 bg-[#8B5CF6]/15">
                   <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
-                    <path d="M1.5 5l2.5 2.5 5-5" stroke="rgba(255,255,255,.55)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M1.5 5l2.5 2.5 5-5" stroke="#A78BFA" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
                   </svg>
                 </div>
-                <span className="text-[13px] text-white/30">{text}</span>
+                <span className="text-[13px] leading-[1.6] text-white/42">{text}</span>
               </div>
             ))}
           </div>

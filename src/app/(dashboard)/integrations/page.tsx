@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import {
   Search, Check, Hand, Ban, Loader2, ChevronRight,
@@ -27,6 +28,7 @@ type CatalogCache = {
 type Tab = 'connectors' | 'external'
 
 export default function IntegrationsPage() {
+  const router = useRouter()
   const { getToken, isSignedIn } = useAuthToken()
   const [tab, setTab] = useState<Tab>('connectors')
   const [search, setSearch] = useState('')
@@ -89,6 +91,22 @@ export default function IntegrationsPage() {
           const toolId = catalogIdForProvider(integration.provider)
           if (toolId) hydrateFromBackend(toolId, perms)
         }
+
+        // Back to wherever the connection was started from. Someone who hit Connect
+        // inside a chat was mid-draft; landing them on this list makes them hunt for a
+        // thread by its title, which is where a two-click detour turns into giving up.
+        //
+        // AFTER the connections have been re-read, not before: leaving earlier would
+        // send them back to a chat that still believes nothing is connected, which is
+        // the exact complaint this is fixing.
+        //
+        // The value is validated server-side before it becomes part of a redirect, and
+        // checked again here - a relative path only, never protocol-relative, because
+        // "//evil.com" is a path to a router and an origin to a browser.
+        const next = new URLSearchParams(window.location.search).get('next')
+        if (next && next.startsWith('/') && !next.startsWith('//')) {
+          router.replace(next)
+        }
       } catch {
         // keep empty
       } finally {
@@ -96,7 +114,7 @@ export default function IntegrationsPage() {
       }
     }
     load()
-  }, [isSignedIn, getToken, hydrateFromBackend])
+  }, [isSignedIn, getToken, hydrateFromBackend, router])
 
   const catalog = tab === 'connectors' ? connectors : externalTools
 

@@ -61,9 +61,17 @@ export interface Integration {
 }
 
 export const integrationsApi = {
-  getConnectToken: async (token: string, provider: string): Promise<ConnectTokenResponse> => {
+  getConnectToken: async (
+    token: string,
+    provider: string,
+    // Where to land after the OAuth. Sent so a connection started from a chat comes back
+    // to that chat - the server validates it as a relative path before it becomes part
+    // of a redirect target.
+    returnTo?: string,
+  ): Promise<ConnectTokenResponse> => {
     const client = createApiClient(token)
-    const res = await client.post<ApiResponse<ConnectTokenResponse>>('/integrations/connect', { provider })
+    const res = await client.post<ApiResponse<ConnectTokenResponse>>(
+      '/integrations/connect', { provider, return_to: returnTo ?? '' })
     return res.data.data
   },
 
