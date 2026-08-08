@@ -37,7 +37,6 @@ export function SiteFooter() {
             <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Features</Link>
             <Link href={MARKETING_ROUTES.departments} style={colLink} className="site-nav-link">Departments</Link>
             <Link href={MARKETING_ROUTES.marketplace} style={colLink} className="site-nav-link">Marketplace</Link>
-            <Link href={MARKETING_ROUTES.pricing} style={colLink} className="site-nav-link">Pricing</Link>
           </div>
         </div>
 

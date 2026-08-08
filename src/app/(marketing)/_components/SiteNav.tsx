@@ -12,7 +12,6 @@ const LINKS = [
   { label: 'Departments', href: MARKETING_ROUTES.departments },
   { label: 'The team', href: MARKETING_ROUTES.team },
   { label: 'Marketplace', href: MARKETING_ROUTES.marketplace },
-  { label: 'Pricing', href: MARKETING_ROUTES.pricing },
 ]
 
 const RESOURCES = [
@@ -25,7 +24,21 @@ const RESOURCES = [
 export function SiteNav() {
   const pathname = usePathname()
   const [resourcesOpen, setResourcesOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const resourcesRef = useRef<HTMLDivElement>(null)
+  // Tapping a link is what closes the sheet. Watching the path in an effect instead would
+  // make the same event drive state twice, and leaves the menu open on a tap that lands
+  // on the page you are already on.
+  const closeMenu = () => setMenuOpen(false)
+
+  // A fixed overlay over a scrollable page scrolls the page behind it. Locking the body
+  // while the sheet is open is what stops the menu drifting away under a thumb.
+  useEffect(() => {
+    if (!menuOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = previous }
+  }, [menuOpen])
 
   // Close on an outside click or Escape. Both listeners are attached only while the
   // menu is open, so a closed nav costs nothing.
@@ -75,7 +88,7 @@ export function SiteNav() {
           <SiteLogo />
         </Link>
 
-        <div className="site-nav-links" style={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1 }}>
+        <div className="site-nav-links" style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           {LINKS.map(l => {
             const active = pathname === l.href
             return (
@@ -154,10 +167,10 @@ export function SiteNav() {
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginLeft: 'auto' }}>
           <Link
             href={ROUTES.LOGIN}
-            className="site-nav-link"
+            className="site-nav-link site-nav-signin"
             style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,.4)', transition: 'color .15s' }}
           >
             Sign in
@@ -175,8 +188,46 @@ export function SiteNav() {
           >
             Get started free
           </Link>
+
+          <button
+            type="button"
+            className="site-nav-toggle"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            onClick={() => setMenuOpen(o => !o)}
+          >
+            <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+              {menuOpen
+                ? <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                : <path d="M2.5 5h13M2.5 9h13M2.5 13h13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />}
+            </svg>
+          </button>
         </div>
       </div>
+
+      {menuOpen && (
+        <div className="site-nav-sheet" id="site-menu">
+          {LINKS.map(l => (
+            <Link key={l.href} href={l.href} data-active={pathname === l.href}
+                  onClick={closeMenu}>
+              {l.label}
+            </Link>
+          ))}
+          <p className="site-nav-sheet__head">Resources</p>
+          {RESOURCES.map(r => (
+            <Link key={r.href} href={r.href} data-active={pathname.startsWith(r.href)}
+                  onClick={closeMenu}>
+              {r.label}
+            </Link>
+          ))}
+          {/* Sign in belongs here because it is hidden from the bar on small screens -
+              dropping it from both would strand anyone who already has an account. */}
+          <Link href={ROUTES.LOGIN} data-active={false} onClick={closeMenu}>Sign in</Link>
+          <Link href={ROUTES.SIGNUP} className="site-nav-sheet__cta" onClick={closeMenu}>
+            Get started free
+          </Link>
+        </div>
+      )}
     </nav>
   )
 }

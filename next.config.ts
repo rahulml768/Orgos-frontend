@@ -1,6 +1,14 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
+  // /pricing is gone - plans are not decided, and the page was quoting $79. It still has
+  // to resolve: it was in the sitemap, in the nav for months, and is exactly the URL
+  // someone bookmarks. A 404 there reads as a dead company, so it lands on the home page
+  // where the honest answer now lives. 307, not 308, because the page will come back and
+  // a permanent redirect is cached by browsers effectively forever.
+  async redirects() {
+    return [{ source: '/pricing', destination: '/', permanent: false }]
+  },
   // StrictMode double-mounts every component in dev, so each page visibly loaded
   // twice (every fetch fired 2x). The app's data effects don't rely on
   // double-invoke semantics, so turn it off for a saner dev experience.
