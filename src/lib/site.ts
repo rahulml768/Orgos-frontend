@@ -39,4 +39,5 @@ export const MARKETING_ROUTES = {
   help: '/help',
   privacy: '/privacy',
   terms: '/terms',
+  dataDeletion: '/data-deletion',
 } as const

@@ -10,7 +10,11 @@ const MARKETING_PREFIXES = ['/product', '/pricing', '/ai-departments', '/marketp
   // Legal pages are public by definition: a privacy policy behind a login is one
   // nobody deciding whether to trust us can read, and a platform reviewer checking
   // it before approving the app sees a sign-in screen.
-  '/privacy', '/terms']
+  '/privacy', '/terms',
+  // Where Meta sends someone who asked for their data to be deleted. Behind a login it
+  // would ask a person who has just disconnected us to sign in to read that their data
+  // is gone - and it would 404 for the reviewer checking we honour the request at all.
+  '/data-deletion']
 
 // Exact public paths (home + crawler files).
 const PUBLIC_EXACT = new Set(['/', '/robots.txt', '/sitemap.xml', '/og'])
