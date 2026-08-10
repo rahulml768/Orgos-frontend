@@ -1124,3 +1124,897 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #060606; }
   .orgos-site .a-node { animation: none; }
   .orgos-site #cursor-glow { display: none; }
 }
+
+/* ── Cards ──────────────────────────────────────────────────────────────────────
+   The site's product surfaces, replacing two pasted app screenshots. Everything
+   here reflows, because the screenshots were the reason the page could not.
+
+   The bento grid is doing real work, not decoration: the old page was column after
+   column of identically sized boxes, which is why scrolling it felt like standing
+   still. Cards of different widths give the eye somewhere to go. */
+
+.orgos-site .mk-bento {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.orgos-site .mk-bento > * { grid-column: span var(--span, 1); }
+
+.orgos-site .mk-card {
+  --accent: #8B5CF6;
+  position: relative;
+  background: rgba(255,255,255,.028);
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  transition: transform .25s, border-color .25s, background .25s;
+}
+/* A hairline of the card's own colour along the top. Enough to tell four cards
+   apart at a glance without four loud backgrounds fighting each other. */
+.orgos-site .mk-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: .5;
+}
+.orgos-site .mk-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, rgba(255,255,255,.028));
+}
+
+.orgos-site .mk-card__head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 14px;
+}
+.orgos-site .mk-card__label {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .7px;
+  text-transform: uppercase; color: rgba(255,255,255,.35);
+}
+.orgos-site .mk-card__meta { font-size: 11px; color: rgba(255,255,255,.28); }
+
+.orgos-site .mk-dot { position: relative; width: 7px; height: 7px; flex-shrink: 0; }
+.orgos-site .mk-dot__ping {
+  position: absolute; inset: 0; border-radius: 50%;
+  animation: mkPing 2s cubic-bezier(0,0,.2,1) infinite;
+}
+.orgos-site .mk-dot__core {
+  position: relative; display: block; width: 7px; height: 7px; border-radius: 50%;
+}
+@keyframes mkPing { 75%, 100% { transform: scale(2.4); opacity: 0; } }
+
+/* KPIs */
+.orgos-site .mk-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.orgos-site .mk-kpi {
+  --accent: #8B5CF6;
+  position: relative;
+  background: rgba(255,255,255,.028);
+  border: 1px solid rgba(255,255,255,.075);
+  border-radius: 14px; padding: 18px 18px 16px;
+  transition: transform .25s, border-color .25s;
+}
+.orgos-site .mk-kpi:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.orgos-site .mk-kpi__delta {
+  position: absolute; top: 14px; right: 14px;
+  font-size: 9.5px; font-weight: 700; letter-spacing: .3px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-radius: 100px; padding: 3px 8px;
+}
+.orgos-site .mk-kpi__n {
+  font-size: 30px; font-weight: 800; letter-spacing: -1.4px;
+  color: #fff; margin: 6px 0 2px;
+}
+.orgos-site .mk-kpi__label { font-size: 12px; color: rgba(255,255,255,.32); margin: 0; }
+
+/* Feed */
+.orgos-site .mk-feed { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.orgos-site .mk-feed__row {
+  display: flex; align-items: center; gap: 11px;
+  padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.orgos-site .mk-feed__row:last-child { border-bottom: none; padding-bottom: 0; }
+.orgos-site .mk-feed__row img { border-radius: 7px; object-fit: cover; flex-shrink: 0; }
+.orgos-site .mk-feed__body { flex: 1; min-width: 0; }
+.orgos-site .mk-feed__body p {
+  font-size: 12.5px; color: rgba(255,255,255,.55); margin: 0 0 2px; line-height: 1.45;
+}
+.orgos-site .mk-feed__body strong { color: #fff; font-weight: 600; }
+.orgos-site .mk-feed__body span { font-size: 10.5px; color: rgba(255,255,255,.22); }
+.orgos-site .mk-tag {
+  flex-shrink: 0; font-size: 9.5px; font-weight: 700; letter-spacing: .3px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: 100px; padding: 3px 9px;
+}
+
+/* Delegation */
+.orgos-site .mk-quote {
+  font-size: 15px; color: #fff; font-weight: 600; letter-spacing: -.3px;
+  margin: 0 0 14px; line-height: 1.45;
+}
+.orgos-site .mk-arrow {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 14px;
+  background: rgba(139,92,246,.09); border: 1px solid rgba(139,92,246,.2);
+  border-radius: 100px; padding: 5px 14px 5px 5px;
+}
+.orgos-site .mk-arrow img { border-radius: 50%; object-fit: cover; }
+.orgos-site .mk-arrow span { font-size: 11.5px; font-weight: 600; color: rgba(167,139,250,.95); }
+.orgos-site .mk-delegation { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.orgos-site .mk-delegation li {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+}
+.orgos-site .mk-delegation img { border-radius: 6px; object-fit: cover; flex-shrink: 0; }
+.orgos-site .mk-delegation__who {
+  font-size: 12.5px; font-weight: 700; color: #fff;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.orgos-site .mk-human {
+  font-size: 8px; font-weight: 800; letter-spacing: .3px; font-style: normal;
+  color: #A78BFA; background: rgba(139,92,246,.14);
+  border: 1px solid rgba(139,92,246,.28); border-radius: 100px; padding: 1px 5px;
+}
+.orgos-site .mk-delegation__task {
+  flex: 1; min-width: 120px; font-size: 12px; color: rgba(255,255,255,.35);
+}
+.orgos-site .mk-delegation__state {
+  font-size: 10.5px; font-weight: 600; color: var(--accent);
+}
+
+/* Approval */
+.orgos-site .mk-approval__what { font-size: 13.5px; color: #fff; font-weight: 600; margin: 0 0 5px; line-height: 1.5; }
+.orgos-site .mk-approval__why { font-size: 12px; color: rgba(255,255,255,.32); margin: 0 0 16px; line-height: 1.55; }
+.orgos-site .mk-approval__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.orgos-site .mk-btn {
+  font-size: 11.5px; font-weight: 600; border-radius: 8px; padding: 7px 16px;
+  border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.5);
+}
+.orgos-site .mk-btn--solid { background: #fff; color: #060606; border-color: #fff; font-weight: 700; }
+
+/* Check-in */
+.orgos-site .mk-checkin { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.orgos-site .mk-checkin li { display: flex; gap: 12px; }
+.orgos-site .mk-checkin li > span {
+  flex-shrink: 0; width: 86px; font-size: 10.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .4px; padding-top: 1px;
+}
+.orgos-site .mk-checkin li p { font-size: 12.5px; color: rgba(255,255,255,.55); margin: 0; line-height: 1.55; }
+
+/* Channels */
+.orgos-site .mk-channels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.orgos-site .mk-chat { display: flex; flex-direction: column; gap: 7px; margin-bottom: 14px; }
+.orgos-site .mk-bubble {
+  align-self: flex-start; max-width: 92%;
+  background: rgba(255,255,255,.05); border-radius: 12px 12px 12px 3px;
+  padding: 9px 13px; font-size: 12.5px; color: rgba(255,255,255,.62); line-height: 1.5;
+}
+.orgos-site .mk-bubble--me {
+  align-self: flex-end; border-radius: 12px 12px 3px 12px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: #fff;
+}
+.orgos-site .mk-file {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11.5px; font-weight: 600; color: var(--accent);
+}
+.orgos-site .mk-channel__line {
+  font-size: 12px; color: rgba(255,255,255,.3); margin: 0; line-height: 1.6;
+  padding-top: 13px; border-top: 1px solid rgba(255,255,255,.05);
+}
+
+/* Cards reflow instead of scrolling sideways - the entire point of replacing the
+   screenshots. Four columns, then two, then one. */
+@media (max-width: 900px) {
+  .orgos-site .mk-bento { grid-template-columns: repeat(2, 1fr); }
+  .orgos-site .mk-bento > * { grid-column: span min(var(--span, 1), 2); }
+  .orgos-site .mk-kpis { grid-template-columns: repeat(2, 1fr); }
+  .orgos-site .mk-channels { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) {
+  .orgos-site .mk-bento,
+  .orgos-site .mk-kpis { grid-template-columns: 1fr; }
+  .orgos-site .mk-bento > * { grid-column: span 1; }
+  .orgos-site .mk-checkin li { flex-direction: column; gap: 3px; }
+  .orgos-site .mk-checkin li > span { width: auto; }
+  .orgos-site .mk-kpi__n { font-size: 26px; }
+}
+
+/* ── Mobile navigation ──────────────────────────────────────────────────────────
+   The nav links were simply hidden below 900px and nothing replaced them, so every
+   page on the site was unreachable from a phone except by typing the URL. */
+.orgos-site .site-nav-toggle { display: none; }
+
+.orgos-site .site-nav-sheet {
+  position: fixed; inset: 64px 0 auto; z-index: 60;
+  background: rgba(6,6,6,.98);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  padding: 14px 20px 22px;
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  animation: mkSheetIn .18s ease-out;
+}
+@keyframes mkSheetIn { from { opacity: 0; transform: translateY(-8px); } }
+.orgos-site .site-nav-sheet a {
+  display: block; padding: 13px 4px; font-size: 15px; font-weight: 600;
+  color: rgba(255,255,255,.55); border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.orgos-site .site-nav-sheet a[data-active='true'] { color: #fff; }
+.orgos-site .site-nav-sheet__head {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  color: rgba(255,255,255,.2); padding: 18px 4px 6px;
+}
+.orgos-site .site-nav-sheet__cta {
+  display: block; margin-top: 20px; text-align: center;
+  background: #fff; color: #060606; border-radius: 10px;
+  padding: 14px; font-size: 14px; font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .orgos-site .site-nav-toggle {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 38px; height: 38px; margin-left: auto;
+    background: none; border: 1px solid rgba(255,255,255,.12); border-radius: 9px;
+    color: rgba(255,255,255,.6);
+  }
+  /* The sign-in link goes; "Get started free" stays. On a narrow bar one of them
+     has to, and the one that earns the tap is the one that starts something. */
+  .orgos-site .site-nav-signin { display: none; }
+}
+@media (min-width: 901px) {
+  .orgos-site .site-nav-sheet { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .mk-dot__ping { animation: none; }
+  .orgos-site .mk-card, .orgos-site .mk-kpi { transition: none; }
+  .orgos-site .site-nav-sheet { animation: none; }
+}
+
+/* ── Org cards ──────────────────────────────────────────────────────────────────
+   Departments, hand-offs and reports. Denser than the first pass: at four columns
+   across 1260px a card is ~300px wide, and 18px of padding around a short line
+   left them looking like empty boxes with a number in the corner. */
+
+.orgos-site .mk-card { padding: 16px 16px 15px; }
+.orgos-site .mk-kpi { padding: 15px 16px 14px; }
+.orgos-site .mk-kpi__n { font-size: 27px; margin: 4px 0 2px; }
+.orgos-site .mk-kpi__delta { top: 12px; right: 12px; }
+
+/* Departments */
+.orgos-site .mk-depts,
+.orgos-site .mk-handoff,
+.orgos-site .mk-reports { list-style: none; margin: 0; padding: 0; }
+
+.orgos-site .mk-depts li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.orgos-site .mk-depts li:last-child { border-bottom: none; padding-bottom: 0; }
+.orgos-site .mk-depts__code {
+  flex-shrink: 0; width: 30px; height: 30px; border-radius: 8px;
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 800; letter-spacing: .3px; color: #fff;
+  background: color-mix(in srgb, var(--accent) 78%, transparent);
+}
+.orgos-site .mk-depts__body { flex: 1; min-width: 0; display: block; }
+.orgos-site .mk-depts__body strong {
+  display: block; font-size: 12.5px; font-weight: 700; color: #fff; margin-bottom: 1px;
+}
+.orgos-site .mk-depts__body em {
+  display: block; font-size: 11px; font-style: normal; color: rgba(255,255,255,.3);
+}
+.orgos-site .mk-depts__n {
+  flex-shrink: 0; font-size: 11px; font-weight: 700; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  border-radius: 100px; padding: 3px 9px;
+}
+
+/* Hand-off. The connector line is the point of the card: it is what makes four
+   departments read as one piece of work rather than four separate updates. */
+.orgos-site .mk-handoff { position: relative; }
+.orgos-site .mk-handoff li {
+  position: relative; display: flex; gap: 11px;
+  padding: 0 0 15px 0;
+}
+.orgos-site .mk-handoff li:last-child { padding-bottom: 0; }
+.orgos-site .mk-handoff li::after {
+  content: ''; position: absolute; left: 14px; top: 30px; bottom: 1px;
+  width: 1px; background: linear-gradient(var(--accent), rgba(255,255,255,.06));
+  opacity: .45;
+}
+.orgos-site .mk-handoff li:last-child::after { display: none; }
+.orgos-site .mk-handoff__code {
+  flex-shrink: 0; width: 29px; height: 29px; border-radius: 9px;
+  display: grid; place-items: center; z-index: 1;
+  font-size: 9.5px; font-weight: 800; color: #fff;
+  background: color-mix(in srgb, var(--accent) 78%, transparent);
+}
+.orgos-site .mk-handoff__body { display: block; padding-top: 2px; }
+.orgos-site .mk-handoff__body strong {
+  display: block; font-size: 12.5px; font-weight: 700; color: #fff; margin-bottom: 2px;
+}
+.orgos-site .mk-handoff__body em {
+  display: block; font-size: 11.5px; font-style: normal;
+  color: rgba(255,255,255,.36); line-height: 1.5;
+}
+
+/* Reports */
+.orgos-site .mk-reports li {
+  display: grid; grid-template-columns: 1.1fr .9fr 1.2fr auto;
+  align-items: center; gap: 12px;
+  padding: 9px 0; border-bottom: 1px solid rgba(255,255,255,.05);
+}
+.orgos-site .mk-reports li:last-child { border-bottom: none; padding-bottom: 0; }
+.orgos-site .mk-reports__name { font-size: 12.5px; font-weight: 600; color: #fff; }
+.orgos-site .mk-reports__dept { font-size: 11.5px; color: var(--accent); }
+.orgos-site .mk-reports__to {
+  justify-self: end; font-size: 10.5px; color: rgba(255,255,255,.28);
+}
+
+@media (max-width: 560px) {
+  .orgos-site .mk-reports li {
+    grid-template-columns: 1fr auto; row-gap: 4px;
+  }
+  .orgos-site .mk-reports__dept { justify-self: end; }
+  .orgos-site .mk-reports__to { grid-column: 2; }
+}
+
+/* ── Colour ─────────────────────────────────────────────────────────────────────
+   The cards went white for one round and it was wrong: three-quarters of the page
+   is dark, so a block of white cards read as a different site pasted in. Dark is
+   right - the problem was never the darkness, it was that every card was the SAME
+   near-invisible grey, so nothing had an identity and scrolling felt like standing
+   still.
+
+   So each card is tinted with its own accent instead. Same darkness, five different
+   temperatures, and a card you can tell apart from the one beside it. */
+
+.orgos-site .mk-card,
+.orgos-site .mk-kpi {
+  background:
+    radial-gradient(120% 100% at 0% 0%,
+      color-mix(in srgb, var(--accent) 16%, transparent), transparent 62%),
+    #0C0C0F;
+  border-color: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.orgos-site .mk-card::before { opacity: .8; }
+.orgos-site .mk-card:hover,
+.orgos-site .mk-kpi:hover {
+  border-color: color-mix(in srgb, var(--accent) 48%, transparent);
+  background:
+    radial-gradient(120% 100% at 0% 0%,
+      color-mix(in srgb, var(--accent) 24%, transparent), transparent 62%),
+    #0C0C0F;
+  box-shadow: 0 22px 50px -30px color-mix(in srgb, var(--accent) 75%, transparent);
+}
+.orgos-site .mk-kpi__delta {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* ── The channels, in each app's own dark theme ─────────────────────────────────
+   WhatsApp, Slack and Gmail all ship a dark mode, which is the happy answer to
+   wanting these recognisable AND at home on a dark page. These are those palettes,
+   not invented ones - which is the whole reason someone knows what they are looking
+   at before reading a word. */
+
+.orgos-site .mk-channel { display: flex; flex-direction: column; }
+.orgos-site .mk-app {
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,.09);
+  box-shadow: 0 20px 50px -30px rgba(0,0,0,.95);
+}
+.orgos-site .mk-app__bar {
+  display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+}
+.orgos-site .mk-app__title { display: block; min-width: 0; }
+.orgos-site .mk-app__title strong {
+  display: block; font-size: 12.5px; font-weight: 700; line-height: 1.3;
+}
+.orgos-site .mk-app__title em {
+  display: block; font-size: 10.5px; font-style: normal; line-height: 1.4;
+}
+.orgos-site .mk-app__avatar,
+.orgos-site .mk-slack__avatar,
+.orgos-site .mk-mail__avatar {
+  flex-shrink: 0; width: 28px; height: 28px;
+  display: grid; place-items: center;
+  font-size: 12px; font-weight: 800; color: #fff;
+}
+
+/* WhatsApp dark */
+.orgos-site .mk-app--wa { background: #0B141A; }
+.orgos-site .mk-app--wa .mk-app__bar { background: #202C33; }
+.orgos-site .mk-app--wa .mk-app__avatar { background: #25D366; border-radius: 50%; color: #0B141A; }
+.orgos-site .mk-app--wa .mk-app__title strong { color: #E9EDEF; }
+.orgos-site .mk-app--wa .mk-app__title em { color: #8696A0; }
+.orgos-site .mk-wa__thread {
+  background: #0B141A;
+  padding: 12px 11px; display: flex; flex-direction: column; gap: 7px;
+  min-height: 176px;
+}
+.orgos-site .mk-wa__msg {
+  align-self: flex-start; max-width: 88%;
+  background: #202C33; border-radius: 8px; padding: 7px 9px 6px;
+  font-size: 12px; line-height: 1.45; color: #E9EDEF;
+}
+.orgos-site .mk-wa__msg--out { align-self: flex-end; background: #005C4B; }
+.orgos-site .mk-wa__msg--doc { padding: 7px; }
+.orgos-site .mk-wa__meta {
+  display: flex; align-items: center; justify-content: flex-end; gap: 3px;
+  font-size: 9.5px; color: #8696A0; margin-top: 3px;
+}
+
+/* Slack dark */
+.orgos-site .mk-app--slack { background: #1A1D21; }
+.orgos-site .mk-app--slack .mk-app__bar { border-bottom: 1px solid #35373B; }
+.orgos-site .mk-slack__hash {
+  font-size: 17px; font-weight: 400; color: #ABABAD; line-height: 1; padding: 0 2px;
+}
+.orgos-site .mk-app--slack .mk-app__title strong { color: #D1D2D3; }
+.orgos-site .mk-app--slack .mk-app__title em { color: #ABABAD; }
+.orgos-site .mk-slack__body { padding: 13px; min-height: 176px; }
+.orgos-site .mk-slack__msg { display: flex; gap: 9px; }
+.orgos-site .mk-slack__avatar { background: #4A154B; border-radius: 7px; }
+.orgos-site .mk-slack__who {
+  font-size: 12.5px; font-weight: 800; color: #D1D2D3; margin: 0 0 3px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.orgos-site .mk-slack__app {
+  font-size: 8.5px; font-weight: 700; letter-spacing: .3px;
+  background: #35373B; color: #ABABAD; border-radius: 3px; padding: 1px 4px;
+}
+.orgos-site .mk-slack__time { font-size: 10.5px; font-weight: 400; color: #ABABAD; }
+.orgos-site .mk-slack__text {
+  font-size: 12.5px; color: #D1D2D3; margin: 0 0 10px; line-height: 1.5;
+}
+.orgos-site .mk-slack__actions { display: flex; gap: 7px; flex-wrap: wrap; }
+.orgos-site .mk-slack__btn {
+  font-size: 11.5px; font-weight: 700; border-radius: 4px; padding: 6px 13px;
+  border: 1px solid #565856; color: #D1D2D3; background: transparent;
+}
+.orgos-site .mk-slack__btn--go { background: #007A5A; border-color: #007A5A; color: #fff; }
+
+/* Gmail dark */
+.orgos-site .mk-app--mail { background: #1F1F1F; padding: 15px 15px 14px; min-height: 218px; }
+.orgos-site .mk-mail__subject {
+  font-size: 14.5px; font-weight: 700; color: #E8EAED; margin-bottom: 12px;
+  letter-spacing: -.2px;
+}
+.orgos-site .mk-mail__from { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.orgos-site .mk-mail__avatar { background: #A142F4; border-radius: 50%; }
+.orgos-site .mk-app--mail .mk-app__title { flex: 1; }
+.orgos-site .mk-app--mail .mk-app__title strong { color: #E8EAED; }
+.orgos-site .mk-app--mail .mk-app__title em { color: #9AA0A6; }
+.orgos-site .mk-mail__time { font-size: 10.5px; color: #9AA0A6; flex-shrink: 0; }
+.orgos-site .mk-mail__body {
+  font-size: 12.5px; color: #BDC1C6; line-height: 1.6; margin: 0 0 14px;
+}
+
+/* The attachment chip - drawn the same way by both apps, so it is defined once. */
+.orgos-site .mk-doc {
+  display: inline-flex; align-items: center; gap: 9px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1);
+  border-radius: 8px; padding: 7px 12px 7px 8px; max-width: 100%;
+}
+.orgos-site .mk-doc__icon {
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: 5px;
+  display: grid; place-items: center;
+}
+.orgos-site .mk-doc__body { display: block; min-width: 0; }
+.orgos-site .mk-doc__body strong {
+  display: block; font-size: 11.5px; font-weight: 600; color: #E9EDEF;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.orgos-site .mk-doc__body em {
+  display: block; font-size: 10px; font-style: normal; color: #8696A0;
+}
+
+.orgos-site .mk-channel__line {
+  font-size: 12.5px; color: rgba(255,255,255,.32); margin: 14px 0 0;
+  line-height: 1.6; padding: 0; border: none;
+}
+
+/* ── Coming soon ────────────────────────────────────────────────────────────────
+   Three of the five departments are not shipped. This appears everywhere they are
+   named - the departments page, the home preview, the hero pills and inside the
+   cards - because a badge on one page and a confident claim on another is worse
+   than no badge at all. */
+.orgos-site .mk-soon {
+  display: inline-flex; align-items: center;
+  font-size: 9px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase;
+  font-style: normal;
+  color: rgba(255,255,255,.42);
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 100px; padding: 3px 8px;
+  white-space: nowrap;
+  margin-left: 7px;
+}
+.orgos-site .mk-depts .mk-soon,
+.orgos-site .mk-handoff .mk-soon { margin-left: 7px; }
+/* A department that is not live should not glow like one that is. */
+.orgos-site .mk-depts li:has(.mk-soon) .mk-depts__code,
+.orgos-site .mk-handoff li:has(.mk-soon) .mk-handoff__code { opacity: .45; }
+.orgos-site .mk-depts li:has(.mk-soon) .mk-depts__body strong,
+.orgos-site .mk-handoff li:has(.mk-soon) .mk-handoff__body strong { color: rgba(255,255,255,.6); }
+
+/* ── The channel stack ──────────────────────────────────────────────────────────
+   Three apps overlapping at different heights, not three equal columns. A row reads
+   as "choose one"; the claim is "all three at once, same Alex". */
+.orgos-site .mk-stack {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 26px;
+  align-items: start;
+  padding: 30px 0 40px;
+}
+.orgos-site .mk-stack__item { position: relative; transition: transform .3s, z-index 0s; }
+/* Stagger and overlap. The middle card sits lowest and in front, so the eye lands
+   there first and the outer two read as context around it. */
+.orgos-site .mk-stack__item--1 { transform: translate(14px, -26px) rotate(-1.6deg); z-index: 1; }
+.orgos-site .mk-stack__item--2 { transform: translateY(34px); z-index: 3; }
+.orgos-site .mk-stack__item--3 { transform: translate(-14px, -14px) rotate(1.6deg); z-index: 2; }
+.orgos-site .mk-stack__item:hover { z-index: 5; }
+.orgos-site .mk-stack__item--1:hover { transform: translate(14px, -34px) rotate(-1.6deg); }
+.orgos-site .mk-stack__item--2:hover { transform: translateY(26px); }
+.orgos-site .mk-stack__item--3:hover { transform: translate(-14px, -22px) rotate(1.6deg); }
+
+/* Overlapping cards on a narrow screen just cover each other, so below this they
+   become an ordinary column. */
+@media (max-width: 900px) {
+  .orgos-site .mk-stack {
+    grid-template-columns: 1fr;
+    gap: 26px;
+    padding: 0;
+  }
+  .orgos-site .mk-stack__item,
+  .orgos-site .mk-stack__item:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .mk-stack__item { transition: none; }
+}
+
+/* ── Works with ─────────────────────────────────────────────────────────────────
+   Real marks in a wrapping grid. A buyer scanning for the one tool they care about
+   finds it by its shape - which is the only reason this section exists, and the
+   reason a scrolling row of grey words was not doing the job. */
+.orgos-site .mk-logos {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+}
+.orgos-site .mk-logo {
+  display: inline-flex; align-items: center; gap: 9px;
+  background: rgba(255,255,255,.035);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 10px; padding: 9px 15px 9px 12px;
+  font-size: 13px; font-weight: 600; color: rgba(255,255,255,.55);
+  transition: background .2s, border-color .2s, color .2s, transform .2s;
+}
+.orgos-site .mk-logo:hover {
+  background: rgba(255,255,255,.07);
+  border-color: rgba(255,255,255,.18);
+  color: #fff;
+  transform: translateY(-2px);
+}
+.orgos-site .mk-logo svg { flex-shrink: 0; }
+
+/* ── The journey through the four steps ─────────────────────────────────────────
+   Arrows between cards, hidden on the last and whenever the cards stop being a row. */
+.orgos-site .mk-steps .step-card { position: relative; }
+.orgos-site .mk-steps__arrow {
+  position: absolute; top: 50%; right: -14px; transform: translateY(-50%);
+  z-index: 2; color: rgba(255,255,255,.22);
+  background: #060606; border-radius: 100px; padding: 4px 2px;
+  display: flex;
+}
+@media (max-width: 980px) {
+  /* The grid becomes two columns and then one, so a rightward arrow starts pointing
+     at nothing. */
+  .orgos-site .mk-steps__arrow { display: none; }
+}
+
+/* ── Pricing ────────────────────────────────────────────────────────────────────
+   The same three plans as the pricing page, immediately before the CTA. */
+.orgos-site .mk-plans {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start;
+}
+.orgos-site .mk-plan {
+  --accent: #8B5CF6;
+  position: relative;
+  background:
+    radial-gradient(120% 100% at 0% 0%,
+      color-mix(in srgb, var(--accent) 13%, transparent), transparent 62%),
+    #0C0C0F;
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+  border-radius: 18px; padding: 30px 26px 26px;
+  transition: transform .25s, border-color .25s;
+}
+.orgos-site .mk-plan:hover {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* The recommended plan is raised rather than recoloured - a second loud colour beside
+   four others stops reading as emphasis. */
+.orgos-site .mk-plan--on {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 26px 60px -34px color-mix(in srgb, var(--accent) 90%, transparent);
+}
+.orgos-site .mk-plan__name {
+  font-size: 12px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  color: rgba(255,255,255,.35); margin: 0 0 12px;
+}
+.orgos-site .mk-plan__price {
+  font-size: 46px; font-weight: 800; letter-spacing: -2px; color: #fff;
+  margin: 0 0 6px; line-height: 1;
+}
+.orgos-site .mk-plan__price span {
+  font-size: 15px; font-weight: 500; letter-spacing: 0; color: rgba(255,255,255,.28);
+  margin-left: 4px;
+}
+.orgos-site .mk-plan__note { font-size: 13px; color: rgba(255,255,255,.3); margin: 0 0 22px; }
+.orgos-site .mk-plan__points { list-style: none; margin: 0 0 26px; padding: 0; }
+.orgos-site .mk-plan__points li {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 13.5px; color: rgba(255,255,255,.55); padding: 6px 0;
+}
+.orgos-site .mk-plan__cta {
+  display: block; text-align: center;
+  border: 1px solid rgba(255,255,255,.14); border-radius: 10px;
+  padding: 13px; font-size: 14px; font-weight: 700; color: rgba(255,255,255,.6);
+  transition: background .2s, color .2s, border-color .2s;
+}
+.orgos-site .mk-plan__cta:hover { border-color: rgba(255,255,255,.3); color: #fff; }
+.orgos-site .mk-plan__cta--on { background: #fff; color: #060606; border-color: #fff; }
+.orgos-site .mk-plan__cta--on:hover { color: #060606; }
+
+/* ── Which app is this? ─────────────────────────────────────────────────────────
+   Named above each channel card. Side by side the three are distinguishable by their
+   chrome, but on a phone they unstack and each is met alone. */
+.orgos-site .mk-stack__name {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  color: rgba(255,255,255,.42);
+  margin: 0 0 11px 2px;
+}
+
+@media (max-width: 900px) {
+  .orgos-site .mk-plans { grid-template-columns: 1fr; }
+}
+
+/* ── The delegation strip, as the app draws it ──────────────────────────────────
+   Same shape as the real `AgentTeamCards`: what you typed, then the round trip -
+   who routed it, who has finished, who is on it now, who is still waiting. The
+   states are carried by the ring around each face, so the row is readable at a
+   glance without reading a single caption. */
+
+.orgos-site .mk-run__said {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent);
+  border-radius: 12px 12px 12px 3px;
+  padding: 10px 14px; margin-bottom: 14px;
+  font-size: 13px; color: #fff; line-height: 1.5;
+  align-self: flex-start;
+}
+
+.orgos-site .mk-run__panel {
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px; padding: 12px 12px 13px;
+}
+.orgos-site .mk-run__panelhead {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+  margin-bottom: 11px;
+}
+.orgos-site .mk-run__panelhead span:first-child {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .7px; text-transform: uppercase;
+  color: rgba(255,255,255,.4);
+}
+.orgos-site .mk-run__panelhead span:last-child {
+  font-size: 10.5px; color: rgba(255,255,255,.25); font-variant-numeric: tabular-nums;
+}
+
+.orgos-site .mk-run__steps {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; align-items: stretch; gap: 2px;
+}
+.orgos-site .mk-run__step {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  text-align: center;
+  border: 1px solid transparent; border-radius: 12px;
+  padding: 10px 6px 9px;
+}
+.orgos-site .mk-run__step.is-done { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.07); }
+.orgos-site .mk-run__step.is-active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 34%, transparent);
+}
+.orgos-site .mk-run__step.is-waiting { opacity: .48; }
+
+.orgos-site .mk-run__face { position: relative; display: block; }
+.orgos-site .mk-run__face img {
+  width: 38px; height: 38px; border-radius: 11px; object-fit: cover; display: block;
+}
+.orgos-site .mk-run__step strong {
+  font-size: 12px; font-weight: 700; color: #fff;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.orgos-site .mk-run__step em {
+  font-size: 10.5px; font-style: normal; color: rgba(255,255,255,.32); line-height: 1.3;
+}
+.orgos-site .mk-run__meta {
+  font-size: 9.5px; font-weight: 600; color: rgba(255,255,255,.24);
+  font-variant-numeric: tabular-nums;
+}
+.orgos-site .mk-run__step.is-active .mk-run__meta { color: var(--accent); }
+
+.orgos-site .mk-run__dot {
+  position: absolute; right: -4px; bottom: -4px;
+  width: 16px; height: 16px; border-radius: 50%;
+  display: grid; place-items: center;
+  border: 2px solid #0C0C0F;
+}
+.orgos-site .mk-run__dot--done { background: #22C55E; }
+.orgos-site .mk-run__dot--active {
+  background: var(--accent);
+  animation: mkPulseDot 1.4s ease-in-out infinite;
+}
+.orgos-site .mk-run__dot--waiting { background: #3A3A42; }
+@keyframes mkPulseDot {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 60%, transparent); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+}
+
+.orgos-site .mk-run__arrow {
+  display: flex; align-items: center; color: rgba(255,255,255,.14);
+  flex-shrink: 0;
+}
+.orgos-site .mk-run__arrow.is-lit { color: color-mix(in srgb, var(--accent) 60%, transparent); }
+
+/* Four steps plus arrows do not fit a phone in one row, and a strip that scrolls
+   sideways is the problem this page started with. They wrap into a 2x2 instead. */
+@media (max-width: 560px) {
+  .orgos-site .mk-run__steps { flex-wrap: wrap; gap: 6px; }
+  .orgos-site .mk-run__step { flex: 0 0 calc(50% - 3px); }
+  .orgos-site .mk-run__arrow { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .mk-run__dot--active { animation: none; }
+}
+
+/* ── FAQ ────────────────────────────────────────────────────────────────────────
+   Built on details/summary rather than React state: it opens before any JS has
+   loaded, keyboard and screen readers get it for free, and every answer is in the
+   HTML - which is what the FAQ structured data on this page is claiming. */
+
+.orgos-site .mk-faq {
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+.orgos-site .mk-faq__item {
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.orgos-site .mk-faq__item summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  padding: 20px 4px;
+  font-size: 16px; font-weight: 600; color: rgba(255,255,255,.72);
+  cursor: pointer; list-style: none;
+  transition: color .2s;
+}
+/* Safari draws its own triangle unless both of these are cleared. */
+.orgos-site .mk-faq__item summary::-webkit-details-marker { display: none; }
+.orgos-site .mk-faq__item summary::marker { content: ''; }
+.orgos-site .mk-faq__item summary:hover { color: #fff; }
+.orgos-site .mk-faq__item[open] summary { color: #fff; }
+
+.orgos-site .mk-faq__chevron {
+  flex-shrink: 0; display: flex;
+  color: rgba(255,255,255,.28);
+  transition: transform .22s, color .2s;
+}
+.orgos-site .mk-faq__item[open] .mk-faq__chevron {
+  transform: rotate(180deg);
+  color: rgba(139,92,246,.9);
+}
+
+.orgos-site .mk-faq__item p {
+  margin: 0; padding: 0 44px 22px 4px;
+  font-size: 14.5px; line-height: 1.75; color: rgba(255,255,255,.36);
+}
+
+@media (max-width: 640px) {
+  .orgos-site .mk-faq__item summary { font-size: 15px; gap: 12px; }
+  .orgos-site .mk-faq__item p { padding-right: 4px; font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .mk-faq__chevron { transition: none; }
+}
+
+/* ── Department rosters, one click away ─────────────────────────────────────────
+   A department is a list of named seats that each own something. Prose asks you to
+   believe that; the list lets you check it, which is what a buyer is actually doing
+   when they open one of these. */
+
+.orgos-site .dept-team { border-top: 1px solid rgba(255,255,255,.07); padding-top: 4px; }
+.orgos-site .dept-team summary {
+  display: flex; align-items: center; gap: 9px;
+  padding: 14px 2px;
+  font-size: 13.5px; font-weight: 700; color: var(--accent);
+  cursor: pointer; list-style: none;
+  transition: opacity .2s;
+}
+.orgos-site .dept-team summary::-webkit-details-marker { display: none; }
+.orgos-site .dept-team summary::marker { content: ''; }
+.orgos-site .dept-team summary:hover { opacity: .78; }
+.orgos-site .dept-team__chevron { display: flex; transition: transform .22s; }
+.orgos-site .dept-team[open] .dept-team__chevron { transform: rotate(180deg); }
+
+.orgos-site .dept-team__list {
+  list-style: none; margin: 6px 0 6px; padding: 0;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+}
+.orgos-site .dept-team__list li {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: rgba(255,255,255,.025);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 13px; padding: 13px 14px;
+  transition: border-color .2s, background .2s;
+}
+.orgos-site .dept-team__list li:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.orgos-site .dept-team__list img {
+  width: 42px; height: 42px; border-radius: 11px; object-fit: cover; flex-shrink: 0;
+}
+.orgos-site .dept-team__who { min-width: 0; }
+.orgos-site .dept-team__who > p:first-child {
+  display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap;
+  font-size: 13.5px; font-weight: 700; color: #fff; margin: 0 0 3px;
+}
+.orgos-site .dept-team__who > p:first-child span {
+  font-size: 11.5px; font-weight: 500; color: var(--accent);
+}
+.orgos-site .dept-team__lead {
+  font-size: 8.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+  font-style: normal;
+  color: rgba(255,255,255,.5);
+  background: rgba(255,255,255,.07);
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 100px; padding: 2px 7px;
+}
+.orgos-site .dept-team__owns {
+  font-size: 12px; color: rgba(255,255,255,.34); line-height: 1.55; margin: 0 0 8px;
+}
+.orgos-site .dept-team__does { display: flex; flex-wrap: wrap; gap: 4px; }
+.orgos-site .dept-team__does span {
+  font-size: 10.5px; font-weight: 500;
+  color: rgba(255,255,255,.42);
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 100px; padding: 3px 9px;
+}
+.orgos-site .dept-team__empty {
+  font-size: 13px; color: rgba(255,255,255,.3); line-height: 1.7;
+  margin: 0 0 14px; max-width: 620px;
+}
+
+@media (max-width: 820px) {
+  .orgos-site .dept-team__list { grid-template-columns: 1fr; }
+  .orgos-site .dept-card { padding: 26px 22px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .dept-team__chevron { transition: none; }
+}

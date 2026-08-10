@@ -1,21 +1,34 @@
 'use client'
 
 /**
- * The step editor itself - the rows, the ordering, the round details, the automation.
+ * The hiring process, edited the way it is actually thought about: the pipeline first, one
+ * step at a time second.
  *
- * Lives here rather than inside the chat card because there are two places a company edits
- * its hiring steps (in chat while opening a role, and on the settings screen afterwards)
- * and they must be the SAME editor. Two copies of a form like this drift within a month:
- * one grows the field the other lacks, and the process you can express in chat stops
- * matching the one you can express in settings.
+ * The first version was a scrolling list of every step fully expanded. It worked, and it
+ * read as a form - you could not see the shape of your own process without scrolling
+ * through its internals, which is the one thing you came here to look at. So the pipeline
+ * runs across the top and stays visible, and the panel below edits whichever step is
+ * selected. Ten rounds stay as legible as three.
  *
- * It owns no saving and no fetching. Whoever mounts it decides what a save means - the chat
- * card attaches the steps to one role, the settings screen stores them as the company
- * default - and this only ever hands back the edited list.
+ * Two smaller decisions with the same reasoning behind them:
+ *
+ *   - **Automation is numbered, not a bag of chips.** These fire in order, and an unordered
+ *     set of toggles hides the only property that matters once two of them touch the
+ *     candidate.
+ *   - **Where it goes is part of the step.** Pass, fail and hold were configurable in the
+ *     data and invisible here, so every process silently ran the defaults. A branch nobody
+ *     can see is a branch nobody chose.
+ *
+ * Shared by the chat card and the settings screen. Two copies of an editor this size drift
+ * within a month, and the process you can express in chat stops matching the one you can
+ * express in settings.
  */
 
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowRight, Bell, Calendar, CalendarClock, ChevronLeft, ChevronRight, ClipboardList,
+  Mail, Plus, Trash2, UserRound,
+} from 'lucide-react'
 import type { HiringProcessStep } from '@/lib/api/chat.api'
 
 export type EditorStep = HiringProcessStep & { _id: string }
@@ -28,13 +41,24 @@ export type StepVocabulary = {
   stage_options?: string[]
   interview_modes?: string[]
   actions?: { key: string; label: string; hooks: string[]; needs_approval: boolean }[]
+  /** Agents that exist in this workspace, so a step can be handed to one by name. */
+  agents?: { role: string; name?: string | null }[]
 }
 
-// The two moments a step can do something, in the owner's words rather than ours.
 const HOOKS = [
   { key: 'on_enter' as const, label: 'When a candidate reaches this step' },
   { key: 'on_exit' as const, label: 'When it is completed' },
 ]
+
+/** What each action DOES, at a glance. Presentation only - the vocabulary is the server's,
+ *  and an action with no icon here still works, it just gets the fallback. */
+const ACTION_ICON: Record<string, typeof Mail> = {
+  notify_owner: Bell,
+  request_interview_slots: CalendarClock,
+  offer_interview_times: Calendar,
+  request_scorecards: ClipboardList,
+  notify_candidate: Mail,
+}
 
 let nextId = 0
 export const withRowIds = (steps: HiringProcessStep[]): EditorStep[] =>
@@ -56,7 +80,11 @@ export function HiringStepsEditor({
   setSteps: React.Dispatch<React.SetStateAction<EditorStep[]>>
   vocab: StepVocabulary
 }) {
-  const [openStep, setOpenStep] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(steps[0]?._id ?? null)
+
+  const found = steps.findIndex(s => s._id === selectedId)
+  const index = found >= 0 ? found : 0
+  const step: EditorStep | undefined = steps[index]
 
   const stageLabel = (stage: string) =>
     vocab.stages?.find(s => s.stage === stage)?.label ?? stage
@@ -65,7 +93,7 @@ export function HiringStepsEditor({
   const patch = (id: string, change: Partial<HiringProcessStep>) =>
     setSteps(prev => prev.map(s => (s._id === id ? { ...s, ...change } : s)))
 
-  const move = (index: number, by: number) =>
+  const move = (by: number) =>
     setSteps(prev => {
       const to = index + by
       if (to < 0 || to >= prev.length) return prev
@@ -75,312 +103,401 @@ export function HiringStepsEditor({
       return next
     })
 
-  const addStep = () =>
-    setSteps(prev => [
-      ...prev,
-      {
-        _id: `s${nextId++}`,
-        name: '',
-        stage: prev[prev.length - 1]?.stage ?? vocab.stage_options?.[1] ?? 'screened',
-        owner: { type: 'human' },
-        required: true,
-      },
-    ])
+  const addStep = () => {
+    const row: EditorStep = {
+      _id: `s${nextId++}`,
+      name: '',
+      stage: steps[steps.length - 1]?.stage ?? vocab.stage_options?.[1] ?? 'screened',
+      owner: { type: 'human' },
+      required: true,
+    }
+    setSteps(prev => [...prev, row])
+    setSelectedId(row._id)
+  }
+
+  const removeStep = () => {
+    if (!step) return
+    const fallback = steps[index - 1]?._id ?? steps[index + 1]?._id ?? null
+    setSteps(prev => prev.filter(s => s._id !== step._id))
+    setSelectedId(fallback)
+  }
+
+  const toggleAction = (hook: 'on_enter' | 'on_exit', key: string) => {
+    if (!step) return
+    const chosen = step[hook] ?? []
+    patch(step._id, {
+      [hook]: chosen.includes(key) ? chosen.filter(k => k !== key) : [...chosen, key],
+    })
+  }
+
+  const ownerValue = step?.owner?.type === 'agent' && step.owner.agent_role
+    ? `agent:${step.owner.agent_role}`
+    : step?.owner?.type ?? 'human'
+
+  const setOwner = (value: string) => {
+    if (!step) return
+    if (value.startsWith('agent:')) {
+      patch(step._id, { owner: { type: 'agent', agent_role: value.slice(6) } })
+      return
+    }
+    patch(step._id, { owner: { type: value as OwnerType } })
+  }
+
+  const isInterview = step?.stage === 'interviewed'
 
   return (
-    <>
-    <div className="space-y-2">
-      {steps.map((step, i) => {
-        const isInterview = step.stage === 'interviewed'
-        const open = openStep === step._id
-        const hasActions = (vocab.actions ?? []).length > 0
-        return (
-          <div key={step._id} className="rounded-lg border border-neutral-200 bg-neutral-50/60 p-2.5">
-            <div className="flex items-start gap-2">
-              <span className="mt-2 w-4 shrink-0 text-center text-[11px] font-semibold text-neutral-400">
+    <div className="space-y-2.5">
+      {/* ── The pipeline, always visible ──────────────────────────────────── */}
+      <div className="flex items-center gap-1 overflow-x-auto pb-1">
+        {steps.map((s, i) => (
+          <div key={s._id} className="flex shrink-0 items-center gap-1">
+            {i > 0 && <ChevronRight size={12} className="shrink-0 text-neutral-300" />}
+            <button
+              type="button"
+              onClick={() => setSelectedId(s._id)}
+              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[12px] transition ${
+                s._id === step?._id
+                  ? 'border-neutral-900 bg-neutral-900 text-white'
+                  : 'border-neutral-200 bg-white text-neutral-700 hover:border-neutral-400'
+              }`}
+            >
+              <span className={s._id === step?._id ? 'opacity-60' : 'text-neutral-400'}>
                 {i + 1}
               </span>
-              <div className="min-w-0 flex-1 space-y-1.5">
+              {s.name?.trim() || 'Untitled step'}
+              {s.required === false && (
+                <span className={`text-[10px] ${s._id === step?._id ? 'opacity-60' : 'text-neutral-400'}`}>
+                  optional
+                </span>
+              )}
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={addStep}
+          className="ml-1 flex shrink-0 items-center gap-1 rounded-lg border border-dashed border-neutral-300 px-2.5 py-1.5 text-[12px] font-medium text-neutral-600 transition hover:border-neutral-500 hover:text-neutral-900"
+        >
+          <Plus size={12} /> Add
+        </button>
+      </div>
+
+      {!step ? (
+        <p className="rounded-lg border border-dashed border-neutral-300 px-3 py-6 text-center text-[12px] text-neutral-500">
+          No steps yet. Add the first one candidates go through.
+        </p>
+      ) : (
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50/60 p-3">
+          {/* ── Name and position ──────────────────────────────────────── */}
+          <div className="flex items-center gap-1.5">
+            <input
+              value={step.name}
+              onChange={e => patch(step._id, { name: e.target.value })}
+              placeholder="What is this step? e.g. take-home, panel, founder call"
+              className="min-w-0 flex-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-[13px] font-medium outline-none focus:border-neutral-400"
+            />
+            <button type="button" onClick={() => move(-1)} disabled={index === 0}
+              aria-label="Move earlier"
+              className="rounded-md border border-neutral-200 bg-white p-1.5 text-neutral-500 transition hover:text-neutral-900 disabled:opacity-30">
+              <ChevronLeft size={13} />
+            </button>
+            <button type="button" onClick={() => move(1)} disabled={index === steps.length - 1}
+              aria-label="Move later"
+              className="rounded-md border border-neutral-200 bg-white p-1.5 text-neutral-500 transition hover:text-neutral-900 disabled:opacity-30">
+              <ChevronRight size={13} />
+            </button>
+            <button type="button" onClick={removeStep} aria-label="Remove step"
+              className="rounded-md border border-neutral-200 bg-white p-1.5 text-neutral-400 transition hover:border-red-200 hover:text-red-500">
+              <Trash2 size={13} />
+            </button>
+          </div>
+
+          {/* ── Stage, owner, required, chase ──────────────────────────── */}
+          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <select
+              value={step.stage}
+              onChange={e => patch(step._id, { stage: e.target.value })}
+              // The one control here that is ours rather than theirs, so it says so.
+              title={`Counts as ${stageLabel(step.stage)}${stageHint(step.stage) ? ` — ${stageHint(step.stage)}` : ''}. Reporting and the fairness audit read this, not the step name.`}
+              className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11.5px] text-neutral-700 outline-none focus:border-neutral-400"
+            >
+              {(vocab.stage_options ?? []).map(stage => (
+                <option key={stage} value={stage}>Counts as: {stageLabel(stage)}</option>
+              ))}
+            </select>
+
+            <select
+              value={ownerValue}
+              onChange={e => setOwner(e.target.value)}
+              // Says what it actually does. Naming an agent here does NOT hand the step to
+              // that agent to run - nothing dispatches a step yet - and a picker that
+              // implied otherwise would have people waiting on work nobody had started.
+              title="Who this step belongs to. It shows on the task and in the chase reminder; the automation below runs either way."
+              className="max-w-60 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11.5px] text-neutral-700 outline-none focus:border-neutral-400"
+            >
+              <option value="human">Owner: a person</option>
+              <option value="hybrid">Owner: a person + AI</option>
+              {(vocab.agents ?? []).map(a => (
+                <option key={a.role} value={`agent:${a.role}`}>
+                  Owner: {a.name || a.role.replace(/_/g, ' ')} (AI)
+                </option>
+              ))}
+              {(vocab.agents ?? []).length === 0 && (
+                <option value="agent">Owner: an AI agent</option>
+              )}
+            </select>
+
+            {(step.owner?.type === 'human' || step.owner?.type === 'hybrid') && (
+              <input
+                value={step.owner?.human_role ?? ''}
+                onChange={e =>
+                  patch(step._id, {
+                    owner: {
+                      ...(step.owner ?? { type: 'human' }),
+                      type: step.owner?.type ?? 'human',
+                      human_role: e.target.value,
+                    },
+                  })
+                }
+                placeholder="Which role, e.g. Engineering Manager"
+                className="min-w-44 flex-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11.5px] text-neutral-700 outline-none focus:border-neutral-400"
+              />
+            )}
+
+            <label className="flex cursor-pointer items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11.5px] text-neutral-700">
+              <input
+                type="checkbox"
+                checked={step.required ?? true}
+                onChange={e => patch(step._id, { required: e.target.checked })}
+                className="h-3.5 w-3.5 accent-neutral-900"
+              />
+              Required
+            </label>
+
+            {/* Read by the overdue sweep. A number nothing reads is a promise nobody keeps. */}
+            <label className="flex items-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11.5px] text-neutral-600">
+              Chase after
+              <input
+                type="number"
+                min={1}
+                value={step.sla_days ?? ''}
+                onChange={e => patch(step._id, { sla_days: Number(e.target.value) || undefined })}
+                placeholder="—"
+                className="w-11 rounded border border-neutral-200 px-1 py-0.5 text-[11.5px] outline-none focus:border-neutral-400"
+              />
+              days
+            </label>
+          </div>
+
+          {/* ── The round ──────────────────────────────────────────────── */}
+          {isInterview && (
+            <div className="mt-2 rounded-md border border-neutral-200 bg-white p-2">
+              <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                The round
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {(vocab.interview_modes ?? []).map(mode => {
+                  const on = step.interview?.mode === mode
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() =>
+                        patch(step._id, {
+                          interview: { ...(step.interview ?? {}), mode: on ? '' : mode },
+                        })
+                      }
+                      className={`rounded-full border px-2.5 py-1 text-[11px] transition ${
+                        on
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
+                      }`}
+                    >
+                      {mode}
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                 <input
-                  value={step.name}
-                  onChange={e => patch(step._id, { name: e.target.value })}
-                  placeholder="What is this step? e.g. take-home, panel, founder call"
-                  className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-neutral-400"
+                  type="number" min={5}
+                  value={step.interview?.duration_minutes ?? ''}
+                  onChange={e =>
+                    patch(step._id, {
+                      interview: {
+                        ...(step.interview ?? {}),
+                        duration_minutes: Number(e.target.value) || undefined,
+                      },
+                    })
+                  }
+                  placeholder="Minutes"
+                  className="w-20 rounded-md border border-neutral-200 px-2 py-1 text-[11.5px] outline-none focus:border-neutral-400"
                 />
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <select
-                    value={step.stage}
-                    onChange={e => patch(step._id, { stage: e.target.value })}
-                    title={stageHint(step.stage)}
-                    className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] text-neutral-700 outline-none focus:border-neutral-400"
-                  >
-                    {(vocab.stage_options ?? []).map(stage => (
-                      <option key={stage} value={stage}>{stageLabel(stage)}</option>
-                    ))}
-                  </select>
-                  <select
-                    value={step.owner?.type ?? 'human'}
-                    onChange={e =>
-                      patch(step._id, {
-                        owner: { ...(step.owner ?? {}), type: e.target.value as OwnerType },
-                      })
-                    }
-                    className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] text-neutral-700 outline-none focus:border-neutral-400"
-                  >
-                    <option value="human">Run by us</option>
-                    <option value="agent">Run by an AI agent</option>
-                    <option value="hybrid">AI + us</option>
-                  </select>
-                  {/* Who exactly. "A human does it" is not something anyone can chase,
-                      and "an AI does it" is not something anything can execute. */}
+                <input
+                  value={(step.interview?.panel ?? []).join(', ')}
+                  onChange={e =>
+                    patch(step._id, {
+                      interview: {
+                        ...(step.interview ?? {}),
+                        panel: e.target.value.split(',').map(p => p.trim()).filter(Boolean),
+                      },
+                    })
+                  }
+                  placeholder="Who is in the room (comma separated)"
+                  className="min-w-0 flex-1 rounded-md border border-neutral-200 px-2 py-1 text-[11.5px] outline-none focus:border-neutral-400"
+                />
+                <label className="flex items-center gap-1.5 text-[11.5px] text-neutral-600">
                   <input
-                    value={
-                      (step.owner?.type === 'human'
-                        ? step.owner?.human_role
-                        : step.owner?.agent_role) ?? ''
-                    }
+                    type="number" min={1} max={10}
+                    value={step.interview?.required_reviewers ?? ''}
                     onChange={e =>
                       patch(step._id, {
-                        owner: {
-                          ...(step.owner ?? { type: 'human' }),
-                          type: step.owner?.type ?? 'human',
-                          ...(step.owner?.type === 'human'
-                            ? { human_role: e.target.value }
-                            : { agent_role: e.target.value }),
+                        interview: {
+                          ...(step.interview ?? {}),
+                          required_reviewers: Number(e.target.value) || undefined,
                         },
                       })
                     }
-                    placeholder={
-                      step.owner?.type === 'human'
-                        ? 'Which role, e.g. Engineering Manager'
-                        : 'Which agent'
-                    }
-                    className="min-w-[10rem] flex-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] text-neutral-700 outline-none focus:border-neutral-400"
+                    className="w-11 rounded border border-neutral-200 px-1 py-0.5 text-[11.5px] outline-none focus:border-neutral-400"
                   />
-                  <button
-                    type="button"
-                    onClick={() => patch(step._id, { required: !(step.required ?? true) })}
-                    className={`rounded-md border px-2 py-1 text-[11px] transition ${
-                      step.required ?? true
-                        ? 'border-neutral-900 bg-neutral-900 text-white'
-                        : 'border-neutral-200 bg-white text-neutral-500'
-                    }`}
-                  >
-                    {step.required ?? true ? 'Required' : 'Optional'}
-                  </button>
-                  {(isInterview || hasActions) && (
-                    <button
-                      type="button"
-                      onClick={() => setOpenStep(open ? null : step._id)}
-                      className="flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] text-neutral-600 transition hover:border-neutral-400"
-                    >
-                      {isInterview ? 'Round details' : 'What happens'}
-                      <ChevronDown size={11} className={open ? 'rotate-180 transition' : 'transition'} />
-                    </button>
-                  )}
-                </div>
+                  write-ups
+                </label>
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11.5px] text-neutral-600">
+                  <input
+                    type="checkbox"
+                    checked={step.interview?.calendar_required ?? false}
+                    onChange={e =>
+                      patch(step._id, {
+                        interview: { ...(step.interview ?? {}), calendar_required: e.target.checked },
+                      })
+                    }
+                    className="h-3.5 w-3.5 accent-neutral-900"
+                  />
+                  Needs a slot
+                </label>
+              </div>
+              <input
+                value={step.interview?.focus ?? ''}
+                onChange={e =>
+                  patch(step._id, {
+                    interview: { ...(step.interview ?? {}), focus: e.target.value },
+                  })
+                }
+                placeholder="What this round is meant to find out"
+                className="mt-1.5 w-full rounded-md border border-neutral-200 px-2 py-1 text-[11.5px] outline-none focus:border-neutral-400"
+              />
+            </div>
+          )}
 
-                {open && hasActions && (
-                  <div className="space-y-1.5 rounded-md border border-neutral-200 bg-white p-2">
-                    {HOOKS.map(hook => {
-                      const available = (vocab.actions ?? []).filter(a =>
-                        a.hooks.includes(hook.key))
-                      if (available.length === 0) return null
-                      const chosen = step[hook.key] ?? []
-                      return (
-                        <div key={hook.key}>
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.04em] text-neutral-400">
-                            {hook.label}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {available.map(action => {
-                              const on = chosen.includes(action.key)
-                              return (
-                                <button
-                                  key={action.key}
-                                  type="button"
-                                  onClick={() =>
-                                    patch(step._id, {
-                                      [hook.key]: on
-                                        ? chosen.filter(k => k !== action.key)
-                                        : [...chosen, action.key],
-                                    })
-                                  }
-                                  // Marked, not hidden: the owner should know which of
-                                  // these reaches the candidate before they switch it on.
-                                  title={action.needs_approval
-                                    ? 'The candidate sees this — it waits for your approval'
-                                    : undefined}
-                                  className={`rounded-full border px-2.5 py-1 text-[11px] transition ${
-                                    on
-                                      ? 'border-neutral-900 bg-neutral-900 text-white'
-                                      : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
-                                  }`}
-                                >
-                                  {action.label}
-                                  {action.needs_approval && (
-                                    <span className={on ? 'ml-1 opacity-70' : 'ml-1 text-neutral-400'}>
-                                      · needs approval
-                                    </span>
-                                  )}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                )}
-
-                {isInterview && open && (
-                  <div className="space-y-1.5 rounded-md border border-neutral-200 bg-white p-2">
+          {/* ── What happens, in the order it happens ──────────────────── */}
+          {(vocab.actions ?? []).length > 0 && (
+            <div className="mt-2 rounded-md border border-neutral-200 bg-white p-2">
+              {HOOKS.map(hook => {
+                const available = (vocab.actions ?? []).filter(a => a.hooks.includes(hook.key))
+                if (available.length === 0) return null
+                const chosen = step[hook.key] ?? []
+                return (
+                  <div key={hook.key} className="mb-1.5 last:mb-0">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                      {hook.label}
+                    </p>
                     <div className="flex flex-wrap gap-1.5">
-                      {(vocab.interview_modes ?? []).map(mode => {
-                        const selected = step.interview?.mode === mode
+                      {available.map(action => {
+                        const at = chosen.indexOf(action.key)
+                        const on = at >= 0
+                        const Icon = ACTION_ICON[action.key] ?? UserRound
                         return (
                           <button
-                            key={mode}
+                            key={action.key}
                             type="button"
-                            onClick={() =>
-                              patch(step._id, {
-                                interview: { ...(step.interview ?? {}), mode: selected ? '' : mode },
-                              })
-                            }
-                            className={`rounded-full border px-2.5 py-1 text-[11px] transition ${
-                              selected
+                            onClick={() => toggleAction(hook.key, action.key)}
+                            title={action.needs_approval
+                              ? 'The candidate sees this — it waits for your approval'
+                              : 'Runs on its own'}
+                            className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition ${
+                              on
                                 ? 'border-neutral-900 bg-neutral-900 text-white'
                                 : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
                             }`}
                           >
-                            {mode}
+                            {/* The number IS the firing order - the property that matters
+                                most once two of these touch the candidate. */}
+                            {on && <span className="opacity-60">{at + 1}</span>}
+                            <Icon size={11} className={on ? '' : 'text-neutral-400'} />
+                            {action.label}
+                            {action.needs_approval && (
+                              <span className={on ? 'opacity-60' : 'text-neutral-400'}>
+                                · approval
+                              </span>
+                            )}
                           </button>
                         )
                       })}
                     </div>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="number"
-                        min={5}
-                        value={step.interview?.duration_minutes ?? ''}
-                        onChange={e =>
-                          patch(step._id, {
-                            interview: {
-                              ...(step.interview ?? {}),
-                              duration_minutes: Number(e.target.value) || undefined,
-                            },
-                          })
-                        }
-                        placeholder="Minutes"
-                        className="w-24 rounded-md border border-neutral-200 px-2 py-1.5 text-[12px] outline-none focus:border-neutral-400"
-                      />
-                      <input
-                        value={(step.interview?.panel ?? []).join(', ')}
-                        onChange={e =>
-                          patch(step._id, {
-                            interview: {
-                              ...(step.interview ?? {}),
-                              panel: e.target.value.split(',').map(p => p.trim()).filter(Boolean),
-                            },
-                          })
-                        }
-                        placeholder="Who runs it (comma separated)"
-                        className="min-w-0 flex-1 rounded-md border border-neutral-200 px-2 py-1.5 text-[12px] outline-none focus:border-neutral-400"
-                      />
-                    </div>
-                    <input
-                      value={step.interview?.focus ?? ''}
-                      onChange={e =>
-                        patch(step._id, {
-                          interview: { ...(step.interview ?? {}), focus: e.target.value },
-                        })
-                      }
-                      placeholder="What this round is meant to find out"
-                      className="w-full rounded-md border border-neutral-200 px-2 py-1.5 text-[12px] outline-none focus:border-neutral-400"
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <label className="flex items-center gap-1.5 text-[11px] text-neutral-600">
-                        Write-ups needed
-                        <input
-                          type="number"
-                          min={1}
-                          max={10}
-                          value={step.interview?.required_reviewers ?? ''}
-                          onChange={e =>
-                            patch(step._id, {
-                              interview: {
-                                ...(step.interview ?? {}),
-                                required_reviewers: Number(e.target.value) || undefined,
-                              },
-                            })
-                          }
-                          className="w-14 rounded-md border border-neutral-200 px-2 py-1 text-[12px] outline-none focus:border-neutral-400"
-                        />
-                      </label>
-                      {/* A take-home needs no slot; a panel does. It decides whether a
-                          stalled round is waiting on us or on the candidate. */}
-                      <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-neutral-600">
-                        <input
-                          type="checkbox"
-                          checked={step.interview?.calendar_required ?? false}
-                          onChange={e =>
-                            patch(step._id, {
-                              interview: {
-                                ...(step.interview ?? {}),
-                                calendar_required: e.target.checked,
-                              },
-                            })
-                          }
-                          className="h-3.5 w-3.5 accent-neutral-900"
-                        />
-                        Needs a booked slot
-                      </label>
-                    </div>
                   </div>
-                )}
+                )
+              })}
+              <p className="mt-1 text-[10.5px] leading-snug text-neutral-400">
+                These run on their own, whoever the step belongs to — assigning it to an
+                agent does not make that agent run them.
+              </p>
+            </div>
+          )}
+
+          {/* ── Where it goes ──────────────────────────────────────────── */}
+          <div className="mt-2 rounded-md border border-neutral-200 bg-white p-2">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+              Where it goes
+            </p>
+            <div className="flex flex-col gap-1.5 text-[11.5px] text-neutral-700">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="w-9 font-semibold text-[#00875a]">Pass</span>
+                <ArrowRight size={11} className="text-neutral-300" />
+                <select
+                  value={step.on_pass ?? ''}
+                  onChange={e => patch(step._id, { on_pass: e.target.value || undefined })}
+                  className="rounded-md border border-neutral-200 px-2 py-1 text-[11.5px] outline-none focus:border-neutral-400"
+                >
+                  <option value="">
+                    {steps[index + 1]?.name?.trim()
+                      ? `${steps[index + 1].name.trim()} (next step)`
+                      : 'Process complete'}
+                  </option>
+                  {/* Forward only. A pass pointing backwards is a loop with a real person
+                      waiting inside it, and the server refuses it anyway. */}
+                  {steps.slice(index + 2).map(s => (
+                    <option key={s._id} value={s.key ?? ''} disabled={!s.key}>
+                      Skip to {s.name?.trim() || 'untitled step'}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <div className="flex shrink-0 flex-col gap-0.5">
-                <button
-                  type="button"
-                  onClick={() => move(i, -1)}
-                  disabled={i === 0}
-                  className="rounded p-1 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-30"
-                  aria-label="Move step up"
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="w-9 font-semibold text-red-500">Fail</span>
+                <ArrowRight size={11} className="text-neutral-300" />
+                <select
+                  value={step.on_fail ?? 'rejected'}
+                  onChange={e => patch(step._id, { on_fail: e.target.value })}
+                  className="rounded-md border border-neutral-200 px-2 py-1 text-[11.5px] outline-none focus:border-neutral-400"
                 >
-                  <ArrowUp size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(i, 1)}
-                  disabled={i === steps.length - 1}
-                  className="rounded p-1 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700 disabled:opacity-30"
-                  aria-label="Move step down"
-                >
-                  <ArrowDown size={12} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSteps(prev => prev.filter(s => s._id !== step._id))}
-                  className="rounded p-1 text-neutral-400 transition hover:bg-red-50 hover:text-red-500"
-                  aria-label="Remove step"
-                >
-                  <Trash2 size={12} />
-                </button>
+                  <option value="rejected">Application ends</option>
+                  {steps.filter(s => s.key && s._id !== step._id).map(s => (
+                    <option key={s._id} value={s.key}>
+                      Back to {s.name?.trim() || 'untitled step'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex items-center gap-1.5 text-neutral-500">
+                <span className="w-9 font-semibold text-[#b35c00]">Hold</span>
+                <ArrowRight size={11} className="text-neutral-300" />
+                <span>Stays here, and the chase clock stops</span>
               </div>
             </div>
           </div>
-        )
-      })}
+        </div>
+      )}
     </div>
-
-    <button
-      type="button"
-      onClick={addStep}
-      className="mt-2 flex items-center gap-1.5 rounded-lg border border-dashed border-neutral-300 px-3 py-1.5 text-[12px] font-medium text-neutral-600 transition hover:border-neutral-400 hover:text-neutral-900"
-    >
-      <Plus size={12} /> Add a step
-    </button>
-    </>
   )
 }
 

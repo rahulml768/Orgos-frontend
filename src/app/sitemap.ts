@@ -15,7 +15,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }[] = [
     { path: MARKETING_ROUTES.home, priority: 1.0, changeFrequency: 'weekly' },
     { path: MARKETING_ROUTES.product, priority: 0.9, changeFrequency: 'monthly' },
-    { path: MARKETING_ROUTES.pricing, priority: 0.9, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.departments, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.marketplace, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.team, priority: 0.8, changeFrequency: 'monthly' },
@@ -24,9 +23,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/demo', priority: 0.6, changeFrequency: 'monthly' },
   ]
 
+  // No `lastModified` on the static pages. It was `now`, which told crawlers that every
+  // page on the site changed at the moment they asked - on every crawl, forever. A
+  // sitemap that claims that is one whose dates get ignored, including on the blog posts
+  // and job listings below, where the date is real and worth trusting.
   const staticEntries: MetadataRoute.Sitemap = entries.map(e => ({
     url: new URL(e.path, SITE.url).toString(),
-    lastModified: now,
     changeFrequency: e.changeFrequency,
     priority: e.priority,
   }))

@@ -486,6 +486,11 @@ export interface HiringProcess {
 
 export interface HiringProcessCatalog {
   processes: HiringProcess[]
+  /** The skeleton to start from when nothing is saved - the same one the chat card falls
+   *  back to, so the two screens never open with different starting points. */
+  starter: import('./chat.api').HiringProcessStep[]
+  /** Agents that exist in this workspace, so a step can be handed to one by name. */
+  agents: { role: string; name?: string | null }[]
   stages: { stage: string; label: string; hint: string }[]
   stage_options: string[]
   interview_modes: string[]

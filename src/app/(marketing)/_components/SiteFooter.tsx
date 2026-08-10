@@ -37,7 +37,6 @@ export function SiteFooter() {
             <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Features</Link>
             <Link href={MARKETING_ROUTES.departments} style={colLink} className="site-nav-link">Departments</Link>
             <Link href={MARKETING_ROUTES.marketplace} style={colLink} className="site-nav-link">Marketplace</Link>
-            <Link href={MARKETING_ROUTES.pricing} style={colLink} className="site-nav-link">Pricing</Link>
           </div>
         </div>
 
@@ -53,8 +52,13 @@ export function SiteFooter() {
         <div>
           <p style={colHead}>Legal</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-            <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Privacy</Link>
-            <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Terms</Link>
+            <Link href={MARKETING_ROUTES.privacy} style={colLink} className="site-nav-link">Privacy</Link>
+            <Link href={MARKETING_ROUTES.terms} style={colLink} className="site-nav-link">Terms</Link>
+            {/* Reachable from the site, not only from a link Meta hands out. A reviewer
+                checking whether deletion is honoured looks for it here, and someone who
+                wants their data gone should not have to disconnect the app to find out
+                how to ask. */}
+            <Link href={MARKETING_ROUTES.dataDeletion} style={colLink} className="site-nav-link">Data deletion</Link>
           </div>
         </div>
 

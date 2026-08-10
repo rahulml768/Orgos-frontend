@@ -49,6 +49,10 @@ export default function HiringProcessSettingsPage() {
   const [saved, setSaved] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  // Three situations that used to render identically as an empty card: nothing saved yet,
+  // a load that failed, and a genuinely empty process. Only the first one is normal.
+  const [unsaved, setUnsaved] = useState(false)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const load = useCallback(async () => {
     const token = await getToken()
@@ -64,7 +68,16 @@ export default function HiringProcessSettingsPage() {
         setSteps(withRowIds(preferred.steps ?? []))
         setProcessId(preferred.id ?? null)
         setName(preferred.name ?? 'Our hiring process')
+        setUnsaved(false)
+      } else {
+        // Nothing saved. Open with the skeleton rather than a blank card - a screen showing
+        // an empty box and calling it a process teaches nothing about what a step is, and
+        // nobody designs one from nothing on the way to something else.
+        setSteps(withRowIds(cat.starter ?? []))
+        setUnsaved(true)
       }
+    } else {
+      setLoadFailed(true)
     }
     if (sched) setScheduling(sched)
     setLoading(false)
@@ -89,7 +102,12 @@ export default function HiringProcessSettingsPage() {
             setSteps(withRowIds(preferred.steps ?? []))
             setProcessId(preferred.id ?? null)
             setName(preferred.name ?? 'Our hiring process')
+          } else {
+            setSteps(withRowIds(cat.starter ?? []))
+            setUnsaved(true)
           }
+        } else {
+          setLoadFailed(true)
         }
         if (sched) setScheduling(sched)
       })
@@ -115,6 +133,7 @@ export default function HiringProcessSettingsPage() {
         make_default: true,
       })
       setProcessId(result.process?.id ?? processId)
+      setUnsaved(false)
       setSaved(result.reordered
         ? 'Saved — steps were put back into pipeline order'
         : 'Saved as your default process')
@@ -191,6 +210,18 @@ export default function HiringProcessSettingsPage() {
               placeholder="What you call this process"
               className="mb-3 w-full rounded-lg border border-neutral-200 px-3 py-2 text-[13px] font-semibold outline-none focus:border-neutral-400"
             />
+            {unsaved && (
+              <p className="mb-2 rounded-[8px] border border-[#f0d9b5] bg-[#fff8ec] px-3 py-2 text-[11.5px] text-[#b35c00]">
+                Nothing saved yet — this is a starting point. Edit it into how you actually
+                hire, then save. Until you do, every new role is drafted from scratch.
+              </p>
+            )}
+            {loadFailed && (
+              <p className="mb-2 rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-[11.5px] text-red-600">
+                Could not load your saved process. Saving here would replace it — reload
+                before editing.
+              </p>
+            )}
             <HiringStepsEditor steps={steps} setSteps={setSteps} vocab={catalog ?? {}} />
             <button
               type="button"

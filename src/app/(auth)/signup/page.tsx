@@ -8,7 +8,7 @@ import { authApi } from '@/lib/api/auth.api'
 import { warmBackend } from '@/lib/warmBackend'
 import { useAuthStore } from '@/stores/auth.store'
 import { setAuthSession } from '@/lib/auth/session'
-import { authDestination } from '@/lib/auth/post-auth'
+import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 
@@ -66,7 +66,7 @@ export default function SignupPage() {
         } as never)
       }
       if (result.access) setWorkspaceAccess(result.access)
-      router.push(authDestination(result))
+      router.push(authDestination(result, nextParam()))
     } catch (err: unknown) {
       const msg = apiErrorMessage(err, 'Something went wrong.')
       if (msg === '__EMAIL_EXISTS__') setEmailExists(true)
