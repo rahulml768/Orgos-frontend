@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
-import { companyApi, type CompanyGuardrails } from '@/lib/api/company.api'
+import { companyApi } from '@/lib/api/company.api'
 import {
   CompanyProfileFields,
   profileFromApi,
   profileToPayload,
   type CompanyProfileFormValues,
 } from '@/components/features/company/CompanyProfileFields'
-import { Settings, Loader2, Check, Shield } from 'lucide-react'
+import { Settings, Loader2, Check } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
 import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
@@ -41,10 +41,6 @@ export default function SettingsPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
-  const [guardrails, setGuardrails] = useState<CompanyGuardrails>({})
-  const [guardrailsSaving, setGuardrailsSaving] = useState(false)
-  const [guardrailsSaved, setGuardrailsSaved] = useState(false)
-  const [guardrailsError, setGuardrailsError] = useState('')
 
   useEffect(() => {
     if (!accessToken) {
@@ -58,13 +54,9 @@ export default function SettingsPage() {
       setLoading(true)
       setError('')
       try {
-        const [profile, rails] = await Promise.all([
-          companyApi.getProfile(accessToken),
-          companyApi.getGuardrails(accessToken),
-        ])
+        const profile = await companyApi.getProfile(accessToken)
         if (cancelled) return
         setValues(profileFromApi(profile))
-        setGuardrails(rails)
       } catch (e) {
         if (!cancelled) {
           setError(apiErrorMessage(e, 'Could not load company profile.'))
@@ -110,50 +102,7 @@ export default function SettingsPage() {
     }
   }
 
-  const handleSaveGuardrails = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!accessToken) {
-      setGuardrailsError('Not signed in - please refresh the page.')
-      return
-    }
-    setGuardrailsSaving(true)
-    setGuardrailsError('')
-    setGuardrailsSaved(false)
-    try {
-      const updated = await companyApi.updateGuardrails(accessToken, guardrails)
-      setGuardrails(updated)
-      setGuardrailsSaved(true)
-    } catch (e) {
-      setGuardrailsError(apiErrorMessage(e, 'Could not save guardrails.'))
-    } finally {
-      setGuardrailsSaving(false)
-    }
-  }
 
-  const numField = (
-    label: string,
-    key: Exclude<keyof CompanyGuardrails, 'monitoring_enabled' | 'ats_strict'>,
-    hint?: string,
-  ) => (
-    <label className="block">
-      <span className="text-sm font-medium text-gray-700">{label}</span>
-      {hint && <span className="mt-0.5 block text-xs text-gray-500">{hint}</span>}
-      <input
-        type="number"
-        min={0}
-        value={guardrails[key] ?? ''}
-        onChange={e => {
-          const v = e.target.value
-          setGuardrails(prev => ({
-            ...prev,
-            [key]: v === '' ? null : Number(v),
-          }))
-          setGuardrailsSaved(false)
-        }}
-        className="mt-1.5 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-gray-400"
-      />
-    </label>
-  )
 
   return (
     <div className={`${scrollPage} bg-gray-50/40`}>
@@ -171,7 +120,12 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      {/* Full width, matching Dashboard and Hiring. This was max-w-2xl (672px), which on a
+          normal monitor left the page as a narrow column in a sea of grey while every other
+          dashboard page ran wide - it read as an unfinished screen rather than a deliberate
+          form. Capped rather than truly 100%: at 2560px an unbounded form stretches its
+          inputs across the whole display, which is worse than too narrow. */}
+      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Above the company form on purpose: this is about YOU, and it is the one setting
             without which a whole channel silently does nothing. It saves on its own, so a
             half-filled company form never blocks linking a phone. */}
@@ -221,114 +175,13 @@ export default function SettingsPage() {
           </form>
         )}
 
-        {!loading && (
-          <form onSubmit={handleSaveGuardrails} className="mt-10 space-y-6 border-t border-gray-200 pt-10">
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50">
-                <Shield size={16} className="text-amber-700" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900">Agent guardrails</h2>
-                <p className="text-sm text-gray-500">
-                  Limits on workflow runtime, spend, and failures - enforced automatically
-                </p>
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              {numField('Max workflow runtime (minutes)', 'max_workflow_runtime_minutes', 'Default 180')}
-              {numField('Max step failures per run', 'max_workflow_step_failures', 'Default 3')}
-              {numField('Max single paid spend (₹)', 'max_paid_spend_inr')}
-              {numField('Max daily paid spend (₹)', 'max_daily_paid_spend_inr')}
-              {numField('Max daily agent failures', 'max_daily_agent_failures', 'Default 25')}
-              {numField('Stale approval alert (hours)', 'alert_stale_approval_hours', 'Default 48')}
-            </div>
-
-            <label className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={guardrails.monitoring_enabled !== false}
-                onChange={e => {
-                  setGuardrails(prev => ({ ...prev, monitoring_enabled: e.target.checked }))
-                  setGuardrailsSaved(false)
-                }}
-                className="h-4 w-4 rounded border-gray-300"
-              />
-              <span className="text-sm text-gray-700">
-                Background monitoring (24/7 heartbeat checks runtime & stale approvals)
-              </span>
-            </label>
-
-            <div className="rounded-xl border border-gray-100 bg-gray-50 p-4 space-y-3">
-              <p className="text-sm font-semibold text-gray-900">Hiring ATS skills gate</p>
-              <p className="text-xs text-gray-500">
-                Strict = every must-have required. Turn off and set a minimum % (e.g. 80) for a
-                more flexible company.
-              </p>
-              <label className="flex items-center gap-3">
-                <input
-                  type="checkbox"
-                  checked={guardrails.ats_strict !== false}
-                  onChange={e => {
-                    setGuardrails(prev => ({
-                      ...prev,
-                      ats_strict: e.target.checked,
-                      ats_minimum_must_match: e.target.checked
-                        ? 100
-                        : (prev.ats_minimum_must_match ?? 80),
-                    }))
-                    setGuardrailsSaved(false)
-                  }}
-                  className="h-4 w-4 rounded border-gray-300"
-                />
-                <span className="text-sm text-gray-700">Strict ATS (all must-haves required)</span>
-              </label>
-              {guardrails.ats_strict === false && (
-                <label className="block text-sm text-gray-700">
-                  Minimum must-have match (%)
-                  <input
-                    type="number"
-                    min={1}
-                    max={100}
-                    value={guardrails.ats_minimum_must_match ?? 80}
-                    onChange={e => {
-                      const n = Number(e.target.value)
-                      setGuardrails(prev => ({
-                        ...prev,
-                        ats_minimum_must_match: Number.isFinite(n) ? n : 80,
-                      }))
-                      setGuardrailsSaved(false)
-                    }}
-                    className="mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm"
-                  />
-                </label>
-              )}
-            </div>
-
-            {guardrailsError && <p className="text-sm text-red-500">{guardrailsError}</p>}
-            {guardrailsSaved && (
-              <div className="flex items-center gap-2 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
-                <Check size={16} />
-                Guardrails saved
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={guardrailsSaving || !accessToken}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-6 text-sm font-semibold text-gray-900 transition hover:bg-gray-50 disabled:opacity-60"
-            >
-              {guardrailsSaving ? (
-                <>
-                  <Loader2 size={15} className="animate-spin" />
-                  Saving guardrails…
-                </>
-              ) : (
-                'Save guardrails'
-              )}
-            </button>
-          </form>
-        )}
+        {/* The Agent guardrails form lived here and was removed from the UI on request:
+            eight numeric limits and two toggles that no user had touched, on a page whose
+            job is the company profile. Every field still exists and is still enforced -
+            DEFAULT_GUARDRAILS in guardrail_service.py holds the values, and
+            PATCH /company/guardrails still sets them - so nothing changed about behaviour,
+            only about what a founder is asked to reason about on first sign-up. Restore this
+            block from git history if the settings ever need a power-user section. */}
       </div>
     </div>
   )

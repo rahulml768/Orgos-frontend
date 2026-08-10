@@ -11,7 +11,7 @@ import { beginRouteLoad } from '@/components/layout/RouteLoader'
 import { ROUTES } from '@/lib/constants'
 import { X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
-import { can, isDepartmentAuthority, NAV_PERMISSIONS, canAccessMetrics } from '@/lib/auth/permissions'
+import { can, isDepartmentAuthority, NAV_PERMISSIONS } from '@/lib/auth/permissions'
 
 // When true, the sidebar renders as an icon-only rail.
 const CollapseContext = createContext(false)
@@ -139,6 +139,9 @@ function IconMarketplace({ active }: { active: boolean }) {
   )
 }
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconOrchestrator({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -151,6 +154,9 @@ function IconOrchestrator({ active }: { active: boolean }) {
   )
 }
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconWorkflow({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -175,6 +181,9 @@ function IconPlanner({ active }: { active: boolean }) {
   )
 }
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconDiscussions({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -184,6 +193,9 @@ function IconDiscussions({ active }: { active: boolean }) {
   )
 }
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconAgentChat({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -196,6 +208,9 @@ function IconAgentChat({ active }: { active: boolean }) {
   )
 }
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconAiModels({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -209,6 +224,9 @@ function IconAiModels({ active }: { active: boolean }) {
   )
 }
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconMetrics({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -289,6 +307,9 @@ function NavItem({
 
 // ── Collapsible section ────────────────────────────────────────────────────────
 
+// Retained for the nav sections currently hidden from the sidebar - see the note in
+// the nav block. Deleting these would make restoring a section a redraw, not a paste.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function NavSection({
   label,
   defaultOpen = false,
@@ -403,13 +424,7 @@ export default function Sidebar({
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
   const isHiring = pathname === ROUTES.HIRING || pathname.startsWith(ROUTES.HIRING + '/')
   const isMarketplace = pathname === ROUTES.MARKETPLACE || pathname.startsWith(ROUTES.MARKETPLACE + '/')
-  const isWorkflow = pathname.startsWith('/workflows')
-  const isOrchestrator = pathname.startsWith(ROUTES.ORCHESTRATOR)
   const isPlanner = pathname.startsWith(ROUTES.PLANNER)
-  const isDiscussions = pathname.startsWith(ROUTES.DISCUSSIONS)
-  const isAgentChat = pathname.startsWith(ROUTES.AGENT_CHAT)
-  const isAiModels = pathname.startsWith(ROUTES.AI_MODELS)
-  const isMetrics = pathname.startsWith(ROUTES.METRICS)
 
   const showNav = (key: keyof typeof NAV_PERMISSIONS) => {
     const perm = NAV_PERMISSIONS[key]
@@ -420,13 +435,9 @@ export default function Sidebar({
   const hasWorkspaceGroup = showNav('departments') || showNav('work') || showNav('approvals') || showNav('documents')
   const hasPeopleGroup = showNav('team') || showNav('hiring')
   const hasSetupGroup = showNav('integrations') || showNav('settings')
-  const hasAiOps = showNav('orchestrator') || showNav('workflows') || showNav('planner')
-  const hasComms = showNav('discussions') || showNav('agentChat')
-  const hasConfigure = showNav('aiModels') || canAccessMetrics(workspaceAccess)
+  // hasAiOps / hasComms / hasConfigure lived here, gating the three collapsible sections
+  // that are no longer rendered. Their routes are untouched; only the nav entries are gone.
 
-  const aiOpsOpen = isOrchestrator || isWorkflow || isPlanner
-  const commsOpen = isDiscussions || isAgentChat
-  const configureOpen = isAiModels || isMetrics
 
   return (
     <CollapseContext.Provider value={isRail}>
@@ -521,6 +532,12 @@ export default function Sidebar({
           {showNav('documents') && (
             <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} onNavigate={onClose} />
           )}
+          {/* Promoted out of the old "AI Operations" section, which is gone - see the note
+              below the Setup group. Calendar is the one item in there people actually use, and
+              a collapsed section is a place things go to be forgotten. */}
+          {showNav('planner') && (
+            <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} onNavigate={onClose} />
+          )}
 
           {hasPeopleGroup && <NavGroupHeader label="People" />}
           {showNav('team') && (
@@ -541,41 +558,16 @@ export default function Sidebar({
             <NavItem href={ROUTES.SETTINGS} label="Settings" icon={<IconSettings active={isSettings} />} onNavigate={onClose} />
           )}
 
-          {hasAiOps && (
-            <NavSection label="AI Operations" defaultOpen={aiOpsOpen}>
-              {showNav('orchestrator') && (
-                <NavItem href={ROUTES.ORCHESTRATOR} label="Orchestrator" icon={<IconOrchestrator active={isOrchestrator} />} onNavigate={onClose} />
-              )}
-              {showNav('workflows') && (
-                <NavItem href={ROUTES.WORKFLOW_EDITOR} label="Workflows" icon={<IconWorkflow active={isWorkflow} />} onNavigate={onClose} />
-              )}
-              {showNav('planner') && (
-                <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} onNavigate={onClose} />
-              )}
-            </NavSection>
-          )}
+          {/* Three collapsible sections used to sit here - "AI Operations" (Orchestrator,
+              Workflows, Calendar), "Communication" (Discussions, Agent Chat) and "Configure"
+              (AI Models, Metrics) - and they are hidden from the nav on request: seven entries
+              nobody was using, which made the nine that matter harder to find. On a first
+              sign-up they read as features to understand before starting.
 
-          {hasComms && (
-            <NavSection label="Communication" defaultOpen={commsOpen}>
-              {showNav('discussions') && (
-                <NavItem href={ROUTES.DISCUSSIONS} label="Discussions" icon={<IconDiscussions active={isDiscussions} />} onNavigate={onClose} />
-              )}
-              {showNav('agentChat') && (
-                <NavItem href={ROUTES.AGENT_CHAT} label="Agent Chat" icon={<IconAgentChat active={isAgentChat} />} onNavigate={onClose} />
-              )}
-            </NavSection>
-          )}
-
-          {hasConfigure && (
-            <NavSection label="Configure" defaultOpen={configureOpen}>
-              {showNav('aiModels') && (
-                <NavItem href={ROUTES.AI_MODELS} label="AI Models" icon={<IconAiModels active={isAiModels} />} onNavigate={onClose} />
-              )}
-              {canAccessMetrics(workspaceAccess) && (
-                <NavItem href={ROUTES.METRICS} label="Metrics" icon={<IconMetrics active={isMetrics} />} onNavigate={onClose} />
-              )}
-            </NavSection>
-          )}
+              HIDDEN, NOT DELETED. Every route still exists and still renders, so a direct URL
+              or an existing bookmark works exactly as before and nothing downstream breaks.
+              Restoring a section is putting its block back here. Calendar was the one item
+              worth keeping and has moved up into Workspace. */}
         </nav>
       </div>
 
