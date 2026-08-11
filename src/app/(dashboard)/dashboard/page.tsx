@@ -22,6 +22,17 @@ import { scrollPage, pagePad } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
+import {
+  SocialCampaignApprovalCard,
+  isSocialCampaignApproval,
+  type CampaignPostEdit,
+} from '@/components/features/approvals/SocialCampaignApprovalCard'
+import {
+  AdsCampaignApprovalCard,
+  isAdsCampaignApproval,
+  adsEditsToPayload,
+  type AdsCampaignEdit,
+} from '@/components/features/approvals/AdsCampaignApprovalCard'
 import { KindBadge } from '@/components/features/alex/KindBadge'
 import { kindStyle } from '@/components/features/alex/kinds'
 import { DigestView } from '@/components/features/alex/DigestView'
@@ -187,12 +198,13 @@ export default function DashboardPage() {
     approvalId: string,
     status: 'approved' | 'rejected',
     feedback?: string,
+    editedInputs?: Record<string, unknown>,
   ) => {
     setApprovalBusy(approvalId + status)
     try {
       const token = await getToken()
       if (!token) return
-      await approvalsApi.review(token, approvalId, status, feedback)
+      await approvalsApi.review(token, approvalId, status, feedback, editedInputs)
       setData(prev => {
         if (!prev) return prev
         return {
@@ -213,6 +225,14 @@ export default function DashboardPage() {
       setApprovalBusy(null)
       setRejectTarget(null)
     }
+  }
+
+  const approveCampaign = (ap: Approval, posts: CampaignPostEdit[]) => {
+    void reviewApproval(ap.id, 'approved', undefined, { posts })
+  }
+
+  const approveAdsCampaign = (ap: Approval, edit: AdsCampaignEdit) => {
+    void reviewApproval(ap.id, 'approved', undefined, adsEditsToPayload(edit))
   }
 
   const greeting = (() => {
@@ -599,6 +619,25 @@ export default function DashboardPage() {
             ) : (
               <div className="flex flex-col gap-2.5">
                 {filteredApprovals.slice(0, 6).map(ap => (
+                  isSocialCampaignApproval(ap) ? (
+                    <SocialCampaignApprovalCard
+                      key={ap.id}
+                      approval={ap}
+                      compact
+                      busy={approvalBusy === ap.id + 'approved' || approvalBusy === ap.id + 'rejected'}
+                      onReject={() => setRejectTarget(ap)}
+                      onApproveAll={posts => approveCampaign(ap, posts)}
+                    />
+                  ) : isAdsCampaignApproval(ap) ? (
+                    <AdsCampaignApprovalCard
+                      key={ap.id}
+                      approval={ap}
+                      compact
+                      busy={approvalBusy === ap.id + 'approved' || approvalBusy === ap.id + 'rejected'}
+                      onReject={() => setRejectTarget(ap)}
+                      onApprove={edit => approveAdsCampaign(ap, edit)}
+                    />
+                  ) : (
                   <div key={ap.id} className="rounded-xl border border-[#FDE68A]/70 bg-gradient-to-br from-[#FFFBEB] to-[#FEF6E0] p-3 shadow-soft sm:p-[13px]">
                     <div className="mb-2 flex items-start gap-2">
                       <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="mt-px shrink-0">
@@ -629,6 +668,7 @@ export default function DashboardPage() {
                       </button>
                     </div>
                   </div>
+                  )
                 ))}
               </div>
             )}

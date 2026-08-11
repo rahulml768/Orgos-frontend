@@ -26,6 +26,17 @@ import {
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import {
+  SocialCampaignApprovalCard,
+  isSocialCampaignApproval,
+  type CampaignPostEdit,
+} from '@/components/features/approvals/SocialCampaignApprovalCard'
+import {
+  AdsCampaignApprovalCard,
+  isAdsCampaignApproval,
+  adsEditsToPayload,
+  type AdsCampaignEdit,
+} from '@/components/features/approvals/AdsCampaignApprovalCard'
+import {
   ArrowLeft, CheckCircle2, History, Loader2, MessageSquare, ShieldCheck, Sparkles, XCircle,
 } from 'lucide-react'
 
@@ -151,12 +162,16 @@ export function WorkspaceDetailView({
       new Date(b.reviewed_at ?? b.created_at).getTime()
       - new Date(a.reviewed_at ?? a.created_at).getTime())
 
-  const reviewApproval = async (approvalId: string, status: 'approved' | 'rejected') => {
+  const reviewApproval = async (
+    approvalId: string,
+    status: 'approved' | 'rejected',
+    editsOverride?: Record<string, unknown>,
+  ) => {
     setApprovalBusy(approvalId)
     try {
       const token = await getToken()
       if (!token) return
-      const edits = editedInputs[approvalId]
+      const edits = editsOverride ?? editedInputs[approvalId]
       await approvalsApi.review(token, approvalId, status, undefined, edits)
       // The Work list + Dashboard cache the now-changed approval/task state.
       clearPageCache('work:')
@@ -165,6 +180,14 @@ export function WorkspaceDetailView({
     } finally {
       setApprovalBusy(null)
     }
+  }
+
+  const approveCampaign = (approvalId: string, posts: CampaignPostEdit[]) => {
+    void reviewApproval(approvalId, 'approved', { posts })
+  }
+
+  const approveAdsCampaign = (approvalId: string, edit: AdsCampaignEdit) => {
+    void reviewApproval(approvalId, 'approved', adsEditsToPayload(edit))
   }
 
   const completeWorkspace = async () => {
@@ -226,6 +249,30 @@ export function WorkspaceDetailView({
             </h2>
             <ul className="mt-3 space-y-3">
               {workspace.pending_approvals!.map(a => {
+                if (isSocialCampaignApproval(a)) {
+                  return (
+                    <li key={a.id}>
+                      <SocialCampaignApprovalCard
+                        approval={a}
+                        busy={approvalBusy === a.id}
+                        onReject={() => void reviewApproval(a.id, 'rejected')}
+                        onApproveAll={posts => approveCampaign(a.id, posts)}
+                      />
+                    </li>
+                  )
+                }
+                if (isAdsCampaignApproval(a)) {
+                  return (
+                    <li key={a.id}>
+                      <AdsCampaignApprovalCard
+                        approval={a}
+                        busy={approvalBusy === a.id}
+                        onReject={() => void reviewApproval(a.id, 'rejected')}
+                        onApprove={edit => approveAdsCampaign(a.id, edit)}
+                      />
+                    </li>
+                  )
+                }
                 const stageLabel = a.approval_stage === 'department_authority'
                   ? 'Awaiting manager'
                   : 'Awaiting CEO'
