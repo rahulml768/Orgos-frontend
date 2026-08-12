@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type ReactNode } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useRouter } from 'next/navigation'
 import {
@@ -917,143 +917,251 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
   )
 }
 
-// ─── Right Decorative Panel ───────────────────────────────────────────────────
-
-function GmailIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.364l-6.545-4.636v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.273l6.545-4.636 1.528-1.145C21.69 2.28 24 3.434 24 5.457z" fill="#EA4335"/>
-    </svg>
-  )
-}
-
-function SlackIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" fill="white"/>
-    </svg>
-  )
-}
-
-function HubSpotIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M18.164 7.93V5.084a1.56 1.56 0 0 0 .898-1.408V3.63a1.561 1.561 0 0 0-1.56-1.56h-.046a1.561 1.561 0 0 0-1.56 1.56v.046a1.56 1.56 0 0 0 .898 1.408V7.93a4.434 4.434 0 0 0-2.107.921L6.24 3.647a1.73 1.73 0 1 0-.72.86l8.227 5.106a4.46 4.46 0 0 0-.573 2.2 4.464 4.464 0 0 0 4.464 4.464 4.464 4.464 0 0 0 4.464-4.464 4.465 4.465 0 0 0-3.938-4.383zm-.208 6.498a2.115 2.115 0 1 1 0-4.23 2.115 2.115 0 0 1 0 4.23z" fill="white"/>
-    </svg>
-  )
-}
-
-function LinkedInIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 23.2 23.227 23.2 22.271V1.729C23.2.774 23.2 0 22.222 0h.003z" fill="white"/>
-    </svg>
-  )
-}
-
-function NotionIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M4.459 4.208c.746.606 1.026.56 2.428.466l13.215-.793c.28 0 .047-.28-.046-.326L17.86 1.968c-.42-.326-.981-.7-2.055-.607L3.01 2.295c-.466.046-.56.28-.374.466zm.793 3.08v13.904c0 .747.373 1.027 1.214.98l14.523-.84c.841-.046.935-.56.935-1.167V6.354c0-.606-.233-.933-.748-.887l-15.177.887c-.56.047-.747.327-.747.933zm14.337.745c.093.42 0 .84-.42.888l-.7.14v10.264c-.608.327-1.168.514-1.635.514-.747 0-.935-.234-1.495-.933l-4.577-7.186v6.952L12.21 19s0 .84-1.168.84l-3.222.186c-.093-.186 0-.653.327-.746l.84-.233V9.854L7.822 9.76c-.094-.42.14-1.026.793-1.073l3.456-.233 4.764 7.279v-6.44l-1.215-.14c-.093-.514.28-.887.747-.933zM1.936 1.035l13.31-.98c1.634-.14 2.055-.047 3.082.7l4.249 2.986c.7.513.934.653.934 1.213v16.378c0 1.026-.373 1.634-1.68 1.726l-15.458.934c-.98.047-1.448-.093-1.962-.747l-3.129-4.06c-.56-.747-.793-1.306-.793-1.96V2.667c0-.839.374-1.54 1.447-1.632z" fill="#000"/>
-    </svg>
-  )
-}
-
-function SalesforceIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M9.617 4.293A4.7 4.7 0 0 1 12.466 3.4a4.72 4.72 0 0 1 3.78 1.908 5.88 5.88 0 0 1 2.196-.427 5.92 5.92 0 0 1 5.92 5.92 5.92 5.92 0 0 1-5.92 5.919 5.84 5.84 0 0 1-1.18-.12 4.18 4.18 0 0 1-3.594 2.07 4.14 4.14 0 0 1-1.84-.43 4.98 4.98 0 0 1-4.604 3.09A4.97 4.97 0 0 1 2.26 16.9a4.77 4.77 0 0 1-.62-9.496 4.5 4.5 0 0 1-.04-.593 4.63 4.63 0 0 1 4.63-4.63 4.62 4.62 0 0 1 3.387 1.112z" fill="white"/>
-    </svg>
-  )
-}
-
-function ApolloIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16">
-      <path d="M12 2L2 19.5h20L12 2zm0 3.5l7.5 12.5h-15L12 5.5z" fill="white"/>
-      <circle cx="12" cy="14" r="2" fill="white"/>
-    </svg>
-  )
-}
-
-function ZendeskIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M11.5 6.5C11.5 9.538 9.038 12 6 12S.5 9.538.5 6.5 2.962 1 6 1s5.5 2.462 5.5 5.5zm1 11L6 11v12l6.5-5.5zM12.5 6.5C12.5 3.462 14.962 1 18 1s5.5 2.462 5.5 5.5S21.038 12 18 12s-5.5-2.462-5.5-5.5zm-1 11L18 23V11l-6.5 6.5z" fill="white"/>
-    </svg>
-  )
-}
-
-function StripeIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="20" height="20">
-      <path d="M13.976 9.15c-2.172-.806-3.356-1.426-3.356-2.409 0-.831.683-1.305 1.901-1.305 2.227 0 4.515.858 6.09 1.631l.89-5.494C18.252.975 15.697 0 12.165 0 9.667 0 7.589.654 6.104 1.872 4.56 3.147 3.757 4.992 3.757 7.218c0 4.039 2.467 5.76 6.476 7.219 2.585.92 3.445 1.574 3.445 2.583 0 .98-.84 1.545-2.354 1.545-1.875 0-4.965-.921-6.99-2.109l-.9 5.555C5.175 22.99 8.385 24 11.714 24c2.641 0 4.843-.624 6.328-1.813 1.664-1.305 2.525-3.236 2.525-5.732 0-4.128-2.524-5.851-6.591-7.305z" fill="white"/>
-    </svg>
-  )
-}
-
-const FLOATING_ICONS = [
-  { label: 'Gmail',      icon: <GmailIcon />,      bg: 'bg-brand-white', pos: 'top-[10%] left-[10%]',  size: 'h-11 w-11' },
-  { label: 'Slack',      icon: <SlackIcon />,       bg: 'bg-brand-slack',                        pos: 'top-[7%] left-[62%]',   size: 'h-10 w-10' },
-  { label: 'HubSpot',    icon: <HubSpotIcon />,     bg: 'bg-brand-hubspot',                      pos: 'top-[26%] left-[80%]',  size: 'h-11 w-11' },
-  { label: 'LinkedIn',   icon: <LinkedInIcon />,    bg: 'bg-brand-linkedin',                     pos: 'top-[58%] left-[8%]',   size: 'h-11 w-11' },
-  { label: 'Notion',     icon: <NotionIcon />,      bg: 'bg-brand-white', pos: 'top-[78%] left-[28%]',  size: 'h-10 w-10' },
-  { label: 'Salesforce', icon: <SalesforceIcon />,  bg: 'bg-brand-salesforce',                   pos: 'top-[44%] left-[83%]',  size: 'h-10 w-10' },
-  { label: 'Apollo',     icon: <ApolloIcon />,      bg: 'bg-brand-apollo',                       pos: 'top-[71%] left-[73%]',  size: 'h-10 w-10' },
-  { label: 'Zendesk',    icon: <ZendeskIcon />,     bg: 'bg-brand-zendesk',                      pos: 'top-[20%] left-[38%]',  size: 'h-9 w-9'   },
-  { label: 'Stripe',     icon: <StripeIcon />,      bg: 'bg-brand-stripe',                       pos: 'top-[86%] left-[55%]',  size: 'h-9 w-9'   },
-]
+// ─── Right panel (step-aware org canvas) ──────────────────────────────────────
 
 const PANEL_COPY = [
-  { title: 'Your AI organization\nstarts here',    sub: 'The more your teams know about the business, the better they work.' },
-  { title: 'Hire fully staffed\nAI teams',         sub: 'Each department arrives with trained agents. Need another? Alex builds it on request.' },
-  { title: 'Connect the tools\nyou already use',   sub: 'Your teams draft without them - they publish, send and sync with them.' },
-  { title: "You're ready\nto launch",              sub: 'Your AI organization is live.' },
-]
+  {
+    eyebrow: '01 · Company',
+    title: 'Ground the org\nin your business',
+    sub: 'Name, site, industry - so every agent writes and acts as your company, not a generic AI.',
+  },
+  {
+    eyebrow: '02 · Departments',
+    title: 'Staff the teams\nyou need first',
+    sub: 'Marketing, Sales, HR - each arrives with agents who already know their craft.',
+  },
+  {
+    eyebrow: '03 · Integrations',
+    title: 'Plug into tools\nyou already run',
+    sub: 'Drafts work without them. Publishing, CRM sync and ads need the real connections.',
+  },
+  {
+    eyebrow: '04 · Launch',
+    title: 'Your AI org\nis ready',
+    sub: 'Open the dashboard. Alex and your teams pick up from what you just told them.',
+  },
+] as const
+
+const PANEL_TEAMS = [
+  { name: 'Marketing', tone: '#F472B6', roles: 'Taylor · Blake · Jordan' },
+  { name: 'Sales', tone: '#34D399', roles: 'SDR · AE · Analyst' },
+  { name: 'People', tone: '#60A5FA', roles: 'Hiring · Ops' },
+] as const
+
+const PANEL_TOOLS = [
+  { label: 'Gmail', slug: 'gmail', color: '#EA4335' },
+  { label: 'Slack', slug: 'slack', color: '#4A154B' },
+  { label: 'LinkedIn', slug: 'linkedin', color: '#0A66C2' },
+  { label: 'HubSpot', slug: 'hubspot', color: '#FF7A59' },
+  { label: 'Stripe', slug: 'stripe', color: '#635BFF' },
+] as const
 
 function RightPanel({ step }: { step: number }) {
-  const { title, sub } = PANEL_COPY[step - 1]
+  const copy = PANEL_COPY[Math.min(Math.max(step, 1), TOTAL_STEPS) - 1]
 
   return (
-    <div className="relative hidden flex-1 flex-col items-center justify-center overflow-hidden bg-[#0A0A0A] lg:flex">
+    <aside className="relative hidden flex-1 overflow-hidden bg-[#09090B] lg:flex lg:flex-col">
+      {/* Atmosphere - ink floor, warm rim light, cool depth. Not purple-on-black. */}
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_12%_0%,rgba(251,191,36,0.11),transparent_55%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(80%_60%_at_100%_100%,rgba(45,212,191,0.10),transparent_50%)]" />
+        <div className="onboard-grid absolute inset-0 opacity-[0.35]" />
+        <div className="onboard-sheen absolute -left-1/4 top-1/4 h-[420px] w-[420px] rounded-full bg-white/[0.03] blur-3xl" />
+      </div>
 
-      {/* Same dot grid the auth pages use, so signup → onboarding feels like one flow. */}
-      <div className="auth-dot-grid pointer-events-none absolute inset-0" />
+      {/* Brand as a real plane, not a floating sticker */}
+      <div className="relative z-10 flex items-center justify-between px-10 pt-10">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-white">
+            <Bot size={16} className="text-[#09090B]" strokeWidth={2.25} />
+          </span>
+          <span className="text-[15px] font-extrabold tracking-[-0.4px] text-white">Zavorik</span>
+        </div>
+        <span className="text-[11px] font-semibold uppercase tracking-[1.4px] text-white/35">
+          Setup
+        </span>
+      </div>
 
-      <div className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/[0.06] blur-[100px]" />
-
-      {FLOATING_ICONS.map(logo => (
-        <div
-          key={logo.label}
-          className={`absolute flex items-center justify-center rounded-2xl shadow-lg shadow-black/40 ring-1 ring-white/10 transition-transform duration-700 hover:scale-105 ${logo.bg} ${logo.pos} ${logo.size}`}
+      <div className="relative z-10 flex flex-1 flex-col justify-center px-10 pb-8 pt-6">
+        <p
+          key={`eye-${step}`}
+          className="onboard-enter text-[11px] font-semibold uppercase tracking-[1.6px] text-[#FBBF24]/80"
         >
-          {logo.icon}
-        </div>
-      ))}
-
-      <div className="relative z-10 flex h-24 w-24 items-center justify-center rounded-full bg-white/[0.06] ring-1 ring-white/10">
-        <div className="flex h-16 w-16 items-center justify-center rounded-[18px] bg-white">
-          <Bot size={28} className="text-[#0A0A0A]" />
-        </div>
-      </div>
-
-      <div className="relative z-10 mt-8 max-w-sm px-8 text-center">
-        <h2 className="whitespace-pre-line text-[26px] font-extrabold leading-[1.2] tracking-[-0.8px] text-white">
-          {title}
+          {copy.eyebrow}
+        </p>
+        <h2
+          key={`title-${step}`}
+          className="onboard-enter mt-3 whitespace-pre-line text-[34px] font-extrabold leading-[1.08] tracking-[-1.2px] text-white"
+          style={{ animationDelay: '60ms' }}
+        >
+          {copy.title}
         </h2>
-        <p className="mt-2.5 text-[14px] leading-relaxed text-white/40">{sub}</p>
+        <p
+          key={`sub-${step}`}
+          className="onboard-enter mt-3 max-w-[340px] text-[14px] leading-relaxed text-white/45"
+          style={{ animationDelay: '110ms' }}
+        >
+          {copy.sub}
+        </p>
+
+        {/* Grounded scene - changes with step; never a robot orbiting in empty space */}
+        <div
+          key={`scene-${step}`}
+          className="onboard-enter relative mt-10"
+          style={{ animationDelay: '160ms' }}
+        >
+          {step === 1 && <SceneCompany />}
+          {step === 2 && <SceneDepartments />}
+          {step === 3 && <SceneIntegrations />}
+          {step === 4 && <SceneLaunch />}
+        </div>
       </div>
 
-      <div className="absolute bottom-10 flex gap-2">
+      <div className="relative z-10 flex items-center gap-2 px-10 pb-10">
         {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
           <div
             key={i}
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              i + 1 === step ? 'w-7 bg-white' : i + 1 < step ? 'w-1.5 bg-white/35' : 'w-1.5 bg-white/12'
+            className={`h-1 rounded-full transition-all duration-500 ${
+              i + 1 === step
+                ? 'w-8 bg-[#FBBF24]'
+                : i + 1 < step
+                ? 'w-4 bg-white/40'
+                : 'w-4 bg-white/12'
             }`}
           />
         ))}
       </div>
+    </aside>
+  )
+}
+
+function SceneFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+      {children}
     </div>
+  )
+}
+
+function SceneCompany() {
+  return (
+    <SceneFrame>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-white/30">Profile</p>
+          <p className="mt-1 text-[18px] font-bold tracking-[-0.4px] text-white">Your company</p>
+          <p className="mt-0.5 text-[12px] text-white/40">Website · Industry · Size</p>
+        </div>
+        <div className="onboard-pulse h-2.5 w-2.5 rounded-full bg-[#34D399]" />
+      </div>
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        {['Name', 'Site', 'Market'].map((label, i) => (
+          <div
+            key={label}
+            className="rounded-[12px] border border-white/[0.06] bg-black/25 px-3 py-3"
+            style={{ animationDelay: `${180 + i * 70}ms` }}
+          >
+            <div className="h-1.5 w-8 rounded-full bg-white/15" />
+            <p className="mt-3 text-[11px] font-medium text-white/50">{label}</p>
+            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className="onboard-fill h-full rounded-full bg-[#FBBF24]/70"
+                style={{ animationDelay: `${220 + i * 90}ms` }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[11px] leading-relaxed text-white/35">
+        Agents read this first - so copy, research and hiring stay on-brand for whatever you sell.
+      </p>
+    </SceneFrame>
+  )
+}
+
+function SceneDepartments() {
+  return (
+    <SceneFrame>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-white/30">Org spine</p>
+      <div className="mt-4 space-y-2.5">
+        {PANEL_TEAMS.map((team, i) => (
+          <div
+            key={team.name}
+            className="onboard-row flex items-center gap-3 rounded-[12px] border border-white/[0.06] bg-black/20 px-3 py-2.5"
+            style={{ animationDelay: `${140 + i * 90}ms` }}
+          >
+            <span
+              className="h-9 w-1.5 rounded-full"
+              style={{ backgroundColor: team.tone }}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-[13px] font-bold text-white">{team.name}</p>
+              <p className="truncate text-[11px] text-white/40">{team.roles}</p>
+            </div>
+            <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-white/45">
+              Ready
+            </span>
+          </div>
+        ))}
+      </div>
+    </SceneFrame>
+  )
+}
+
+function SceneIntegrations() {
+  return (
+    <SceneFrame>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-white/30">Tool rail</p>
+      <p className="mt-1 text-[13px] font-semibold text-white/70">Dock what you already use</p>
+      <div className="mt-5 flex flex-wrap gap-2.5">
+        {PANEL_TOOLS.map((tool, i) => (
+          <div
+            key={tool.slug}
+            className="onboard-row flex items-center gap-2.5 rounded-[12px] border border-white/[0.08] bg-black/30 py-1.5 pl-1.5 pr-3"
+            style={{ animationDelay: `${120 + i * 60}ms` }}
+          >
+            <ConnectorIcon
+              iconSlug={tool.slug}
+              brandColor={tool.color}
+              brandLabel={tool.label}
+              className="!h-7 !w-7 !rounded-[8px] !p-1"
+            />
+            <span className="text-[12px] font-semibold text-white/75">{tool.label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-5 h-px w-full bg-gradient-to-r from-transparent via-white/15 to-transparent" />
+      <p className="mt-3 text-[11px] text-white/35">
+        Connected tools sit on the rail - no icons floating in empty space.
+      </p>
+    </SceneFrame>
+  )
+}
+
+function SceneLaunch() {
+  return (
+    <SceneFrame>
+      <div className="flex items-center gap-4">
+        <div className="relative flex h-14 w-14 items-center justify-center rounded-[16px] bg-[#FBBF24]">
+          <Check size={26} className="text-[#09090B]" strokeWidth={2.75} />
+          <span className="onboard-ring absolute inset-0 rounded-[16px] border border-[#FBBF24]/50" />
+        </div>
+        <div>
+          <p className="text-[16px] font-extrabold tracking-[-0.3px] text-white">Org is live</p>
+          <p className="mt-0.5 text-[12px] text-white/45">Alex is online · teams standing by</p>
+        </div>
+      </div>
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        {['Chat', 'Work', 'Approvals'].map(label => (
+          <div
+            key={label}
+            className="rounded-[12px] border border-white/[0.06] bg-black/25 px-3 py-3 text-center"
+          >
+            <p className="text-[12px] font-semibold text-white/70">{label}</p>
+          </div>
+        ))}
+      </div>
+    </SceneFrame>
   )
 }

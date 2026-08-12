@@ -15,6 +15,7 @@ import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { departmentsApi } from '@/lib/api/departments.api'
+import { onboardingApi } from '@/lib/api/onboarding.api'
 import {
   OrchestrationPanel,
   applyOrchestrationEvent,
@@ -303,8 +304,15 @@ function ChatPageInner() {
 
   const pushAgentStatus = (sid: string, message: string) => {
     // Live label next to the typing dots - the user sees WHAT Alex is doing.
-    setLiveStatus(message)
-    storeSetAgentSteps(sid, prev => applyActivityEvent(prev, message, nextStepId))
+    const trimmed = message.trim()
+    const norm = trimmed.toLowerCase()
+    // Socket keepalives must not become activity rows ("Still working" ×20).
+    if (norm === 'still working' || norm === 'keepalive') {
+      setLiveStatus((prev) => prev || 'Working…')
+      return
+    }
+    setLiveStatus(trimmed)
+    storeSetAgentSteps(sid, prev => applyActivityEvent(prev, trimmed, nextStepId))
   }
 
   const pushOrchestration = (sid: string, event: Record<string, unknown>) => {
@@ -471,6 +479,11 @@ function ChatPageInner() {
     if (t === 'agent_creation_proposal') {
       const dn = (action as { display_name?: string }).display_name
       return dn ? `Proposing a new agent: ${dn}` : 'Proposing a new agent'
+    }
+    if (t === 'department_install_proposal') {
+      const dn = (action as { department?: string; display_name?: string }).display_name
+        || (action as { department?: string }).department
+      return dn ? `Install ${dn} & run` : 'Install team & run'
     }
     return null
   }
@@ -709,6 +722,39 @@ function ChatPageInner() {
     const baseMessages = [...(session?.messages ?? []), userMsg]
     updateSession(targetId, baseMessages)
     await runAgentStream(token, targetId, baseMessages, confirmText, { confirmAgentCreation: true })
+  }
+
+  const approveDepartmentInstall = async (targetId: string, proposal: ActionTaken) => {
+    const token = await getToken()
+    if (!token) throw new Error('Not signed in')
+
+    const dept = proposal.department || proposal.display_name || 'team'
+    let templateId = (proposal.template_id || '').trim()
+    // Streamed cards can lose template_id on reload; resolve from the catalog by name.
+    if (!templateId) {
+      const templates = await onboardingApi.getTemplates(token)
+      const want = dept.trim().toLowerCase()
+      const match = templates.find(t => (t.name || '').trim().toLowerCase() === want)
+      templateId = match?.id || ''
+    }
+    if (!templateId) {
+      throw new Error(`No installable template found for ${dept}`)
+    }
+
+    // Permanent catalog install first. Card must finish here - do NOT hold it open for
+    // the follow-up stream (a GA report can take minutes / wait on Connect).
+    await onboardingApi.installDepartments(token, [templateId])
+
+    const task = (proposal.task || '').trim()
+    const confirmText = task
+      || `The ${dept} team is installed - acknowledge they're ready and ask what to run first.`
+
+    const session = useChatStore.getState().sessions.find(s => s.id === targetId)
+    const userMsg: ExtendedMessage = { role: 'user', content: confirmText }
+    const baseMessages = [...(session?.messages ?? []), userMsg]
+    updateSession(targetId, baseMessages)
+    // Fire-and-continue: install card is done; the report runs as a normal stream.
+    void runAgentStream(token, targetId, baseMessages, confirmText)
   }
 
   // Coming back from a hosted OAuth page with an action that was waiting on it.
@@ -1367,6 +1413,11 @@ function ChatPageInner() {
                     onApproveProposal={
                       currentSessionId
                         ? (proposal) => approveAgentProposal(currentSessionId, proposal)
+                        : undefined
+                    }
+                    onApproveDepartmentInstall={
+                      currentSessionId
+                        ? (proposal) => approveDepartmentInstall(currentSessionId, proposal)
                         : undefined
                     }
                     onQuickReply={(t) => { void send(t) }}
@@ -2281,6 +2332,7 @@ function Message({
   onOpenWorkflowPanel,
   onDynamicTeamDecision,
   onApproveProposal,
+  onApproveDepartmentInstall,
   onQuickReply,
   onFeedback,
   onRetry,
@@ -2303,6 +2355,7 @@ function Message({
   onOpenWorkflowPanel?: (run: WorkflowStarted) => void
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
   onApproveProposal?: (proposal: ActionTaken) => Promise<void>
+  onApproveDepartmentInstall?: (proposal: ActionTaken) => Promise<void>
   onQuickReply?: (text: string) => void
   onFeedback?: (verdict: 'up' | 'down') => void
   onRetry?: (text: string) => void
@@ -2330,6 +2383,7 @@ function Message({
     a => a.type === 'cross_department_coordinated' && (a.created?.length ?? 0) > 0
   ) ?? null
   const proposalAction = msg.actions?.find(a => a.type === 'agent_creation_proposal') ?? null
+  const installProposalAction = msg.actions?.find(a => a.type === 'department_install_proposal') ?? null
 
   // Streaming with no text yet - handled by page-level TypingIndicator
   if (!isUser && msg.streaming && !msg.content.trim()) {
@@ -2443,6 +2497,12 @@ function Message({
               deptNames={dynamicTeamAction.created!}
               sessionId={dynamicTeamAction.session_id!}
               onDecide={onDynamicTeamDecision}
+            />
+          )}
+          {installProposalAction && onApproveDepartmentInstall && (
+            <DepartmentInstallCard
+              proposal={installProposalAction}
+              onApprove={onApproveDepartmentInstall}
             />
           )}
           {proposalAction && onApproveProposal && (
@@ -3370,6 +3430,93 @@ function AgentProposalCard({
   )
 }
 
+// ─── Catalog department install (permanent team + original ask) ───────────────
+
+function DepartmentInstallCard({
+  proposal,
+  onApprove,
+}: {
+  proposal: ActionTaken
+  onApprove: (proposal: ActionTaken) => Promise<void>
+}) {
+  const [status, setStatus] = useState<'idle' | 'installing' | 'done' | 'declined' | 'error'>('idle')
+  const [error, setError] = useState('')
+
+  const displayName = proposal.display_name || proposal.department || 'team'
+  const summary = proposal.summary ?? ''
+
+  const install = async () => {
+    if (status !== 'idle' && status !== 'error') return
+    setStatus('installing')
+    setError('')
+    try {
+      await onApprove(proposal)
+      setStatus('done')
+    } catch (e) {
+      setStatus('error')
+      setError(e instanceof Error ? e.message : 'Install failed - try again')
+    }
+  }
+
+  if (status === 'declined') {
+    return (
+      <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-2.5 text-[12px] text-[#72727E]">
+        No problem - tell me what you’d like instead.
+      </div>
+    )
+  }
+
+  if (status === 'done') {
+    return (
+      <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-2.5 text-[12px] font-medium text-green-700">
+        <span className="inline-flex items-center gap-1.5">
+          <CheckCircle2 size={13} /> {displayName} installed - running your request…
+        </span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-[10px] border border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3">
+      <div className="mb-1.5 flex items-center gap-2">
+        <Users size={14} className="shrink-0 text-violet-500" />
+        <p className="text-[13px] font-semibold text-[#0D0D0D]">Install {displayName}?</p>
+      </div>
+      <p className="mb-3 text-[12px] leading-relaxed text-[#52525B]">
+        {summary || (
+          <>Full {displayName} team - installs permanently, then runs your request.</>
+        )}
+      </p>
+      {status === 'error' && error ? (
+        <p className="mb-2 text-[12px] text-red-600">{error}</p>
+      ) : null}
+      {(status === 'idle' || status === 'error') && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => void install()}
+            className="rounded-[8px] bg-[#0D0D0D] px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#3F3F46]"
+          >
+            {status === 'error' ? 'Try again' : <>Install &amp; run</>}
+          </button>
+          <button
+            type="button"
+            onClick={() => setStatus('declined')}
+            className="rounded-[8px] border border-[#E8E8EC] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#3F3F46] transition hover:bg-[#F4F4F5]"
+          >
+            No, something else
+          </button>
+        </div>
+      )}
+      {status === 'installing' && (
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-[#72727E]">
+          <Loader2 size={13} className="animate-spin" /> Installing {displayName}…
+        </p>
+      )}
+    </div>
+  )
+}
+
 // ─── Dynamic team keep/discard card ──────────────────────────────────────────
 
 function DynamicTeamCard({
@@ -3450,8 +3597,9 @@ function DynamicTeamCard({
 function ActionChip({ action }: { action: import('@/lib/api/chat.api').ActionTaken }) {
   // cross_department_coordinated with new depts is shown as a DynamicTeamCard instead
   if (action.type === 'cross_department_coordinated' && (action.created?.length ?? 0) > 0) return null
-  // agent_creation_proposal renders as an AgentProposalCard, not a chip
+  // agent_creation_proposal / department_install_proposal render as cards, not chips
   if (action.type === 'agent_creation_proposal') return null
+  if (action.type === 'department_install_proposal') return null
 
   const config: Record<string, { label: string; icon: React.ReactNode; color: string }> = {
     task_created:      { label: `Task created: "${action.title ?? ''}"`,  icon: <CheckSquare size={11} />, color: 'bg-green-50 border-green-200 text-green-700' },

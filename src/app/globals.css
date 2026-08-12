@@ -187,6 +187,45 @@
 }
 .animate-fade-in { animation: fade-in 0.35s ease both; }
 
+/* Onboarding right-panel - grounded org canvas (replaces floating robot orbit) */
+.onboard-grid {
+  background-image:
+    linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+}
+@keyframes onboard-sheen {
+  0%, 100% { transform: translate(0, 0); opacity: .55; }
+  50% { transform: translate(28px, -18px); opacity: .9; }
+}
+.onboard-sheen { animation: onboard-sheen 9s ease-in-out infinite; }
+@keyframes onboard-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.onboard-enter { animation: onboard-enter .45s cubic-bezier(.22,1,.36,1) both; }
+@keyframes onboard-fill {
+  from { width: 0%; }
+  to { width: 72%; }
+}
+.onboard-fill { animation: onboard-fill .9s cubic-bezier(.22,1,.36,1) both; }
+@keyframes onboard-row {
+  from { opacity: 0; transform: translateX(-8px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.onboard-row { animation: onboard-row .4s cubic-bezier(.22,1,.36,1) both; }
+@keyframes onboard-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52,211,153,.45); }
+  50% { opacity: .7; box-shadow: 0 0 0 8px rgba(52,211,153,0); }
+}
+.onboard-pulse { animation: onboard-pulse 2.2s ease-out infinite; }
+@keyframes onboard-ring {
+  0% { transform: scale(1); opacity: .7; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+.onboard-ring { animation: onboard-ring 1.8s ease-out infinite; }
+
 /* Brand background colours for onboarding floating icons */
 /* Auth page dark panel dot grid */
 .auth-dot-grid {

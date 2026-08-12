@@ -411,6 +411,10 @@ export function applyActivityEvent(
   if (!trimmed) return steps
 
   const norm = trimmed.toLowerCase()
+  // Keepalive / idle heartbeats are not real work — never put them in the trail.
+  if (norm === 'still working' || norm === 'keepalive') {
+    return steps
+  }
   // Don't stack identical generic status lines (e.g. "Reading your message" ×3).
   if (
     ['reading your message', 'thinking', 'writing response'].includes(norm)

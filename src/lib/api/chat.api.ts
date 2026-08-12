@@ -67,11 +67,13 @@ export interface ActionTaken {
     output?: string
     subtask?: string
   }>
-  // agent_creation_proposal
+  // agent_creation_proposal / department_install_proposal
   display_name?: string
   summary?: string
   needs_execution?: boolean
   task?: string
+  template_id?: string
+  install_and_run?: boolean
   // needs_clarification, and next_steps (moves offered after work lands - same shape,
   // rendered as the same tappable chips)
   question?: string
