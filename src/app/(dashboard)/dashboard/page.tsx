@@ -33,6 +33,11 @@ import {
   adsEditsToPayload,
   type AdsCampaignEdit,
 } from '@/components/features/approvals/AdsCampaignApprovalCard'
+import {
+  InboundReplyApprovalCard,
+  isInboundReplyApproval,
+  type InboundReplyEdit,
+} from '@/components/features/approvals/InboundReplyApprovalCard'
 import { KindBadge } from '@/components/features/alex/KindBadge'
 import { kindStyle } from '@/components/features/alex/kinds'
 import { DigestView } from '@/components/features/alex/DigestView'
@@ -233,6 +238,16 @@ export default function DashboardPage() {
 
   const approveAdsCampaign = (ap: Approval, edit: AdsCampaignEdit) => {
     void reviewApproval(ap.id, 'approved', undefined, adsEditsToPayload(edit))
+  }
+
+  // The founder's rewrite IS the review, so the edited text - not the stored draft - is
+  // what the send has to use. The backend copies these onto the payload before the
+  // executor reads it; without them the edit is recorded and Alex's original goes out, on
+  // an email that cannot be recalled.
+  const approveInboundReply = (ap: Approval, edit: InboundReplyEdit) => {
+    void reviewApproval(ap.id, 'approved', undefined, {
+      subject: edit.subject, body: edit.body,
+    })
   }
 
   const greeting = (() => {
@@ -627,6 +642,15 @@ export default function DashboardPage() {
                       busy={approvalBusy === ap.id + 'approved' || approvalBusy === ap.id + 'rejected'}
                       onReject={() => setRejectTarget(ap)}
                       onApproveAll={posts => approveCampaign(ap, posts)}
+                    />
+                  ) : isInboundReplyApproval(ap) ? (
+                    <InboundReplyApprovalCard
+                      key={ap.id}
+                      approval={ap}
+                      compact
+                      busy={approvalBusy === ap.id + 'approved' || approvalBusy === ap.id + 'rejected'}
+                      onReject={() => setRejectTarget(ap)}
+                      onApprove={edit => approveInboundReply(ap, edit)}
                     />
                   ) : isAdsCampaignApproval(ap) ? (
                     <AdsCampaignApprovalCard
