@@ -34,7 +34,7 @@ export default function TermsPage() {
           Zavorik AI is operated by{' '}
           <strong>Rahul Mittal, sole proprietor trading as Zavorik AI</strong>, based in
           Mohali, Punjab, India. Questions about these terms go to{' '}
-          <a href="mailto:rahulmittal.768@gmail.com" style={{ color: '#a5b4fc' }}>rahulmittal.768@gmail.com</a>.
+          <a href="mailto:info@zavorik.com" style={{ color: '#a5b4fc' }}>info@zavorik.com</a>.
         </p>
       </Section>
 

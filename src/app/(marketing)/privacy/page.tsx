@@ -41,7 +41,7 @@ export default function PrivacyPage() {
           <strong>Rahul Mittal, sole proprietor trading as Zavorik AI</strong>, based in
           Mohali, Punjab, India. For anything in this policy — including a request to see,
           correct or delete your data — write to{' '}
-          <a href="mailto:rahulmittal.768@gmail.com" style={{ color: '#a5b4fc' }}>rahulmittal.768@gmail.com</a>. A postal address is available on request.
+          <a href="mailto:info@zavorik.com" style={{ color: '#a5b4fc' }}>info@zavorik.com</a>. A postal address is available on request.
         </p>
       </Section>
 
@@ -179,7 +179,7 @@ export default function PrivacyPage() {
         <p>
           You can ask us for a copy of your data, ask us to correct it, or ask us to delete
           it, by writing to{' '}
-          <a href="mailto:rahulmittal.768@gmail.com" style={{ color: '#a5b4fc' }}>rahulmittal.768@gmail.com</a>. Depending on where you
+          <a href="mailto:info@zavorik.com" style={{ color: '#a5b4fc' }}>info@zavorik.com</a>. Depending on where you
           live, you may also have the right to object to certain processing or to complain
           to your data protection authority. We answer within 30 days.
         </p>

@@ -21,6 +21,9 @@ import {
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
+// One definition of the portrait URL, version stamp included. Copying the `?v=` by hand
+// is how a re-rendered portrait keeps serving the old picture from cache.
+import { avatarUrl } from '@/app/(marketing)/_components/agentRoster'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { resolveCompanyId } from '@/lib/integrations/resolve-company'
 import type { DepartmentTemplate } from '@/types'
@@ -75,6 +78,41 @@ const providerLabel = (p: string) => PROVIDER_LABEL[p] ?? prettyLabel(p)
 // ─── Dept visual identity ─────────────────────────────────────────────────────
 // One tinted look per team - soft surface + a saturated icon, so the cards read as
 // a set instead of a row of loud colour blocks.
+
+/**
+ * The face of one agent on a department card.
+ *
+ * The backend has named the portrait all along - `get_department_templates` stamps an
+ * `avatar` slug onto every template employee, and its comment says why: "so the install
+ * card can preview the team's faces, not initials". This card was still drawing the first
+ * letter of the name, so the one screen where somebody decides whether to hire a team
+ * showed them sixteen coloured dots.
+ *
+ * Falls back to the initial when there is no slug or the file 404s, the same way the chat
+ * credit does - a missing picture must not leave a hole where a person should be.
+ */
+function AgentFace({ name, slug, dot }: { name?: string; slug?: string; dot: string }) {
+  const [broken, setBroken] = useState(false)
+
+  if (slug && !broken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={avatarUrl(slug)}
+        alt=""
+        width={16}
+        height={16}
+        className="h-4 w-4 rounded-full object-cover"
+        onError={() => setBroken(true)}
+      />
+    )
+  }
+  return (
+    <span className={`flex h-4 w-4 items-center justify-center rounded-full ${dot} text-[8px] font-bold text-white`}>
+      {name?.[0] ?? '?'}
+    </span>
+  )
+}
 
 interface DeptStyle { Icon: LucideIcon; tile: string; icon: string; dot: string }
 
@@ -621,9 +659,7 @@ function Step2({
                             key={i}
                             className="inline-flex items-center gap-1.5 rounded-full border border-[#EBEBED] bg-white px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
-                            <span className={`flex h-4 w-4 items-center justify-center rounded-full ${dot} text-[8px] font-bold text-white`}>
-                              {emp.name?.[0] ?? '?'}
-                            </span>
+                            <AgentFace name={emp.name} slug={emp.avatar} dot={dot} />
                             {prettyLabel(emp.role)}
                           </span>
                         ))}

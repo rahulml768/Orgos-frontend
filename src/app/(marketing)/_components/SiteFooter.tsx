@@ -46,6 +46,11 @@ export function SiteFooter() {
             <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">About</Link>
             <Link href={MARKETING_ROUTES.product} style={colLink} className="site-nav-link">Blog</Link>
             <Link href={MARKETING_ROUTES.careers} style={colLink} className="site-nav-link">Careers</Link>
+            {/* A plain address, not a form. Someone deciding whether to trust a company
+                with their inbox wants to see that a person is reachable - and the legal
+                pages already promise this address, so the footer should not be the one
+                place it is missing. */}
+            <a href="mailto:info@zavorik.com" style={colLink} className="site-nav-link">Contact</a>
           </div>
         </div>
 
