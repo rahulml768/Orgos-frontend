@@ -128,6 +128,21 @@ export const integrationsApi = {
     return res.data.data
   },
 
+  /**
+   * Finish connections whose sign-in completed after they were saved.
+   *
+   * Composio's flow leaves the page, so the row is written before anyone has signed in -
+   * at which point the account cannot say which Google account it is. This asks again,
+   * and the moment to ask is when the founder lands back here.
+   */
+  reconcileAccounts: async (token: string, provider: string): Promise<number> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ identified: number }>>(
+      `/integrations/${encodeURIComponent(provider)}/reconcile`,
+    )
+    return res.data.data?.identified ?? 0
+  },
+
   /** Every account connected for one provider, primary first. */
   getAccounts: async (token: string, provider: string): Promise<ProviderAccount[]> => {
     const client = createApiClient(token)

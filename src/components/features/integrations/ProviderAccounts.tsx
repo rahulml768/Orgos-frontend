@@ -30,9 +30,23 @@ type Props = {
   onAddAccount: () => void
   /** Bumped by the parent after a connect completes, so the list re-reads. */
   refreshKey?: number
+  /** True while a connect is in flight, so the button says so. */
+  connecting?: boolean
+  /**
+   * Why the last connect did not happen.
+   *
+   * Reported next to the button that started it. The page already had somewhere to put
+   * this - up in the connector header - and that is far enough from "Add another" to be
+   * missed entirely: the connect fails, the message appears off-screen, and the button
+   * reads as doing nothing at all. A failure nobody can see is the same as a failure
+   * nobody can fix.
+   */
+  error?: string
 }
 
-export function ProviderAccounts({ provider, getToken, onAddAccount, refreshKey }: Props) {
+export function ProviderAccounts({
+  provider, getToken, onAddAccount, refreshKey, connecting, error: connectError,
+}: Props) {
   const [accounts, setAccounts] = useState<ProviderAccount[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState('')
@@ -43,6 +57,17 @@ export function ProviderAccounts({ provider, getToken, onAddAccount, refreshKey 
     try {
       const token = await getToken()
       if (!token) return
+      // Ask before listing. Composio's sign-in leaves the page, so a connection started
+      // here was saved before anyone had signed in and could not say which account it
+      // was. Landing back on this screen is the moment that has changed - and without
+      // asking again the new mailbox stays filed under a connection id, invisible to
+      // everything that looks accounts up by address.
+      try {
+        await integrationsApi.reconcileAccounts(token, provider)
+      } catch {
+        // Best effort. A reconcile that fails must not stop the list from rendering -
+        // the accounts already on file are still worth showing.
+      }
       setAccounts(await integrationsApi.getAccounts(token, provider))
       setError('')
     } catch {
@@ -101,13 +126,18 @@ export function ProviderAccounts({ provider, getToken, onAddAccount, refreshKey 
         <button
           type="button"
           onClick={onAddAccount}
-          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-[12px] font-medium text-gray-600 transition hover:bg-gray-50"
+          disabled={connecting}
+          className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2.5 py-1 text-[12px] font-medium text-gray-600 transition hover:bg-gray-50 disabled:opacity-60"
         >
-          <Plus size={13} /> Add another
+          {connecting
+            ? <><Loader2 size={13} className="animate-spin" /> Opening sign-in…</>
+            : <><Plus size={13} /> Add another</>}
         </button>
       </div>
 
-      {error && <p className="mb-2 text-[12px] text-red-600">{error}</p>}
+      {(error || connectError) && (
+        <p className="mb-2 text-[12px] text-red-600">{error || connectError}</p>
+      )}
 
       <div className="space-y-2">
         {accounts.map(account => (

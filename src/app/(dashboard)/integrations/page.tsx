@@ -299,6 +299,8 @@ export default function IntegrationsPage() {
                     provider={selected.id}
                     getToken={getToken}
                     refreshKey={accountsKey}
+                    connecting={connecting === selected.id}
+                    error={errors[selected.id]}
                     onAddAccount={() => connect(selected.id, selected.pipedream_app)}
                   />
                 </div>
