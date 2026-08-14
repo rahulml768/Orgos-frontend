@@ -1,5 +1,6 @@
 'use client'
 
+import axios from 'axios'
 import { createFrontendClient } from '@pipedream/sdk/browser'
 import { integrationsApi } from '@/lib/api/integrations.api'
 
@@ -52,7 +53,10 @@ export async function startConnect(opts: {
 
   if (started.backend === 'composio') {
     if (!started.redirect_url || !started.connection_id) {
-      return { status: 'failed', provider, error: 'Could not start that connection.' }
+      return {
+        status: 'failed', provider,
+        error: 'The sign-in link did not come back - try again in a moment.',
+      }
     }
     try {
       await integrationsApi.saveConnection(authToken, {
@@ -60,8 +64,18 @@ export async function startConnect(opts: {
         account_id: started.connection_id,
         backend: 'composio',
       })
-    } catch {
-      return { status: 'failed', provider, error: 'Could not start that connection.' }
+    } catch (e) {
+      // Two different failures used to share one sentence, which made the message useless
+      // exactly when it was needed: a second Gmail was being rejected by a unique index,
+      // and all anyone could see was "could not start". Say which half failed, and say
+      // what the server said.
+      const detail = axios.isAxiosError(e)
+        ? (e.response?.data as { message?: string })?.message ?? e.message
+        : e instanceof Error ? e.message : ''
+      return {
+        status: 'failed', provider,
+        error: `Could not save the connection${detail ? ` - ${detail}` : ''}`,
+      }
     }
     // Full navigation, not a new tab: pop-up blockers eat the tab silently, and a
     // blocked pop-up looks exactly like a button that does nothing.
