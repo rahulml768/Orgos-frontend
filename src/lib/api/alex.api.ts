@@ -31,8 +31,33 @@ export interface AlexQuestion {
   asked_on: string[]
 }
 
+/**
+ * Somebody outside the company who wrote and has had no reply.
+ *
+ * The opposite direction from AlexQuestion: that is Alex waiting on the founder, this is a
+ * client, colleague or supplier waiting on the company. The context travels with the row on
+ * purpose - a name and a number sends the founder to the mailbox to work out who this is,
+ * which is the errand the page exists to remove.
+ */
+export interface AlexPersonWaiting {
+  thread_id: string
+  who: string
+  address: string
+  subject: string
+  days_waiting: number
+  last_message_at: string
+  /** Every address this one person writes from - tools mint a new one per message. */
+  emails?: string[]
+  /** What they are connected to, from their own emails. */
+  works_on?: { relation: string; what: string }[]
+  /** Promises made on this thread that nothing has closed. */
+  open_promises?: string[]
+}
+
 export interface AlexInbox {
   waiting_on_you: AlexQuestion[]
+  /** Optional: absent on a workspace with no mailbox connected. */
+  people_waiting?: AlexPersonWaiting[]
   items: AlexItem[]
 }
 

@@ -72,11 +72,33 @@ const WORKS_WITH: { name: string; mark: React.ReactNode }[] = [
   { name: 'X', mark: <XMark /> },
 ]
 
-const PROOF = [
-  { big: '0', t: 'invented figures - every number is traced to a real source, or flagged for you to fill' },
-  { big: '24/7', t: 'always on - no sick days, no holidays, no context switches' },
-  { big: '100%', t: 'human oversight on every sensitive action via approval flows' },
-]
+/**
+ * One thing Alex noticed, shown the way it actually appears in the product.
+ *
+ * REPLACED THREE NUMBERS - "0 invented figures", "24/7 always on", "100% human oversight".
+ * Every one was a claim, and every competitor's page carries the same three; a visitor has
+ * read them before arriving and skips the row. This is the one thing the page can show that
+ * they cannot: not that the product remembers, but a specific thing it remembered.
+ *
+ * INVENTED PEOPLE, DELIBERATELY. The real version of this card is built from a customer's
+ * own mail - their name, their project, how long they have been waiting. None of that
+ * belongs on a public page, and a screenshot of it would be worse. The shape is real; the
+ * names are not.
+ *
+ * The caption says what happened and not how. "Nobody typed any of this in" is the question
+ * a visitor should leave with - explaining the mechanism here answers it for them, and an
+ * answered question is one they stop carrying to the demo.
+ */
+const NOTICED = {
+  who: 'Daniel Osei',
+  waiting: '3d',
+  subject: 'Wheel finder: any update on the vehicle search?',
+  knows: [
+    'Web build — Northgate Motors',
+    'asked about vehicle search, brand filter',
+  ],
+  receipt: 'from Daniel Osei · 12 Aug',
+}
 
 const COMPARE = [
   ['Memory', 'Per session', 'Permanent'],
@@ -128,7 +150,7 @@ export function HomeClient() {
               <span className="a-ping" style={{ position: 'absolute', inset: 0, background: '#22C55E', borderRadius: '50%' }} />
               <span style={{ position: 'relative', display: 'block', width: 8, height: 8, background: '#22C55E', borderRadius: '50%' }} />
             </span>
-            <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.4)', letterSpacing: '.5px', textTransform: 'uppercase' }}>Live activity</span>
+            <span style={{ fontSize: 10.5, fontWeight: 700, color: 'rgba(255,255,255,.35)', letterSpacing: '.5px', textTransform: 'uppercase' }}>Live activity</span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
             {/* A human line sits in the same feed on purpose - the loop is people AND AI,
@@ -145,13 +167,13 @@ export function HomeClient() {
         {/* floating stat card */}
         <div className="hero-float a-floatR" style={{ position: 'absolute', bottom: 160, right: 80, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 14, padding: '16px 22px', backdropFilter: 'blur(12px)' }}>
           <p style={{ fontSize: 28, fontWeight: 800, color: '#fff', letterSpacing: '-1px', margin: '0 0 2px' }}>24/7</p>
-          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.3)', margin: 0 }}>your team, always on</p>
+          <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.45)', margin: 0 }}>your team, always on</p>
         </div>
 
         <div style={{ maxWidth: 1260, margin: '0 auto', width: '100%', position: 'relative', zIndex: 1 }}>
           <div className="reveal in" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 100, padding: '7px 18px', marginBottom: 20 }}>
             <div className="a-pulse" style={{ width: 6, height: 6, background: '#22C55E', borderRadius: '50%' }} />
-            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.45)', letterSpacing: '.7px', textTransform: 'uppercase' }}>Now in early access</span>
+            <span style={{ fontSize: 11.5, fontWeight: 600, color: 'rgba(255,255,255,.5)', letterSpacing: '.7px', textTransform: 'uppercase' }}>Now in early access</span>
           </div>
 
           <div className="reveal in" style={{ marginBottom: 40 }}>
@@ -159,7 +181,7 @@ export function HomeClient() {
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#8B5CF6" strokeWidth="1.3" /><circle cx="5" cy="7" r="1.5" fill="#8B5CF6" /><circle cx="11" cy="7" r="1.5" fill="#8B5CF6" /><path d="M5 10.5c.8 1.2 5.2 1.2 6 0" stroke="#8B5CF6" strokeWidth="1.2" strokeLinecap="round" /></svg>
               <span style={{ fontSize: 13, fontWeight: 600, color: 'rgba(139,92,246,.9)', letterSpacing: '-.1px' }}>AI + Human · Together. Orchestrated. Automated.</span>
               <div className="hero-tagline-sep" style={{ width: 1, height: 14, background: 'rgba(139,92,246,.2)' }} />
-              <span className="hero-tagline-sub" style={{ fontSize: 12, color: 'rgba(255,255,255,.3)' }}>The OS your company actually runs on</span>
+              <span className="hero-tagline-sub" style={{ fontSize: 12, color: 'rgba(255,255,255,.45)' }}>The OS your company actually runs on</span>
             </div>
           </div>
 
@@ -174,12 +196,12 @@ export function HomeClient() {
               word of which is clear only to someone who already built this. A founder
               landing cold cannot tell it apart from a chatbot, from Zapier, from an ATS.
               Naming the actual jobs answers "what is this" before they scroll. */}
-          <p className="reveal reveal-d2 in" style={{ fontSize: 20, color: 'rgba(255,255,255,.42)', lineHeight: 1.65, maxWidth: 580, margin: '0 0 22px', fontWeight: 400 }}>
+          <p className="reveal reveal-d2 in" style={{ fontSize: 20, color: 'rgba(255,255,255,.35)', lineHeight: 1.65, maxWidth: 580, margin: '0 0 22px', fontWeight: 400 }}>
             Zavorik AI staffs your company with <strong style={{ color: '#fff', fontWeight: 600 }}>AI employees</strong> who
             write your content, run your SEO, screen your candidates and report back every
             week - working alongside your people, not instead of them.
           </p>
-          <p className="reveal reveal-d2 in" style={{ fontSize: 15, color: 'rgba(255,255,255,.28)', lineHeight: 1.7, maxWidth: 560, margin: '0 0 46px' }}>
+          <p className="reveal reveal-d2 in" style={{ fontSize: 15, color: 'rgba(255,255,255,.42)', lineHeight: 1.7, maxWidth: 560, margin: '0 0 46px' }}>
             Not a chatbot and not a workflow builder. You hire a department, connect your
             tools, and it runs - with your sign-off on anything that matters.
           </p>
@@ -578,13 +600,43 @@ export function HomeClient() {
             </div>
           </div>
 
-          <div className="proof-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14 }}>
-            {PROOF.map((p, i) => (
-              <div key={p.big} className={`reveal ${i ? `reveal-d${i}` : ''}`} style={{ background: 'rgba(255,255,255,.025)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 16, padding: 28, textAlign: 'center' }}>
-                <div style={{ fontSize: 44, fontWeight: 800, color: '#fff', letterSpacing: '-2px', marginBottom: 8 }}>{p.big}</div>
-                <p style={{ fontSize: 14, color: 'rgba(255,255,255,.35)', margin: 0, lineHeight: 1.6 }}>{p.t}</p>
+          {/* Centred and narrow: it is one thing, and three columns of anything reads as a
+              feature grid to be scanned rather than a single moment to be read. */}
+          <div className="reveal" style={{ maxWidth: 560, margin: '0 auto' }}>
+            <div style={{ background: 'rgba(255,255,255,.025)', border: '1px solid rgba(255,255,255,.07)', borderRadius: 16, padding: 24 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.05em', textTransform: 'uppercase', color: '#A78BFA' }}>
+                  Waiting on a reply
+                </span>
+                <span style={{ fontSize: 11, fontWeight: 600, color: '#FCA5A5', background: 'rgba(239,68,68,.12)', borderRadius: 999, padding: '2px 8px' }}>
+                  {NOTICED.waiting}
+                </span>
               </div>
-            ))}
+
+              <p style={{ fontSize: 15, fontWeight: 700, color: '#fff', margin: '0 0 4px' }}>{NOTICED.who}</p>
+              <p style={{ fontSize: 13.5, color: 'rgba(255,255,255,.45)', margin: '0 0 16px', lineHeight: 1.6 }}>
+                “{NOTICED.subject}”
+              </p>
+
+              <div style={{ borderTop: '1px solid rgba(255,255,255,.07)', paddingTop: 14 }}>
+                <p style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '.06em', textTransform: 'uppercase', color: 'rgba(255,255,255,.28)', margin: '0 0 8px' }}>
+                  What Alex knows about them
+                </p>
+                {NOTICED.knows.map(k => (
+                  <p key={k} style={{ fontSize: 13, color: 'rgba(255,255,255,.6)', margin: '0 0 5px', lineHeight: 1.55 }}>· {k}</p>
+                ))}
+                {/* The receipt is the part that is hard to fake, and the reason the rest is
+                    worth believing. Small on purpose - it should read as a footnote the eye
+                    catches, not as a feature being sold. */}
+                <p style={{ fontSize: 11.5, color: 'rgba(255,255,255,.25)', margin: '10px 0 0' }}>
+                  {NOTICED.receipt}
+                </p>
+              </div>
+            </div>
+
+            <p className="reveal reveal-d1" style={{ fontSize: 15, color: 'rgba(255,255,255,.45)', textAlign: 'center', margin: '18px 0 0', lineHeight: 1.7 }}>
+              Nobody typed any of this in.
+            </p>
           </div>
         </div>
       </section>

@@ -10,9 +10,10 @@ import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
 import { pagePad, scrollPage } from '@/components/layout/responsive'
 import { QuestionCard } from './QuestionCard'
+import { PersonWaitingCard } from './PersonWaitingCard'
 import { InboxItemCard } from './InboxItemCard'
 
-const EMPTY: AlexInbox = { waiting_on_you: [], items: [] }
+const EMPTY: AlexInbox = { waiting_on_you: [], people_waiting: [], items: [] }
 
 /**
  * Everything Alex said without being asked, in one place.
@@ -110,6 +111,9 @@ export function AlexInboxClient() {
   }
 
   const { waiting_on_you: waiting, items } = inbox
+  // Optional on the wire: a workspace with no mailbox connected has none, and the section
+  // simply does not render rather than showing an empty heading.
+  const people = inbox.people_waiting ?? []
   const nothingYet = !loading && waiting.length === 0 && items.length === 0
 
   return (
@@ -171,6 +175,33 @@ export function AlexInboxClient() {
                 <QuestionCard key={q.id} question={q} onAnswer={answer} />
               ))}
             </div>
+          </section>
+        )}
+
+        {/* Below Alex's own questions and above the reading. A question Alex asked is
+            blocking HIM; this is a client whose patience is running out, which is the more
+            expensive of the two but not the one the founder can clear in a sentence. */}
+        {people.length > 0 && (
+          <section className="mb-6">
+            <div className="mb-2 flex items-baseline gap-2">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7C3AED]">
+                Waiting on a reply
+              </h2>
+              <span className="text-[11px] text-[#9CA3AF]">
+                {people.length} {people.length === 1 ? 'person' : 'people'}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {people.map(p => (
+                <PersonWaitingCard key={`${p.thread_id}-${p.address}`} person={p} />
+              ))}
+            </div>
+            {/* Stated once, under the list rather than on every card: we only see replies
+                that went out through us, and telling a founder they ignored someone they
+                answered from their phone is worse than saying nothing. */}
+            <p className="mt-2 text-[11px] text-[#9CA3AF]">
+              No reply recorded from us — mail sent outside Zavorik won’t show here.
+            </p>
           </section>
         )}
 

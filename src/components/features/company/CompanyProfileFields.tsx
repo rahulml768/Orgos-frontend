@@ -60,6 +60,8 @@ export interface CompanyProfileFormValues {
   targetMarkets: string
   goals: string
   knowledge: string
+  /** IANA zone. Decides when everything scheduled arrives - see the Alex tab. */
+  timezone: string
 }
 
 interface CompanyProfileFieldsProps {
@@ -73,6 +75,19 @@ interface CompanyProfileFieldsProps {
   errors?: ProfileFieldErrors
   /** Marks name/website/industry with a * (onboarding requires them; settings doesn't). */
   markRequired?: boolean
+  /**
+   * Which group of fields to render. Omit for all of them.
+   *
+   * Onboarding wants the whole form in one pass - somebody setting up answers everything
+   * once and leaves. Settings wants it split, because the same ten fields on one scrolling
+   * page is a wall nobody edits: the founder came to change one thing and has to find it
+   * among nine they do not care about today.
+   *
+   * A prop rather than three components, so the fields keep one definition. Two copies of
+   * "Target markets" is two places for the hint text, the placeholder and the payload key
+   * to drift, and the drift shows up as a field that silently stops saving.
+   */
+  section?: 'identity' | 'market' | 'knowledge'
 }
 
 export function CompanyProfileFields({
@@ -84,12 +99,14 @@ export function CompanyProfileFields({
   industryOptions,
   errors,
   markRequired = false,
+  section,
 }: CompanyProfileFieldsProps) {
   const err = (key: keyof ProfileFieldErrors) => errors?.[key]
+  const show = (which: 'identity' | 'market' | 'knowledge') => !section || section === which
 
   return (
     <div className="space-y-6">
-      {showName && (
+      {show('identity') && showName && (
         <div className="space-y-2">
           <label className={labelClass}>
             Company name{markRequired && <Required />}
@@ -106,6 +123,7 @@ export function CompanyProfileFields({
         </div>
       )}
 
+      {show('identity') && (
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <label className={labelClass}>
@@ -133,7 +151,9 @@ export function CompanyProfileFields({
           <FieldError message={err('companySize')} />
         </div>
       </div>
+      )}
 
+      {show('identity') && (
       <div className="space-y-2">
         <label className={labelClass}>What does your company do?</label>
         <textarea
@@ -146,8 +166,9 @@ export function CompanyProfileFields({
         />
         <FieldError message={err('about')} />
       </div>
+      )}
 
-      {industryOptions && onToggleIndustry && industries && (
+      {show('identity') && industryOptions && onToggleIndustry && industries && (
         <div className="space-y-3">
           <label className={labelClass}>
             Industry{markRequired && <Required />}
@@ -184,6 +205,7 @@ export function CompanyProfileFields({
         </div>
       )}
 
+      {show('market') && (
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <label className={labelClass}>Target audience</label>
@@ -208,7 +230,9 @@ export function CompanyProfileFields({
           <p className={hintClass}>Comma-separated</p>
         </div>
       </div>
+      )}
 
+      {show('market') && (
       <div className="space-y-2">
         <label className={labelClass}>Competitors</label>
         <input
@@ -220,7 +244,9 @@ export function CompanyProfileFields({
         />
         <p className={hintClass}>Comma-separated - helps AI teams research your market</p>
       </div>
+      )}
 
+      {show('market') && (
       <div className="space-y-2">
         <label className={labelClass}>Business goals</label>
         <input
@@ -232,7 +258,9 @@ export function CompanyProfileFields({
         />
         <p className={hintClass}>Comma-separated</p>
       </div>
+      )}
 
+      {show('knowledge') && (
       <div className="space-y-2">
         <label className={labelClass}>
           Company documents & notes
@@ -245,6 +273,7 @@ export function CompanyProfileFields({
           className={textareaClass}
         />
       </div>
+      )}
     </div>
   )
 }
@@ -257,6 +286,7 @@ export function profileToPayload(values: CompanyProfileFormValues, industries?: 
     description: values.about.trim() || undefined,
     company_size: values.companySize.trim() || undefined,
     knowledge: values.knowledge.trim() || undefined,
+    timezone: values.timezone.trim() || undefined,
     target_audience: parseTagInput(values.targetAudience),
     target_markets: parseTagInput(values.targetMarkets),
     competitors: parseTagInput(values.competitors),
@@ -272,6 +302,7 @@ export function profileFromApi(
     description?: string
     company_size?: string
     knowledge?: string
+    timezone?: string
     target_audience?: string[]
     target_markets?: string[]
     competitors?: string[]
@@ -288,5 +319,6 @@ export function profileFromApi(
     targetMarkets: formatTagInput(profile.target_markets),
     goals: formatTagInput(profile.goals),
     knowledge: profile.knowledge ?? '',
+    timezone: profile.timezone ?? '',
   }
 }

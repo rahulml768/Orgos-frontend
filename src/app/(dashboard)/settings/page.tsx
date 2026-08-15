@@ -14,6 +14,7 @@ import { Settings, Loader2, Check } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
 import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
+import { TimezoneField } from '@/components/features/company/TimezoneField'
 
 const EMPTY: CompanyProfileFormValues = {
   companyName: '',
@@ -25,7 +26,29 @@ const EMPTY: CompanyProfileFormValues = {
   targetMarkets: '',
   goals: '',
   knowledge: '',
+  timezone: '',
 }
+
+/**
+ * Four tabs rather than one scrolling page.
+ *
+ * Everything here used to sit on one column: a phone number, the unprompted-mail switches,
+ * and ten company fields. A founder arriving to change one thing had to scroll past nine
+ * they were not thinking about, and the page read as a form to be completed rather than a
+ * place to adjust something - which is how a settings screen stops being visited.
+ *
+ * Grouped by WHOSE question each field answers, not by which table it lives in:
+ *   Company / Market / Knowledge  - facts the agents read when they work
+ *   Alex                          - what reaches the founder, and when
+ */
+const TABS = [
+  { id: 'company', label: 'Company' },
+  { id: 'market', label: 'Market' },
+  { id: 'knowledge', label: 'Knowledge' },
+  { id: 'alex', label: 'Alex' },
+] as const
+
+type TabId = (typeof TABS)[number]['id']
 
 function apiErrorMessage(err: unknown, fallback: string): string {
   const data = (err as { response?: { data?: { message?: string } } })?.response?.data
@@ -36,6 +59,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
 export default function SettingsPage() {
   const { accessToken } = useAuthToken()
   const { activeWorkspace, setActiveWorkspace } = useAuthStore()
+  const [tab, setTab] = useState<TabId>('company')
   const [values, setValues] = useState<CompanyProfileFormValues>(EMPTY)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -74,10 +98,15 @@ export default function SettingsPage() {
     setSaved(false)
   }
 
+  // One save for the whole profile, from whichever tab is open. The alternative - a save
+  // per tab - looks tidier and loses edits: a founder who changes the timezone, switches to
+  // Market, and saves there would silently discard the timezone, because the payload is
+  // built from one state object either way.
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!values.companyName.trim()) {
       setError('Company name is required.')
+      setTab('company')
       return
     }
     if (!accessToken) {
@@ -102,11 +131,9 @@ export default function SettingsPage() {
     }
   }
 
-
-
   return (
     <div className={`${scrollPage} bg-gray-50/40`}>
-      <div className="border-b border-gray-100 bg-white px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
+      <div className="border-b border-gray-100 bg-white px-4 pt-4 sm:px-6 lg:px-8 lg:pt-5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100">
             <Settings size={18} className="text-gray-700" />
@@ -114,32 +141,30 @@ export default function SettingsPage() {
           <div>
             <h1 className="text-xl font-bold text-gray-900">Settings</h1>
             <p className="mt-0.5 text-sm text-gray-500">
-              Update your company profile - AI teams use this for research, content, and strategy
+              What your AI team knows, and what reaches you
             </p>
           </div>
         </div>
+
+        <div className="mt-4 flex gap-6 overflow-x-auto">
+          {TABS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`shrink-0 border-b-2 pb-3 text-sm font-medium transition ${
+                tab === id
+                  ? 'border-gray-900 text-gray-900'
+                  : 'border-transparent text-gray-500 hover:text-gray-700'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Full width, matching Dashboard and Hiring. This was max-w-2xl (672px), which on a
-          normal monitor left the page as a narrow column in a sea of grey while every other
-          dashboard page ran wide - it read as an unfinished screen rather than a deliberate
-          form. Capped rather than truly 100%: at 2560px an unbounded form stretches its
-          inputs across the whole display, which is worse than too narrow. */}
       <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* Above the company form on purpose: this is about YOU, and it is the one setting
-            without which a whole channel silently does nothing. It saves on its own, so a
-            half-filled company form never blocks linking a phone. */}
-        <div className="mb-6">
-          <ReachAlexCard />
-        </div>
-
-        {/* What Alex sends without asking, and the switch to stop it. Above the company
-            form for the same reason as the phone number: it is about the founder's own
-            control, and it is the one page that answers "what goes out without me?". */}
-        <div className="mb-6">
-          <PlaybooksCard />
-        </div>
-
         {loading ? (
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Loader2 size={16} className="animate-spin" />
@@ -147,14 +172,36 @@ export default function SettingsPage() {
           </div>
         ) : (
           <form onSubmit={handleSave} className="space-y-6">
-            <CompanyProfileFields values={values} onChange={onChange} />
+            {tab === 'company' && (
+              <CompanyProfileFields values={values} onChange={onChange} section="identity" />
+            )}
+            {tab === 'market' && (
+              <CompanyProfileFields values={values} onChange={onChange} section="market" />
+            )}
+            {tab === 'knowledge' && (
+              <CompanyProfileFields values={values} onChange={onChange} section="knowledge" />
+            )}
+
+            {tab === 'alex' && (
+              <div className="space-y-6">
+                {/* These two save themselves, so they sit above the timezone rather than
+                    inside the form's save button - linking a phone must never wait on a
+                    company field somebody has half-edited on another tab. */}
+                <ReachAlexCard />
+                <PlaybooksCard />
+                <TimezoneField
+                  value={values.timezone}
+                  onChange={zone => onChange('timezone', zone)}
+                />
+              </div>
+            )}
 
             {error && <p className="text-sm text-red-500">{error}</p>}
 
             {saved && (
               <div className="flex items-center gap-2 rounded-xl border border-green-100 bg-green-50 px-4 py-3 text-sm text-green-700">
                 <Check size={16} />
-                Profile saved
+                Saved
               </div>
             )}
 
@@ -174,14 +221,6 @@ export default function SettingsPage() {
             </button>
           </form>
         )}
-
-        {/* The Agent guardrails form lived here and was removed from the UI on request:
-            eight numeric limits and two toggles that no user had touched, on a page whose
-            job is the company profile. Every field still exists and is still enforced -
-            DEFAULT_GUARDRAILS in guardrail_service.py holds the values, and
-            PATCH /company/guardrails still sets them - so nothing changed about behaviour,
-            only about what a founder is asked to reason about on first sign-up. Restore this
-            block from git history if the settings ever need a power-user section. */}
       </div>
     </div>
   )

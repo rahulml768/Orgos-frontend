@@ -179,6 +179,10 @@ export default function OnboardingPage() {
     targetMarkets: '',
     goals: '',
     knowledge: '',
+    // Left blank here and filled by `createCompany` from the browser. Not a field on this
+    // form on purpose: somebody signing up has no reason to know a timezone is needed, and
+    // asking would trade a certain answer for one more thing to skip.
+    timezone: '',
   })
   const [industries, setIndustries] = useState<string[]>([])
 
