@@ -23,6 +23,12 @@ import { integrationsApi } from '@/lib/api/integrations.api'
  *   OAuth somebody abandons is harmless, because an account that never went ACTIVE fails
  *   loudly on first use rather than pretending to work.
  */
+/** Provider id -> the path segment of our own authorize endpoint. */
+const OWN_OAUTH: Record<string, string> = {
+  google_calendar: 'google-calendar',
+  google_ads: 'google-ads',
+}
+
 export type ConnectOutcome =
   | { status: 'connected'; provider: string }
   | { status: 'redirecting'; provider: string }
@@ -48,6 +54,25 @@ export async function startConnect(opts: {
     typeof window === 'undefined'
       ? ''
       : window.location.pathname + window.location.search
+
+  // OURS, not the integrations backend's. These two hold their own Google client - a Meet
+  // link only exists if conferenceData goes in the same request as the event, and the Ads
+  // API is not served by the connector platform at all. They sit in the same catalogue as
+  // everything else, so without this the connect button opened a Pipedream modal for an
+  // account that would never be created, and a founder who completed it had connected
+  // nothing.
+  const ownPath = OWN_OAUTH[provider] ?? OWN_OAUTH[app]
+  if (ownPath) {
+    const url = await integrationsApi.getOwnAuthorizeUrl(authToken, ownPath)
+    if (!url) {
+      return {
+        status: 'failed', provider,
+        error: 'This one is not configured on the server yet.',
+      }
+    }
+    if (typeof window !== 'undefined') window.location.href = url
+    return { status: 'redirecting', provider }
+  }
 
   const started = await integrationsApi.getConnectToken(authToken, app, returnTo)
 

@@ -36,6 +36,12 @@ const STYLES: Record<string, KindStyle> = {
     pill: 'bg-[#ECFDF5] text-[#047857]',
     dot: 'bg-[#10B981]',
   },
+  mailbox_first_read: {
+    label: 'First read',
+    blurb: 'What Alex found the first time she read your mailbox',
+    pill: 'bg-[#EFF6FF] text-[#1D4ED8]',
+    dot: 'bg-[#3B82F6]',
+  },
   campaign_alert: {
     label: 'Campaign alert',
     blurb: 'Something is spending and Alex stopped it',

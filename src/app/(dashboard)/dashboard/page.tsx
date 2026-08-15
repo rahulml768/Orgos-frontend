@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { dashboardApi } from '@/lib/api/dashboard.api'
 import { briefingsApi, type Briefing } from '@/lib/api/briefings.api'
 import { proactiveApi } from '@/lib/api/proactive.api'
+import { alexApi, type AlexPersonWaiting } from '@/lib/api/alex.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { metricsApi, type BudgetStatus } from '@/lib/api/metrics.api'
 import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
@@ -87,6 +88,21 @@ export default function DashboardPage() {
   // The full check-in / daily briefing now lives in a popup, opened from the
   // compact Alex strip - so the digest never dominates the dashboard.
   const [briefingOpen, setBriefingOpen] = useState(false)
+  /**
+   * WHO IS WAITING, on the first screen after login.
+   *
+   * The strip led with the first line of the latest check-in, which is whatever Alex
+   * happened to write that morning - true, and the same shape every day. A person who
+   * has been waiting five days is not that: it names someone, it has a number that
+   * grows, and it is the one thing here the founder can end in a minute.
+   *
+   * The digest is still one tap away and still holds everything else. This only takes
+   * the headline, and only when there IS someone waiting.
+   */
+  const [waiting, setWaiting] = useState<AlexPersonWaiting[]>([])
+  // The oldest one only. A list belongs on Alex's page; the strip is one line, and three
+  // names in it would be a list rendered badly.
+  const longestWait = waiting[0] ?? null
 
   // Memoised because it re-parses the whole digest, and this renders on every dashboard
   // tick - the strip is above a page that polls.
@@ -180,6 +196,26 @@ export default function DashboardPage() {
     // Cached briefing → just refresh the latest quietly; don't auto-generate an
     // expensive new one on every visit.
     void loadBriefing(!getPageCache(CK_BRIEF))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSignedIn, getToken])
+
+  // Separate from the briefing on purpose: this is cheap, it is the headline, and it must
+  // not wait on a check-in that may still be generating.
+  useEffect(() => {
+    if (!isSignedIn) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const token = await getToken()
+        if (!token) return
+        const inbox = await alexApi.getInbox(token)
+        if (!cancelled) setWaiting(inbox.people_waiting ?? [])
+      } catch {
+        // Silent: a dashboard that shouts because one strip could not load is worse than
+        // one that quietly shows the check-in it already has.
+      }
+    })()
+    return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn, getToken])
 
@@ -456,9 +492,14 @@ export default function DashboardPage() {
                     showed the first line of the digest, so a morning that needed nothing
                     and one holding two decisions looked identical - and if every check-in
                     looks equally urgent, none of them do. */}
-                {!proactiveRunning && briefing && needsYou > 0 && (
+                {/* Shown when EITHER source has something, not only when a briefing does.
+                    Gated on `briefing` alone, a workspace with four people waiting and no
+                    check-in yet showed no badge at all - the quietest possible signal for
+                    the loudest thing on the page. */}
+                {!proactiveRunning && (needsYou > 0 || waiting.length > 0) && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#7C3AED] to-[#8B5CF6] px-2 py-0.5 text-[10.5px] font-bold text-white shadow-[0_1px_4px_rgba(124,58,237,0.35)]">
-                    {needsYou} need{needsYou === 1 ? 's' : ''} you
+                    {needsYou + waiting.length} need
+                    {needsYou + waiting.length === 1 ? 's' : ''} you
                   </span>
                 )}
               </div>
@@ -472,9 +513,16 @@ export default function DashboardPage() {
               >
                 {proactiveRunning
                   ? (proactiveNote || 'Checking the company…')
-                  : briefing
-                    ? briefingPreview(briefing.content)
-                    : 'Your Chief of Staff checks the company on his own and flags what needs you.'}
+                  : longestWait
+                    // Named, and with the number that grows. "Adam has been waiting 3 days"
+                    // is a sentence someone acts on; a check-in's opening line is one they
+                    // scroll past, however well written.
+                    ? `${longestWait.who || longestWait.address} has been waiting `
+                      + `${longestWait.days_waiting} day${longestWait.days_waiting === 1 ? '' : 's'}`
+                      + `${longestWait.subject ? ` - "${longestWait.subject}"` : ''}`
+                    : briefing
+                      ? briefingPreview(briefing.content)
+                      : 'Your Chief of Staff checks the company on his own and flags what needs you.'}
               </button>
             </div>
           </div>

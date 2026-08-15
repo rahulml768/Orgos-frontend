@@ -82,6 +82,22 @@ export interface Integration {
 }
 
 export const integrationsApi = {
+  /**
+   * Start an OAuth we run ourselves, and get the URL to send the browser to.
+   *
+   * A few providers are not on the integrations backend at all - Google Calendar and
+   * Google Ads hold their own client, because the things they have to do (a Meet link
+   * minted in the same request as the event; the Ads API at all) are not expressible
+   * through a prebuilt connector. They still appear in the same catalogue, so the connect
+   * button has to know which door to open.
+   */
+  getOwnAuthorizeUrl: async (token: string, path: string): Promise<string> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<{ authorize_url?: string }>>(
+      `/integrations/${path}/authorize`)
+    return res.data.data?.authorize_url ?? ''
+  },
+
   getConnectToken: async (
     token: string,
     provider: string,
