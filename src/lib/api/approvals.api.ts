@@ -10,6 +10,25 @@ export const approvalsApi = {
     return res.data.data
   },
 
+  /**
+   * Change what is being approved, without deciding it.
+   *
+   * `body` is the founder's own text and goes out verbatim. `instruction` describes the
+   * change in words and is redrafted - which is what Slack and WhatsApp can send, and what
+   * someone on a phone will actually type. The approval stays pending either way.
+   */
+  revise: async (
+    token: string,
+    approvalId: string,
+    change: { body?: string; instruction?: string },
+  ): Promise<Approval | null> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<Approval | null>>(
+      `/approvals/${approvalId}/revise`, change,
+    )
+    return res.data.data ?? null
+  },
+
   review: async (
     token: string,
     approvalId: string,
