@@ -23,6 +23,27 @@ export interface ConnectTokenResponse {
   expires_at?: string | null
 }
 
+/**
+ * One connected account of a provider.
+ *
+ * A founder can have two Gmails on one workspace - a personal one and the shared mailbox
+ * customers write to - and telling them apart is not cosmetic: the address a reply leaves
+ * from is chosen per account, so a screen that shows only "Gmail: connected" cannot say
+ * which mailbox anything is about to happen from.
+ *
+ * `connection_id` is deliberately absent. It is a credential handle and has no business in
+ * a browser.
+ */
+export interface ProviderAccount {
+  account_ref: string
+  /** The address the account signs in as - the only name a founder recognises. */
+  label: string
+  /** Everything it can send as, including verified Gmail send-as aliases. */
+  addresses: string[]
+  is_primary: boolean
+  status?: string
+}
+
 export interface IntegrationConfig {
   pipedream_external_user_id?: string
   action_permissions?: Record<string, ActionPermission>
@@ -107,10 +128,62 @@ export const integrationsApi = {
     return res.data.data
   },
 
-  disconnect: async (token: string, provider: string): Promise<Integration | null> => {
+  /**
+   * Finish connections whose sign-in completed after they were saved.
+   *
+   * Composio's flow leaves the page, so the row is written before anyone has signed in -
+   * at which point the account cannot say which Google account it is. This asks again,
+   * and the moment to ask is when the founder lands back here.
+   */
+  reconcileAccounts: async (token: string, provider: string): Promise<number> => {
     const client = createApiClient(token)
-    const res = await client.delete<ApiResponse<Integration>>(`/integrations/${encodeURIComponent(provider)}`)
+    const res = await client.post<ApiResponse<{ identified: number }>>(
+      `/integrations/${encodeURIComponent(provider)}/reconcile`,
+    )
+    return res.data.data?.identified ?? 0
+  },
+
+  /** Every account connected for one provider, primary first. */
+  getAccounts: async (token: string, provider: string): Promise<ProviderAccount[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<ProviderAccount[]>>(
+      `/integrations/${encodeURIComponent(provider)}/accounts`,
+    )
+    return res.data.data ?? []
+  },
+
+  /**
+   * Disconnect one account, or the whole provider when none is named.
+   *
+   * `accountRef` is optional because every caller written before a provider could have two
+   * accounts means "disconnect Gmail" and means all of it. Passing it is what a screen
+   * showing two must do - the default would take down a mailbox the founder never touched.
+   */
+  disconnect: async (
+    token: string,
+    provider: string,
+    accountRef?: string,
+  ): Promise<Integration | null> => {
+    const client = createApiClient(token)
+    const query = accountRef ? `?account_ref=${encodeURIComponent(accountRef)}` : ''
+    const res = await client.delete<ApiResponse<Integration>>(
+      `/integrations/${encodeURIComponent(provider)}${query}`,
+    )
     return res.data.data ?? null
+  },
+
+  /** Move the default - what every caller that does not name an account will now use. */
+  setPrimaryAccount: async (
+    token: string,
+    provider: string,
+    accountRef: string,
+  ): Promise<boolean> => {
+    const client = createApiClient(token)
+    const res = await client.put<ApiResponse<{ moved: boolean }>>(
+      `/integrations/${encodeURIComponent(provider)}/primary`,
+      { account_ref: accountRef },
+    )
+    return Boolean(res.data.data?.moved)
   },
 
   updatePermissions: async (

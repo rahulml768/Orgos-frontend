@@ -13,6 +13,7 @@ import {
 } from '@/lib/api/integrations.api'
 import type { ActionPermission } from '@/lib/integrations/catalog'
 import { catalogIdForProvider, connectedCatalogIds } from '@/lib/integrations/providers'
+import { ProviderAccounts } from '@/components/features/integrations/ProviderAccounts'
 import { useIntegrationPermissionsStore } from '@/stores/integration-permissions.store'
 import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
@@ -54,6 +55,14 @@ export default function IntegrationsPage() {
     connectedProviders,
     setConnectedProviders,
   )
+
+  // Adding a SECOND account of a provider changes nothing the page already watches - the
+  // provider was connected before and still is - so the account list would keep showing
+  // one until a reload. This re-reads it when a connect finishes.
+  const [accountsKey, setAccountsKey] = useState(0)
+  useEffect(() => {
+    if (!connecting) setAccountsKey(k => k + 1)
+  }, [connecting])
 
   const getPermission = useIntegrationPermissionsStore(s => s.getPermission)
   const setPermission = useIntegrationPermissionsStore(s => s.setPermission)
@@ -280,6 +289,22 @@ export default function IntegrationsPage() {
                 onConnect={() => connect(selected.id, selected.pipedream_app)}
                 onDisconnect={() => disconnect(selected.id, selected.pipedream_app)}
               />
+
+              {/* A provider can hold more than one account - a personal Gmail and the
+                  shared mailbox customers write to. "Connected" alone cannot say which of
+                  them Alex sends from, and that is the thing worth knowing. */}
+              {isConnected && tab === 'connectors' && (
+                <div className="border-b border-gray-100 px-4 py-4 sm:px-6 lg:px-8">
+                  <ProviderAccounts
+                    provider={selected.id}
+                    getToken={getToken}
+                    refreshKey={accountsKey}
+                    connecting={connecting === selected.id}
+                    error={errors[selected.id]}
+                    onAddAccount={() => connect(selected.id, selected.pipedream_app)}
+                  />
+                </div>
+              )}
 
               <div className="border-b border-gray-100 px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
                 <div className="flex items-center justify-between gap-4">
