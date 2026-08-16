@@ -44,10 +44,22 @@ type Props = {
   busy?: boolean
   onReject: () => void
   onApprove: (edit: InboundReplyEdit) => void
+  /**
+   * Keep the edit without sending it.
+   *
+   * The card has always been editable, but the only way OUT of it was Send - so a founder
+   * who fixed a line and wanted a second look before it went to a customer had to either
+   * send it or lose the change. Slack and WhatsApp both grew an Edit that saves and leaves
+   * the approval open; the app, where the whole text is actually editable, had no way to
+   * do the same thing.
+   *
+   * Optional so a caller that has not wired it simply does not offer it.
+   */
+  onSave?: (edit: InboundReplyEdit) => Promise<void> | void
 }
 
 export function InboundReplyApprovalCard({
-  approval, compact = false, busy = false, onReject, onApprove,
+  approval, compact = false, busy = false, onReject, onApprove, onSave,
 }: Props) {
   const p = approval.payload ?? {}
   const to = str(p.to)
@@ -58,6 +70,10 @@ export function InboundReplyApprovalCard({
 
   const [subject, setSubject] = useState(str(p.subject))
   const [body, setBody] = useState(str(p.body))
+  const [saving, setSaving] = useState(false)
+  // Cleared as soon as they type again: "Saved" over text that has changed since is a
+  // reassurance about a version that no longer exists.
+  const [saved, setSaved] = useState(false)
   const [showOriginal, setShowOriginal] = useState(!compact)
 
   // The draft can be rewritten underneath an open card - a re-draft after the founder
@@ -140,7 +156,7 @@ export function InboundReplyApprovalCard({
         <input
           value={subject}
           disabled={busy}
-          onChange={e => setSubject(e.target.value)}
+          onChange={e => { setSubject(e.target.value); setSaved(false) }}
           className="w-full rounded-md border border-[#e6e9ef] bg-white px-2 py-1.5 text-[12px] text-[#323338] outline-none focus:border-[#c5cad3] disabled:opacity-60"
         />
       </label>
@@ -150,14 +166,16 @@ export function InboundReplyApprovalCard({
           value={body}
           rows={compact ? 5 : 8}
           disabled={busy}
-          onChange={e => setBody(e.target.value)}
+          onChange={e => { setBody(e.target.value); setSaved(false) }}
           className="w-full resize-y rounded-md border border-[#e6e9ef] bg-white px-2 py-1.5 text-[12.5px] leading-relaxed text-[#323338] outline-none focus:border-[#c5cad3] disabled:opacity-60"
         />
       </label>
 
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-[10.5px] text-[#9CA3AF]">
-          {edited ? 'Your edits are what gets sent.' : 'Sending cannot be undone.'}
+          {saved
+            ? 'Saved. Still waiting on you.'
+            : edited ? 'Your edits are what gets sent.' : 'Sending cannot be undone.'}
         </p>
       </div>
 
@@ -172,6 +190,29 @@ export function InboundReplyApprovalCard({
         >
           Don&apos;t send
         </button>
+        {/* Only once something has changed. A permanently-visible Save on an unedited draft
+            is a third button competing with the two that matter, for an action that would
+            do nothing. */}
+        {onSave && edited && (
+          <button
+            type="button"
+            disabled={busy || saving || !canSend}
+            onClick={async () => {
+              setSaving(true)
+              try {
+                await onSave({ subject, body })
+                setSaved(true)
+              } finally {
+                setSaving(false)
+              }
+            }}
+            className={compact
+              ? 'flex h-[30px] flex-1 items-center justify-center rounded-[7px] border border-[#e6e9ef] text-[11.5px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50'
+              : 'inline-flex items-center gap-1.5 rounded-lg border border-[#e6e9ef] px-3 py-1.5 text-sm font-medium text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-50'}
+          >
+            {saving ? 'Saving…' : 'Save, don’t send'}
+          </button>
+        )}
         <button
           type="button"
           disabled={busy || !canSend}

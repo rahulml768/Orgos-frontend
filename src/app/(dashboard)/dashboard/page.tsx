@@ -113,6 +113,18 @@ export default function DashboardPage() {
   const pollRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(() => () => { if (pollRef.current) clearTimeout(pollRef.current) }, [])
 
+  /**
+   * Keep an edited draft without sending it.
+   *
+   * The approval stays pending and the list is left alone - the row has not been decided,
+   * so removing it or marking it done would say something untrue about a customer's email.
+   */
+  const saveInboundReply = async (ap: Approval, edit: InboundReplyEdit) => {
+    const token = await getToken()
+    if (!token) return
+    await approvalsApi.revise(token, ap.id, { body: edit.body })
+  }
+
   const runProactiveCheck = async () => {
     if (proactiveRunning) return
     setProactiveRunning(true)
@@ -699,6 +711,7 @@ export default function DashboardPage() {
                       busy={approvalBusy === ap.id + 'approved' || approvalBusy === ap.id + 'rejected'}
                       onReject={() => setRejectTarget(ap)}
                       onApprove={edit => approveInboundReply(ap, edit)}
+                      onSave={edit => saveInboundReply(ap, edit)}
                     />
                   ) : isAdsCampaignApproval(ap) ? (
                     <AdsCampaignApprovalCard

@@ -52,6 +52,14 @@ export interface AlexPersonWaiting {
   works_on?: { relation: string; what: string }[]
   /** Promises made on this thread that nothing has closed. */
   open_promises?: string[]
+  /**
+   * Alex tried to draft a reply and stopped, because everything she could write amounted
+   * to "I'm checking on that". True here means the thread is not waiting on a decision -
+   * it is waiting on a fact only the founder has.
+   */
+  needs_you?: boolean
+  /** That fact, in their terms - "whether the red cell changes are complete". */
+  missing?: string | null
 }
 
 export interface AlexInbox {

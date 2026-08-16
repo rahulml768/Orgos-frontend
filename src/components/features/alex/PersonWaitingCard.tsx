@@ -54,6 +54,26 @@ export function PersonWaitingCard({ person }: { person: AlexPersonWaiting }) {
         “{person.subject || '(no subject)'}”
       </p>
 
+      {/* ALWAYS VISIBLE, never behind the toggle. This is the one row on the page that is
+          not "here is something you could read" but "here is a question only you can
+          answer" - Alex tried to reply, found the answer lives in the founder's head, and
+          stopped rather than sending a customer another "I'm checking on that". Folded
+          away it would be a question nobody is asked, which is the same as not having
+          noticed. */}
+      {person.needs_you && (
+        <div className="mt-2.5 rounded-[10px] border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2">
+          <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#B45309]">
+            Only you can answer
+          </p>
+          <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#92400E]">
+            {person.missing || 'Alex could not find anything to tell them yet.'}
+          </p>
+          <p className="mt-1 text-[11px] text-[#B45309]/80">
+            Alex has a draft ready and held it - tell her this and she&apos;ll finish it.
+          </p>
+        </div>
+      )}
+
       {hasMore && (
         <button
           type="button"
