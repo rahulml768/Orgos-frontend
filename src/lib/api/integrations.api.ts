@@ -42,6 +42,14 @@ export interface ProviderAccount {
   addresses: string[]
   is_primary: boolean
   status?: string
+  /**
+   * Whether scheduling mail from THIS mailbox goes out without asking.
+   *
+   * Here rather than in `action_permissions` because it is not one of them, and because
+   * leaving it out made the screen wrong rather than incomplete: `gmail-send-email`
+   * renders as "Ask" while a scheduling email from this account has already gone.
+   */
+  scheduling_autosend?: boolean
 }
 
 export interface IntegrationConfig {
@@ -200,6 +208,27 @@ export const integrationsApi = {
       { account_ref: accountRef },
     )
     return Boolean(res.data.data?.moved)
+  },
+
+  /**
+   * Turn scheduling's send-without-asking on or off for one mailbox.
+   *
+   * Its own call rather than a key in `permissions`: it grants one narrow behaviour on one
+   * account, and folding it in would let somebody set the whole of gmail-send-email to
+   * Allow believing they had agreed only to scheduling.
+   */
+  setSchedulingAutosend: async (
+    token: string,
+    provider: string,
+    accountRef: string,
+    enabled: boolean,
+  ): Promise<boolean> => {
+    const client = createApiClient(token)
+    const res = await client.put<ApiResponse<{ scheduling_autosend: boolean }>>(
+      `/integrations/${encodeURIComponent(provider)}/scheduling-autosend`,
+      { account_ref: accountRef, enabled },
+    )
+    return Boolean(res.data.data?.scheduling_autosend)
   },
 
   updatePermissions: async (

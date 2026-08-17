@@ -93,6 +93,27 @@ export function ProviderAccounts({
     }
   }
 
+  /**
+   * Only ever turns it OFF from here.
+   *
+   * Granting it is a decision with a reason behind it - "stop asking me about scheduling
+   * mail" - and it is made in conversation, where the reason is on the screen next to it.
+   * A checkbox on a settings page is where somebody grants it by accident. Revoking is the
+   * opposite: it has to be findable by a person who is NOT thinking about scheduling, who
+   * came here because something went out that they did not expect.
+   */
+  const stopAutosend = async (account: ProviderAccount) => {
+    setBusy(account.account_ref + 'autosend')
+    try {
+      const token = await getToken()
+      if (!token) return
+      await integrationsApi.setSchedulingAutosend(token, provider, account.account_ref, false)
+      await load()
+    } finally {
+      setBusy('')
+    }
+  }
+
   const disconnect = async (account: ProviderAccount) => {
     setBusy(account.account_ref + 'disconnect')
     try {
@@ -170,9 +191,28 @@ export function ProviderAccounts({
                     {account.status}
                   </p>
                 )}
+                {/* Said here because the actions list below cannot say it, and its
+                    silence was a lie: Send Email renders as "Ask" while a scheduling
+                    email from this mailbox has already gone. A founder reading that
+                    screen was forming a false belief about their own outbox. */}
+                {account.scheduling_autosend && (
+                  <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[11px] font-medium text-[#92400E]">
+                    Scheduling emails send without asking
+                  </p>
+                )}
               </div>
 
               <div className="flex shrink-0 items-center gap-1.5">
+                {account.scheduling_autosend && (
+                  <button
+                    type="button"
+                    disabled={!!busy}
+                    onClick={() => void stopAutosend(account)}
+                    className="rounded-lg border border-amber-300 px-2 py-1 text-[11.5px] font-medium text-amber-700 transition hover:bg-amber-50 disabled:opacity-50"
+                  >
+                    {busy === account.account_ref + 'autosend' ? '…' : 'Ask me again'}
+                  </button>
+                )}
                 {!account.is_primary && (
                   <button
                     type="button"

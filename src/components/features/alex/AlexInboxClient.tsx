@@ -12,8 +12,11 @@ import { pagePad, scrollPage } from '@/components/layout/responsive'
 import { QuestionCard } from './QuestionCard'
 import { PersonWaitingCard } from './PersonWaitingCard'
 import { InboxItemCard } from './InboxItemCard'
+import { SchedulingCard } from './SchedulingCard'
 
-const EMPTY: AlexInbox = { waiting_on_you: [], people_waiting: [], items: [] }
+const EMPTY: AlexInbox = {
+  waiting_on_you: [], people_waiting: [], scheduling: [], items: [],
+}
 
 /**
  * Everything Alex said without being asked, in one place.
@@ -114,6 +117,9 @@ export function AlexInboxClient() {
   // Optional on the wire: a workspace with no mailbox connected has none, and the section
   // simply does not render rather than showing an empty heading.
   const people = inbox.people_waiting ?? []
+  // Also optional on the wire - absent until migration 107 has run, and a workspace with
+  // nothing being arranged has none. Either way the section does not render.
+  const scheduling = inbox.scheduling ?? []
   const nothingYet = !loading && waiting.length === 0 && items.length === 0
 
   return (
@@ -201,6 +207,32 @@ export function AlexInboxClient() {
                 answered from their phone is worse than saying nothing. */}
             <p className="mt-2 text-[11px] text-[#9CA3AF]">
               No reply recorded from us — mail sent outside Zavorik won’t show here.
+            </p>
+          </section>
+        )}
+
+        {/* Last of the three "who is waiting on whom" sections, and the only one where
+            nobody is blocked: Alex asked, a stranger has not answered, and until it goes
+            quiet there is nothing to do. It sits here because a founder scanning this page
+            top-down should hit what is blocked before what is merely in flight. */}
+        {scheduling.length > 0 && (
+          <section className="mb-6">
+            <div className="mb-2 flex items-baseline gap-2">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7C3AED]">
+                Arranging
+              </h2>
+              <span className="text-[11px] text-[#9CA3AF]">
+                {scheduling.length} meeting{scheduling.length === 1 ? '' : 's'}
+              </span>
+            </div>
+            <div className="flex flex-col gap-2.5">
+              {scheduling.map(s => (
+                <SchedulingCard key={s.id} item={s} />
+              ))}
+            </div>
+            <p className="mt-2 text-[11px] text-[#9CA3AF]">
+              Alex books it himself when they pick one of these — and tells you if they
+              ask for something else.
             </p>
           </section>
         )}

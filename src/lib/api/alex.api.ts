@@ -62,10 +62,36 @@ export interface AlexPersonWaiting {
   missing?: string | null
 }
 
+/**
+ * A meeting Alex is part-way through arranging with somebody outside the company.
+ *
+ * The third direction on this page. `waiting_on_you` is Alex waiting on the founder,
+ * `people_waiting` is somebody waiting on the company, and this is Alex waiting on a
+ * stranger about a question the founder never has to think about again - unless it goes
+ * quiet, which is the whole reason it is shown.
+ */
+export interface AlexScheduling {
+  id: string
+  /** Their name if we have one, otherwise the address. */
+  contact: string
+  address: string
+  purpose: string
+  /** ISO times offered. A reply can only ever book one of these. */
+  options: string[]
+  timezone: string | null
+  duration_minutes: number
+  /** Re-offers so far. >1 means they countered at least once. */
+  round: number
+  expires_at: string
+  asked_at: string
+}
+
 export interface AlexInbox {
   waiting_on_you: AlexQuestion[]
   /** Optional: absent on a workspace with no mailbox connected. */
   people_waiting?: AlexPersonWaiting[]
+  /** Optional: absent until migration 107 has run. */
+  scheduling?: AlexScheduling[]
   items: AlexItem[]
 }
 

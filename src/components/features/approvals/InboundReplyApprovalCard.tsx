@@ -34,8 +34,21 @@ function str(v: unknown): string {
   return v == null ? '' : String(v)
 }
 
+/**
+ * The card handles two types, because they are the same object to a reader: a message
+ * drafted to somebody outside the company, waiting on a person to press send.
+ *
+ *   inbound_reply  an answer to what they wrote
+ *   chase_ack      an acknowledgment that their message has not been forgotten
+ *
+ * Rendering the second one through its own component would mean two places to change
+ * every time the send flow moves - and this card is where "Sending cannot be undone"
+ * already lives.
+ */
+const DRAFT_TYPES = new Set(['inbound_reply', 'chase_ack'])
+
 export function isInboundReplyApproval(ap: Approval): boolean {
-  return (ap.type || '').toLowerCase() === 'inbound_reply'
+  return DRAFT_TYPES.has((ap.type || '').toLowerCase())
 }
 
 type Props = {
