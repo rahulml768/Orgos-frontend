@@ -155,23 +155,31 @@ export default function LoginPage() {
             <span className="text-[11px] font-semibold uppercase tracking-[0.8px] text-white/45">AI + Human · Orchestrated</span>
           </div>
 
-          <h2 className="mb-5 text-[52px] font-extrabold leading-[1.04] tracking-[-1.8px]">
+          <h2 className="mb-5 text-[52px] font-extrabold leading-[1.12] tracking-[-1.8px]">
             <span className="block text-white">Your whole team.</span>
             {/* The second line carried the sentence and was drawn in #444, which is
                 barely above the background - the half of the headline that says what
                 this is was the half nobody could read. */}
-            <span className="block bg-gradient-to-r from-[#A78BFA] to-[#60A5FA] bg-clip-text text-transparent">
+            {/* pb-[0.12em] because the gradient is painted INTO the glyphs: nothing
+                outside the line box gets drawn, so the tail of the "g" and the "y" was
+                being sliced off. The white line above needs none of this - "team." has no
+                descender to lose. */}
+            <span className="block bg-gradient-to-r from-[#A78BFA] to-[#60A5FA] bg-clip-text pb-[0.12em] text-transparent">
               One login away.
             </span>
           </h2>
 
-          {/* Named the five departments, three of which are marked "coming soon"
-              everywhere else on the site. Someone signing in today gets Marketing and
-              HR - promising them Sales, Support and Finance at the door is a promise
-              broken thirty seconds later, on the dashboard. */}
+          {/* THIS IS A LOGIN PAGE, and the person reading it already bought the pitch -
+              they are coming back. "AI employees who write your content, run your SEO and
+              hire your team" described the product to someone who owns it, in the same
+              sentence every competitor uses, and named work three of the five departments
+              cannot do yet.
+              What is worth saying here is what happened while they were gone. It is also
+              the one claim on this page nobody else can make: the mailbox pass runs on the
+              heartbeat, so by the time they sign in it is already true. */}
           <p className="mb-11 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            AI employees who write your content, run your SEO and hire your team -
-            working alongside your people, with your sign-off on anything that matters.
+            She read your inbox while you were away - who wrote in, what they asked, and
+            how long they have been waiting. Nothing was sent without you.
           </p>
 
           {/* Integration pills */}

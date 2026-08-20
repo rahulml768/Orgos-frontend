@@ -195,13 +195,23 @@ export default function SignupPage() {
             <span className="text-[11px] font-semibold uppercase tracking-[0.8px] text-white/45">Grow faster with AI</span>
           </div>
 
-          <h2 className="mb-5 text-[48px] font-extrabold leading-[1.06] tracking-[-1.6px]">
+          <h2 className="mb-5 text-[48px] font-extrabold leading-[1.12] tracking-[-1.6px]">
             <span className="block text-white">Hire your first</span>
-            <span className="block text-[#444]">AI department today.</span>
+            {/* Was #444 - the same near-invisible grey the login page already moved off,
+                and on the same half of the sentence: the line that says what this IS. */}
+            <span className="block bg-gradient-to-r from-[#A78BFA] to-[#60A5FA] bg-clip-text pb-[0.12em] text-transparent">
+              AI department today.
+            </span>
           </h2>
 
+          {/* Named Sales and Support, which are marked "coming soon" on every other page.
+              Promising them at the door is a promise broken on the dashboard thirty
+              seconds later - the login page already dropped them for this reason.
+              What replaces it is the thing that is true on day one and hard to copy:
+              connect the mailbox and she reads it before you have finished setting up. */}
           <p className="mb-12 max-w-90 text-[15px] leading-[1.75] text-white/38">
-            Set up a complete AI organization in minutes. Marketing, Sales, Support - departments that run themselves so you can focus on growth.
+            Marketing and HR, staffed and working in minutes. Connect your inbox and she
+            reads it herself - who your clients are, what is open, who is waiting.
           </p>
           
 
