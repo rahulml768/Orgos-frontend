@@ -11,6 +11,7 @@ import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
+import { reportSignupConversion } from '@/lib/analytics/conversions'
 
 function apiErrorMessage(err: unknown, fallback: string): string {
   const data = (err as { response?: { data?: { message?: string; detail?: string; code?: string } } })?.response?.data
@@ -66,6 +67,9 @@ export default function SignupPage() {
         } as never)
       }
       if (result.access) setWorkspaceAccess(result.access)
+      // The account exists by this point. Fired here rather than on submit so a failed
+      // attempt is never counted as a signup - bidding steers by this number.
+      reportSignupConversion()
       router.push(authDestination(result, nextParam()))
     } catch (err: unknown) {
       const msg = apiErrorMessage(err, 'Something went wrong.')
