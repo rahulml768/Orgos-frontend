@@ -4,6 +4,7 @@ import type { ApiResponse } from '@/types'
 /** The kinds of thing Alex writes without being asked. */
 export type AlexItemKind =
   | 'daily'
+  | 'proactive'
   | 'campaign_alert'
   | 'meeting_prep'
   | 'meeting_followup'

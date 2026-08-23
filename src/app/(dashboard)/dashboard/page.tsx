@@ -150,7 +150,7 @@ export default function DashboardPage() {
         } catch { /* keep polling */ }
         if (tries >= 9) {
           setProactiveRunning(false)
-          setProactiveNote('Still working - the check-in will land in your briefing and inbox shortly.')
+          setProactiveNote('Still working - Alex’s update will land in your inbox shortly.')
           return
         }
         pollRef.current = setTimeout(() => void poll(), 5000)
@@ -489,9 +489,7 @@ export default function DashboardPage() {
                 <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
                 {/* What the preview line below actually is. Without it the strip reads as
                     the morning check-in whatever Alex last wrote. */}
-                {briefing?.kind && briefing.kind !== 'daily' && !proactiveRunning ? (
-                  <KindBadge kind={briefing.kind} />
-                ) : (
+                {proactiveRunning ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#8B5CF6] opacity-75" />
@@ -499,7 +497,9 @@ export default function DashboardPage() {
                     </span>
                     Working in the background
                   </span>
-                )}
+                ) : briefing?.kind ? (
+                  <KindBadge kind={briefing.kind} />
+                ) : null}
                 {/* Whether this needs the founder at all, before they open it. The strip
                     showed the first line of the digest, so a morning that needed nothing
                     and one holding two decisions looked identical - and if every check-in
@@ -547,7 +547,7 @@ export default function DashboardPage() {
               className="flex h-9 items-center justify-center gap-1.5 rounded-[10px] border border-[#e6e9ef] bg-white px-3 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-60"
             >
               <RefreshCw size={13} className={proactiveRunning ? 'animate-spin' : ''} />
-              <span className="hidden sm:inline">{proactiveRunning ? 'Checking…' : 'Run check'}</span>
+              <span className="hidden sm:inline">{proactiveRunning ? 'Checking…' : "Alex's update"}</span>
             </button>
             {/* The strip shows the latest ONE. Everything Alex has said, plus anything he
                 is still waiting on an answer for, lives on his own page. */}
@@ -807,18 +807,16 @@ export default function DashboardPage() {
                     brief written at 3pm claimed to be the morning briefing. */}
                 <div className="flex items-center gap-2">
                   <p className="text-[14px] font-bold tracking-[-0.01em] text-[#111318]">
-                    {briefing?.kind && briefing.kind !== 'daily'
-                      ? kindStyle(briefing.kind).label
-                      : 'Alex’s check-in'}
+                    {kindStyle(briefing?.kind || 'daily').label}
                   </p>
-                  {briefing?.kind && briefing.kind !== 'daily' && (
+                  {briefing?.kind && (
                     <KindBadge kind={briefing.kind} />
                   )}
                 </div>
                 <p className="truncate text-[11px] text-[#9CA3AF]">
                   {briefing?.sent_at
                     ? `Updated ${new Date(briefing.sent_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
-                    : 'Live summary - tasks, approvals, follow-ups'}
+                    : kindStyle(briefing?.kind || 'daily').blurb}
                 </p>
               </div>
               <button
@@ -862,7 +860,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <p className="py-2 text-[13px] text-[#676879]">
-                  {briefingError || 'Nothing yet today. Tap Run check on the strip and Alex will scan the company and summarize what needs you.'}
+                  {briefingError || "Nothing yet today. Tap Alex’s update on the strip and he’ll handle what he can, then tell you what still needs you."}
                 </p>
               )}
             </div>

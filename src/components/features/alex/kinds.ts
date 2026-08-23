@@ -19,10 +19,16 @@ export type KindStyle = {
 
 const STYLES: Record<string, KindStyle> = {
   daily: {
-    label: 'Check-in',
-    blurb: 'Alex’s own morning read of the company',
+    label: 'Morning briefing',
+    blurb: 'Status snapshot — calendar, overdue work, approvals, goals',
     pill: 'bg-[#F3F4F6] text-[#4B5563]',
     dot: 'bg-[#9CA3AF]',
+  },
+  proactive: {
+    label: "Alex's update",
+    blurb: 'What Alex handled this morning, and what still needs you',
+    pill: 'bg-[#F5F3FF] text-[#6D28D9]',
+    dot: 'bg-[#8B5CF6]',
   },
   meeting_prep: {
     label: 'Meeting prep',
