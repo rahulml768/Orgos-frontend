@@ -2372,8 +2372,13 @@ function Message({
   const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik AI')
   const webinarPreview = buildWebinarPreview(msg.actions)
   const workspaceId = workspaceIdFromActions(msg.actions)
-  const clarifyOptions =
-    msg.actions?.find(a => a.type === 'needs_clarification' && (a.options?.length ?? 0) > 0)?.options ?? null
+  const clarifyForm =
+    msg.actions?.find(a => a.type === 'needs_clarification' && a.form)?.form ?? null
+  // The form and the chips are the same ask in two shapes. Showing both asks twice, and
+  // a founder who taps a chip has answered one of the fields and still faces the form.
+  const clarifyOptions = clarifyForm
+    ? null
+    : msg.actions?.find(a => a.type === 'needs_clarification' && (a.options?.length ?? 0) > 0)?.options ?? null
   // Offered only after real work landed. A clarification already asks the user something,
   // so never stack both - the question wins.
   const nextStepOptions = clarifyOptions
@@ -2451,6 +2456,9 @@ function Message({
           ))}
           {!isUser && clarifyOptions && (
             <ClarifyOptions options={clarifyOptions} onQuickReply={onQuickReply} />
+          )}
+          {!isUser && clarifyForm && onQuickReply && (
+            <AskIntakeCard form={clarifyForm} onSubmit={onQuickReply} />
           )}
           {msg.pending_action && onExecute && (
             <ConfirmActionCard action={msg.pending_action} onExecute={onExecute} />
@@ -2950,6 +2958,118 @@ function SavePlaybookCard({
 }
 
 // ─── Workflow intake card ─────────────────────────────────────────────────────
+
+// What the team needs before it starts, as a short form instead of a paragraph of
+// questions. Measured: asked to set up a campaign, the assistant replied with ten
+// questions in prose - and six of them were already answered by the company profile and
+// the connected ad account. This shows those six as settled and asks only the rest.
+//
+// Submitting sends the answers as an ordinary message rather than posting to an endpoint
+// of its own. That keeps the conversation linear: what the founder chose stays readable
+// in the thread afterwards, which a silent POST would not.
+function AskIntakeCard({
+  form,
+  onSubmit,
+}: {
+  form: NonNullable<import('@/lib/api/chat.api').ActionTaken['form']>
+  onSubmit: (text: string) => void
+}) {
+  const fields = form.fields ?? []
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
+
+  const setField = (key: string, value: string) =>
+    setValues(prev => ({ ...prev, [key]: value }))
+
+  const handleSubmit = () => {
+    setError('')
+    for (const f of fields) {
+      if (f.required && !values[f.key]?.trim()) {
+        setError(`Please fill in ${f.label}`)
+        return
+      }
+    }
+    const lines = fields
+      .filter(f => values[f.key]?.trim())
+      .map(f => `${f.label}: ${values[f.key].trim()}`)
+    if (!lines.length) {
+      setError('Fill in at least one before sending')
+      return
+    }
+    setSent(true)
+    onSubmit(lines.join('\n'))
+  }
+
+  if (sent) {
+    return (
+      <div className="mt-2 flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-700">
+        <CheckCircle2 size={15} /> Sent
+      </div>
+    )
+  }
+
+  return (
+    <div className="mt-2 w-full max-w-sm rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      {(form.known?.length ?? 0) > 0 && (
+        <div className="mb-3 space-y-1 rounded-lg bg-neutral-50 px-3 py-2">
+          {form.known!.map(line => (
+            <p key={line} className="flex items-start gap-1.5 text-[11px] text-neutral-500">
+              <CheckCircle2 size={11} className="mt-0.5 shrink-0 text-neutral-400" />
+              <span>{line}</span>
+            </p>
+          ))}
+        </div>
+      )}
+      <div className="space-y-2.5">
+        {fields.map(f => (
+          <div key={f.key}>
+            <label className="mb-1 block text-[11px] font-medium text-neutral-500">
+              {f.label}{f.required ? ' *' : ''}
+            </label>
+            {f.type === 'choice' && f.options?.length ? (
+              <div className="flex flex-wrap gap-1.5">
+                {f.options.map(opt => {
+                  const active = values[f.key] === opt
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => setField(f.key, active ? '' : opt)}
+                      className={`rounded-lg border px-2.5 py-1.5 text-[12px] transition ${
+                        active
+                          ? 'border-neutral-900 bg-neutral-900 text-white'
+                          : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
+                      }`}
+                    >
+                      {opt}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              <input
+                type={f.type === 'number' ? 'number' : 'text'}
+                value={values[f.key] ?? ''}
+                onChange={e => setField(f.key, e.target.value)}
+                className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-[13px] outline-none focus:border-neutral-400"
+                placeholder={f.label}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+      {error && <p className="mt-2 text-[12px] text-red-500">{error}</p>}
+      <button
+        type="button"
+        onClick={handleSubmit}
+        className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800"
+      >
+        <Zap size={12} /> Send
+      </button>
+    </div>
+  )
+}
 
 function WorkflowIntakeCard({
   intake,

@@ -78,6 +78,23 @@ export interface ActionTaken {
   // rendered as the same tappable chips)
   question?: string
   options?: string[]
+  // needs_clarification only: the same ask shaped as a short form. `known` is what we
+  // already have and are proceeding with, shown read-only - it is what makes a
+  // three-question form read as homework done rather than questions forgotten.
+  form?: {
+    fields: Array<{
+      key: string
+      label: string
+      type: 'text' | 'choice' | 'number'
+      options?: string[]
+      required?: boolean
+      // Set by the backend on money fields. The label already carries the account's own
+      // currency by the time it arrives - this is here so the shape is honest, not so the
+      // UI has to do anything with it.
+      unit?: 'money'
+    }>
+    known?: string[]
+  }
   // visualization - canonical spec built by the backend (validated again client-side)
   viz_type?: string
   spec?: Record<string, unknown>
