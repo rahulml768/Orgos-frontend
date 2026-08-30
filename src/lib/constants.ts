@@ -10,6 +10,7 @@ export const ROUTES = {
   TASKS: '/tasks',
   WORK: '/work',
   DOCUMENTS: '/documents',
+  KNOWLEDGE: '/knowledge',
   INTEGRATIONS: '/integrations',
   SETTINGS: '/settings',
   TEAM: '/team',

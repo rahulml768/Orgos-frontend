@@ -70,6 +70,15 @@ function IconWork({ active }: { active: boolean }) {
   )
 }
 
+function IconKnowledge({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <path d="M2 2.5h4a1.5 1.5 0 011.5 1.5v7.5A1.2 1.2 0 006.4 11H2V2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+      <path d="M12 2.5H8a1.5 1.5 0 00-1.5 1.5v7.5A1.2 1.2 0 017.6 11H12V2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
 function IconDocs({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -419,6 +428,7 @@ export default function Sidebar({
   const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
   const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
+  const isKnowledge = pathname === ROUTES.KNOWLEDGE
   const isIntegrations = pathname === ROUTES.INTEGRATIONS || pathname.startsWith(ROUTES.INTEGRATIONS + '/')
   const isSettings = pathname === ROUTES.SETTINGS || pathname.startsWith(ROUTES.SETTINGS + '/')
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
@@ -532,6 +542,11 @@ export default function Sidebar({
           {showNav('documents') && (
             <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} onNavigate={onClose} />
           )}
+          {/* Sits beside Documents because it answers the neighbouring question: those are
+              the files the team produced, this is what the team UNDERSTANDS. Not behind a
+              settings screen - a founder who cannot find what the product believes about
+              them has no way to correct it. */}
+          <NavItem href={ROUTES.KNOWLEDGE} label="What Alex knows" icon={<IconKnowledge active={isKnowledge} />} onNavigate={onClose} />
           {/* Promoted out of the old "AI Operations" section, which is gone - see the note
               below the Setup group. Calendar is the one item in there people actually use, and
               a collapsed section is a place things go to be forgotten. */}

@@ -20,6 +20,8 @@ export interface ChatSessionMeta {
   employeeRole?: string
   departmentName?: string
   sessionKind?: 'alex' | 'employee'
+  /** Its last message is Alex speaking unprompted - something is sitting here for you. */
+  awaitingYou?: boolean
 }
 
 const SESSIONS_PAGE_SIZE = 20
@@ -86,6 +88,7 @@ function mapSession(s: {
   employee_role?: string
   department_name?: string
   session_kind?: 'alex' | 'employee'
+  awaiting_you?: boolean
 }, prev?: ChatSessionMeta): ChatSessionMeta {
   return {
     id: s.id,
@@ -99,6 +102,9 @@ function mapSession(s: {
     employeeRole: s.employee_role ?? prev?.employeeRole,
     departmentName: s.department_name ?? prev?.departmentName,
     sessionKind: s.session_kind ?? prev?.sessionKind ?? 'alex',
+    // Not carried over from `prev`: the server recomputes it on every page, and a stale
+    // true would leave a dot on a chat that has since been answered.
+    awaitingYou: s.awaiting_you === true,
   }
 }
 

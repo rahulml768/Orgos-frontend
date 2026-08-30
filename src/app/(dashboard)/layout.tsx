@@ -24,8 +24,11 @@ function ChatHistoryPanel({ open, onToggle }: { open: boolean; onToggle: () => v
 
   // A chat still writing its reply keeps a spinner on its row, so leaving the tab
   // doesn't look like the answer was dropped - it's still coming, over there.
-  const renderRow = (s: { id: string; title: string }) => {
+  const renderRow = (s: { id: string; title: string; awaitingYou?: boolean }) => {
     const generating = generatingSessionIds.includes(s.id)
+    // Something Alex said here without being asked, and nobody has answered it. Without a
+    // mark, an update that arrived hours ago looks exactly like a chat that ended.
+    const waiting = !!s.awaitingYou && !generating
     return (
       <Link
         key={s.id}
@@ -37,7 +40,17 @@ function ChatHistoryPanel({ open, onToggle }: { open: boolean; onToggle: () => v
             : 'text-[#374151] hover:bg-[#F0F0F2]'
         }`}
       >
-        <span className="min-w-0 flex-1 truncate">{s.title?.trim() || 'New chat'}</span>
+        {waiting && (
+          <span
+            aria-hidden
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#2563EB]"
+          />
+        )}
+        <span
+          className={`min-w-0 flex-1 truncate ${waiting ? 'font-semibold text-[#111827]' : ''}`}
+        >
+          {s.title?.trim() || 'New chat'}
+        </span>
         {generating && (
           <Loader2
             size={12}
