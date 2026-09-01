@@ -45,7 +45,7 @@ function str(v: unknown): string {
  * every time the send flow moves - and this card is where "Sending cannot be undone"
  * already lives.
  */
-const DRAFT_TYPES = new Set(['inbound_reply', 'chase_ack'])
+const DRAFT_TYPES = new Set(['inbound_reply', 'chase_ack', 'scheduling_offer'])
 
 export function isInboundReplyApproval(ap: Approval): boolean {
   return DRAFT_TYPES.has((ap.type || '').toLowerCase())
