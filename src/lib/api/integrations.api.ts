@@ -34,6 +34,26 @@ export interface ConnectTokenResponse {
  * `connection_id` is deliberately absent. It is a credential handle and has no business in
  * a browser.
  */
+/** One LinkedIn company page this connection administers. */
+export interface LinkedInPage {
+  /** `urn:li:organization:<id>` - what the post's author field carries. */
+  urn: string
+  id: string
+  /** May be empty: LinkedIn does not always return a name, and an unnamed page is still
+   *  a page the founder administers, so it is offered rather than hidden. */
+  name: string
+}
+
+export interface LinkedInPages {
+  ok: boolean
+  pages: LinkedInPage[]
+  error: string | null
+  /** The page currently posted from, or null for the person's own profile. */
+  selected: string | null
+  /** True when the failure was "not connected" rather than a permission problem. */
+  not_connected?: boolean
+}
+
 export interface ProviderAccount {
   account_ref: string
   /** The address the account signs in as - the only name a founder recognises. */
@@ -242,5 +262,31 @@ export const integrationsApi = {
       { permissions },
     )
     return res.data.data ?? null
+  },
+
+  /**
+   * The LinkedIn pages this connection may post from, and which one is chosen.
+   *
+   * Also the only honest test of whether page posting is available: LinkedIn answers this
+   * only when the connection carries organization permission, so an error here is the
+   * answer - and it arrives before a post is queued rather than after one went out under
+   * the wrong name.
+   */
+  getLinkedInPages: async (token: string): Promise<LinkedInPages> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<LinkedInPages>>('/integrations/linkedin/pages')
+    return res.data.data ?? { ok: false, pages: [], error: null, selected: null }
+  },
+
+  /** Choose the page to post from. Empty string means post as the person. */
+  chooseLinkedInPage: async (
+    token: string,
+    organizationUrn: string,
+  ): Promise<{ ok: boolean; organization_urn: string | null; error?: string }> => {
+    const client = createApiClient(token)
+    const res = await client.put<ApiResponse<{
+      ok: boolean; organization_urn: string | null; error?: string
+    }>>('/integrations/linkedin/page', { organization_urn: organizationUrn })
+    return res.data.data ?? { ok: false, organization_urn: null }
   },
 }

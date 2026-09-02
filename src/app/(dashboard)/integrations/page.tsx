@@ -14,6 +14,7 @@ import {
 import type { ActionPermission } from '@/lib/integrations/catalog'
 import { catalogIdForProvider, connectedCatalogIds } from '@/lib/integrations/providers'
 import { ProviderAccounts } from '@/components/features/integrations/ProviderAccounts'
+import { LinkedInAuthor } from '@/components/features/integrations/LinkedInAuthor'
 import { useIntegrationPermissionsStore } from '@/stores/integration-permissions.store'
 import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
@@ -303,6 +304,12 @@ export default function IntegrationsPage() {
                     error={errors[selected.id]}
                     onAddAccount={() => connect(selected.id, selected.pipedream_app)}
                   />
+                  {/* LinkedIn only. One connection can post as the person OR as any page
+                      they administer, and the post call carries exactly one author - so
+                      without this the choice was made silently, and always the person. */}
+                  {selected.id === 'linkedin' && (
+                    <LinkedInAuthor getToken={getToken} refreshKey={accountsKey} />
+                  )}
                 </div>
               )}
 
