@@ -16,15 +16,29 @@ export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
   const [state, formAction, pending] = useActionState(submitDemoRequest, initialState)
   // Whatever brought them here travels with the lead, so the team can tell which
   // campaign or post actually produced it instead of guessing later.
-  const [utm, setUtm] = useState({ source: '', medium: '', campaign: '', page: '/demo' })
+  const [utm, setUtm] = useState({
+    source: '', medium: '', campaign: '', page: '/demo',
+    gclid: '', gbraid: '', wbraid: '',
+  })
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
+    const readClick = (key: 'gclid' | 'gbraid' | 'wbraid') => {
+      const fromUrl = q.get(key)
+      if (fromUrl) {
+        try { sessionStorage.setItem(`orgos_${key}`, fromUrl) } catch { /* ignore */ }
+        return fromUrl
+      }
+      try { return sessionStorage.getItem(`orgos_${key}`) ?? '' } catch { return '' }
+    }
     setUtm({
       source: q.get('utm_source') ?? '',
       medium: q.get('utm_medium') ?? '',
       campaign: q.get('utm_campaign') ?? '',
       page: sourceDetail ?? window.location.pathname,
+      gclid: readClick('gclid'),
+      gbraid: readClick('gbraid'),
+      wbraid: readClick('wbraid'),
     })
   }, [sourceDetail])
 
@@ -82,6 +96,9 @@ export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
       <input type="hidden" name="utm_source" value={utm.source} />
       <input type="hidden" name="utm_medium" value={utm.medium} />
       <input type="hidden" name="utm_campaign" value={utm.campaign} />
+      <input type="hidden" name="gclid" value={utm.gclid} />
+      <input type="hidden" name="gbraid" value={utm.gbraid} />
+      <input type="hidden" name="wbraid" value={utm.wbraid} />
       <input type="hidden" name="page" value={utm.page} />
 
       <button type="submit" className="demo-form__submit" disabled={pending}>

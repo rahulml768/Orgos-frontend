@@ -52,7 +52,13 @@ export async function submitDemoRequest(
           utm_source: String(formData.get('utm_source') ?? ''),
           utm_medium: String(formData.get('utm_medium') ?? ''),
           utm_campaign: String(formData.get('utm_campaign') ?? ''),
+          gclid: String(formData.get('gclid') ?? ''),
+          gbraid: String(formData.get('gbraid') ?? ''),
+          wbraid: String(formData.get('wbraid') ?? ''),
         },
+        gclid: String(formData.get('gclid') ?? ''),
+        gbraid: String(formData.get('gbraid') ?? ''),
+        wbraid: String(formData.get('wbraid') ?? ''),
       }),
       cache: 'no-store',
     })
