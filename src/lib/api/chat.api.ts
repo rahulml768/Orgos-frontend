@@ -56,6 +56,80 @@ export interface ActionTaken {
   agent?: string
   assets?: GeneratedAsset[]
   files?: DeliverableFile[]
+  social_posts?: Array<{ platform?: string; copy?: string; caption?: string }>
+  community_inbox?: {
+    safe?: Array<{
+      platform?: string
+      comment?: string
+      reply?: string
+      reason?: string
+      sentiment?: string
+      tags?: string[]
+      needs_human_check?: boolean
+      posted?: boolean
+      bucket?: string
+      on_file?: boolean
+    }>
+    escalate?: Array<{
+      platform?: string
+      comment?: string
+      reply?: string
+      reason?: string
+      sentiment?: string
+      tags?: string[]
+      needs_human_check?: boolean
+      posted?: boolean
+      bucket?: string
+      on_file?: boolean
+    }>
+    ignore?: Array<{
+      platform?: string
+      comment?: string
+      reply?: string
+      reason?: string
+      sentiment?: string
+      tags?: string[]
+      needs_human_check?: boolean
+      posted?: boolean
+      bucket?: string
+      on_file?: boolean
+    }>
+    not_connected?: string[]
+  }
+  best_times?: {
+    timezone?: string
+    card_only?: boolean
+    platforms?: Array<{
+      platform?: string
+      basis?: string
+      posts_measured?: number
+      why?: string
+      slots?: Array<{ weekday?: string; hour?: number; count?: number; label?: string }>
+      plan?: Array<{ weekday?: string; hour?: number; label?: string }>
+    }>
+  }
+  evergreen?: {
+    recycle_after_days?: number
+    empty?: boolean
+    post_count?: number
+    why?: string
+    categories?: Array<{
+      name?: string
+      count?: number
+      recycle?: number
+      first_post?: number
+      too_soon?: number
+      posts?: Array<{
+        category?: string
+        platform?: string
+        copy?: string
+        source?: string
+        kind?: string
+        next_at?: string
+        needs_visual?: boolean
+      }>
+    }>
+  }
   // cross_department_coordinated
   departments?: string[]
   created?: string[]

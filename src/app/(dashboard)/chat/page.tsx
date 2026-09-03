@@ -39,6 +39,18 @@ import {
   TeamNotesCollapsible,
 } from '@/components/features/chat/SocialPostPreview'
 import {
+  CommunityInbox,
+  buildCommunityInbox,
+} from '@/components/features/chat/CommunityInbox'
+import {
+  BestTimes,
+  buildBestTimes,
+} from '@/components/features/chat/BestTimes'
+import {
+  EvergreenRecycle,
+  buildEvergreen,
+} from '@/components/features/chat/EvergreenRecycle'
+import {
   WebinarDeliverablePreview,
   buildWebinarPreview,
 } from '@/components/features/chat/WebinarDeliverablePreview'
@@ -2370,6 +2382,9 @@ function Message({
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
   const teamCredits = creditsFromActions(msg.actions)
   const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik AI')
+  const communityInbox = buildCommunityInbox(msg.actions)
+  const bestTimes = buildBestTimes(msg.actions)
+  const evergreen = buildEvergreen(msg.actions)
   const webinarPreview = buildWebinarPreview(msg.actions)
   const workspaceId = workspaceIdFromActions(msg.actions)
   const clarifyForm =
@@ -2520,6 +2535,9 @@ function Message({
             />
           )}
           {workspaceId && <OpenWorkspaceLink workspaceId={workspaceId} />}
+          {communityInbox && <CommunityInbox pack={communityInbox} />}
+          {evergreen && <EvergreenRecycle pack={evergreen} />}
+          {bestTimes && <BestTimes pack={bestTimes} />}
           {webinarPreview ? (
             <WebinarDeliverablePreview
               pack={webinarPreview}

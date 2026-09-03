@@ -23,6 +23,18 @@ import {
   buildSocialPreviewFromTask,
   TeamNotesCollapsible,
 } from '@/components/features/chat/SocialPostPreview'
+import {
+  CommunityInbox,
+  buildCommunityInboxFromTask,
+} from '@/components/features/chat/CommunityInbox'
+import {
+  BestTimes,
+  buildBestTimesFromTask,
+} from '@/components/features/chat/BestTimes'
+import {
+  EvergreenRecycle,
+  buildEvergreenFromTask,
+} from '@/components/features/chat/EvergreenRecycle'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import {
@@ -148,6 +160,9 @@ export function WorkspaceDetailView({
     workspace.output,
     activeWorkspace?.name ?? 'Zavorik AI',
   )
+  const communityInbox = buildCommunityInboxFromTask(workspace.output)
+  const bestTimes = buildBestTimesFromTask(workspace.output)
+  const evergreen = buildEvergreenFromTask(workspace.output)
   const webinarPreview = buildWebinarPreviewFromTask({
     ...workspace.output,
     description: workspace.description || workspace.title,
@@ -502,6 +517,9 @@ export function WorkspaceDetailView({
           </details>
         )}
 
+        {communityInbox && <CommunityInbox pack={communityInbox} />}
+        {evergreen && <EvergreenRecycle pack={evergreen} />}
+        {bestTimes && <BestTimes pack={bestTimes} />}
         {webinarPreview ? (
           <WebinarDeliverablePreview pack={webinarPreview} />
         ) : socialPreview ? (

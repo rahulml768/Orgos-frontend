@@ -16,6 +16,7 @@ export interface SocialPreviewPackage {
   caption: string
   assets: GeneratedAsset[]
   companyName: string
+  variants: Array<{ platform: string; caption: string }>
 }
 
 function collectAssets(actions: ActionTaken[]): GeneratedAsset[] {
@@ -64,23 +65,39 @@ function extractCaptionFromText(raw: string): string {
   return captionLines.join('\n').trim()
 }
 
+function isSocialManager(role: string): boolean {
+  const r = role.toLowerCase()
+  if (r.includes('talent') || r.includes('acquisition')) return false
+  return r.includes('social_media') || r.includes('social_manager')
+}
+
+function isContentWriter(role: string, name: string): boolean {
+  const r = role.toLowerCase()
+  const n = name.toLowerCase()
+  return r.includes('content_writer') || n.includes('blake')
+}
+
 function findCaption(actions: ActionTaken[]): string {
+  let fromWriter = ''
+  let fromDeliverable = ''
   for (const a of actions) {
     if (a.type !== 'department_delegated') continue
     for (const d of a.delegations ?? []) {
-      const role = (d.to ?? '').toLowerCase()
-      const name = (d.name ?? '').toLowerCase()
-      if (role.includes('content_writer') || name.includes('blake')) {
-        const cap = extractCaptionFromText(d.output ?? '')
-        if (cap.length > 40) return cap
-      }
+      const role = d.to ?? ''
+      const name = d.name ?? ''
+      const cap = extractCaptionFromText(d.output ?? '')
+      if (cap.length <= 40) continue
+      // Quinn's adapted caption is what goes out. Blake's draft is the fallback
+      // when she never ran — not the other way around.
+      if (isSocialManager(role)) return cap
+      if (!fromWriter && isContentWriter(role, name)) fromWriter = cap
     }
-    if (a.deliverable) {
+    if (!fromDeliverable && a.deliverable) {
       const cap = extractCaptionFromText(a.deliverable)
-      if (cap.length > 40) return cap
+      if (cap.length > 40) fromDeliverable = cap
     }
   }
-  return ''
+  return fromWriter || fromDeliverable
 }
 
 function detectPlatform(assets: GeneratedAsset[], actions: ActionTaken[]): SocialPreviewPackage['platform'] {
@@ -110,16 +127,45 @@ function sortCarouselAssets(assets: GeneratedAsset[]): GeneratedAsset[] {
   })
 }
 
+function asPlatform(raw: string): SocialPreviewPackage['platform'] {
+  const p = (raw || '').toLowerCase()
+  if (p.includes('linkedin')) return 'linkedin'
+  if (p.includes('instagram')) return 'instagram'
+  if (p.includes('facebook')) return 'facebook'
+  if (p.includes('twitter') || p === 'x') return 'twitter'
+  return 'general'
+}
+
+function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; caption: string }> {
+  const out: Array<{ platform: string; caption: string }> = []
+  const seen = new Set<string>()
+  for (const a of actions ?? []) {
+    for (const p of a.social_posts ?? []) {
+      const caption = (p.copy || p.caption || '').trim()
+      if (caption.length < 8) continue
+      const platform = p.platform || 'social'
+      const key = `${platform}|${caption.slice(0, 80)}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      out.push({ platform, caption })
+    }
+  }
+  return out
+}
+
 export function buildSocialPreview(
   actions?: ActionTaken[],
   companyName = 'Zavorik AI',
 ): SocialPreviewPackage | null {
   if (!actions?.length) return null
   const assets = sortCarouselAssets(collectAssets(actions))
-  const caption = findCaption(actions)
-  if (!assets.length) return null
-  const platform = detectPlatform(assets, actions)
-  return { platform, caption, assets, companyName }
+  const variants = collectSocialPosts(actions)
+  const caption = variants[0]?.caption || findCaption(actions)
+  if (!assets.length && !caption) return null
+  const platform = variants[0]
+    ? asPlatform(variants[0].platform)
+    : detectPlatform(assets, actions)
+  return { platform, caption, assets, companyName, variants }
 }
 
 function harvestAssetsFromDelegations(
@@ -146,6 +192,7 @@ interface TaskOutputLike {
   deliverable?: string
   delegations?: TaskOutput['delegations']
   assets?: GeneratedAsset[]
+  social_posts?: Array<{ platform?: string; copy?: string; caption?: string }>
 }
 
 /** Build the same LinkedIn-style preview from a Tasks page `output` blob. */
@@ -164,20 +211,24 @@ export function buildSocialPreviewFromTask(
       return true
     }),
   )
-  if (!assets.length) return null
 
   const fakeActions: ActionTaken[] = [{
     type: 'department_delegated',
     deliverable: output.deliverable,
     delegations: output.delegations,
     assets,
+    social_posts: output.social_posts,
   }]
-  const caption = findCaption(fakeActions)
-  const platform = detectPlatform(assets, fakeActions)
-  return { platform, caption, assets, companyName }
+  const variants = collectSocialPosts(fakeActions)
+  const caption = variants[0]?.caption || findCaption(fakeActions)
+  if (!assets.length && !caption) return null
+  const platform = variants[0]
+    ? asPlatform(variants[0].platform)
+    : detectPlatform(assets, fakeActions)
+  return { platform, caption, assets, companyName, variants }
 }
 
-function useAssetImage(asset: GeneratedAsset) {
+function useAssetImage(asset: GeneratedAsset | undefined) {
   const { getToken } = useAuthToken()
   const [src, setSrc] = useState<string | null>(null)
   const [blob, setBlob] = useState<Blob | null>(null)
@@ -189,7 +240,7 @@ function useAssetImage(asset: GeneratedAsset) {
 
     void (async () => {
       const token = await getToken()
-      if (!token || !asset.asset_id) return
+      if (!token || !asset?.asset_id) return
       const path = asset.url?.startsWith('http')
         ? asset.url
         : `${API_BASE}/assets/${asset.asset_id}/file`
@@ -210,7 +261,7 @@ function useAssetImage(asset: GeneratedAsset) {
       cancelled = true
       if (objectUrl) URL.revokeObjectURL(objectUrl)
     }
-  }, [asset.asset_id, asset.url, getToken])
+  }, [asset?.asset_id, asset?.url, getToken])
 
   return { src, blob, failed }
 }
@@ -269,14 +320,23 @@ function CaptionText({ text }: { text: string }) {
 
 export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
   const [slide, setSlide] = useState(0)
+  const [variant, setVariant] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
 
+  const variants = pack.variants?.length
+    ? pack.variants
+    : [{ platform: pack.platform, caption: pack.caption }]
+  const active = variants[Math.min(variant, variants.length - 1)] ?? variants[0]
+  const platform = asPlatform(active.platform)
+  const caption = active.caption || pack.caption
   const assets = pack.assets
+  const hasImage = assets.length > 0
   const isCarousel = assets.length > 1
   const current = assets[slide] ?? assets[0]
   const { src, blob } = useAssetImage(current)
+  const igNeedsVisual = platform === 'instagram' && !hasImage
 
   const saveCurrent = useCallback(async () => {
     if (!src && !blob) return
@@ -285,8 +345,8 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
       const imageBlob = blob ?? await (await fetch(src!)).blob()
       const url = URL.createObjectURL(imageBlob)
       const link = document.createElement('a')
-      const label = (current.platform || 'image').replace(/_/g, '-')
-      link.download = `zavorik-${label}-${(current.asset_id || 'img').slice(0, 8)}.png`
+      const label = (current?.platform || 'image').replace(/_/g, '-')
+      link.download = `zavorik-${label}-${(current?.asset_id || 'img').slice(0, 8)}.png`
       link.href = url
       link.click()
       URL.revokeObjectURL(url)
@@ -308,7 +368,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [previewOpen, isCarousel, assets.length])
 
-  const plat = platformLabel(pack.platform)
+  const plat = platformLabel(platform)
 
   return (
     <div className="space-y-2">
@@ -321,30 +381,50 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
         </span>
       </div>
 
+      {variants.length > 1 && (
+        <div className="flex flex-wrap gap-1">
+          {variants.map((v, i) => (
+            <button
+              key={`${v.platform}-${i}`}
+              type="button"
+              onClick={() => setVariant(i)}
+              className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${
+                i === variant
+                  ? 'bg-[#0D0D0D] text-white'
+                  : 'bg-[#F4F4F5] text-[#3F3F46] hover:bg-[#E8E8EC]'
+              }`}
+            >
+              {platformLabel(asPlatform(v.platform))}
+            </button>
+          ))}
+        </div>
+      )}
+
       <article className="overflow-hidden rounded-xl border border-[#E8E8EC] bg-white shadow-sm">
-        {/* Post header - LinkedIn-style */}
         <header className="flex items-start gap-3 px-4 pt-4 pb-2">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#0a66c2] text-sm font-bold text-white">
+          <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${
+            platform === 'instagram' ? 'bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af]' : 'bg-[#0a66c2]'
+          }`}>
             {pack.companyName.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold leading-tight text-[#191919]">{pack.companyName}</p>
-            <p className="text-xs text-gray-500">Product launch · Draft preview</p>
+            <p className="text-xs text-gray-500">{plat} · Draft preview</p>
             <p className="text-xs text-gray-400">Just now · 🌐</p>
           </div>
         </header>
 
-        {/* Caption + image together - how it reads on the feed */}
-        {pack.caption && (
+        {caption && (
           <div className="px-4 pb-3">
-            <CaptionText text={pack.caption} />
+            <CaptionText text={caption} />
           </div>
         )}
 
+        {hasImage && current && (
         <div className="relative bg-[#f3f2ef]">
           <PreviewImage
             asset={current}
-            className="aspect-[1.91/1] w-full object-cover"
+            className={`${platform === 'instagram' ? 'aspect-square' : 'aspect-[1.91/1]'} w-full object-cover`}
             onClick={() => setPreviewOpen(true)}
           />
           {isCarousel && (
@@ -386,8 +466,14 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
             </>
           )}
         </div>
+        )}
 
-        {/* Fake engagement bar */}
+        {igNeedsVisual && (
+          <div className="mx-4 mb-3 rounded-lg border border-dashed border-[#E8E8EC] bg-[#FAFAFA] px-3 py-4 text-center text-xs text-gray-500">
+            Visual still to be made — Instagram will not publish text-only.
+          </div>
+        )}
+
         <div className="flex items-center justify-between border-t border-gray-100 px-2 py-1 text-gray-500">
           {[
             { Icon: ThumbsUp, label: 'Like' },
@@ -407,9 +493,11 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
 
         <footer className="flex items-center justify-between gap-2 border-t border-gray-100 px-4 py-2">
           <span className="text-xs text-gray-400">
-            {isCarousel ? `${assets.length} slides · ` : ''}
-            Click image to enlarge
+            {hasImage
+              ? (isCarousel ? `${assets.length} slides · Click image to enlarge` : 'Click image to enlarge')
+              : 'How this reads on the feed — not posted'}
           </span>
+          {hasImage && (
           <button
             type="button"
             onClick={() => void saveCurrent()}
@@ -425,10 +513,11 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
             )}
             {saved ? 'Saved' : isCarousel ? 'Save slide' : 'Save image'}
           </button>
+          )}
         </footer>
       </article>
 
-      {previewOpen && (
+      {previewOpen && current && (
         <div
           className="fixed inset-0 z-[120] flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]"
           onClick={() => setPreviewOpen(false)}
@@ -453,9 +542,9 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
                 <X size={18} />
               </button>
             </div>
-            {pack.caption && (
+            {caption && (
               <div className="max-h-32 overflow-y-auto border-b border-gray-100 px-4 py-3">
-                <CaptionText text={pack.caption} />
+                <CaptionText text={caption} />
               </div>
             )}
             <div className="relative flex max-h-[55vh] items-center justify-center bg-[#f3f2ef] p-3">

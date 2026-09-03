@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, Check, Loader2, User } from 'lucide-react'
+import { Building2, Check, Loader2, Search, User } from 'lucide-react'
 import { integrationsApi, type LinkedInPage } from '@/lib/api/integrations.api'
 
 type Props = {
@@ -20,6 +20,7 @@ export function LinkedInAuthor({ getToken, refreshKey }: Props) {
   const [saving, setSaving] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [query, setQuery] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -81,6 +82,15 @@ export function LinkedInAuthor({ getToken, refreshKey }: Props) {
     })),
   ]
 
+  // An account can administer dozens of pages. Above a handful, a flat list is not a
+  // choice - it is a wall to hunt through, and the chosen one scrolls out of sight.
+  const SEARCHABLE_FROM = 6
+  const shown = query.trim()
+    ? options.filter(o =>
+        o.name.toLowerCase().includes(query.trim().toLowerCase())
+        || o.sub.toLowerCase().includes(query.trim().toLowerCase()))
+    : options
+
   return (
     <div className="mt-5">
       <div className="mb-2 flex items-center justify-between">
@@ -96,9 +106,31 @@ export function LinkedInAuthor({ getToken, refreshKey }: Props) {
 
       {error && <p className="mb-2 text-[12px] text-red-600">{error}</p>}
 
+      {pages.length >= SEARCHABLE_FROM && (
+        <div className="relative mb-2">
+          <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            value={query}
+            onChange={e => setQuery(e.target.value)}
+            placeholder={`Search ${pages.length} pages...`}
+            className="w-full rounded-lg border border-[#e6e9ef] py-1.5 pl-8 pr-3 text-[12.5px] text-[#323338] outline-none transition placeholder:text-gray-400 focus:border-[#6366F1]"
+          />
+        </div>
+      )}
+
       {pages.length > 0 && (
-        <div className="space-y-2">
-          {options.map(opt => {
+        // Capped, not clipped: the list scrolls inside itself so a long one cannot push
+        // the rest of the connector page off the screen.
+        <div className={[
+          'space-y-2',
+          pages.length >= SEARCHABLE_FROM ? 'max-h-[276px] overflow-y-auto pr-1' : '',
+        ].join(' ')}>
+          {shown.length === 0 && (
+            <p className="py-3 text-center text-[12px] text-gray-400">
+              No page matches &ldquo;{query.trim()}&rdquo;.
+            </p>
+          )}
+          {shown.map(opt => {
             const active = opt.urn === selected
             const busy = saving === (opt.urn || PERSONAL)
             return (

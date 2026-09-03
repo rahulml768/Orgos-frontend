@@ -93,6 +93,70 @@ export interface TaskOutput {
   }>
   assets?: Array<{ asset_id: string; platform?: string; prompt?: string; url?: string }>
   files?: Array<{ report_id: string; name: string; url: string; format?: string }>
+  social_posts?: Array<{ platform?: string; copy?: string; caption?: string }>
+  community_inbox?: {
+    safe?: Array<{
+      platform?: string
+      comment?: string
+      reply?: string
+      reason?: string
+      posted?: boolean
+      on_file?: boolean
+      needs_human_check?: boolean
+    }>
+    escalate?: Array<{
+      platform?: string
+      comment?: string
+      reply?: string
+      reason?: string
+      posted?: boolean
+      on_file?: boolean
+      needs_human_check?: boolean
+    }>
+    ignore?: Array<{
+      platform?: string
+      comment?: string
+      reply?: string
+      reason?: string
+      posted?: boolean
+      on_file?: boolean
+      needs_human_check?: boolean
+    }>
+    not_connected?: string[]
+  }
+  best_times?: {
+    timezone?: string
+    card_only?: boolean
+    platforms?: Array<{
+      platform?: string
+      basis?: string
+      why?: string
+      slots?: Array<{ weekday?: string; hour?: number; label?: string }>
+      plan?: Array<{ weekday?: string; hour?: number; label?: string }>
+    }>
+  }
+  evergreen?: {
+    recycle_after_days?: number
+    empty?: boolean
+    post_count?: number
+    why?: string
+    categories?: Array<{
+      name?: string
+      count?: number
+      recycle?: number
+      first_post?: number
+      too_soon?: number
+      posts?: Array<{
+        category?: string
+        platform?: string
+        copy?: string
+        source?: string
+        kind?: string
+        next_at?: string
+        needs_visual?: boolean
+      }>
+    }>
+  }
 }
 
 export interface Task {

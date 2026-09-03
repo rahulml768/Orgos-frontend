@@ -42,10 +42,19 @@ type Props = {
    * nobody can fix.
    */
   error?: string
+  /**
+   * The last account for this provider has gone.
+   *
+   * The page owns "is this connector connected", and this component is the only place
+   * that can know it stopped being true - so without telling it, half the screen keeps
+   * describing a connection that is no longer there until someone reloads.
+   */
+  onAllDisconnected?: () => void
 }
 
 export function ProviderAccounts({
   provider, getToken, onAddAccount, refreshKey, connecting, error: connectError,
+  onAllDisconnected,
 }: Props) {
   const [accounts, setAccounts] = useState<ProviderAccount[]>([])
   const [loading, setLoading] = useState(true)
@@ -68,8 +77,10 @@ export function ProviderAccounts({
         // Best effort. A reconcile that fails must not stop the list from rendering -
         // the accounts already on file are still worth showing.
       }
-      setAccounts(await integrationsApi.getAccounts(token, provider))
+      const rows = await integrationsApi.getAccounts(token, provider)
+      setAccounts(rows)
       setError('')
+      return rows.length
     } catch {
       // A list that cannot be read must not claim there are no accounts - that reads as
       // "nothing is connected", which is the one wrong thing to say here.
@@ -77,6 +88,9 @@ export function ProviderAccounts({
     } finally {
       setLoading(false)
     }
+    // Unknown rather than zero: a list that would not load must not be reported as
+    // "nothing left", which is what would tear the rest of the page down.
+    return null
   }, [getToken, provider])
 
   useEffect(() => { void load() }, [load, refreshKey])
@@ -122,7 +136,12 @@ export function ProviderAccounts({
       // Always by account. Omitting it disconnects every account of the provider, which
       // from a screen showing two would take down a mailbox nobody touched.
       await integrationsApi.disconnect(token, provider, account.account_ref)
-      await load()
+      const left = await load()
+      // Tell the page when the last account goes. Without this the provider stayed
+      // "Connected" in the header, and everything gated on that stayed on screen, until
+      // somebody reloaded - so the account list said gone and the rest of the page said
+      // still there, and only one of them was right.
+      if (left === 0) onAllDisconnected?.()
     } finally {
       setBusy('')
     }

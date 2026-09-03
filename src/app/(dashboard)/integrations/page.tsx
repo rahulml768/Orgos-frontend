@@ -303,6 +303,11 @@ export default function IntegrationsPage() {
                     connecting={connecting === selected.id}
                     error={errors[selected.id]}
                     onAddAccount={() => connect(selected.id, selected.pipedream_app)}
+                    onAllDisconnected={() => setConnectedProviders(prev => {
+                      const next = new Set(prev)
+                      next.delete(selected.id)
+                      return next
+                    })}
                   />
                   {/* LinkedIn only. One connection can post as the person OR as any page
                       they administer, and the post call carries exactly one author - so
