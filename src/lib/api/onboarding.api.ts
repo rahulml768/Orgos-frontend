@@ -37,6 +37,41 @@ export function browserTimeZone(): string {
   }
 }
 
+export interface LearnedFact {
+  label: string
+  value: string
+  /** false when the site never stated it - kept, because the gaps are the useful half. */
+  stated: boolean
+}
+
+export interface LearnedRival {
+  name: string
+  domain: string
+  what_they_do: string
+}
+
+export interface OnboardingLearned {
+  status: 'ready' | 'working' | 'nothing_to_read' | 'unknown'
+  company: string
+  site: string
+  source: string
+  facts: LearnedFact[]
+  gaps: string[]
+  brand: {
+    category?: string
+    category_confidence?: number
+    category_is_not?: string[]
+    positioning?: string
+    worldview?: string
+    primary_message?: string
+    audience?: string[]
+    proof_allowed?: string[]
+    proof_not_allowed?: string[]
+  }
+  competitors: LearnedRival[]
+  questions: string[]
+}
+
 export const onboardingApi = {
   createCompany: async (token: string, data: CreateCompanyPayload): Promise<Company> => {
     const client = createApiClient(token)
@@ -69,6 +104,20 @@ export const onboardingApi = {
   installDepartments: async (token: string, template_ids: string[]): Promise<Department[]> => {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<Department[]>>('/onboarding/departments/install', { template_ids })
+    return res.data.data
+  },
+
+  /**
+   * What signup read about this company, for the empty chat screen to render.
+   *
+   * Polled rather than pushed: the research runs in a background thread for roughly a
+   * hundred seconds after signup, so a founder can easily reach the chat before it
+   * finishes. `status` says which of those it is - `working` is a reason to wait, not a
+   * blank screen.
+   */
+  learned: async (token: string): Promise<OnboardingLearned> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<OnboardingLearned>>('/onboarding/learned')
     return res.data.data
   },
 

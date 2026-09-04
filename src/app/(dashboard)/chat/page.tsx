@@ -16,6 +16,7 @@ import { approvalsApi } from '@/lib/api/approvals.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { departmentsApi } from '@/lib/api/departments.api'
 import { onboardingApi } from '@/lib/api/onboarding.api'
+import type { OnboardingLearned } from '@/lib/api/onboarding.api'
 import {
   OrchestrationPanel,
   applyOrchestrationEvent,
@@ -1606,19 +1607,163 @@ function ChatPageInner() {
 
 // ─── Welcome screen ───────────────────────────────────────────────────────────
 
+/**
+ * The empty chat, showing what signup actually read.
+ *
+ * Roughly a hundred seconds of work happens right after a founder finishes signup - their
+ * site crawled, a fact sheet distilled from it, named competitors researched, a positioning
+ * set - and every bit of it used to land somewhere only agents look. The founder's first
+ * screen was a greeting and a blank box.
+ *
+ * Shown as a record rather than said by Alex, deliberately. Every line here was read off
+ * their own site, and a record invites correction in a way an assistant telling you about
+ * your own company does not. The gaps carry as much weight as the facts: a heading their
+ * site never states is a question their customers will ask and nothing can answer yet.
+ */
 function WelcomeScreen() {
   const { userProfile } = useAuthStore()
+  const { getToken } = useAuthToken()
   const firstName = userProfile?.first_name || userProfile?.email?.split('@')[0] || 'there'
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long' })
+  const [learned, setLearned] = useState<OnboardingLearned | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    const read = async () => {
+      try {
+        const token = await getToken()
+        if (!token || !alive) return
+        const data = await onboardingApi.learned(token)
+        if (!alive) return
+        setLearned(data)
+        // Poll only while it is genuinely mid-crawl. Once the answer is 'ready' - or
+        // there was never a site to read - there is nothing further to wait for.
+        if (data.status === 'working') timer = setTimeout(read, 8000)
+      } catch {
+        /* an empty screen is the right fallback; never block the composer on this */
+      }
+    }
+    void read()
+    return () => { alive = false; if (timer) clearTimeout(timer) }
+  }, [getToken])
+
+  const brand = learned?.brand ?? {}
+  const stated = (learned?.facts ?? []).filter(f => f.stated)
+  const gaps = learned?.gaps ?? []
+  const hasSomething = learned?.status === 'ready' && (stated.length > 0 || !!brand.category)
+
+  if (learned?.status === 'working') {
+    return (
+      <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
+        <div className="h-2 w-2 animate-pulse rounded-full bg-[#7c3aed]" />
+        <h1 className="mt-4 text-[22px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
+          Reading {learned.site.replace(/^https?:\/\//, '')}
+        </h1>
+        <p className="mt-2 max-w-md text-[14px] text-[#9CA3AF]">
+          Pulling out what you sell, who it is for and what you charge, so the team writes
+          from your own words. This takes a minute or two.
+        </p>
+      </div>
+    )
+  }
+
+  if (!hasSomething) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
+        <RobotAvatar src={alexAvatar} size={14} />
+        <p className="mt-3 text-[13px] font-semibold text-[#72727E]">Alex · Chief of Staff</p>
+        <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
+          Happy {day}, {firstName}
+        </h1>
+        <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
+      </div>
+    )
+  }
 
   return (
-    <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
-      <RobotAvatar src={alexAvatar} size={14} />
-      <p className="mt-3 text-[13px] font-semibold text-[#72727E]">Alex · Chief of Staff</p>
-      <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
-        Happy {day}, {firstName}
+    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
+      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#7c3aed]">
+        What we read about you
+      </p>
+      <h1 className="mt-2 text-[24px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
+        {learned?.company}
       </h1>
-      <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
+      {learned?.source && (
+        <p className="mt-1 text-[12.5px] text-[#9CA3AF]">{learned.source}</p>
+      )}
+
+      {brand.category && (
+        <div className="mt-6 rounded-xl border border-[#E8E8EC] bg-white p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">
+            Category
+          </p>
+          <p className="mt-1 text-[15px] font-semibold text-[#0D0D0D]">{brand.category}</p>
+          {(brand.category_is_not?.length ?? 0) > 0 && (
+            <p className="mt-1 text-[12.5px] text-[#72727E]">
+              Not: {brand.category_is_not!.join(' · ')}
+            </p>
+          )}
+          {brand.primary_message && (
+            <p className="mt-3 border-t border-[#F1F1F4] pt-3 text-[14px] text-[#0D0D0D]">
+              &ldquo;{brand.primary_message}&rdquo;
+            </p>
+          )}
+        </div>
+      )}
+
+      {stated.length > 0 && (
+        <div className="mt-4 overflow-hidden rounded-xl border border-[#E8E8EC] bg-white">
+          {stated.map((f, i) => (
+            <div
+              key={f.label + i}
+              className="flex flex-col gap-1 border-b border-[#F1F1F4] px-4 py-3 last:border-b-0 sm:flex-row sm:gap-4"
+            >
+              <p className="w-44 shrink-0 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF]">
+                {f.label || 'Fact'}
+              </p>
+              <p className="text-[13.5px] leading-relaxed text-[#0D0D0D]">{f.value}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {gaps.length > 0 && (
+        <div className="mt-4 rounded-xl border border-[#F0E3BE] bg-[#FDF8EC] p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8a6d1f]">
+            Your site does not say
+          </p>
+          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5f4d1a]">
+            {gaps.join(' · ')}
+          </p>
+          <p className="mt-2 text-[12.5px] text-[#8a6d1f]">
+            Tell me any of these and the whole team writes with it.
+          </p>
+        </div>
+      )}
+
+      {(learned?.competitors.length ?? 0) > 0 && (
+        <div className="mt-4 rounded-xl border border-[#E8E8EC] bg-white p-4">
+          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">
+            Competitors researched
+          </p>
+          <div className="mt-2 space-y-2">
+            {learned!.competitors.map(c => (
+              <div key={c.domain}>
+                <p className="text-[13.5px] font-semibold text-[#0D0D0D]">
+                  {c.name} <span className="font-normal text-[#9CA3AF]">{c.domain}</span>
+                </p>
+                <p className="text-[12.5px] leading-relaxed text-[#72727E]">{c.what_they_do}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <p className="mt-6 text-center text-[13.5px] text-[#9CA3AF]">
+        Anything wrong here, just say so and I&apos;ll fix it.
+      </p>
     </div>
   )
 }
