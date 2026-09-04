@@ -298,7 +298,7 @@ function PreviewImage({
   return (
     <button type="button" onClick={onClick} className={`block w-full ${onClick ? 'cursor-zoom-in' : ''}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" className={className ?? 'w-full object-cover'} />
+      <img src={src} alt="" className={className ?? 'w-full bg-[#ecebe8] object-contain'} />
     </button>
   )
 }
@@ -424,7 +424,9 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
         <div className="relative bg-[#f3f2ef]">
           <PreviewImage
             asset={current}
-            className={`${platform === 'instagram' ? 'aspect-square' : 'aspect-[1.91/1]'} w-full object-cover`}
+            className={`${
+              platform === 'instagram' ? 'aspect-square' : 'aspect-[1.91/1]'
+            } w-full bg-[#ecebe8] object-contain`}
             onClick={() => setPreviewOpen(true)}
           />
           {isCarousel && (

@@ -1704,6 +1704,14 @@ function assetsFromActions(actions?: ActionTaken[]): GeneratedAsset[] {
   return out
 }
 
+function assetFrameClass(platform?: string): string {
+  const p = (platform || '').toLowerCase()
+  if (p.includes('story') || p.includes('reel')) return 'aspect-[9/16] max-h-[28rem] mx-auto'
+  if (p.includes('instagram') || p === 'general' || p === 'image') return 'aspect-square'
+  if (p.includes('youtube') || p.includes('thumb')) return 'aspect-video'
+  return 'aspect-[1.91/1]'
+}
+
 function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
   const { getToken } = useAuthToken()
   const [src, setSrc] = useState<string | null>(null)
@@ -1800,7 +1808,11 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
           aria-label={`Preview ${label} image`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt={label} className="max-h-56 w-full object-contain bg-gray-50/80" />
+          <img
+            src={src}
+            alt={label}
+            className={`${assetFrameClass(asset.platform)} w-full bg-[#ecebe8] object-contain`}
+          />
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 transition group-hover:bg-black/10">
             <span className="flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-gray-700 opacity-0 shadow-sm transition group-hover:opacity-100">
               <Maximize2 size={12} />
@@ -1887,10 +1899,11 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
 
 function GeneratedAssetsGallery({ assets }: { assets: GeneratedAsset[] }) {
   if (!assets.length) return null
+  const wide = assets.length === 1
   return (
     <div className="space-y-3">
       <p className="text-xs font-medium uppercase tracking-wide text-gray-400">Generated images</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className={wide ? 'mx-auto w-full max-w-xl' : 'grid gap-3 sm:grid-cols-2'}>
         {assets.map(a => (
           <GeneratedAssetImage key={a.asset_id} asset={a} />
         ))}
