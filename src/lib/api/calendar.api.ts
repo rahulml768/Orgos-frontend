@@ -1,7 +1,12 @@
 import { createApiClient } from './client'
 import type { ApiResponse } from '@/types'
 
-export type CalendarItemStatus = 'draft' | 'scheduled' | 'published' | 'cancelled'
+// 'paused' is a hold, not a decision: the publisher skips it exactly like
+// 'cancelled', but it is meant to be put back. Cancelling to buy time loses the
+// slot and the plan along with it.
+export type CalendarItemStatus =
+  | 'draft' | 'scheduled' | 'paused' | 'published' | 'cancelled' | 'failed'
+  | 'publishing'
 // 'event' is a real meeting (interview, call) rather than something to be published.
 export type CalendarContentType = 'post' | 'email' | 'campaign' | 'blog' | 'event' | 'other'
 
@@ -153,6 +158,22 @@ export const calendarApi = {
   googleDisconnect: async (token: string): Promise<CalendarDisconnectResult> => {
     const client = createApiClient(token)
     const res = await client.delete<ApiResponse<CalendarDisconnectResult>>('/calendar/google')
+    return res.data.data
+  },
+
+  /**
+   * Hold every upcoming slot at once, or release what is held.
+   *
+   * The moment a founder wants this - connecting an account, going away, something
+   * looking wrong - is never about one post, and holding a month of them by hand is not
+   * a stop button. Only touches what is still ahead: rewriting published rows would
+   * erase the record that they went out.
+   */
+  holdUpcoming: async (token: string, resume = false): Promise<{ changed: number; status: string }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ changed: number; status: string }>>(
+      `/calendar/hold?resume=${resume ? 'true' : 'false'}`,
+    )
     return res.data.data
   },
 }

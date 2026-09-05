@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Calendar, List, ChevronLeft, ChevronRight, Loader2, X,
   Mail, Megaphone, FileText, Share2, Trash2, Ban,
+  Pause,
+  Play,
 } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { GoogleCalendarPanel } from '@/components/features/planner/GoogleCalendarPanel'
@@ -23,6 +25,11 @@ const STATUS_STYLES: Record<CalendarItemStatus, string> = {
   scheduled: 'bg-blue-50 text-blue-800 border-blue-200',
   published: 'bg-green-50 text-green-800 border-green-200',
   cancelled: 'bg-red-50 text-red-600 border-red-100 line-through',
+  // Held and failed both need to read as 'not going out', and differently from
+  // cancelled - one is waiting on you, the other on us.
+  paused: 'border-amber-200 bg-amber-50 text-amber-800',
+  failed: 'border-red-200 bg-red-50 text-red-700',
+  publishing: 'border-violet-200 bg-violet-50 text-violet-700',
 }
 
 const STATUS_PILL: Record<CalendarItemStatus, string> = {
@@ -30,6 +37,9 @@ const STATUS_PILL: Record<CalendarItemStatus, string> = {
   scheduled: 'bg-blue-50 text-blue-700',
   published: 'bg-green-50 text-green-700',
   cancelled: 'bg-red-50 text-red-500',
+  paused: 'bg-amber-100 text-amber-800',
+  failed: 'bg-red-100 text-red-700',
+  publishing: 'bg-violet-100 text-violet-700',
 }
 
 const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -150,8 +160,61 @@ export default function PlannerPage() {
     }
   }
 
+  // Formatting a slot in one place. The grid needs the time alone; the panel needs the
+  // whole sentence, and they must never disagree about which minute they mean.
+  const timeOf = (iso: string) =>
+    new Date(iso).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+  const fullWhen = (iso: string) =>
+    new Date(iso).toLocaleString(undefined, {
+      weekday: 'long', day: 'numeric', month: 'long',
+      hour: 'numeric', minute: '2-digit',
+    })
+  /** "in 3 days" / "2 hours ago" - how soon reads faster than a date does. */
+  const relativeWhen = (iso: string) => {
+    const ms = new Date(iso).getTime() - Date.now()
+    const mins = Math.round(ms / 60000)
+    const abs = Math.abs(mins)
+    const unit: [number, Intl.RelativeTimeFormatUnit][] =
+      [[60, 'minute'], [1440, 'hour'], [43200, 'day'], [525600, 'month']]
+    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
+    if (abs < 60) return rtf.format(mins, 'minute')
+    if (abs < 1440) return rtf.format(Math.round(mins / 60), 'hour')
+    if (abs < 43200) return rtf.format(Math.round(mins / 1440), 'day')
+    void unit
+    return rtf.format(Math.round(mins / 43200), 'month')
+  }
+
+  // One switch for the whole month ahead. Per-post Hold is right for editing one post
+  // and useless for the moment this is actually wanted, which is never about one post.
+  const [holding, setHolding] = useState(false)
+  const heldCount = items.filter(i => i.status === 'paused').length
+  const upcomingScheduled = items.filter(
+    i => i.status === 'scheduled' && i.scheduled_at && new Date(i.scheduled_at) > new Date(),
+  ).length
+
+  const holdAll = async (resume: boolean) => {
+    const token = await getToken()
+    if (!token) return
+    setHolding(true)
+    try {
+      await calendarApi.holdUpcoming(token, resume)
+      await load()
+    } catch (e) {
+      console.error('hold all failed', e)
+    } finally {
+      setHolding(false)
+    }
+  }
+
   const markPublished = (item: CalendarItem) => updateItem(item, { status: 'published' })
   const cancelItem = (item: CalendarItem) => updateItem(item, { status: 'cancelled' })
+  // Hold and release. The publisher checks status at SEND time, not at approval
+  // time, so pausing an already-approved post genuinely stops it.
+  const pauseItem = (item: CalendarItem) => updateItem(item, { status: 'paused' })
+  const resumeItem = (item: CalendarItem) => updateItem(item, { status: 'scheduled' })
+  // Approved AND still due to fire. This is the row that goes out on its own.
+  const isArmed = (item: CalendarItem) =>
+    !!item.approval_id && item.status === 'scheduled' && !!item.scheduled_at
 
   const sortedItems = [...visibleItems].sort((a, b) => {
     const ta = a.scheduled_at ? new Date(a.scheduled_at).getTime() : 0
@@ -202,6 +265,34 @@ export default function PlannerPage() {
               </button>
             </div>
 
+            {/* Whole-schedule hold. Next to the month controls because it is about the
+                calendar, not about whichever post happens to be selected. */}
+            {(upcomingScheduled > 0 || heldCount > 0) && (
+              <button
+                type="button"
+                disabled={holding}
+                onClick={() => void holdAll(heldCount > 0 && upcomingScheduled === 0)}
+                title={
+                  heldCount > 0 && upcomingScheduled === 0
+                    ? 'Put every held slot back on its time'
+                    : 'Hold every upcoming slot - they keep their times and send nothing'
+                }
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[11.5px] font-semibold transition-colors disabled:opacity-50 ${
+                  heldCount > 0 && upcomingScheduled === 0
+                    ? 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                    : 'border-amber-200 text-amber-700 hover:bg-amber-50'
+                }`}
+              >
+                {holding ? (
+                  <Loader2 size={12} className="animate-spin" />
+                ) : heldCount > 0 && upcomingScheduled === 0 ? (
+                  <><Play size={12} /> Resume all ({heldCount})</>
+                ) : (
+                  <><Pause size={12} /> Hold all ({upcomingScheduled})</>
+                )}
+              </button>
+            )}
+
             {/* Month nav (calendar only) */}
             {viewMode === 'calendar' && (
               <div className="flex items-center rounded-lg border border-gray-200 bg-white">
@@ -241,6 +332,7 @@ export default function PlannerPage() {
             { value: 'draft', label: 'Draft' },
             { value: 'scheduled', label: 'Scheduled' },
             { value: 'published', label: 'Published' },
+            { value: 'paused', label: 'Paused' },
             { value: 'cancelled', label: 'Cancelled' },
           ]}
           filterAriaLabel="Filter by status"
@@ -287,7 +379,23 @@ export default function PlannerPage() {
                             className={`flex w-full items-start gap-1 rounded border px-1 py-0.5 text-left text-[10px] font-medium leading-tight ${STATUS_STYLES[item.status]}`}
                           >
                             <span className="mt-0.5 shrink-0">{platformIcon(item.platform)}</span>
-                            <span className="line-clamp-2">{item.title}</span>
+                            <span className="min-w-0">
+                              {/* The time, on the pill. A publishing calendar that shows
+                                  only titles answers 'what' and leaves 'when' - which is
+                                  the question the page exists for - to a second click. */}
+                              {item.scheduled_at && (
+                                <span className="mr-1 font-semibold tabular-nums opacity-70">
+                                  {timeOf(item.scheduled_at)}
+                                </span>
+                              )}
+                              <span className="line-clamp-2">{item.title}</span>
+                              {isArmed(item) && (
+                                <span
+                                  title="Approved - this publishes itself"
+                                  className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500 align-middle"
+                                />
+                              )}
+                            </span>
                           </button>
                         ))}
                         {dayItems.length > 3 && (
@@ -328,10 +436,42 @@ export default function PlannerPage() {
                           </p>
                         </div>
                       </button>
+                      {/* Approved with a future slot publishes itself. Two rows both
+                          reading 'scheduled' used to mean the same thing and now do not,
+                          and nobody should have to remember which they approved. */}
+                      {isArmed(item) && (
+                        <span
+                          title="Approved - this publishes itself at its slot"
+                          className="shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-700"
+                        >
+                          Will post
+                        </span>
+                      )}
                       <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold capitalize ${STATUS_PILL[item.status]}`}>
                         {item.status}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
+                        {item.status === 'paused' ? (
+                          <button
+                            type="button"
+                            title="Put it back on its slot"
+                            disabled={actionLoading === item.id}
+                            onClick={() => void resumeItem(item)}
+                            className="rounded p-1 text-[#9CA3AF] hover:bg-emerald-50 hover:text-emerald-600 disabled:opacity-40"
+                          >
+                            <Play size={14} />
+                          </button>
+                        ) : item.status === 'scheduled' ? (
+                          <button
+                            type="button"
+                            title="Hold it - keeps the slot, sends nothing"
+                            disabled={actionLoading === item.id}
+                            onClick={() => void pauseItem(item)}
+                            className="rounded p-1 text-[#9CA3AF] hover:bg-amber-50 hover:text-amber-600 disabled:opacity-40"
+                          >
+                            <Pause size={14} />
+                          </button>
+                        ) : null}
                         {item.status !== 'cancelled' && item.status !== 'published' && (
                           <button
                             type="button"
@@ -419,9 +559,39 @@ export default function PlannerPage() {
                   {selected.author_role ? ` · ${selected.author_role.replace(/_/g, ' ')}` : ''}
                   {selected.platform ? ` · ${selected.platform}` : ''}
                 </p>
-                {selected.scheduled_at && (
-                  <p className="mt-1 text-xs text-gray-500">
-                    {new Date(selected.scheduled_at).toLocaleString()}
+                {selected.scheduled_at ? (
+                  <div className="mt-2 rounded-lg bg-gray-50 px-3 py-2">
+                    <p className="text-[12.5px] font-semibold text-gray-900">
+                      {fullWhen(selected.scheduled_at)}
+                    </p>
+                    <p className="mt-0.5 text-[11.5px] text-gray-500">
+                      {relativeWhen(selected.scheduled_at)}
+                      {selected.platform ? ` · ${selected.platform}` : ''}
+                    </p>
+                    {/* WHAT HAPPENS AT THAT MOMENT. An approved row publishes itself; an
+                        unapproved one waits however long it sits there. The two used to
+                        be indistinguishable, and the difference is the whole feature. */}
+                    <p className="mt-1.5 text-[11.5px] font-medium">
+                      {isArmed(selected) ? (
+                        <span className="text-emerald-700">
+                          Approved - this publishes itself at that time
+                        </span>
+                      ) : selected.status === 'paused' ? (
+                        <span className="text-amber-700">
+                          Held - it keeps its slot and sends nothing until you resume it
+                        </span>
+                      ) : selected.status === 'cancelled' ? (
+                        <span className="text-red-600">Cancelled - it will not be sent</span>
+                      ) : (
+                        <span className="text-gray-500">
+                          Planned only - nothing sends this until it is approved
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  <p className="mt-2 text-xs text-gray-400">
+                    No slot yet - it sits in Drafts until it gets one
                   </p>
                 )}
               </div>
@@ -438,7 +608,27 @@ export default function PlannerPage() {
                 <p className="text-sm text-gray-400">No copy yet - ask Blake to write this slot.</p>
               )}
             </div>
-            <div className="flex gap-2 border-t border-gray-100 p-4">
+            <div className="flex flex-wrap gap-2 border-t border-gray-100 p-4">
+              {selected.status === 'paused' && (
+                <button
+                  type="button"
+                  disabled={actionLoading === selected.id}
+                  onClick={() => void resumeItem(selected)}
+                  className="flex items-center gap-1.5 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
+                >
+                  <Play size={12} /> Resume
+                </button>
+              )}
+              {selected.status === 'scheduled' && (
+                <button
+                  type="button"
+                  disabled={actionLoading === selected.id}
+                  onClick={() => void pauseItem(selected)}
+                  className="flex items-center gap-1.5 rounded-lg border border-amber-200 px-3 py-2 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:opacity-50"
+                >
+                  <Pause size={12} /> Hold
+                </button>
+              )}
               {selected.status === 'scheduled' && (
                 <button
                   type="button"
