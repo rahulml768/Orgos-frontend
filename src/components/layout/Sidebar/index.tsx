@@ -2,14 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { createContext, useContext, useEffect, useState } from 'react'
-import { useAuthToken } from '@/hooks/useAuthToken'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { clearAuthSession } from '@/lib/auth/session'
 import { useAuthStore } from '@/stores/auth.store'
 import { clearPageCache } from '@/lib/pageCache'
-import { beginRouteLoad } from '@/components/layout/RouteLoader'
 import { ROUTES } from '@/lib/constants'
-import { X, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings, UserRound, X } from 'lucide-react'
+import { UserAvatar, userInitials } from '@/components/ui/UserAvatar'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { can, isDepartmentAuthority, NAV_PERMISSIONS } from '@/lib/auth/permissions'
 
@@ -18,16 +17,8 @@ const CollapseContext = createContext(false)
 
 // ── SVG icons ─────────────────────────────────────────────────────────────────
 
-function IconPlus() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
-      <path d="M7.5 2v11M2 7.5h11" stroke="#6B7280" strokeWidth="1.5" strokeLinecap="round"/>
-    </svg>
-  )
-}
-
 function navCls(active: boolean) {
-  return `shrink-0 ${active ? 'text-[#0D0D0D]' : 'text-[#9CA3AF]'}`
+  return `shrink-0 ${active ? 'text-[var(--sidebar-foreground)]' : 'text-white/40'}`
 }
 
 function IconDashboard({ active }: { active: boolean }) {
@@ -70,6 +61,8 @@ function IconWork({ active }: { active: boolean }) {
   )
 }
 
+// Retained - "What Alex knows" now lives on the Alex page, not as its own nav item.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function IconKnowledge({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -248,14 +241,6 @@ function IconMetrics({ active }: { active: boolean }) {
   )
 }
 
-function IconSignOut() {
-  return (
-    <svg width="13" height="13" viewBox="0 0 13 13" fill="none">
-      <path d="M5 2H2.5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1H5M8.5 9.5l3-3-3-3M11.5 6.5H5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  )
-}
-
 function IconChevron({ open }: { open: boolean }) {
   return (
     <svg
@@ -290,12 +275,12 @@ function NavItem({
       href={href}
       onClick={onNavigate}
       title={collapsed ? label : undefined}
-      className={`mb-px flex w-full items-center rounded-md py-1.5 text-left text-[13px] transition-colors duration-100 ${
-        collapsed ? 'justify-center px-0' : 'gap-2 px-2.5'
+      className={`mb-0.5 flex w-full items-center rounded-lg py-2 text-left text-[13px] transition-colors duration-100 ${
+        collapsed ? 'justify-center px-0' : 'gap-2.5 px-2.5'
       } ${
         active
-          ? 'bg-[#f5f6f8] font-medium text-[#323338]'
-          : 'font-normal text-[#676879] hover:bg-[#f5f6f8] hover:text-[#323338]'
+          ? 'bg-[var(--sidebar-accent)] font-medium text-[var(--sidebar-foreground)]'
+          : 'font-normal text-white/55 hover:bg-[var(--sidebar-accent)] hover:text-[var(--sidebar-foreground)]'
       }`}
     >
       <span className="relative flex shrink-0 items-center justify-center">
@@ -335,7 +320,7 @@ function NavSection({
   if (collapsed) {
     return (
       <div>
-        <div className="mx-2.5 my-1.5 border-t border-[#e6e9ef]" />
+        <div className="mx-2.5 my-1.5 border-t border-[var(--sidebar-border)]" />
         {children}
       </div>
     )
@@ -347,7 +332,7 @@ function NavSection({
         onClick={() => setOpen(o => !o)}
         className="flex w-full items-center justify-between px-2.5 pb-0.75 pt-2.5"
       >
-        <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#9aa0b3]">{label}</span>
+        <span className="text-[11px] font-medium uppercase tracking-[0.05em] text-white/35">{label}</span>
         <IconChevron open={open} />
       </button>
       {open && <div>{children}</div>}
@@ -359,11 +344,139 @@ function NavSection({
 
 function NavGroupHeader({ label }: { label: string }) {
   const collapsed = useContext(CollapseContext)
-  if (collapsed) return <div className="mx-2.5 my-1.5 border-t border-[#e6e9ef]" />
+  if (collapsed) return <div className="mx-2.5 my-1.5 border-t border-[var(--sidebar-border)]" />
   return (
-    <p className="px-2.5 pb-0.75 pt-3 text-[11px] font-medium uppercase tracking-[0.05em] text-[#9aa0b3]">
+    <p className="px-2.5 pb-0.75 pt-3 text-[11px] font-medium uppercase tracking-[0.05em] text-white/35">
       {label}
     </p>
+  )
+}
+
+function UserMenu({
+  isRail,
+  initials,
+  name,
+  email,
+  workspace,
+  avatarUrl,
+  onSignOut,
+  onNavigate,
+}: {
+  isRail: boolean
+  initials: string
+  name: string
+  email: string
+  workspace: string
+  avatarUrl?: string | null
+  onSignOut: () => void
+  onNavigate?: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const wrapRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  const go = () => {
+    setOpen(false)
+    onNavigate?.()
+  }
+
+  return (
+    <div ref={wrapRef} className={`relative shrink-0 border-t border-[var(--sidebar-border)] ${isRail ? 'p-2' : 'px-2.5 py-2.5'}`}>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        title={name || 'Account'}
+        className={`flex w-full items-center rounded-lg transition ${
+          isRail ? 'justify-center p-0.5' : 'gap-2.5 px-1.5 py-1.5'
+        } ${open ? 'bg-white/10' : 'hover:bg-white/[0.08]'}`}
+      >
+        <UserAvatar src={avatarUrl} initials={initials} size={isRail ? 32 : 34} />
+        {!isRail && (
+          <>
+            <span className="min-w-0 flex-1 text-left">
+              <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--sidebar-foreground)]">
+                {name}
+              </span>
+              {workspace && (
+                <span className="mt-0.5 block truncate text-[11px] leading-tight text-white/40">
+                  {workspace}
+                </span>
+              )}
+            </span>
+            <ChevronDown
+              size={14}
+              className={`shrink-0 text-white/35 transition-transform ${open ? 'rotate-180' : ''}`}
+            />
+          </>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className={`absolute z-50 overflow-hidden rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] py-1.5 shadow-soft-lg ${
+            isRail
+              ? 'bottom-2 left-[calc(100%+8px)] w-56'
+              : 'bottom-[calc(100%+8px)] left-2.5 right-2.5'
+          }`}
+        >
+          <div className="border-b border-[var(--orgos-border)] px-3 py-2.5">
+            <p className="truncate text-[13px] font-semibold text-[var(--orgos-text)]">{name}</p>
+            {email && <p className="truncate text-[12px] text-[var(--orgos-text-muted)]">{email}</p>}
+            {workspace && (
+              <p className="mt-0.5 truncate text-[11px] text-[var(--orgos-text-muted)]">{workspace}</p>
+            )}
+          </div>
+          <Link
+            href={`${ROUTES.SETTINGS}?tab=account`}
+            role="menuitem"
+            onClick={go}
+            className="flex items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--orgos-text)] hover:bg-[var(--orgos-surface-subtle)]"
+          >
+            <UserRound size={14} className="text-[var(--orgos-text-muted)]" />
+            Profile
+          </Link>
+          <Link
+            href={ROUTES.SETTINGS}
+            role="menuitem"
+            onClick={go}
+            className="flex items-center gap-2.5 px-3 py-2 text-[13px] text-[var(--orgos-text)] hover:bg-[var(--orgos-surface-subtle)]"
+          >
+            <Settings size={14} className="text-[var(--orgos-text-muted)]" />
+            Settings
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false)
+              onSignOut()
+            }}
+            className="flex w-full items-center gap-2.5 px-3 py-2 text-left text-[13px] text-[var(--orgos-text)] hover:bg-[var(--orgos-surface-subtle)]"
+          >
+            <LogOut size={14} className="text-[var(--orgos-text-muted)]" />
+            Log out
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -378,7 +491,6 @@ export default function Sidebar({
 }) {
   const pathname = usePathname()
   const router = useRouter()
-  const { getToken } = useAuthToken()
   // Narrow selectors - subscribing to the whole store re-rendered the sidebar on
   // every auth-store change. (useChatInit runs once in the dashboard layout.)
   const userProfile = useAuthStore(s => s.userProfile)
@@ -398,20 +510,6 @@ export default function Sidebar({
     })
   const isRail = collapsed && !mobileOpen
 
-  const handleNewChat = () => {
-    // Just open an empty thread - do NOT create the session yet.
-    //
-    // This used to call createSession() on click, which wrote a row titled "New Chat"
-    // the moment the button was pressed. Open the app, click around, change your mind:
-    // every one of those left a permanent empty "New Chat" in the history. send() already
-    // creates the session lazily on the first message (and titles it from that message),
-    // so a chat now appears in the list only once it actually contains something.
-    //
-    // Bonus: no network round trip, so the empty thread opens instantly.
-    beginRouteLoad()
-    router.push('/chat')
-  }
-
   const handleSignOut = () => {
     clearPageCache()
     clearAuthSession()
@@ -420,17 +518,14 @@ export default function Sidebar({
 
   const firstName = userProfile?.first_name || userProfile?.email?.split('@')[0] || 'User'
   const lastName = userProfile?.last_name || ''
-  const initials = (`${userProfile?.first_name?.[0] ?? ''}${lastName[0] ?? ''}`).toUpperCase()
-    || firstName.slice(0, 2).toUpperCase()
+  const initials = userInitials(userProfile?.first_name, lastName, userProfile?.email)
 
   const isDashboard = pathname === ROUTES.DASHBOARD
   const isAlex = pathname === ROUTES.ALEX || pathname.startsWith(ROUTES.ALEX + '/')
   const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
   const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
-  const isKnowledge = pathname === ROUTES.KNOWLEDGE
   const isIntegrations = pathname === ROUTES.INTEGRATIONS || pathname.startsWith(ROUTES.INTEGRATIONS + '/')
-  const isSettings = pathname === ROUTES.SETTINGS || pathname.startsWith(ROUTES.SETTINGS + '/')
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
   const isHiring = pathname === ROUTES.HIRING || pathname.startsWith(ROUTES.HIRING + '/')
   const isMarketplace = pathname === ROUTES.MARKETPLACE || pathname.startsWith(ROUTES.MARKETPLACE + '/')
@@ -444,7 +539,7 @@ export default function Sidebar({
 
   const hasWorkspaceGroup = showNav('departments') || showNav('work') || showNav('approvals') || showNav('documents')
   const hasPeopleGroup = showNav('team') || showNav('hiring')
-  const hasSetupGroup = showNav('integrations') || showNav('settings')
+  const hasSetupGroup = showNav('integrations')
   // hasAiOps / hasComms / hasConfigure lived here, gating the three collapsible sections
   // that are no longer rendered. Their routes are untouched; only the nav entries are gone.
 
@@ -461,7 +556,7 @@ export default function Sidebar({
       )}
     <aside
       className={[
-        'scrollbar-none flex h-full flex-col overflow-hidden border-r border-[#e6e9ef] bg-white',
+        'scrollbar-none flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-[var(--sidebar)]',
         mobileOpen
           ? 'fixed inset-y-0 left-0 z-50 h-[100dvh] w-[min(280px,92vw)] shadow-xl'
           : isRail ? 'relative h-full w-16 shrink-0' : 'relative h-full w-[260px] shrink-0',
@@ -481,13 +576,13 @@ export default function Sidebar({
             </svg>
           </div>
         ) : (
-          <OrgOsLogo />
+          <OrgOsLogo light />
         )}
         {mobileOpen ? (
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E8E8EC] text-[#72727E] md:hidden"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/15 text-white/70 md:hidden"
             aria-label="Close menu"
           >
             <X size={16} />
@@ -498,33 +593,16 @@ export default function Sidebar({
             onClick={toggleCollapsed}
             title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#323338] md:flex"
+            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/40 transition hover:bg-white/[0.08] hover:text-white md:flex"
           >
             {isRail ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           </button>
         )}
       </div>
 
-      {/* New Chat button */}
-      {showNav('alexChat') && (
-        <div className={isRail ? 'px-2 pb-2' : 'px-2.5 pb-2'}>
-          <button
-            type="button"
-            onClick={handleNewChat}
-            title={isRail ? 'New chat' : undefined}
-            className={`flex w-full cursor-pointer items-center rounded-md border border-[#e6e9ef] bg-white text-[13px] font-medium text-[#323338] transition hover:bg-[#f5f6f8] ${
-              isRail ? 'justify-center px-0 py-2' : 'gap-2 px-3 py-2'
-            }`}
-          >
-            <IconPlus />
-            {!isRail && 'New chat'}
-          </button>
-          </div>
-      )}
-
       {/* Nav */}
       <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-        <nav className="border-t border-[#e6e9ef] px-2.5 py-1.5">
+        <nav className="px-2.5 py-1.5">
           {showNav('dashboard') && (
             <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} onNavigate={onClose} />
           )}
@@ -542,11 +620,6 @@ export default function Sidebar({
           {showNav('documents') && (
             <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} onNavigate={onClose} />
           )}
-          {/* Sits beside Documents because it answers the neighbouring question: those are
-              the files the team produced, this is what the team UNDERSTANDS. Not behind a
-              settings screen - a founder who cannot find what the product believes about
-              them has no way to correct it. */}
-          <NavItem href={ROUTES.KNOWLEDGE} label="What Alex knows" icon={<IconKnowledge active={isKnowledge} />} onNavigate={onClose} />
           {/* Promoted out of the old "AI Operations" section, which is gone - see the note
               below the Setup group. Calendar is the one item in there people actually use, and
               a collapsed section is a place things go to be forgotten. */}
@@ -567,10 +640,7 @@ export default function Sidebar({
 
           {hasSetupGroup && <NavGroupHeader label="Setup" />}
           {showNav('integrations') && (
-            <NavItem href={ROUTES.INTEGRATIONS} label="Integrations" icon={<IconIntegrations active={isIntegrations} />} onNavigate={onClose} />
-          )}
-          {showNav('settings') && (
-            <NavItem href={ROUTES.SETTINGS} label="Settings" icon={<IconSettings active={isSettings} />} onNavigate={onClose} />
+            <NavItem href={ROUTES.INTEGRATIONS} label="Connectors" icon={<IconIntegrations active={isIntegrations} />} onNavigate={onClose} />
           )}
 
           {/* Three collapsible sections used to sit here - "AI Operations" (Orchestrator,
@@ -586,56 +656,16 @@ export default function Sidebar({
         </nav>
       </div>
 
-      {/* Workspace badge */}
-      {activeWorkspace && !isRail && (
-        <div className="mx-2.5 mb-2 shrink-0 rounded-lg border border-[#e6e9ef] bg-white px-3 py-2">
-          <p className="mb-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-[#9aa0b3]">Workspace</p>
-          <p className="truncate text-[13px] font-medium text-[#323338]">{activeWorkspace.name}</p>
-        </div>
-      )}
-
-      {/* User profile */}
-      <div className={`shrink-0 border-t border-[#e6e9ef] ${isRail ? 'flex flex-col items-center gap-1 p-2' : 'p-2.5'}`}>
-        {isRail ? (
-          <>
-            <div
-              title={`${firstName} ${lastName}`.trim()}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D0D0D] text-[11px] font-bold text-white"
-            >
-              {initials}
-            </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              title="Sign out"
-              aria-label="Sign out"
-              className="flex h-8 w-8 items-center justify-center rounded-[7px] text-[#9CA3AF] transition-all hover:bg-[#F0F0F2] hover:text-[#374151]"
-            >
-              <IconSignOut />
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="flex items-center gap-2.5 px-2 pb-1.5 pt-2">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0D0D0D] text-[11px] font-bold text-white">
-                {initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-[#323338]">{firstName} {lastName}</p>
-                <p className="truncate text-[12px] text-[#676879]">{userProfile?.email ?? ''}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="flex w-full items-center gap-1.5 rounded-[7px] px-2 py-1.5 text-[12px] font-medium text-[#9CA3AF] transition-all hover:bg-[#F0F0F2] hover:text-[#374151]"
-            >
-              <IconSignOut />
-              Sign out
-            </button>
-          </>
-        )}
-      </div>
+      <UserMenu
+        isRail={isRail}
+        initials={initials}
+        name={`${firstName} ${lastName}`.trim()}
+        email={userProfile?.email ?? ''}
+        workspace={activeWorkspace?.name ?? ''}
+        avatarUrl={userProfile?.avatar_url}
+        onSignOut={handleSignOut}
+        onNavigate={onClose}
+      />
     </aside>
     </CollapseContext.Provider>
   )

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 // top-left, the Z path, and an accent node at the bottom-right (agents connected by
 // the orchestration that runs between them). Dark rounded square, light glyph, for
 // the app's light surfaces.
-export function OrgOsLogo({ className }: { className?: string }) {
+export function OrgOsLogo({ className, light }: { className?: string; light?: boolean }) {
   return (
     <div className={cn('flex items-center gap-2.5', className)}>
       <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[9px] bg-[#0D0D0D]">
@@ -16,7 +16,9 @@ export function OrgOsLogo({ className }: { className?: string }) {
           <circle cx="18.5" cy="17.5" r="2.3" fill="#A78BFA"/>
         </svg>
       </div>
-      <span className="text-[14px] font-semibold tracking-[-0.01em] text-[#323338]">Zavorik AI</span>
+      <span className={`text-[14px] font-semibold tracking-[-0.01em] ${light ? 'text-white' : 'text-[#323338]'}`}>
+        Zavorik AI
+      </span>
     </div>
   )
 }

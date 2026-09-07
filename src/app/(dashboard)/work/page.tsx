@@ -14,8 +14,10 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import {
-  Briefcase, Loader2, RefreshCw, ChevronRight, Presentation, ShieldAlert,
+  Briefcase, RefreshCw, ChevronRight, Presentation, ShieldAlert, LayoutList, Columns3,
 } from 'lucide-react'
+import { WorkBoard } from '@/components/features/work/WorkBoard'
+import { beginRouteLoad, endRouteLoad } from '@/components/layout/RouteLoader'
 
 const TABS = [
   { id: 'active', label: 'Active' },
@@ -43,29 +45,42 @@ function WorkPageInner() {
   const searchParams = useSearchParams()
   const router = useRouter()
   const tab = (searchParams.get('tab') as TabId) || 'active'
-  const CK = `work:${tab}:${workspaceId}`
+  const view = searchParams.get('view') === 'board' ? 'board' : 'list'
+  const listTab = view === 'board' ? 'all' : tab
+  const CK = `work:${listTab}:${workspaceId}`
   const cached = getPageCache<WorkspaceSummary[]>(CK)
   const [items, setItems] = useState<WorkspaceSummary[]>(cached ?? [])
   const [loading, setLoading] = useState(!cached)
   const [search, setSearch] = useState('')
   const [deptFilter, setDeptFilter] = useState('all')
 
+  const setView = (next: 'list' | 'board') => {
+    const q = new URLSearchParams(searchParams.toString())
+    if (next === 'board') q.set('view', 'board')
+    else q.delete('view')
+    router.replace(`${ROUTES.WORK}?${q.toString()}`, { scroll: false })
+  }
+
   const load = useCallback(async () => {
     const c = getPageCache<WorkspaceSummary[]>(CK)
     if (c) setItems(c)
-    else setLoading(true)
+    else {
+      setLoading(true)
+      beginRouteLoad()
+    }
     try {
       const token = await getToken()
       if (!token) return
-      const data = await workApi.list(token, tab)
+      const data = await workApi.list(token, listTab)
       setItems(data)
       setPageCache(CK, data)
     } catch {
       if (!c) setItems([])
     } finally {
+      if (!c) endRouteLoad()
       setLoading(false)
     }
-  }, [getToken, tab, CK])
+  }, [getToken, listTab, CK])
 
   useEffect(() => { load() }, [load, accessToken])
 
@@ -95,18 +110,41 @@ function WorkPageInner() {
         title="Work"
         subtitle={
           deptLabel
-            ? `${deptLabel} - deliverables & approvals`
-            : 'Deliverables, approvals, and linked chat'
+            ? `${deptLabel} — deliverables & approvals`
+            : 'Deliverables stay Active until they are marked done or an approval closes.'
         }
         actions={
-          <button type="button" onClick={() => load()} className={btnSecondary}>
-            <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-            Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            <div className="flex rounded-full border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${
+                  view === 'list' ? 'bg-[var(--orgos-text)] text-white' : 'text-[var(--orgos-text-secondary)]'
+                }`}
+              >
+                <LayoutList size={13} /> List
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('board')}
+                className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold ${
+                  view === 'board' ? 'bg-[var(--orgos-text)] text-white' : 'text-[var(--orgos-text-secondary)]'
+                }`}
+              >
+                <Columns3 size={13} /> Board
+              </button>
+            </div>
+            <button type="button" onClick={() => load()} className={btnSecondary}>
+              <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
+              Refresh
+            </button>
+          </div>
         }
       />
 
-      <div className={`${pageContainer} ${pagePad}`}>
+      <div className={`${view === 'board' ? 'w-full' : pageContainer} ${pagePad}`}>
+          {view === 'list' && (
           <PageListToolbar
             search={search}
             onSearchChange={setSearch}
@@ -125,28 +163,36 @@ function WorkPageInner() {
             filterOptions={deptOptions}
             filterAriaLabel="Filter work"
           />
+          )}
+          {view === 'board' && (
+            <PageListToolbar
+              className="mb-4"
+              search={search}
+              onSearchChange={setSearch}
+              searchPlaceholder="Search work…"
+              filterValue={deptFilter}
+              onFilterChange={setDeptFilter}
+              filterOptions={deptOptions}
+              filterAriaLabel="Filter work"
+            />
+          )}
 
-        {loading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="animate-spin text-[#9CA3AF]" size={22} />
-          </div>
+        {loading && items.length === 0 ? (
+          <div className="py-20" />
         ) : items.length === 0 ? (
-          <div className="rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-14 text-center">
-            <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-[11px] bg-[#F4F4F5]">
-              <Briefcase size={18} className="text-[#9CA3AF]" />
-            </div>
-            <p className="text-[13px] font-semibold text-[#0D0D0D]">
-              {tab === 'active' ? 'No active work' : tab === 'done' ? 'Nothing completed yet' : 'No workspaces yet'}
+          <div className="rounded-2xl border border-dashed border-[var(--orgos-border)] bg-[var(--orgos-surface)] py-16 text-center">
+            <p className="font-heading text-[24px] text-[var(--orgos-text)]">
+              {view === 'board' ? 'No work yet' : tab === 'active' ? 'No active work' : tab === 'done' ? 'Nothing completed yet' : 'No workspaces yet'}
             </p>
-            <p className="mx-auto mt-1 max-w-sm text-[12px] leading-relaxed text-[#9CA3AF]">
+            <p className="mx-auto mt-2 max-w-sm text-[14px] leading-relaxed text-[var(--orgos-text-secondary)]">
               {deptLabel && `Nothing in ${deptLabel} right now. `}
               {showAlex ? (
                 <>
                   Start in{' '}
-                  <Link href={ROUTES.CHAT} className="font-medium text-[#0D0D0D] underline">
+                  <Link href={ROUTES.CHAT} className="font-medium text-[var(--orgos-text)] underline decoration-[var(--orgos-border)] underline-offset-2">
                     Chat with Alex
                   </Link>
-                  {' '}- a workspace opens when the team delivers.
+                  {' '}— a workspace opens when the team delivers.
                 </>
               ) : (
                 'Workspaces appear here when your team delivers.'
@@ -154,12 +200,14 @@ function WorkPageInner() {
             </p>
           </div>
         ) : filteredItems.length === 0 ? (
-          <div className="rounded-[12px] border border-dashed border-[#E8E8EC] bg-white py-14 text-center">
-            <p className="text-[13px] font-semibold text-[#0D0D0D]">No matches</p>
-            <p className="mt-1 text-[12px] text-[#9CA3AF]">Try a different search or filter.</p>
+          <div className="rounded-2xl border border-dashed border-[var(--orgos-border)] bg-[var(--orgos-surface)] py-14 text-center">
+            <p className="font-heading text-[22px] text-[var(--orgos-text)]">No matches</p>
+            <p className="mt-1 text-[13px] text-[var(--orgos-text-muted)]">Try a different search or filter.</p>
           </div>
+        ) : view === 'board' ? (
+          <WorkBoard items={filteredItems} />
         ) : (
-          <ul className="divide-y divide-[#e6e9ef] overflow-hidden rounded-lg border border-[#e6e9ef] bg-white">
+          <ul className="flex flex-col gap-2.5">
             {filteredItems.map(item => (
               <WorkspaceRow key={item.id} item={item} />
             ))}
@@ -177,36 +225,36 @@ function WorkspaceRow({ item }: { item: WorkspaceSummary }) {
     <li>
       <Link
         href={`${ROUTES.WORK}/${item.id}`}
-        className="group flex items-center gap-3 px-4 py-3 transition hover:bg-[#f5f6f8] sm:px-5"
+        className="group flex items-center gap-3.5 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-4 py-4 shadow-soft transition hover:border-[#d6cfc4] sm:px-5"
       >
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#e6e9ef] bg-white text-[#676879]">
-          <Icon size={14} />
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--orgos-surface-subtle)] text-[var(--orgos-text-secondary)]">
+          <Icon size={16} />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-[13px] font-medium text-[#323338]">
+            <h2 className="truncate font-heading text-[18px] font-normal tracking-[-0.02em] text-[var(--orgos-text)]">
               {item.title}
             </h2>
             {item.needs_approval && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                 <ShieldAlert size={9} /> Approval
               </span>
             )}
             {item.workspace_status === 'done' && (
-              <span className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-semibold text-[#72727E]">
+              <span className="rounded-full bg-[var(--orgos-surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--orgos-text-secondary)]">
                 Done
               </span>
             )}
           </div>
-          <p className="mt-0.5 truncate text-[11.5px] text-[#9CA3AF]">
+          <p className="mt-0.5 truncate text-[12px] text-[var(--orgos-text-muted)]">
             {[item.department_name, item.assigned_to].filter(Boolean).join(' · ')}
             {item.slide_count > 0 && ` · ${item.slide_count} slides`}
           </p>
           {item.preview && (
-            <p className="mt-1 line-clamp-1 text-[12px] text-[#6B7280]">{item.preview}</p>
+            <p className="mt-1 line-clamp-1 text-[13px] text-[var(--orgos-text-secondary)]">{item.preview}</p>
           )}
         </div>
-        <ChevronRight size={15} className="shrink-0 text-[#C4C4CC] group-hover:text-[#9CA3AF]" />
+        <ChevronRight size={16} className="shrink-0 text-[var(--orgos-text-muted)] group-hover:text-[var(--orgos-text)]" />
       </Link>
     </li>
   )

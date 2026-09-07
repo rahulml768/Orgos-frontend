@@ -10,6 +10,7 @@ export interface User {
   first_name: string
   last_name: string
   phone_number?: string
+  avatar_url?: string | null
   is_email_verified: boolean
 }
 

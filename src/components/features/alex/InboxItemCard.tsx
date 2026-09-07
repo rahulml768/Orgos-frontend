@@ -35,7 +35,8 @@ export function InboxItemCard({ item }: { item: AlexItem }) {
   const needsYou = useMemo(() => actionCount(parseDigest(item.content)), [item.content])
 
   return (
-    <div className="overflow-hidden rounded-[14px] border border-[#eceef2] bg-white shadow-soft transition hover:border-[#e0e2e9]">
+    <div className={`overflow-hidden rounded-2xl border border-black/[0.05] shadow-soft ${style.wash}`}>
+      <div className={`h-1 w-full ${style.accent}`} />
       {/* The toggle is the HEADER only. The body sits outside it because a digest carries
           links, and an anchor inside a button is invalid markup that swallows its own
           clicks - the link would open the card instead of the page. */}
@@ -43,12 +44,12 @@ export function InboxItemCard({ item }: { item: AlexItem }) {
         type="button"
         onClick={() => setOpen(o => !o)}
         aria-expanded={open}
-        className="flex w-full items-start gap-3 p-3.5 text-left sm:p-4"
+        className="flex w-full items-start gap-3 px-5 py-4 text-left sm:px-6 sm:py-5"
       >
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <KindBadge kind={item.kind} label={item.label} />
-            <span className="text-[11.5px] text-[#9CA3AF]">{timeAgo(item.sent_at)}</span>
+            <span className="text-[11.5px] text-[var(--orgos-text-muted)]">{timeAgo(item.sent_at)}</span>
             {!item.opened_at && (
               <span className="text-[11px] font-semibold text-[#7C3AED]">New</span>
             )}
@@ -60,10 +61,10 @@ export function InboxItemCard({ item }: { item: AlexItem }) {
           </div>
           {!open && (
             <>
-              <p className="mt-1.5 line-clamp-2 text-[13px] leading-relaxed text-[#374151]">
+              <p className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-[var(--orgos-text)]">
                 {preview}
               </p>
-              <p className="mt-1 text-[11.5px] text-[#9CA3AF]">{style.blurb}</p>
+              <p className="mt-1 text-[12px] text-[var(--orgos-text-muted)]">{style.blurb}</p>
             </>
           )}
         </div>
@@ -80,7 +81,7 @@ export function InboxItemCard({ item }: { item: AlexItem }) {
       </button>
 
       {open && (
-        <div className="border-t border-[#f2f3f6] px-3.5 pb-4 pt-3 sm:px-4">
+        <div className="border-t border-black/[0.05] px-5 pb-5 pt-4 sm:px-6">
           <DigestView content={item.content} />
         </div>
       )}

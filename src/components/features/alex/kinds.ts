@@ -15,52 +15,69 @@ export type KindStyle = {
   blurb: string
   pill: string
   dot: string
+  /** Soft card wash — enough color to tell kinds apart, never loud. */
+  wash: string
+  accent: string
 }
 
 const STYLES: Record<string, KindStyle> = {
   daily: {
     label: 'Morning briefing',
     blurb: 'Status snapshot — calendar, overdue work, approvals, goals',
-    pill: 'bg-[#F3F4F6] text-[#4B5563]',
-    dot: 'bg-[#9CA3AF]',
+    pill: 'bg-[#e8f0ea] text-[#3d5c45]',
+    dot: 'bg-[#6b8f74]',
+    wash: 'bg-[#f3f7f4]',
+    accent: 'bg-[#8eae96]',
   },
   proactive: {
     label: "Alex's update",
     blurb: 'What Alex handled this morning, and what still needs you',
-    pill: 'bg-[#F5F3FF] text-[#6D28D9]',
+    pill: 'bg-[#eee8fa] text-[#5b3d9e]',
     dot: 'bg-[#8B5CF6]',
+    wash: 'bg-[#f6f3fc]',
+    accent: 'bg-[#b9a3e8]',
   },
   meeting_prep: {
     label: 'Meeting prep',
     blurb: 'Written before a meeting, so you walk in ready',
-    pill: 'bg-[#F5F3FF] text-[#7C3AED]',
-    dot: 'bg-[#8B5CF6]',
+    pill: 'bg-[#e8eefc] text-[#3d4f8f]',
+    dot: 'bg-[#6b82d4]',
+    wash: 'bg-[#f3f6fd]',
+    accent: 'bg-[#9aaddc]',
   },
   meeting_followup: {
     label: 'After meeting',
     blurb: 'Alex asking what came out of it',
-    pill: 'bg-[#ECFDF5] text-[#047857]',
-    dot: 'bg-[#10B981]',
+    pill: 'bg-[#e5f4ee] text-[#2f6b54]',
+    dot: 'bg-[#3d9b78]',
+    wash: 'bg-[#f1f9f5]',
+    accent: 'bg-[#7dbea3]',
   },
   mailbox_first_read: {
     label: 'First read',
     blurb: 'What Alex found the first time she read your mailbox',
-    pill: 'bg-[#EFF6FF] text-[#1D4ED8]',
-    dot: 'bg-[#3B82F6]',
+    pill: 'bg-[#e8f1fb] text-[#2f5f8f]',
+    dot: 'bg-[#5b8ec9]',
+    wash: 'bg-[#f3f7fc]',
+    accent: 'bg-[#8eb4d8]',
   },
   campaign_alert: {
     label: 'Campaign alert',
     blurb: 'Something is spending and Alex stopped it',
-    pill: 'bg-[#FFFBEB] text-[#B45309]',
-    dot: 'bg-[#F59E0B]',
+    pill: 'bg-[#f8eee2] text-[#8a5a28]',
+    dot: 'bg-[#d4a05a]',
+    wash: 'bg-[#fbf6ee]',
+    accent: 'bg-[#e0b87a]',
   },
 }
 
 const FALLBACK: KindStyle = {
   label: 'Update',
   blurb: 'Something Alex raised on his own',
-  pill: 'bg-[#F3F4F6] text-[#4B5563]',
-  dot: 'bg-[#9CA3AF]',
+  pill: 'bg-[#efe8dc] text-[#6b5d4d]',
+  dot: 'bg-[#c4b8a8]',
+  wash: 'bg-[#faf6f0]',
+  accent: 'bg-[#d4c8b8]',
 }
 
 /**

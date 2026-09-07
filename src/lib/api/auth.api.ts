@@ -12,6 +12,8 @@ interface SyncPayload {
    * The server normalises it to digits, so any way of typing it works here.
    */
   phone_number?: string
+  /** Hosted URL or a compact JPEG data URL from the crop modal. */
+  avatar_url?: string | null
 }
 
 interface MeResponse {

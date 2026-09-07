@@ -64,19 +64,21 @@ export function BarViz({ data, unit }: { data: LabelValue[]; unit?: string }) {
   )
 }
 
-export function PieViz({ data, unit }: { data: LabelValue[]; unit?: string }) {
+export function PieViz({ data, unit, height = 190 }: { data: LabelValue[]; unit?: string; height?: number }) {
   const f = fmt(unit)
   const total = data.reduce((s, d) => s + d.value, 0)
+  const outer = Math.round(height * 0.4)
+  const inner = Math.round(outer * 0.62)
   return (
     <div className="flex flex-col items-center gap-3 sm:flex-row">
-      <ResponsiveContainer width="100%" height={190} className="max-w-56">
+      <ResponsiveContainer width="100%" height={height} className="max-w-56">
         <PieChart>
           <Pie
             data={data}
             dataKey="value"
             nameKey="label"
-            innerRadius={48}
-            outerRadius={76}
+            innerRadius={inner}
+            outerRadius={outer}
             paddingAngle={2}
             strokeWidth={0}
             isAnimationActive={false}
@@ -107,7 +109,7 @@ export function PieViz({ data, unit }: { data: LabelValue[]; unit?: string }) {
   )
 }
 
-export function LineViz({ series, unit }: { series: LineSeries[]; unit?: string }) {
+export function LineViz({ series, unit, height = 220 }: { series: LineSeries[]; unit?: string; height?: number }) {
   const f = fmt(unit)
   // Recharts wants row-per-x data; merge the series on their x values,
   // preserving first-seen order (they're usually time-ordered already).
@@ -130,7 +132,7 @@ export function LineViz({ series, unit }: { series: LineSeries[]; unit?: string 
     return row
   })
   return (
-    <ResponsiveContainer width="100%" height={220}>
+    <ResponsiveContainer width="100%" height={height}>
       <LineChart data={rows} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#F1F1F3" vertical={false} />
         <XAxis dataKey="x" tick={AXIS_TICK} axisLine={false} tickLine={false} />

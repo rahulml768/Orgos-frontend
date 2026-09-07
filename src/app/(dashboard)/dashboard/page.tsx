@@ -19,7 +19,7 @@ import type { Approval, DashboardData, Department, Task } from '@/types'
 import { RefreshCw } from 'lucide-react'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { PromptDialog } from '@/components/ui/PromptDialog'
-import { scrollPage, pagePad } from '@/components/layout/responsive'
+import { scrollPage } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
@@ -79,6 +79,8 @@ export default function DashboardPage() {
   const [rejectTarget, setRejectTarget] = useState<Approval | null>(null)
   const [search, setSearch] = useState('')
   const [sectionFilter, setSectionFilter] = useState('all')
+  const [showMoreWork, setShowMoreWork] = useState(false)
+  const [showMoreApprovals, setShowMoreApprovals] = useState(false)
 
   // Proactive check-in - Alex runs this on his own each morning; the button lets the
   // founder trigger one now. The endpoint ACKs immediately and the digest lands in the
@@ -419,41 +421,46 @@ export default function DashboardPage() {
 
   return (
     <div className={scrollPage}>
-      <div className={`mx-auto w-full max-w-[1600px] ${pagePad}`}>
+      <div className="mx-auto w-full px-4 pb-4 pt-3 sm:px-6 sm:pb-5 lg:px-8">
 
-        {/* Header */}
-        <div className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <h1 className="mb-1 break-words text-[22px] font-bold leading-[1.1] tracking-[-0.03em] text-[#111318] sm:text-[26px]">
-              {greeting}{firstName ? `, ${firstName}` : ''} <span className="animate-wave">👋</span>
-            </h1>
-            <p className="text-[13px] leading-snug text-[#676879]">
-              {activeWorkspace?.name ?? 'Your workspace'} · AI teams are active and running
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-auto">
-            {(data?.stats.pending_approvals ?? 0) > 0 ? (
-              <Link
-                href={`${ROUTES.WORK}?tab=active`}
-                className="flex max-w-full items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 shadow-soft transition hover:bg-[#FEF3C7]"
-              >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59E0B]" />
-                <span className="text-[11px] font-semibold text-[#B45309] sm:text-[12px]">
-                  {data?.stats.pending_approvals} waiting
-                </span>
-              </Link>
-            ) : (
-              <div className="flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2 shadow-soft">
-                <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-                <span className="text-[12px] font-semibold text-[#16A34A]">All systems active</span>
-              </div>
-            )}
+        {/* Soft colorful header */}
+        <div className="mb-3 overflow-hidden rounded-2xl border border-[#ddd4f0] bg-gradient-to-br from-[#f6f3fc] via-[#faf6f0] to-[#eef5f1] px-4 py-4 shadow-soft sm:px-5 sm:py-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-[11.5px] font-medium text-[var(--orgos-text-muted)]">
+                {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              </p>
+              <h1 className="mt-0.5 break-words font-heading text-[26px] font-normal leading-[1.15] tracking-[-0.03em] text-[var(--orgos-text)] sm:text-[30px]">
+                {greeting}{firstName ? `, ${firstName}` : ''} <span className="animate-wave">👋</span>
+              </h1>
+              <p className="mt-1 text-[13px] leading-snug text-[var(--orgos-text-secondary)]">
+                {activeWorkspace?.name ?? 'Your workspace'} · AI teams are active and running
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5 self-start sm:self-auto">
+              {(data?.stats.pending_approvals ?? 0) > 0 ? (
+                <Link
+                  href={`${ROUTES.WORK}?tab=active`}
+                  className="flex max-w-full items-center gap-1.5 rounded-full border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 shadow-soft transition hover:bg-[#FEF3C7]"
+                >
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59E0B]" />
+                  <span className="text-[11px] font-semibold text-[#B45309] sm:text-[12px]">
+                    {data?.stats.pending_approvals} waiting
+                  </span>
+                </Link>
+              ) : (
+                <div className="flex items-center gap-1.5 rounded-full border border-[#BBF7D0] bg-[#F0FDF4] px-3.5 py-2 shadow-soft">
+                  <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+                  <span className="text-[12px] font-semibold text-[#16A34A]">All systems active</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
         {showDashboardToolbar && (
           <PageListToolbar
-            className="mb-5"
+            className="mb-3"
             search={search}
             onSearchChange={setSearch}
             searchPlaceholder="Search departments, work, approvals…"
@@ -469,7 +476,7 @@ export default function DashboardPage() {
         )}
 
         {error && (
-          <div className="mb-5 rounded-[10px] border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
+          <div className="mb-3 rounded-[10px] border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
             {error} - <button type="button" onClick={() => window.location.reload()} className="underline">retry</button>
           </div>
         )}
@@ -477,7 +484,7 @@ export default function DashboardPage() {
         {/* Alex - proactive-first. He works in the background and surfaces what needs the
             founder without being asked; chat is the secondary path, not the headline. */}
         {showAlex ? (
-        <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-[#e7e3f3] bg-white p-3.5 shadow-soft sm:flex-row sm:items-center sm:gap-4 sm:p-4">
+        <div className="mb-3 flex flex-col gap-3 rounded-2xl border border-[#ddd4f0] bg-[#f6f3fc] p-3 shadow-soft sm:flex-row sm:items-center sm:gap-4 sm:p-3.5">
           <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="relative shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element -- small fixed avatar */}
@@ -486,7 +493,7 @@ export default function DashboardPage() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13.5px] font-semibold text-[#111318]">Alex</span>
+                <span className="text-[14px] font-semibold text-[var(--orgos-text)]">Alex</span>
                 {/* What the preview line below actually is. Without it the strip reads as
                     the morning check-in whatever Alex last wrote. */}
                 {proactiveRunning ? (
@@ -573,7 +580,7 @@ export default function DashboardPage() {
           </div>
         </div>
         ) : (
-        <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
+        <div className="mb-3 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9CA3AF]">Your department</p>
           <h2 className="mt-1 text-[16px] font-bold tracking-[-0.02em] text-[#111318]">
             {deptNames.length > 0 ? deptNames.join(' · ') : 'Team workspace'}
@@ -601,7 +608,7 @@ export default function DashboardPage() {
         {/* Managers get a lightweight department snapshot; Alex users open the full
             check-in from the strip above (popup), so the digest never bloats the page. */}
         {!showAlex && (
-        <div className="mb-4 rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
+        <div className="mb-3 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5">
           <p className="text-[13px] font-semibold text-[#323338]">Department snapshot</p>
           <p className="mt-2 text-[13.5px] leading-relaxed text-[#374151]">
             {(data?.stats.pending_approvals ?? 0) > 0
@@ -611,32 +618,41 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* KPI row - up to 5 tiles wide */}
-        <div className={`mb-4 grid grid-cols-2 gap-2.5 sm:gap-3 ${STATS.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-          {STATS.map(s => (
-            <div key={s.label} className="hover-lift min-w-0 rounded-xl border border-[#eceef2] bg-white p-3.5 shadow-soft sm:p-4">
-              <div className="mb-3 flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#f1f2f4] sm:h-9 sm:w-9">
+        {/* KPI row - compact tiles */}
+        <div className={`mb-3 grid grid-cols-2 gap-2 sm:gap-2.5 ${STATS.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
+          {STATS.map((s, i) => {
+            const wash = [
+              'bg-[#f3f7f4]',
+              'bg-[#f6f3fc]',
+              'bg-[#f3f6fd]',
+              'bg-[#fbf6ee]',
+              'bg-[#faf6f0]',
+            ][i % 5]
+            return (
+            <div key={s.label} className={`hover-lift min-w-0 rounded-xl border border-black/[0.04] p-3 shadow-soft ${wash}`}>
+              <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/70 sm:h-8 sm:w-8">
                 {s.icon}
               </div>
               {loading ? (
-                <div className="mb-1 h-7 w-14 animate-pulse rounded-md bg-[#F3F4F6] sm:h-8" />
+                <div className="mb-1 h-6 w-12 animate-pulse rounded-md bg-white/60" />
               ) : (
-                <p className="mb-0.5 text-[22px] font-bold leading-none tracking-[-0.03em] text-[#111318] tabular-nums sm:text-[26px]">{s.value}</p>
+                <p className="mb-0.5 font-heading text-[22px] font-normal leading-none tracking-[-0.03em] text-[var(--orgos-text)] tabular-nums sm:text-[24px]">{s.value}</p>
               )}
-              <p className="text-[11px] font-medium leading-tight text-[#676879] sm:text-[12px]">
+              <p className="text-[10.5px] font-medium leading-tight text-[var(--orgos-text-secondary)] sm:text-[11.5px]">
                 <span className="sm:hidden">{s.short}</span>
                 <span className="hidden sm:inline">{s.label}</span>
               </p>
             </div>
-          ))}
+            )
+          })}
         </div>
 
         {/* Work overview + on-track */}
         {loading ? (
-          <div className="mb-4 rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-            <div className="mb-4 h-3.5 w-28 animate-pulse rounded bg-[#F3F4F6]" />
+          <div className="mb-3 rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft">
+            <div className="mb-3 h-3.5 w-28 animate-pulse rounded bg-[#F3F4F6]" />
             <div className="h-3.5 w-full animate-pulse rounded-full bg-[#F3F4F6]" />
-            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="h-3 w-full animate-pulse rounded bg-[#F3F4F6]" />
               ))}
@@ -644,10 +660,9 @@ export default function DashboardPage() {
           </div>
         ) : tasks.length > 0 ? (
           <>
-            {/* Pie (work by status) + line (activity, last 7 days) - both from real data. */}
             <DashboardCharts tasks={tasks} />
             {showOnTrack && (
-              <div className="mb-4 grid grid-cols-1 lg:grid-cols-2">
+              <div className="mb-3 grid grid-cols-1 lg:grid-cols-2">
                 <OnTrackMeter tasks={tasks} />
               </div>
             )}
@@ -658,7 +673,7 @@ export default function DashboardPage() {
         {!loading && insights.length > 0 && <AiInsights insights={insights} />}
 
         {/* Detail - recent work + approvals */}
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
 
           {/* Recent Work */}
           <DashCard title="Recent Work" href={`${ROUTES.WORK}?tab=all`}>
@@ -668,18 +683,25 @@ export default function DashboardPage() {
               <EmptyState message="No matches" hint="Try a different search or filter" />
             ) : (
               <div className="flex flex-col gap-0.5">
-                {filteredTasks.slice(0, 3).map(task => (
-                  <div key={task.id} className="flex min-w-0 flex-col gap-2 rounded-lg px-2 py-2.5 transition hover:bg-[#f5f6f8] sm:flex-row sm:items-center sm:gap-2.5 sm:px-2.5">
-                    <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
-                      <TaskDot status={task.status} />
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-2 text-[13px] font-medium text-[#323338] sm:truncate sm:line-clamp-none">{task.title}</p>
-                        <p className="truncate text-[11px] text-[#9CA3AF]">{task.department_name ?? 'Unassigned'}</p>
-                      </div>
+                {(showMoreWork ? filteredTasks : filteredTasks.slice(0, 3)).map(task => (
+                  <div key={task.id} className="flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-2.5 transition hover:bg-[#f5f6f8]">
+                    <TaskDot status={task.status} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[13px] font-medium text-[#323338]">{task.title}</p>
+                      <p className="truncate text-[11px] text-[#9CA3AF]">{task.department_name ?? 'Unassigned'}</p>
                     </div>
                     <TaskPill status={task.status} />
                   </div>
                 ))}
+                {filteredTasks.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreWork(v => !v)}
+                    className="mt-1 w-full rounded-lg py-2 text-[12.5px] font-semibold text-[var(--orgos-text-secondary)] transition hover:bg-[#f5f6f8] hover:text-[var(--orgos-text)]"
+                  >
+                    {showMoreWork ? 'Show less' : `Show ${filteredTasks.length - 3} more`}
+                  </button>
+                )}
               </div>
             )}
           </DashCard>
@@ -693,7 +715,7 @@ export default function DashboardPage() {
               <EmptyState message="No matches" hint="Try a different search or filter" />
             ) : (
               <div className="flex flex-col gap-2.5">
-                {filteredApprovals.slice(0, 6).map(ap => (
+                {(showMoreApprovals ? filteredApprovals : filteredApprovals.slice(0, 3)).map(ap => (
                   isSocialCampaignApproval(ap) ? (
                     <SocialCampaignApprovalCard
                       key={ap.id}
@@ -755,6 +777,15 @@ export default function DashboardPage() {
                   </div>
                   )
                 ))}
+                {filteredApprovals.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowMoreApprovals(v => !v)}
+                    className="w-full rounded-lg py-2 text-[12.5px] font-semibold text-[var(--orgos-text-secondary)] transition hover:bg-[#f5f6f8] hover:text-[var(--orgos-text)]"
+                  >
+                    {showMoreApprovals ? 'Show less' : `Show ${filteredApprovals.length - 3} more`}
+                  </button>
+                )}
               </div>
             )}
           </DashCard>
@@ -883,7 +914,7 @@ function OnTrackMeter({ tasks }: { tasks: Task[] }) {
   const pct = withDue.length > 0 ? Math.round((onTrack / withDue.length) * 100) : 0
 
   return (
-    <div className="rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
+    <div className="rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5">
       <div className="flex items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">On track</h2>
@@ -948,8 +979,8 @@ function InsightIcon({ tone }: { tone: Insight['tone'] }) {
 
 function AiInsights({ insights }: { insights: Insight[] }) {
   return (
-    <div className="mb-4 rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
-      <div className="mb-3.5 flex items-center gap-2">
+    <div className="mb-3 rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5">
+      <div className="mb-3 flex items-center gap-2">
         <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#f1f2f4]">
           <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
             <path d="M7 1.5l1.3 3.2 3.2.4-2.3 2.3.6 3.2L7 9l-2.8 1.6.6-3.2-2.3-2.3 3.2-.4L7 1.5z" stroke="#334155" strokeWidth="1.2" strokeLinejoin="round"/>
@@ -975,7 +1006,7 @@ function AiInsights({ insights }: { insights: Insight[] }) {
 
 function DashCard({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-[#eceef2] bg-white p-4 shadow-soft sm:p-5">
+    <div className="min-w-0 overflow-hidden rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-3.5">
         <h2 className="truncate text-[13.5px] font-bold tracking-[-0.01em] text-[#111318] sm:text-[14px]">{title}</h2>
         <Link href={href} className="group flex shrink-0 items-center gap-[3px] rounded-full px-2 py-1 text-[11px] font-semibold text-[#676879] transition hover:bg-[#f5f6f8] hover:text-[#111318] sm:text-[12px]">

@@ -29,7 +29,7 @@ export const statValue = 'text-[16px] font-semibold leading-none tracking-[-0.02
 
 /** List/settings pages - subtle canvas so white cards read as elevated (design #F8F8FA) */
 export const scrollPage =
-  'scrollbar-none flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[#f6f7f9]'
+  'scrollbar-none flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-[var(--orgos-canvas)]'
 
 /** Chat / split-pane pages */
 export const appPage =

@@ -16,7 +16,6 @@ import { approvalsApi } from '@/lib/api/approvals.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { departmentsApi } from '@/lib/api/departments.api'
 import { onboardingApi } from '@/lib/api/onboarding.api'
-import type { OnboardingLearned } from '@/lib/api/onboarding.api'
 import {
   OrchestrationPanel,
   applyOrchestrationEvent,
@@ -66,8 +65,10 @@ import {
   CheckCircle2, XCircle, RefreshCw,
   Database, Zap, Loader2, Download, FileText, FileSpreadsheet, ExternalLink,
   Maximize2, Briefcase, ChevronDown,
-  Copy, Check, ThumbsUp, ThumbsDown, Users,
+  Copy, Check, ThumbsUp, ThumbsDown, Users, History, Plus,
 } from 'lucide-react'
+import { useChatHistory } from '@/components/layout/ChatHistoryContext'
+import { beginRouteLoad } from '@/components/layout/RouteLoader'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1326,9 +1327,10 @@ function ChatPageInner() {
   return (
     // Row layout: the message column and the workflow/orchestration side
     // panel (WorkflowRunPanel / OrchestrationPanel) sit side by side.
-    <div className="scrollbar-none flex h-full min-h-0 w-full min-w-0 flex-1 flex-row overflow-hidden bg-[#f6f7f9]">
+    <div className="scrollbar-none flex h-full min-h-0 w-full min-w-0 flex-1 flex-row overflow-hidden bg-[var(--orgos-canvas)]">
 
       <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+        <ChatHistoryToggle />
         {/* Persistent way back to the run's trail. Pinned rather than inline because the
             question "who actually did this?" comes up after scrolling, and an in-flow
             pill scrolls away with the message it belonged to. */}
@@ -1483,7 +1485,7 @@ function ChatPageInner() {
                 </div>
               )}
 
-              <div className="relative rounded-[14px] border-[1.5px] border-[#E8E8EC] bg-white transition focus-within:border-[#0D0D0D] focus-within:shadow-[0_0_0_3px_rgba(13,13,13,.07)]">
+              <div className="relative rounded-[14px] border-[1.5px] border-[var(--orgos-border)] bg-[var(--orgos-surface)] transition focus-within:border-[var(--orgos-text)] focus-within:shadow-[0_0_0_3px_rgba(26,23,20,.07)]">
                 <textarea
                   ref={inputRef}
                   value={input}
@@ -1620,150 +1622,56 @@ function ChatPageInner() {
  * your own company does not. The gaps carry as much weight as the facts: a heading their
  * site never states is a question their customers will ask and nothing can answer yet.
  */
+function ChatHistoryToggle() {
+  const { open, toggle } = useChatHistory()
+  const router = useRouter()
+  if (open) return null
+  return (
+    <div className="absolute left-3 top-3 z-20 flex items-center gap-2">
+      <button
+        type="button"
+        onClick={toggle}
+        title="Chat history"
+        aria-label="Open chat history"
+        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--orgos-border)] bg-[var(--orgos-surface)]/95 px-2.5 py-1.5 text-[12px] font-semibold text-[var(--orgos-text-secondary)] shadow-soft backdrop-blur transition hover:border-[#d6cfc4] hover:text-[var(--orgos-text)]"
+      >
+        <History size={14} />
+        <span className="hidden sm:inline">Chats</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          beginRouteLoad()
+          router.push('/chat')
+        }}
+        title="New chat"
+        className="inline-flex items-center gap-1.5 rounded-full bg-[var(--orgos-text)] px-2.5 py-1.5 text-[12px] font-semibold text-[var(--orgos-surface)] shadow-soft"
+      >
+        <Plus size={13} />
+        New chat
+      </button>
+    </div>
+  )
+}
+
 function WelcomeScreen() {
   const { userProfile } = useAuthStore()
-  const { getToken } = useAuthToken()
   const firstName = userProfile?.first_name || userProfile?.email?.split('@')[0] || 'there'
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long' })
-  const [learned, setLearned] = useState<OnboardingLearned | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    let timer: ReturnType<typeof setTimeout> | undefined
-
-    const read = async () => {
-      try {
-        const token = await getToken()
-        if (!token || !alive) return
-        const data = await onboardingApi.learned(token)
-        if (!alive) return
-        setLearned(data)
-        // Poll only while it is genuinely mid-crawl. Once the answer is 'ready' - or
-        // there was never a site to read - there is nothing further to wait for.
-        if (data.status === 'working') timer = setTimeout(read, 8000)
-      } catch {
-        /* an empty screen is the right fallback; never block the composer on this */
-      }
-    }
-    void read()
-    return () => { alive = false; if (timer) clearTimeout(timer) }
-  }, [getToken])
-
-  const brand = learned?.brand ?? {}
-  const stated = (learned?.facts ?? []).filter(f => f.stated)
-  const gaps = learned?.gaps ?? []
-  const hasSomething = learned?.status === 'ready' && (stated.length > 0 || !!brand.category)
-
-  if (learned?.status === 'working') {
-    return (
-      <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
-        <div className="h-2 w-2 animate-pulse rounded-full bg-[#7c3aed]" />
-        <h1 className="mt-4 text-[22px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
-          Reading {learned.site.replace(/^https?:\/\//, '')}
-        </h1>
-        <p className="mt-2 max-w-md text-[14px] text-[#9CA3AF]">
-          Pulling out what you sell, who it is for and what you charge, so the team writes
-          from your own words. This takes a minute or two.
-        </p>
-      </div>
-    )
-  }
-
-  if (!hasSomething) {
-    return (
-      <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
-        <RobotAvatar src={alexAvatar} size={14} />
-        <p className="mt-3 text-[13px] font-semibold text-[#72727E]">Alex · Chief of Staff</p>
-        <h1 className="mt-3 text-[26px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
-          Happy {day}, {firstName}
-        </h1>
-        <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
-      </div>
-    )
-  }
-
+  // WHAT SIGNUP READ OFF THE SITE USED TO RENDER HERE, and this screen runs on every
+  // empty chat - so the category, the facts, the gaps and the competitor list stood in
+  // front of anyone opening a new chat to type one sentence. It moved to
+  // "What Alex knows" (components/knowledge/OnboardingLearned), where a founder arrives
+  // already asking what the product knows about them.
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#7c3aed]">
-        What we read about you
-      </p>
-      <h1 className="mt-2 text-[24px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">
-        {learned?.company}
+    <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
+      <RobotAvatar src={alexAvatar} size={14} />
+      <p className="mt-3 text-[13px] font-semibold text-[#72727E]">Alex · Chief of Staff</p>
+      <h1 className="mt-3 font-heading text-[32px] font-normal tracking-[-0.03em] text-[var(--orgos-text)]">
+        Happy {day}, {firstName}
       </h1>
-      {learned?.source && (
-        <p className="mt-1 text-[12.5px] text-[#9CA3AF]">{learned.source}</p>
-      )}
-
-      {brand.category && (
-        <div className="mt-6 rounded-xl border border-[#E8E8EC] bg-white p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">
-            Category
-          </p>
-          <p className="mt-1 text-[15px] font-semibold text-[#0D0D0D]">{brand.category}</p>
-          {(brand.category_is_not?.length ?? 0) > 0 && (
-            <p className="mt-1 text-[12.5px] text-[#72727E]">
-              Not: {brand.category_is_not!.join(' · ')}
-            </p>
-          )}
-          {brand.primary_message && (
-            <p className="mt-3 border-t border-[#F1F1F4] pt-3 text-[14px] text-[#0D0D0D]">
-              &ldquo;{brand.primary_message}&rdquo;
-            </p>
-          )}
-        </div>
-      )}
-
-      {stated.length > 0 && (
-        <div className="mt-4 overflow-hidden rounded-xl border border-[#E8E8EC] bg-white">
-          {stated.map((f, i) => (
-            <div
-              key={f.label + i}
-              className="flex flex-col gap-1 border-b border-[#F1F1F4] px-4 py-3 last:border-b-0 sm:flex-row sm:gap-4"
-            >
-              <p className="w-44 shrink-0 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF]">
-                {f.label || 'Fact'}
-              </p>
-              <p className="text-[13.5px] leading-relaxed text-[#0D0D0D]">{f.value}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {gaps.length > 0 && (
-        <div className="mt-4 rounded-xl border border-[#F0E3BE] bg-[#FDF8EC] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8a6d1f]">
-            Your site does not say
-          </p>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5f4d1a]">
-            {gaps.join(' · ')}
-          </p>
-          <p className="mt-2 text-[12.5px] text-[#8a6d1f]">
-            Tell me any of these and the whole team writes with it.
-          </p>
-        </div>
-      )}
-
-      {(learned?.competitors.length ?? 0) > 0 && (
-        <div className="mt-4 rounded-xl border border-[#E8E8EC] bg-white p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#9CA3AF]">
-            Competitors researched
-          </p>
-          <div className="mt-2 space-y-2">
-            {learned!.competitors.map(c => (
-              <div key={c.domain}>
-                <p className="text-[13.5px] font-semibold text-[#0D0D0D]">
-                  {c.name} <span className="font-normal text-[#9CA3AF]">{c.domain}</span>
-                </p>
-                <p className="text-[12.5px] leading-relaxed text-[#72727E]">{c.what_they_do}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <p className="mt-6 text-center text-[13.5px] text-[#9CA3AF]">
-        Anything wrong here, just say so and I&apos;ll fix it.
-      </p>
+      <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
     </div>
   )
 }

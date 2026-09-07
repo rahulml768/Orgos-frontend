@@ -1,11 +1,6 @@
 import type { NextConfig } from 'next'
 
 const nextConfig: NextConfig = {
-  // /pricing is gone - plans are not decided, and the page was quoting $79. It still has
-  // to resolve: it was in the sitemap, in the nav for months, and is exactly the URL
-  // someone bookmarks. A 404 there reads as a dead company, so it lands on the home page
-  // where the honest answer now lives. 307, not 308, because the page will come back and
-  // a permanent redirect is cached by browsers effectively forever.
   async redirects() {
     return [{ source: '/pricing', destination: '/', permanent: false }]
   },
@@ -13,6 +8,9 @@ const nextConfig: NextConfig = {
   // twice (every fetch fired 2x). The app's data effects don't rely on
   // double-invoke semantics, so turn it off for a saner dev experience.
   reactStrictMode: false,
+  // The default "Compiling..." strip is a linear bar in the corner. We show a
+  // spinner from RouteLoader instead.
+  devIndicators: false,
   experimental: {
     optimizePackageImports: ['lucide-react'],
     // Résumé uploads on careers apply (kept as a safety net if any server action remains).

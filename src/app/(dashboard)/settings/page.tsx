@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { companyApi } from '@/lib/api/company.api'
@@ -15,6 +16,7 @@ import { scrollPage } from '@/components/layout/responsive'
 import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
 import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
 import { TimezoneField } from '@/components/features/company/TimezoneField'
+import { AccountSettings } from '@/components/features/settings/AccountSettings'
 
 const EMPTY: CompanyProfileFormValues = {
   companyName: '',
@@ -42,6 +44,7 @@ const EMPTY: CompanyProfileFormValues = {
  *   Alex                          - what reaches the founder, and when
  */
 const TABS = [
+  { id: 'account', label: 'Account' },
   { id: 'company', label: 'Company' },
   { id: 'market', label: 'Market' },
   { id: 'knowledge', label: 'Knowledge' },
@@ -50,16 +53,33 @@ const TABS = [
 
 type TabId = (typeof TABS)[number]['id']
 
+// useSearchParams() must sit inside a Suspense boundary during static export.
+export default function SettingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <SettingsPageInner />
+    </Suspense>
+  )
+}
+
 function apiErrorMessage(err: unknown, fallback: string): string {
   const data = (err as { response?: { data?: { message?: string } } })?.response?.data
   if (data?.message) return data.message
   return fallback
 }
 
-export default function SettingsPage() {
+function SettingsPageInner() {
   const { accessToken } = useAuthToken()
   const { activeWorkspace, setActiveWorkspace } = useAuthStore()
-  const [tab, setTab] = useState<TabId>('company')
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const requested = searchParams.get('tab') as TabId | null
+  const tab: TabId = TABS.some(t => t.id === requested) ? (requested as TabId) : 'company'
+  const setTab = (id: TabId) => {
+    const next = new URLSearchParams(searchParams.toString())
+    next.set('tab', id)
+    router.replace(`/settings?${next.toString()}`, { scroll: false })
+  }
   const [values, setValues] = useState<CompanyProfileFormValues>(EMPTY)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -132,16 +152,20 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className={`${scrollPage} bg-gray-50/40`}>
-      <div className="border-b border-gray-100 bg-white px-4 pt-4 sm:px-6 lg:px-8 lg:pt-5">
+    <div className={scrollPage}>
+      <div className="border-b border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-4 pt-4 sm:px-6 lg:px-8 lg:pt-5">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gray-100">
-            <Settings size={18} className="text-gray-700" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--orgos-accent-soft)]">
+            <Settings size={18} className="text-[var(--orgos-accent)]" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-gray-900">Settings</h1>
-            <p className="mt-0.5 text-sm text-gray-500">
-              What your AI team knows, and what reaches you
+            <h1 className="font-heading text-[26px] leading-tight text-[var(--orgos-text)]">
+              {tab === 'account' ? 'Profile settings' : 'Settings'}
+            </h1>
+            <p className="mt-0.5 text-sm text-[var(--orgos-text-secondary)]">
+              {tab === 'account'
+                ? 'Your account, and how you appear in the workspace'
+                : 'What your AI team knows, and what reaches you'}
             </p>
           </div>
         </div>
@@ -154,8 +178,8 @@ export default function SettingsPage() {
               onClick={() => setTab(id)}
               className={`shrink-0 border-b-2 pb-3 text-sm font-medium transition ${
                 tab === id
-                  ? 'border-gray-900 text-gray-900'
-                  : 'border-transparent text-gray-500 hover:text-gray-700'
+                  ? 'border-[var(--orgos-accent)] text-[var(--orgos-text)]'
+                  : 'border-transparent text-[var(--orgos-text-muted)] hover:text-[var(--orgos-text)]'
               }`}
             >
               {label}
@@ -164,13 +188,17 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {loading ? (
+      <div className="w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {tab === 'account' && <AccountSettings />}
+
+        {tab !== 'account' && loading && (
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <Loader2 size={16} className="animate-spin" />
             Loading profile…
           </div>
-        ) : (
+        )}
+
+        {tab !== 'account' && !loading && (
           <form onSubmit={handleSave} className="space-y-6">
             {tab === 'company' && (
               <CompanyProfileFields values={values} onChange={onChange} section="identity" />

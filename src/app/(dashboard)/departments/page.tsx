@@ -16,6 +16,7 @@ import { agentAvatar, avatarFromSlug, agentProfile, alexAvatar } from '@/lib/age
 import { ROUTES } from '@/lib/constants'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { scrollPage, pageContainer, pagePad } from '@/components/layout/responsive'
+import { beginRouteLoad, endRouteLoad } from '@/components/layout/RouteLoader'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
@@ -125,7 +126,11 @@ export default function DepartmentsPage() {
     const token = await getToken()
     if (!token) return
     // Spinner only when we have nothing to show - otherwise refresh silently.
-    if (!getPageCache(CK)) setLoading(true)
+    const cold = !getPageCache(CK)
+    if (cold) {
+      setLoading(true)
+      beginRouteLoad()
+    }
     setLoadError('')
     try {
       const [depts, tmpls] = await Promise.all([
@@ -146,6 +151,7 @@ export default function DepartmentsPage() {
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Failed to load departments')
     } finally {
+      if (cold) endRouteLoad()
       setLoading(false)
     }
   }
@@ -286,11 +292,7 @@ export default function DepartmentsPage() {
   }
 
   if (loading) {
-    return (
-      <div className="flex h-full items-center justify-center bg-white">
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
-      </div>
-    )
+    return <div className={scrollPage} />
   }
 
   if (loadError) {
@@ -564,10 +566,11 @@ function DeptCard({
   onStandup: () => void
 }) {
   const initials = getInitials(dept.name)
-  const visibleEmployees = dept.employees.slice(0, 9)
-  const extra = dept.employees.length - 9
-  const managers = dept.managers ?? []
+  const [expanded, setExpanded] = useState(false)
   const [showAll, setShowAll] = useState(false)
+  const visibleEmployees = expanded ? dept.employees : dept.employees.slice(0, 3)
+  const extra = Math.max(0, dept.employees.length - 3)
+  const managers = dept.managers ?? []
   const canViewAll = extra > 0 || managers.length > 0
   const totalMembers = dept.employees.length + managers.length
   const roleLabel = (m: DepartmentManager) =>
@@ -642,57 +645,61 @@ function DeptCard({
         {visibleEmployees.length === 0 ? (
           <p className="text-[12px] text-[#9CA3AF]">No employees yet</p>
         ) : (
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-            {visibleEmployees.map((emp, eIdx) => {
-              const blurb = agentProfile(emp.name, emp.role)?.owns
-              return (
-              <div key={emp.id} className="group flex flex-col rounded-xl border border-[#eceef2] bg-white p-3 transition hover:border-[#d6d9e0] hover:shadow-soft">
-                <div className="flex items-center gap-2.5">
-                  <AgentAvatar name={emp.name} role={emp.role} avatar={emp.avatar} size={34} radius={9} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
-                    <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+          <div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleEmployees.map((emp, eIdx) => {
+                const blurb = agentProfile(emp.name, emp.role)?.owns
+                return (
+                <div key={emp.id} className="group flex h-full flex-col rounded-xl border border-[#eceef2] bg-white p-3 transition hover:border-[#d6d9e0] hover:shadow-soft">
+                  <div className="flex items-center gap-2.5">
+                    <AgentAvatar name={emp.name} role={emp.role} avatar={emp.avatar} size={34} radius={9} colorCls={EMP_COLORS[eIdx % EMP_COLORS.length]} />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[12.5px] font-semibold text-[#0D0D0D]">{emp.name}</p>
+                      <p className="truncate text-[11px] text-[#72727E]">{emp.role?.replace(/_/g, ' ')}</p>
+                    </div>
+                  </div>
+                  {blurb && (
+                    <p className="mt-2 text-[11.5px] leading-snug text-[#8b8f9e] line-clamp-2">{blurb}</p>
+                  )}
+                  <div className="mt-auto flex items-center gap-1 pt-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onStatus(emp.id, emp.name)}
+                      disabled={actionLoading === `status-${emp.id}`}
+                      className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#374151] disabled:opacity-40"
+                    >
+                      <Activity size={12} /> Status
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onReport(emp.id, emp.name)}
+                      disabled={actionLoading === `report-${emp.id}`}
+                      className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#374151] disabled:opacity-40"
+                    >
+                      <FileText size={12} /> Report
+                    </button>
+                    <button
+                      type="button"
+                      title="Message"
+                      onClick={() => onMessage(emp.id)}
+                      disabled={actionLoading === `msg-${emp.id}`}
+                      className="ml-auto rounded-[6px] p-1 text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#0D0D0D] disabled:opacity-40"
+                    >
+                      <MessageCircle size={13} />
+                    </button>
                   </div>
                 </div>
-                {blurb && (
-                  <p className="mt-2 text-[11.5px] leading-snug text-[#8b8f9e] line-clamp-2">{blurb}</p>
-                )}
-                <div className="mt-auto flex items-center gap-1 pt-2.5">
-                  <button
-                    type="button"
-                    onClick={() => onStatus(emp.id, emp.name)}
-                    disabled={actionLoading === `status-${emp.id}`}
-                    className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#374151] disabled:opacity-40"
-                  >
-                    <Activity size={12} /> Status
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onReport(emp.id, emp.name)}
-                    disabled={actionLoading === `report-${emp.id}`}
-                    className="flex items-center gap-1 rounded-[6px] px-1.5 py-1 text-[10.5px] font-medium text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#374151] disabled:opacity-40"
-                  >
-                    <FileText size={12} /> Report
-                  </button>
-                  <button
-                    type="button"
-                    title="Message"
-                    onClick={() => onMessage(emp.id)}
-                    disabled={actionLoading === `msg-${emp.id}`}
-                    className="ml-auto rounded-[6px] p-1 text-[#9CA3AF] transition hover:bg-[#f5f6f8] hover:text-[#0D0D0D] disabled:opacity-40"
-                  >
-                    <MessageCircle size={13} />
-                  </button>
-                </div>
-              </div>
-            )})}
+              )})}
+            </div>
             {canViewAll && (
               <button
                 type="button"
-                onClick={() => setShowAll(true)}
-                className="flex items-center justify-center rounded-xl border border-dashed border-[#e0e2e8] p-3 text-[12px] font-semibold text-[#6366F1] transition hover:bg-[#f5f6f8]"
+                onClick={() => extra > 0 ? setExpanded(e => !e) : setShowAll(true)}
+                className="mt-3 w-full rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface-subtle)] py-2 text-[12.5px] font-semibold text-[var(--orgos-text)] transition hover:bg-[var(--orgos-canvas)]"
               >
-                {extra > 0 ? `+${extra} more` : `View all ${totalMembers} members`}
+                {extra > 0
+                  ? (expanded ? 'Show less' : `Show ${extra} more`)
+                  : `View all ${totalMembers} members`}
               </button>
             )}
           </div>

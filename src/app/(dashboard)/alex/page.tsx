@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { AlexInboxClient } from '@/components/features/alex/AlexInboxClient'
 
 export const metadata = {
@@ -12,5 +13,9 @@ export const metadata = {
  * dragging the token logic onto the server.
  */
 export default function AlexPage() {
-  return <AlexInboxClient />
+  return (
+    <Suspense fallback={null}>
+      <AlexInboxClient />
+    </Suspense>
+  )
 }

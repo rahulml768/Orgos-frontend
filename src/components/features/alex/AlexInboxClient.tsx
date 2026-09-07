@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { useSearchParams, useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { alexApi, type AlexInbox } from '@/lib/api/alex.api'
@@ -9,10 +10,12 @@ import { proactiveApi } from '@/lib/api/proactive.api'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
 import { pagePad, scrollPage } from '@/components/layout/responsive'
+import { beginRouteLoad, endRouteLoad } from '@/components/layout/RouteLoader'
 import { QuestionCard } from './QuestionCard'
 import { PersonWaitingCard } from './PersonWaitingCard'
 import { InboxItemCard } from './InboxItemCard'
 import { SchedulingCard } from './SchedulingCard'
+import { WhatAlexKnows } from './WhatAlexKnows'
 
 const EMPTY: AlexInbox = {
   waiting_on_you: [], people_waiting: [], scheduling: [], items: [],
@@ -28,6 +31,14 @@ const EMPTY: AlexInbox = {
 export function AlexInboxClient() {
   const { getToken, isSignedIn } = useAuthToken()
   const { activeWorkspace } = useAuthStore()
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const tab = searchParams.get('tab') === 'knows' ? 'knows' : 'inbox'
+
+  const setTab = (next: 'inbox' | 'knows') => {
+    const url = next === 'knows' ? `${ROUTES.ALEX}?tab=knows` : ROUTES.ALEX
+    router.replace(url, { scroll: false })
+  }
   const cacheKey = `alex:inbox:${activeWorkspace?.id ?? 'ws'}`
   const cached = getPageCache<AlexInbox>(cacheKey)
 
@@ -36,6 +47,7 @@ export function AlexInboxClient() {
   const [error, setError] = useState('')
   const [running, setRunning] = useState(false)
   const [note, setNote] = useState('')
+  const [showMore, setShowMore] = useState(false)
 
   // Fetching is separated from the state it produces so the effect below never sets state
   // synchronously - every setState here happens after an await, i.e. when the outside
@@ -63,6 +75,8 @@ export function AlexInboxClient() {
   useEffect(() => {
     if (!isSignedIn) return
     let cancelled = false
+    const cold = !cached
+    if (cold) beginRouteLoad()
     void (async () => {
       try {
         const data = await fetchInbox()
@@ -73,6 +87,7 @@ export function AlexInboxClient() {
       } catch {
         if (!cancelled) setError('Could not load Alex’s inbox.')
       } finally {
+        if (cold) endRouteLoad()
         if (!cancelled) setLoading(false)
       }
     })()
@@ -124,33 +139,63 @@ export function AlexInboxClient() {
 
   return (
     <div className={scrollPage}>
-      <div className={`mx-auto w-full max-w-[820px] ${pagePad}`}>
-        <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      <div className={`mx-auto w-full max-w-[1040px] ${pagePad}`}>
+        <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="text-[19px] font-bold tracking-[-0.02em] text-[#111318]">
+            <h1 className="font-heading text-[34px] font-normal leading-[1.1] tracking-[-0.03em] text-[var(--orgos-text)]">
               Alex
             </h1>
-            <p className="mt-0.5 text-[13px] leading-snug text-[#676879]">
-              What your Chief of Staff raised on his own — and what he’s waiting on from you.
+            <p className="mt-1.5 text-[14px] leading-snug text-[var(--orgos-text-secondary)]">
+              What he raised on his own — and what he already knows about you.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
-              onClick={() => void runCheck()}
-              disabled={running}
-              className="h-9 rounded-[10px] border border-[#e6e9ef] bg-white px-3 text-[12px] font-semibold text-[#374151] transition hover:bg-[#f5f6f8] disabled:opacity-60"
-            >
-              {running ? 'Checking…' : 'Run check'}
-            </button>
+            {tab === 'inbox' && (
+              <button
+                type="button"
+                onClick={() => void runCheck()}
+                disabled={running}
+                className="h-9 rounded-full border border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-3.5 text-[13px] font-semibold text-[var(--orgos-text)] transition hover:bg-[var(--orgos-surface-subtle)] disabled:opacity-60"
+              >
+                {running ? 'Checking…' : 'Run check'}
+              </button>
+            )}
             <Link
               href={ROUTES.CHAT}
-              className="flex h-9 items-center rounded-[10px] bg-[#0D0D0D] px-3.5 text-[12px] font-bold text-white transition hover:bg-[#262626]"
+              className="flex h-9 items-center rounded-full bg-[var(--orgos-accent)] px-4 text-[13px] font-semibold text-white transition hover:bg-[var(--orgos-accent-hover)]"
             >
               Chat
             </Link>
           </div>
         </header>
+
+        <div className="mb-8 flex gap-1 rounded-full border border-[#ddd4f0] bg-[#f6f3fc] p-1.5">
+          <button
+            type="button"
+            onClick={() => setTab('inbox')}
+            className={`flex-1 rounded-full px-3 py-2 text-[13px] font-semibold transition ${
+              tab === 'inbox'
+                ? 'bg-white text-[var(--orgos-text)] shadow-soft'
+                : 'text-[var(--orgos-text-secondary)] hover:text-[var(--orgos-text)]'
+            }`}
+          >
+            Inbox
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('knows')}
+            className={`flex-1 rounded-full px-3 py-2 text-[13px] font-semibold transition ${
+              tab === 'knows'
+                ? 'bg-white text-[var(--orgos-text)] shadow-soft'
+                : 'text-[var(--orgos-text-secondary)] hover:text-[var(--orgos-text)]'
+            }`}
+          >
+            What he knows
+          </button>
+        </div>
+
+        {tab === 'knows' && <WhatAlexKnows />}
+        {tab === 'inbox' && (<>
 
         {note && (
           <div className="mb-4 rounded-[10px] border border-[#e7e3f3] bg-[#FAF9FE] px-3.5 py-2.5 text-[12.5px] text-[#5B21B6]">
@@ -169,10 +214,10 @@ export function AlexInboxClient() {
         {waiting.length > 0 && (
           <section className="mb-6">
             <div className="mb-2 flex items-baseline gap-2">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7C3AED]">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--orgos-accent)]">
                 Waiting on you
               </h2>
-              <span className="text-[11px] text-[#9CA3AF]">
+              <span className="text-[11px] text-[var(--orgos-text-muted)]">
                 {waiting.length} question{waiting.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -190,10 +235,10 @@ export function AlexInboxClient() {
         {people.length > 0 && (
           <section className="mb-6">
             <div className="mb-2 flex items-baseline gap-2">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7C3AED]">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--orgos-accent)]">
                 Waiting on a reply
               </h2>
-              <span className="text-[11px] text-[#9CA3AF]">
+              <span className="text-[11px] text-[var(--orgos-text-muted)]">
                 {people.length} {people.length === 1 ? 'person' : 'people'}
               </span>
             </div>
@@ -205,7 +250,7 @@ export function AlexInboxClient() {
             {/* Stated once, under the list rather than on every card: we only see replies
                 that went out through us, and telling a founder they ignored someone they
                 answered from their phone is worse than saying nothing. */}
-            <p className="mt-2 text-[11px] text-[#9CA3AF]">
+            <p className="mt-2 text-[11px] text-[var(--orgos-text-muted)]">
               No reply recorded from us — mail sent outside Zavorik won’t show here.
             </p>
           </section>
@@ -218,10 +263,10 @@ export function AlexInboxClient() {
         {scheduling.length > 0 && (
           <section className="mb-6">
             <div className="mb-2 flex items-baseline gap-2">
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#7C3AED]">
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--orgos-accent)]">
                 Arranging
               </h2>
-              <span className="text-[11px] text-[#9CA3AF]">
+              <span className="text-[11px] text-[var(--orgos-text-muted)]">
                 {scheduling.length} meeting{scheduling.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -230,7 +275,7 @@ export function AlexInboxClient() {
                 <SchedulingCard key={s.id} item={s} />
               ))}
             </div>
-            <p className="mt-2 text-[11px] text-[#9CA3AF]">
+            <p className="mt-2 text-[11px] text-[var(--orgos-text-muted)]">
               Alex books it himself when they pick one of these — and tells you if they
               ask for something else.
             </p>
@@ -238,41 +283,42 @@ export function AlexInboxClient() {
         )}
 
         <section>
-          <h2 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.05em] text-[#9aa0b3]">
+          <h2 className="mb-3 font-heading text-[22px] font-normal tracking-[-0.02em] text-[var(--orgos-text)]">
             Recently
           </h2>
 
-          {loading && (
-            <div className="flex flex-col gap-2.5">
-              {[0, 1, 2].map(i => (
-                <div
-                  key={i}
-                  className="h-[86px] animate-pulse rounded-[14px] border border-[#eceef2] bg-white"
-                />
-              ))}
-            </div>
-          )}
+          {loading && items.length === 0 && <div className="py-16" />}
 
           {nothingYet && (
-            <div className="rounded-[14px] border border-dashed border-[#e0e2e9] bg-white p-8 text-center">
-              <p className="text-[13.5px] font-semibold text-[#111318]">
-                Nothing from Alex yet
+            <div className="rounded-2xl border border-dashed border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-6 py-12 text-center">
+              <p className="font-heading text-[24px] text-[var(--orgos-text)]">
+                A quiet day
               </p>
-              <p className="mx-auto mt-1 max-w-[400px] text-[12.5px] leading-relaxed text-[#676879]">
-                He checks the company each morning, writes a brief before meetings, and asks
-                what came of them after. A quiet day here is a real answer, not a gap.
+              <p className="mx-auto mt-2 max-w-[400px] text-[14px] leading-relaxed text-[var(--orgos-text-secondary)]">
+                He checks the company each morning and writes when something needs you.
+                Nothing here is a real answer, not a missing page.
               </p>
             </div>
           )}
 
           {!loading && items.length > 0 && (
-            <div className="flex flex-col gap-2.5">
-              {items.map(item => (
+            <div className="flex flex-col gap-3.5">
+              {(showMore ? items : items.slice(0, 3)).map(item => (
                 <InboxItemCard key={item.id} item={item} />
               ))}
+              {items.length > 3 && (
+                <button
+                  type="button"
+                  onClick={() => setShowMore(v => !v)}
+                  className="rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] py-2.5 text-[13px] font-semibold text-[var(--orgos-text-secondary)] transition hover:bg-[#f6f3fc] hover:text-[var(--orgos-text)]"
+                >
+                  {showMore ? 'Show less' : `Show ${items.length - 3} more`}
+                </button>
+              )}
             </div>
           )}
         </section>
+        </>)}
       </div>
     </div>
   )
