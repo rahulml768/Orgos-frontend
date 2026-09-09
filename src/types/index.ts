@@ -90,11 +90,12 @@ export interface TaskOutput {
     subtask?: string
     output?: string
     assets?: Array<{ asset_id: string; platform?: string; prompt?: string; url?: string }>
+    social_posts?: Array<{ platform?: string; copy?: string; caption?: string; asset_id?: string }>
     delegations?: TaskOutput['delegations']
   }>
   assets?: Array<{ asset_id: string; platform?: string; prompt?: string; url?: string }>
   files?: Array<{ report_id: string; name: string; url: string; format?: string }>
-  social_posts?: Array<{ platform?: string; copy?: string; caption?: string }>
+  social_posts?: Array<{ platform?: string; copy?: string; caption?: string; asset_id?: string }>
   community_inbox?: {
     safe?: Array<{
       platform?: string

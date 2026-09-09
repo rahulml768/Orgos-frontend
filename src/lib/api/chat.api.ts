@@ -43,6 +43,13 @@ export function opensAsWebPage(file: { name?: string; format?: string }): boolea
   return ext ? ext === 'html' || ext === 'htm' : file.format === 'html'
 }
 
+export interface SocialPost {
+  platform?: string
+  copy?: string
+  caption?: string
+  asset_id?: string
+}
+
 export interface ActionTaken {
   type: string
   task_id?: string
@@ -56,7 +63,7 @@ export interface ActionTaken {
   agent?: string
   assets?: GeneratedAsset[]
   files?: DeliverableFile[]
-  social_posts?: Array<{ platform?: string; copy?: string; caption?: string }>
+  social_posts?: SocialPost[]
   community_inbox?: {
     safe?: Array<{
       platform?: string

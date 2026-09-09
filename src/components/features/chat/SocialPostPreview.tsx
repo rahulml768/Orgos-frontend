@@ -16,18 +16,34 @@ export interface SocialPreviewPackage {
   caption: string
   assets: GeneratedAsset[]
   companyName: string
-  variants: Array<{ platform: string; caption: string }>
+  variants: Array<{ platform: string; caption: string; asset_id?: string }>
+}
+
+function addAsset(out: GeneratedAsset[], seen: Set<string>, asset: GeneratedAsset | undefined) {
+  if (!asset?.asset_id || seen.has(asset.asset_id)) return
+  seen.add(asset.asset_id)
+  out.push({
+    asset_id: asset.asset_id,
+    platform: asset.platform,
+    prompt: asset.prompt,
+    url: asset.url || `/api/v1/assets/${asset.asset_id}/file`,
+  })
 }
 
 function collectAssets(actions: ActionTaken[]): GeneratedAsset[] {
   const seen = new Set<string>()
   const out: GeneratedAsset[] = []
   for (const a of actions) {
-    if (a.type !== 'department_delegated') continue
     for (const asset of a.assets ?? []) {
-      if (asset.asset_id && !seen.has(asset.asset_id)) {
-        seen.add(asset.asset_id)
-        out.push(asset)
+      addAsset(out, seen, asset)
+    }
+    for (const p of a.social_posts ?? []) {
+      if (p.asset_id) {
+        addAsset(out, seen, {
+          asset_id: p.asset_id,
+          platform: p.platform,
+          url: `/api/v1/assets/${p.asset_id}/file`,
+        })
       }
     }
   }
@@ -136,8 +152,8 @@ function asPlatform(raw: string): SocialPreviewPackage['platform'] {
   return 'general'
 }
 
-function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; caption: string }> {
-  const out: Array<{ platform: string; caption: string }> = []
+function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; caption: string; asset_id?: string }> {
+  const out: Array<{ platform: string; caption: string; asset_id?: string }> = []
   const seen = new Set<string>()
   for (const a of actions ?? []) {
     for (const p of a.social_posts ?? []) {
@@ -147,7 +163,7 @@ function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; 
       const key = `${platform}|${caption.slice(0, 80)}`
       if (seen.has(key)) continue
       seen.add(key)
-      out.push({ platform, caption })
+      out.push({ platform, caption, asset_id: p.asset_id })
     }
   }
   return out
@@ -176,9 +192,15 @@ function harvestAssetsFromDelegations(
   const walk = (items: TaskOutput['delegations']) => {
     for (const d of items ?? []) {
       for (const a of d.assets ?? []) {
-        if (a.asset_id && !seen.has(a.asset_id)) {
-          seen.add(a.asset_id)
-          out.push(a)
+        addAsset(out, seen, a)
+      }
+      for (const p of d.social_posts ?? []) {
+        if (p.asset_id) {
+          addAsset(out, seen, {
+            asset_id: p.asset_id,
+            platform: p.platform,
+            url: `/api/v1/assets/${p.asset_id}/file`,
+          })
         }
       }
       walk(d.delegations)
@@ -192,7 +214,7 @@ interface TaskOutputLike {
   deliverable?: string
   delegations?: TaskOutput['delegations']
   assets?: GeneratedAsset[]
-  social_posts?: Array<{ platform?: string; copy?: string; caption?: string }>
+  social_posts?: Array<{ platform?: string; copy?: string; caption?: string; asset_id?: string }>
 }
 
 /** Build the same LinkedIn-style preview from a Tasks page `output` blob. */
@@ -202,23 +224,14 @@ export function buildSocialPreviewFromTask(
 ): SocialPreviewPackage | null {
   if (!output) return null
   const fromDelegations = harvestAssetsFromDelegations(output.delegations)
-  const topAssets = output.assets ?? []
-  const seen = new Set<string>()
-  const assets = sortCarouselAssets(
-    [...topAssets, ...fromDelegations].filter(a => {
-      if (!a.asset_id || seen.has(a.asset_id)) return false
-      seen.add(a.asset_id)
-      return true
-    }),
-  )
-
   const fakeActions: ActionTaken[] = [{
     type: 'department_delegated',
     deliverable: output.deliverable,
     delegations: output.delegations,
-    assets,
+    assets: [...(output.assets ?? []), ...fromDelegations],
     social_posts: output.social_posts,
   }]
+  const assets = sortCarouselAssets(collectAssets(fakeActions))
   const variants = collectSocialPosts(fakeActions)
   const caption = variants[0]?.caption || findCaption(fakeActions)
   if (!assets.length && !caption) return null
@@ -331,7 +344,15 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
   const active = variants[Math.min(variant, variants.length - 1)] ?? variants[0]
   const platform = asPlatform(active.platform)
   const caption = active.caption || pack.caption
-  const assets = pack.assets
+  const assets = (() => {
+    const id = active.asset_id
+    if (id) {
+      const hit = pack.assets.filter(a => a.asset_id === id)
+      if (hit.length) return hit
+      return [{ asset_id: id, platform: active.platform, url: `/api/v1/assets/${id}/file` }]
+    }
+    return pack.assets
+  })()
   const hasImage = assets.length > 0
   const isCarousel = assets.length > 1
   const current = assets[slide] ?? assets[0]
