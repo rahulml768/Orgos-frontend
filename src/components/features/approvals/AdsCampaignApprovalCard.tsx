@@ -1,301 +1,160 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Approval } from '@/types'
+import { campaignProblems, editFromApproval, keywordText, leadFields, lines, parseBudget, parseKeywords, type AdsCampaignEdit, type AdGroup } from './adsCampaignModel'
+export { adsEditsToPayload, type AdsCampaignEdit } from './adsCampaignModel'
 
-export type AdsCampaignEdit = {
-  platform: string
-  objective: string
-  budget: string
-  audience: string
-  creative_angle: string
-  landing_url: string
-  keywordsText: string
-  headlinesText: string
-  descriptionsText: string
+type Props = { approval: Approval; busy?: boolean; onApprove: (edit: AdsCampaignEdit) => void; onReject: () => void; compact?: boolean }
+const inputStyle = 'mt-1 w-full rounded-md border border-gray-200 bg-white px-2 py-1.5 text-xs text-gray-900 outline-none focus:border-gray-500 disabled:opacity-60'
+
+function Field({ label, value, onChange, multiline = false, missing = false, disabled, hint }: {
+  label: string; value: string; onChange: (value: string) => void; multiline?: boolean; missing?: boolean; disabled?: boolean; hint?: string
+}) {
+  const [typing, setTyping] = useState(false)
+  const [draft, setDraft] = useState(value)
+  const style = `${inputStyle} ${missing ? 'border-amber-400 bg-amber-50' : ''}`
+  return <label className="block text-xs text-gray-600">
+    {label}{missing && <span className="ml-1 text-amber-700">· needed</span>}
+    {multiline ? <textarea aria-label={label} className={style} rows={3} value={typing ? draft : value} disabled={disabled} onFocus={() => { setDraft(value); setTyping(true) }} onBlur={() => setTyping(false)} onChange={e => { setDraft(e.target.value); onChange(e.target.value) }} />
+      : <input aria-label={label} className={style} value={value} disabled={disabled} onChange={e => onChange(e.target.value)} />}
+    {hint && <span className="mt-1 block text-[11px] text-gray-500">{hint}</span>}
+  </label>
 }
 
-function asList(v: unknown): string[] {
-  if (Array.isArray(v)) {
-    return v.map(x => String(x ?? '').trim()).filter(Boolean)
-  }
-  if (typeof v === 'string') {
-    return v.split(/\n|,/).map(s => s.trim()).filter(Boolean)
-  }
-  return []
+function Section({ title, summary, children, open = false }: { title: string; summary: string; children: ReactNode; open?: boolean }) {
+  const [expanded, setExpanded] = useState(open)
+  return <details className="rounded-lg border border-gray-200 bg-white" open={expanded} onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary className="cursor-pointer px-3 py-2 text-xs font-semibold text-gray-900">
+      {title}<span className="ml-2 font-normal text-gray-500">{summary}</span>
+    </summary>
+    <div className="space-y-3 border-t border-gray-100 p-3">{children}</div>
+  </details>
 }
 
-/** Mirror backend parse_usd — ads budgets are dollar-only. */
-export function parseBudgetUsd(value: unknown): number | null {
-  if (value == null) return null
-  if (typeof value === 'number' && Number.isFinite(value)) return value
-  let s = String(value).trim().toLowerCase()
-  if (!s) return null
-  // Reject rupees — USD only.
-  if (s.includes('₹') || s.includes('inr') || s.includes('rupee') || /\brs\.?\b/.test(s)) {
-    return null
-  }
-  s = s
-    .replace(/,/g, '')
-    .replace(/\$/g, '')
-    .replace(/\busd\b/g, '')
-    .replace(/\bdollars?\b/g, '')
-    .trim()
-  s = s.replace(/\b(per\s+)?(month|mo|monthly|day|daily|week|weekly)\b/g, '').replace(/\//g, ' ').trim()
-  let mult = 1
-  if (s.endsWith('k')) {
-    mult = 1000
-    s = s.slice(0, -1).trim()
-  } else if (s.endsWith('m')) {
-    mult = 1000000
-    s = s.slice(0, -1).trim()
-  }
-  const direct = Number(s)
-  if (Number.isFinite(direct) && s !== '') return direct * mult
-  const m = s.match(/[\d.]+/)
-  if (!m) return null
-  const n = Number(m[0])
-  return Number.isFinite(n) ? n * mult : null
-}
-
-function budgetFromTitle(title?: string): number | null {
-  if (!title) return null
-  const m = title.match(/\$\s*([\d,.]+)/i) || title.match(/\(\s*\$?\s*([\d,.]+)\s*\)/)
-  return m ? parseBudgetUsd(m[1]) : null
-}
-
-function editFromApproval(ap: Approval): AdsCampaignEdit {
-  const p = ap.payload ?? {}
-  const parsed = parseBudgetUsd(p.budget) ?? budgetFromTitle(ap.title)
-  return {
-    platform: String(p.platform ?? 'google_ads'),
-    objective: String(p.objective ?? p.goal ?? ''),
-    budget: parsed != null ? String(parsed) : (p.budget == null ? '' : String(p.budget)),
-    audience: String(p.audience ?? ''),
-    creative_angle: String(p.creative_angle ?? ''),
-    landing_url: String(p.landing_url ?? p.final_url ?? p.website ?? ''),
-    keywordsText: asList(p.keywords).join('\n'),
-    headlinesText: asList(p.headlines).join('\n'),
-    descriptionsText: asList(p.descriptions).join('\n'),
-  }
-}
-
-function platformLabel(platform: string) {
-  const key = (platform || '').toLowerCase()
-  if (key === 'google_ads') return 'Google Ads'
-  if (key === 'meta_ads') return 'Meta Ads'
-  if (key === 'linkedin_ads') return 'LinkedIn Ads'
-  if (key === 'tiktok_ads') return 'TikTok Ads'
-  return platform.replace(/_/g, ' ') || 'Ads'
-}
-
-/** Payload shape sent as edited_inputs on approve. */
-export function adsEditsToPayload(edit: AdsCampaignEdit): Record<string, unknown> {
-  const budgetNum = parseBudgetUsd(edit.budget)
-  return {
-    platform: edit.platform.trim() || 'google_ads',
-    objective: edit.objective.trim(),
-    budget: budgetNum ?? edit.budget.trim(),
-    budget_currency: 'USD',
-    audience: edit.audience.trim() || undefined,
-    creative_angle: edit.creative_angle.trim() || undefined,
-    landing_url: edit.landing_url.trim(),
-    keywords: asList(edit.keywordsText),
-    headlines: asList(edit.headlinesText),
-    descriptions: asList(edit.descriptionsText),
-  }
-}
-
-type Props = {
-  approval: Approval
-  busy?: boolean
-  onApprove: (edit: AdsCampaignEdit) => void
-  onReject: () => void
-  compact?: boolean
-}
-
-/** Paid ads launch: show + edit plan before money moves. */
-export function AdsCampaignApprovalCard({
-  approval,
-  busy,
-  onApprove,
-  onReject,
-  compact,
-}: Props) {
+export function AdsCampaignApprovalCard({ approval, busy, onApprove, onReject, compact }: Props) {
   const [edit, setEdit] = useState(() => editFromApproval(approval))
-  const label = useMemo(() => platformLabel(edit.platform), [edit.platform])
-  const isGoogle = (edit.platform || '').toLowerCase() === 'google_ads'
-  const budgetNum = parseBudgetUsd(edit.budget)
-  const budgetOk = budgetNum != null && budgetNum > 0
-  const canCreate = budgetOk && (!isGoogle || !!edit.landing_url.trim())
-  const dailyHint = budgetOk && budgetNum >= 100
-    ? `≈ $${Math.max(Math.round(budgetNum / 30), 1)}/day in Google (monthly ÷ 30)`
-    : budgetOk
-      ? `≈ $${budgetNum}/day`
-      : null
+  const set = <K extends keyof AdsCampaignEdit>(key: K, value: AdsCampaignEdit[K]) => setEdit(prev => ({ ...prev, [key]: value }))
+  const google = edit.platform === 'google_ads'
+  const search = edit.campaign_type === 'search'
+  const pictures = google && !search
+  const grouped = search && edit.ad_groups.length > 0
+  const budget = parseBudget(edit.budget, edit.budget_currency)
+  const problems = campaignProblems(edit)
+  const warnings = lines(approval.payload?.preflight_warnings)
+  const currency = edit.budget_currency || 'Currency unknown'
+  const money = (n: number) => `${currency} ${n.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+  const daily = budget && edit.budget_period === 'monthly' ? budget / 30.4 : budget
+  const typeLabel = edit.campaign_type === 'performance_max' ? 'Performance Max' : edit.campaign_type === 'display' ? 'Display' : 'Search'
+  const changeGroup = (i: number, patch: Partial<AdGroup>) => set('ad_groups', edit.ad_groups.map((g, j) => j === i ? { ...g, ...patch } : g))
+  const textField = (label: string, key: keyof AdsCampaignEdit, required = false, multiline = false) => <Field label={label} value={String(edit[key] ?? '')} onChange={v => set(key, v)} disabled={busy} missing={required && !String(edit[key] ?? '').trim()} multiline={multiline} />
+  const editForm = (key: string, value: string | string[]) => edit.lead_form && set('lead_form', { ...edit.lead_form, [key]: value })
 
-  const set = <K extends keyof AdsCampaignEdit>(key: K, value: AdsCampaignEdit[K]) => {
-    setEdit(prev => ({ ...prev, [key]: value }))
-  }
-
-  const fieldClass = compact
-    ? 'w-full rounded-md border border-[#e6e9ef] bg-white px-2 py-1.5 text-[12px] leading-snug text-[#323338] outline-none focus:border-[#c5cad3] disabled:opacity-60'
-    : 'mt-0.5 w-full rounded-md border border-gray-200 px-2 py-1.5 text-sm text-gray-900 outline-none focus:border-gray-300 disabled:opacity-60'
-
-  const labelClass = compact
-    ? 'mb-0.5 block text-[11px] font-medium text-[#6B7280]'
-    : 'block text-xs font-medium text-gray-500'
-
-  return (
-    <div className={compact
-      ? 'rounded-xl border border-[#FDE68A]/70 bg-gradient-to-br from-[#FFFBEB] to-[#FEF6E0] p-3 shadow-soft sm:p-[13px]'
-      : 'rounded-xl border border-amber-100 bg-white p-4'}
-    >
-      <div className="mb-2 flex items-start gap-2">
-        {compact ? (
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="mt-px shrink-0" aria-hidden>
-            <path d="M7 1.5L1.5 12.5h11L7 1.5Z" stroke="#F59E0B" strokeWidth="1.3" strokeLinejoin="round"/>
-            <path d="M7 6v3M7 10.5v.5" stroke="#F59E0B" strokeWidth="1.3" strokeLinecap="round"/>
-          </svg>
-        ) : null}
-        <div className="min-w-0 flex-1">
-          <p className={`font-semibold leading-snug text-[#323338] ${compact ? 'text-[12.5px]' : 'text-sm text-gray-900'}`}>
-            {approval.title}
-          </p>
-          <p className="mt-0.5 text-[11px] text-[#9CA3AF]">
-            {(approval.department_name ?? 'Marketing')}
-            {` · ${label}`}
-            {budgetOk ? ` · $${budgetNum}` : ' · budget required'}
-            {isGoogle ? ' · creates Search + RSA (paused)' : ''}
-          </p>
-        </div>
-      </div>
-
-      <div className={`space-y-2 overflow-y-auto ${compact ? 'mb-2.5 max-h-[320px]' : 'mt-3 mb-3 max-h-[480px]'}`}>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <label className="block">
-            <span className={labelClass}>Budget (USD $) · required</span>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={edit.budget}
-              disabled={busy}
-              placeholder="e.g. 500"
-              onChange={e => set('budget', e.target.value)}
-              className={fieldClass}
-            />
-            {dailyHint ? (
-              <span className="mt-0.5 block text-[10px] text-[#9CA3AF]">{dailyHint}</span>
-            ) : (
-              <span className="mt-0.5 block text-[10px] text-[#B45309]">Enter a USD amount before create</span>
-            )}
-          </label>
-          <label className="block">
-            <span className={labelClass}>Landing URL {isGoogle ? '(required)' : ''}</span>
-            <input
-              type="url"
-              value={edit.landing_url}
-              disabled={busy}
-              placeholder="https://…"
-              onChange={e => set('landing_url', e.target.value)}
-              className={fieldClass}
-            />
-          </label>
-        </div>
-
-        <label className="block">
-          <span className={labelClass}>Objective</span>
-          <input
-            type="text"
-            value={edit.objective}
-            disabled={busy}
-            onChange={e => set('objective', e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-
-        <label className="block">
-          <span className={labelClass}>Audience</span>
-          <input
-            type="text"
-            value={edit.audience}
-            disabled={busy}
-            onChange={e => set('audience', e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-
-        <label className="block">
-          <span className={labelClass}>Creative angle</span>
-          <input
-            type="text"
-            value={edit.creative_angle}
-            disabled={busy}
-            onChange={e => set('creative_angle', e.target.value)}
-            className={fieldClass}
-          />
-        </label>
-
-        {isGoogle && (
-          <>
-            <label className="block">
-              <span className={labelClass}>Keywords (one per line)</span>
-              <textarea
-                value={edit.keywordsText}
-                rows={compact ? 3 : 4}
-                disabled={busy}
-                onChange={e => set('keywordsText', e.target.value)}
-                className={`${fieldClass} resize-y`}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>RSA headlines (one per line, ≥3)</span>
-              <textarea
-                value={edit.headlinesText}
-                rows={compact ? 3 : 4}
-                disabled={busy}
-                onChange={e => set('headlinesText', e.target.value)}
-                className={`${fieldClass} resize-y`}
-              />
-            </label>
-            <label className="block">
-              <span className={labelClass}>RSA descriptions (one per line, ≥2)</span>
-              <textarea
-                value={edit.descriptionsText}
-                rows={compact ? 2 : 3}
-                disabled={busy}
-                onChange={e => set('descriptionsText', e.target.value)}
-                className={`${fieldClass} resize-y`}
-              />
-            </label>
-          </>
-        )}
-      </div>
-
-      <div className={`flex ${compact ? 'flex-col gap-1.5 sm:flex-row' : 'gap-2'}`}>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={onReject}
-          className={compact
-            ? 'flex h-[30px] flex-1 items-center justify-center rounded-[7px] border border-[#e6e9ef] text-[11.5px] font-semibold text-[#6B7280] transition hover:bg-[#f5f6f8] disabled:opacity-50'
-            : 'inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50'}
-        >
-          Reject
-        </button>
-        <button
-          type="button"
-          disabled={busy || !canCreate}
-          onClick={() => onApprove(edit)}
-          className={compact
-            ? 'flex h-[30px] flex-1 items-center justify-center rounded-[7px] bg-[#0D0D0D] text-[11.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-50'
-            : 'inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50'}
-        >
-          {busy ? '…' : isGoogle ? 'Create campaign' : 'Approve launch'}
-        </button>
-      </div>
+  return <div className={`rounded-xl border border-amber-200 bg-amber-50/40 ${compact ? 'p-3' : 'p-4'}`}>
+    <p className="text-sm font-semibold text-gray-900">{edit.campaign_name || edit.objective || 'Campaign draft'}</p>
+    <p className="mt-1 text-xs text-gray-600">{google ? `Google Ads · ${typeLabel}` : edit.platform.replaceAll('_', ' ')} · {google ? edit.status === 'ENABLED' ? 'Creates an active campaign · starts spending' : 'Creates paused · no spend until enabled' : 'Ready for approval'}</p>
+    <div className="my-3 grid grid-cols-2 gap-x-4 gap-y-2 rounded-lg border border-gray-200 bg-white p-3 text-xs">
+      <div><span className="block text-gray-500">Budget</span><strong>{budget ? money(budget) : 'Needed'}{edit.budget_period ? ` / ${edit.budget_period === 'monthly' ? 'month' : 'day'}` : ' · period needed'}</strong></div>
+      <div><span className="block text-gray-500">Locations</span><strong>{edit.locationsText || 'Worldwide · no location restriction'}</strong></div>
+      <div className="col-span-2"><span className="block text-gray-500">What counts as success</span><strong>{edit.conversion_goal || edit.objective || 'Needed'}</strong></div>
     </div>
-  )
+    <div className={`space-y-2 overflow-y-auto ${compact ? 'max-h-[480px]' : 'max-h-[640px]'}`}>
+      <Section title="Campaign" summary={`${currency} · ${edit.bidding_strategy.replaceAll('_', ' ')}`} open={!budget || !edit.budget_period || !edit.landing_url}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label={`Budget (${currency})`} value={edit.budget} onChange={v => set('budget', v)} disabled={busy} missing={!budget} hint="Amount only; choose the period beside it." />
+          <label className="text-xs text-gray-600">Budget period
+            <select aria-label="Budget period" className={inputStyle} value={edit.budget_period} disabled={busy} onChange={e => set('budget_period', e.target.value)}>
+              <option value="">Choose period</option><option value="daily">Per day</option><option value="monthly">Per month</option>
+            </select>
+          </label>
+        </div>
+        {daily && edit.budget_period === 'monthly' ? <p className="text-xs text-gray-500">Average daily budget: {money(daily)} (monthly ÷ 30.4).</p> : null}
+        {textField('Campaign name', 'campaign_name', true)}
+        {textField('Objective', 'objective', true)}
+        {textField('Landing page', 'landing_url', google)}
+        {textField('Locations · one per line', 'locationsText', false, true)}
+        {textField('What counts as a lead or sale', 'conversion_goal')}
+        {google && <p className="text-[11px] text-gray-500">Google uses the account’s conversion settings. A new outcome needs its tracking set up before it can be measured.</p>}
+        {textField('Audience', 'audience')}
+        {google && <>
+          {textField('Language', 'language', true)}
+          <label className="block text-xs text-gray-600">Bidding
+            <select aria-label="Bidding" className={inputStyle} value={edit.bidding_strategy} disabled={busy} onChange={e => set('bidding_strategy', e.target.value)}>
+              {['manual_cpc', 'maximize_clicks', 'maximize_conversions', 'target_cpa', 'maximize_conversion_value'].map(s => <option key={s} value={s}>{s.replaceAll('_', ' ')}</option>)}
+            </select>
+          </label>
+          {edit.bidding_strategy === 'target_cpa' && textField(`Target cost per lead (${currency})`, 'target_cpa', true)}
+        </>}
+      </Section>
+      {google && search && <Section title="Ad groups" summary={`${grouped ? edit.ad_groups.length : 1} themed group${edit.ad_groups.length > 1 ? 's' : ''}`}>
+        {grouped ? edit.ad_groups.map((g, i) => <div key={i} className="space-y-2 rounded-md border border-gray-200 p-2">
+          <Field label={`Group ${i + 1}`} value={g.name} onChange={v => changeGroup(i, { name: v })} disabled={busy} missing={!g.name} />
+          <Field label="Landing page" value={g.final_url} onChange={v => changeGroup(i, { final_url: v })} disabled={busy} hint="Leave empty to use the campaign landing page." />
+          <Field label="Keywords · one per line" value={keywordText(g.keywords)} onChange={v => changeGroup(i, { keywords: parseKeywords(v) })} multiline disabled={busy} missing={!g.keywords.length} hint={'Use "phrase match", [exact match], or unquoted broad match.'} />
+          <button type="button" disabled={busy} onClick={() => set('ad_groups', edit.ad_groups.filter((_, j) => j !== i))} className="text-xs text-red-700 disabled:opacity-50">Remove group</button>
+        </div>) : textField('Keywords · one per line', 'keywordsText', true, true)}
+        <button type="button" className="text-xs font-medium text-gray-900 underline disabled:opacity-50" disabled={busy || edit.ad_groups.length >= 20} onClick={() => {
+          const base = { name: edit.campaign_name || 'Main group', final_url: edit.landing_url, keywords: lines(edit.keywordsText).map(text => ({ text, match_type: 'PHRASE' })), headlines: lines(edit.headlinesText), descriptions: lines(edit.descriptionsText) }
+          set('ad_groups', [...(grouped ? edit.ad_groups : [base]), { name: '', final_url: edit.landing_url, keywords: [], headlines: [], descriptions: [] }])
+        }}>Add ad group</button>
+      </Section>}
+      <Section title="Ads" summary={grouped ? `Copy for ${edit.ad_groups.length} groups` : `${lines(edit.headlinesText).length} headlines`} open={google && !grouped && !edit.headlinesText}>
+        {grouped ? edit.ad_groups.map((g, i) => <div className="space-y-2 rounded-md border border-gray-200 p-2" key={i}>
+          <p className="text-xs font-semibold text-gray-900">{g.name || `Group ${i + 1}`}</p>
+          <Field label="Headlines · 3–15, up to 30 characters each" value={g.headlines.join('\n')} onChange={v => changeGroup(i, { headlines: lines(v) })} multiline disabled={busy} missing={!g.headlines.length} />
+          <Field label="Descriptions · 2–4, up to 90 characters each" value={g.descriptions.join('\n')} onChange={v => changeGroup(i, { descriptions: lines(v) })} multiline disabled={busy} missing={!g.descriptions.length} />
+        </div>) : <>
+          {textField('Headlines · one per line, up to 30 characters each', 'headlinesText', google, true)}
+          {textField('Descriptions · one per line, up to 90 characters each', 'descriptionsText', google, true)}
+        </>}
+        {pictures && <>{textField('Long headline · up to 90 characters', 'long_headline', true)}{textField('Business name', 'business_name', true)}</>}
+        {textField('Creative angle', 'creative_angle')}
+      </Section>
+      {google && <Section title="Extras" summary={`${edit.sitelinks.length} sitelinks · ${lines(edit.calloutsText).length} callouts${edit.lead_form ? ' · lead form' : ''}${Object.keys(edit.site_images).length ? ' · images' : ''}`}>
+        {edit.campaign_type !== 'display' && <>
+          {edit.sitelinks.map((s, i) => <div key={i} className="space-y-2 rounded-md border border-gray-200 p-2">
+            {(['text', 'final_url', 'description1', 'description2'] as const).map(k => <Field key={k} label={{ text: 'Link text · up to 25 characters', final_url: 'Page URL', description1: 'Description 1 · optional, up to 35 characters', description2: 'Description 2 · optional, up to 35 characters' }[k]} value={s[k] || ''} onChange={v => set('sitelinks', edit.sitelinks.map((item, j) => j === i ? { ...item, [k]: v } : item))} disabled={busy} missing={(k === 'text' || k === 'final_url') && !s[k]} />)}
+            <button type="button" disabled={busy} className="text-xs text-red-700" onClick={() => set('sitelinks', edit.sitelinks.filter((_, j) => j !== i))}>Remove sitelink</button>
+          </div>)}
+          <button type="button" disabled={busy || edit.sitelinks.length >= 8} className="text-xs underline disabled:opacity-50" onClick={() => set('sitelinks', [...edit.sitelinks, { text: '', final_url: '' }])}>Add sitelink</button>
+          {textField('Callouts · one per line, up to 25 characters each', 'calloutsText', false, true)}
+        </>}
+        {search && <>
+          <label className="flex items-center gap-2 text-xs text-gray-800"><input type="checkbox" checked={!!edit.lead_form} disabled={busy} onChange={e => set('lead_form', e.target.checked ? { fields: [], privacy_policy_url: '', headline: edit.ad_groups[0]?.headlines[0] || lines(edit.headlinesText)[0] || '', description: edit.ad_groups[0]?.descriptions[0] || lines(edit.descriptionsText)[0] || '', business_name: edit.business_name } : null)} />Collect leads directly on Google</label>
+          {edit.lead_form && <div className="space-y-3 rounded-md border border-gray-200 p-3">
+            <fieldset><legend className="mb-2 text-xs font-medium">Questions to ask</legend><div className="grid grid-cols-2 gap-2">
+              {leadFields.map(f => <label key={f} className="flex items-center gap-2 text-xs text-gray-700"><input type="checkbox" disabled={busy} checked={edit.lead_form!.fields.includes(f)} onChange={e => editForm('fields', e.target.checked ? [...edit.lead_form!.fields, f] : edit.lead_form!.fields.filter(x => x !== f))} />{f.toLowerCase().replaceAll('_', ' ')}</label>)}
+            </div></fieldset>
+            <Field label="Privacy policy URL" value={edit.lead_form.privacy_policy_url} onChange={v => editForm('privacy_policy_url', v)} disabled={busy} missing={!edit.lead_form.privacy_policy_url} />
+            <Section title="Form copy" summary="Review the generated text" open={!edit.lead_form.headline || !edit.lead_form.description}>
+              {(['headline', 'description', 'business_name', 'call_to_action_text', 'thank_you_headline', 'thank_you_description'] as const).map(k => <Field key={k} label={k.replaceAll('_', ' ')} value={edit.lead_form![k] || ''} onChange={v => editForm(k, v)} disabled={busy} multiline={k.includes('description')} />)}
+              <p className="text-xs text-gray-500">Call to action: {(edit.lead_form.call_to_action || 'LEARN_MORE').replaceAll('_', ' ')}</p>
+            </Section>
+            <p className="text-[11px] text-gray-500">Google checks account eligibility and requires the account owner to accept its lead form terms.</p>
+          </div>}
+        </>}
+        {(pictures || Object.keys(edit.site_images).length > 0) && <div className="space-y-3">
+          <p className="text-xs font-medium">Website images</p>
+          {Object.entries(edit.site_images).map(([slot, pic]) => <div key={slot} className="space-y-2">
+            <p className="text-xs capitalize text-gray-600">{slot}</p>
+            {/^(https?):\/\//.test(pic.url) && <a href={pic.url} target="_blank" rel="noreferrer" className="block w-48 max-w-full">
+              {/* Website URLs vary per company; preview the same centre crop used on upload. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={pic.url} alt={`${slot} image for the ad`} loading="lazy" referrerPolicy="no-referrer" className="w-full rounded-md border border-gray-200 object-cover object-center" style={{ aspectRatio: slot === 'landscape' ? '1.91' : '1' }} />
+            </a>}
+            <button type="button" className="text-xs text-red-700" disabled={busy} onClick={() => { const next = { ...edit.site_images }; delete next[slot]; set('site_images', next) }}>Remove website image</button>
+          </div>)}
+          <p className="text-[11px] text-gray-500">Selected website images upload after approval. {pictures ? 'Other required images come from your Google Ads library.' : 'Google checks whether your account is eligible to show image assets.'}</p>
+        </div>}
+      </Section>}
+    </div>
+    {warnings.length > 0 && <details className="mt-3 text-xs text-amber-900"><summary className="cursor-pointer">{warnings.length} notes from Logan’s checks</summary><ul className="mt-2 list-disc space-y-1 pl-4">{warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></details>}
+    {problems.length > 0 && <ul aria-live="polite" className="mt-3 space-y-1 text-xs text-amber-800">{problems.map((p, i) => <li key={i}>{p}</li>)}</ul>}
+    <div className="mt-3 flex gap-2">
+      <button type="button" disabled={busy} onClick={onReject} className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-600 disabled:opacity-50">Reject</button>
+      <button type="button" disabled={busy || problems.length > 0} onClick={() => onApprove(edit)} className="flex-1 rounded-lg bg-gray-950 px-3 py-2 text-xs font-semibold text-white disabled:opacity-50">{busy ? 'Creating…' : google ? edit.status === 'ENABLED' ? 'Create and start spending' : 'Create paused campaign' : 'Approve launch'}</button>
+    </div>
+  </div>
 }
 
 export function isAdsCampaignApproval(ap: Approval): boolean {
