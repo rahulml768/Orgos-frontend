@@ -14,11 +14,16 @@ import { AuthDeptCards, AuthShell } from '@/components/auth/AuthShell'
 import { reportSignupConversion } from '@/lib/analytics/conversions'
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  const data = (err as { response?: { data?: { message?: string; detail?: string; code?: string } } })?.response?.data
+  const res = (err as { response?: { status?: number; data?: { message?: string; detail?: string; code?: string } } })?.response
+  // No response at all: the server was never reached - usually the free-tier backend
+  // still waking up, or mid-deploy. Saying so tells the user that retrying will work.
+  if (!res) return 'We could not reach our server - it may be waking up. Please try again in 30 seconds.'
+  const data = typeof res.data === 'object' ? res.data : undefined
   if (data?.code === 'EMAIL_EXISTS') return '__EMAIL_EXISTS__'
   if (data?.message) return data.message
   if (data?.detail === 'Not Found') return 'Auth API not ready - restart the backend server.'
   if (typeof data?.detail === 'string') return data.detail
+  if ((res.status ?? 0) >= 500) return 'Our server hit an error creating your account. Please try again in a minute.'
   return fallback
 }
 
