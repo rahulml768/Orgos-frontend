@@ -205,6 +205,7 @@ const HERO_SCENES: HeroScene[] = [
 export function ProductScreen({ scene = HERO_SCENES[0] }: { scene?: HeroScene }) {
   const live = ALL_ROSTERS.filter((r) => r.live)
   const teams = new Set(scene.rows.map((r) => r.dept)).size
+  const reply = `On it - ${teams === 3 ? 'three teams are' : teams === 2 ? 'two teams are' : 'the team is'} working.`
   return (
     <div className="zx-screen" aria-label={`Illustrative screen: ${scene.brief}`}>
       <div className="zx-chrome" aria-hidden="true">
@@ -218,7 +219,7 @@ export function ProductScreen({ scene = HERO_SCENES[0] }: { scene?: HeroScene })
             <Image src={avatarUrl('alex')} alt="" width={20} height={20} /> Alex
           </span>
           {live.map((d) => <span key={d.dept}>{d.dept}</span>)}
-          <span>Approvals <b>1</b></span>
+          <span>Approvals <b className="zx-badge">1</b></span>
         </aside>
         <div className="zx-main">
           <div className="zx-msg zx-msg-me">{scene.brief}</div>
@@ -226,7 +227,12 @@ export function ProductScreen({ scene = HERO_SCENES[0] }: { scene?: HeroScene })
             <Image src={avatarUrl('alex')} alt="" width={30} height={30} />
             <div>
               <strong>Alex</strong>
-              <p>On it - {teams === 3 ? 'three teams are' : teams === 2 ? 'two teams are' : 'the team is'} working.</p>
+              {/* Alex "types": dots first, then the reply writes itself out one character
+                  per step. The text is in the DOM from the start, so it is still read. */}
+              <p className="zx-reply">
+                <span className="zx-reply-dots" aria-hidden="true"><i /><i /><i /></span>
+                <span className="zx-reply-text" style={{ '--n': reply.length } as CSSProperties}>{reply}</span>
+              </p>
             </div>
           </div>
           <div className="zx-recall">

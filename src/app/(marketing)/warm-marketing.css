@@ -1116,3 +1116,33 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
 .orgos-site .zx-plan li em.zx-st { min-width: 86px; justify-content: center; }
 .orgos-site .zx-hero .zx-plan-faces { width: auto; min-width: 30px; }
 @media (max-width: 640px) { .orgos-site .zx-hero .zx-app { min-height: 560px; } .orgos-site .zx-recall { max-width: 100%; } }
+
+/* Hero, a little more alive: Alex shows typing dots, then the reply types itself out;
+   the Approvals badge pops in as the approval card lands. Everything after the reply
+   moves back one beat so the order still reads brief -> reply -> memory -> work -> you.
+   sequence: dots 0.9s -> reply 1.5s -> recall 2.1s -> rows 2.7s+ -> results 3.8s+ ->
+   handoff 4.6s -> approval 5.1s -> badge 5.3s */
+.orgos-site .zx-reply { display: grid; justify-items: start; }
+.orgos-site .zx-reply > span { grid-area: 1 / 1; }
+.orgos-site .zx-reply-dots { display: flex; align-items: center; gap: 4px; height: 100%; padding: 0 2px; animation: zx-dots-life .6s linear .9s both; }
+.orgos-site .zx-reply-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--mk-muted); animation: wm-blink 1s ease-in-out infinite; }
+.orgos-site .zx-reply-dots i:nth-child(2) { animation-delay: .15s; }
+.orgos-site .zx-reply-dots i:nth-child(3) { animation-delay: .3s; }
+.orgos-site .zx-reply-text { white-space: nowrap; animation: zx-type .8s steps(var(--n, 30), end) 1.5s both; }
+@keyframes zx-dots-life { 0% { opacity: 1; } 99% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes zx-type { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+.orgos-site .zx-recall { animation-delay: 2.1s; }
+.orgos-site .zx-plan li { animation-delay: calc(2.7s + var(--i) * .4s); }
+.orgos-site .zx-st-run, .orgos-site .zx-st-end, .orgos-site .zx-plan li.is-done em.zx-st, .orgos-site .zx-plan li.is-waiting em.zx-st { animation-delay: calc(3.8s + var(--i) * .5s); }
+.orgos-site .zx-handoff { animation-delay: 4.6s; }
+.orgos-site .zx-approval { animation-delay: 5.1s; }
+.orgos-site .zx-approval b { animation-delay: 5.9s; }
+
+.orgos-site .zx-side > span b.zx-badge { position: relative; animation: zx-badge-pop .5s cubic-bezier(.34, 1.56, .64, 1) 5.3s both; }
+.orgos-site .zx-side > span b.zx-badge::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--mk-pop); animation: mkPing 1.4s cubic-bezier(0, 0, .2, 1) 5.8s 2 both; }
+@keyframes zx-badge-pop { 0% { opacity: 0; transform: scale(0); } 100% { opacity: 1; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .zx-reply-dots, .orgos-site .zx-side > span b.zx-badge::after { display: none; }
+}
