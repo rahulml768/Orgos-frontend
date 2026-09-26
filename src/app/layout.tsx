@@ -1,5 +1,5 @@
 import type { Viewport } from 'next'
-import { DM_Sans, Outfit } from 'next/font/google'
+import { DM_Sans, Inter_Tight, Outfit } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Providers } from './providers'
@@ -17,6 +17,15 @@ const body = DM_Sans({
   display: 'swap',
 })
 
+// Headings on the public site and sign-in: tighter and more mature than Outfit at display
+// sizes. Scoped by CSS (--font-display is re-pointed under .orgos-site / .zv-auth), so the
+// app itself is untouched.
+const tight = Inter_Tight({
+  subsets: ['latin'],
+  variable: '--font-tight',
+  display: 'swap',
+})
+
 const display = Outfit({
   subsets: ['latin'],
   variable: '--font-display',
@@ -31,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full antialiased ${body.variable} ${display.variable}`}>
+    <html lang="en" className={`h-full antialiased ${body.variable} ${display.variable} ${tight.variable}`}>
       <body className="min-h-full bg-background font-sans text-foreground">
         <Providers>{children}</Providers>
         <GoogleAnalytics />

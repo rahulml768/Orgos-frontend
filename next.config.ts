@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
     // docs recommend — leaving it open would let anyone use the optimiser on arbitrary
     // query strings.
     localPatterns: [
-      { pathname: '/agents/**', search: '?v=2' },
+      { pathname: '/agents/**', search: '?v=4' },
       { pathname: '/**', search: '' },
     ],
     remotePatterns: [

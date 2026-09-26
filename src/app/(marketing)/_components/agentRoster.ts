@@ -14,7 +14,7 @@
  * the version we replaced, which is how a fixed image stays broken for the people who
  * saw it broken first.
  */
-const AVATAR_VERSION = '2'
+const AVATAR_VERSION = '4'
 
 export function avatarUrl(slug: string): string {
   return `/agents/${slug}.webp?v=${AVATAR_VERSION}`

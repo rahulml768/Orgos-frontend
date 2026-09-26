@@ -1,15 +1,16 @@
 import type { Metadata } from 'next'
 import { ProductClient } from '../_components/ProductClient'
 import { SITE } from '@/lib/site'
+import { INTEGRATIONS } from '../_components/integrationsData'
 
 export const metadata: Metadata = {
-  title: 'Product - Persistent AI Employees, Integrations & Orchestration',
+  title: 'Product - The AI Organization OS: Alex, departments, memory & approvals',
   description:
-    'Zavorik is a complete AI workforce - persistent AI employees with permanent memory, 13+ native OAuth integrations, human-in-the-loop approvals, and multi-agent orchestration across every department.',
+    `How Zavorik runs your AI organization: Alex as chief of staff, departments led by directors, shared memory, proactive work, human approvals and ${INTEGRATIONS.length} integrations with the tools you already use.`,
   alternates: { canonical: '/product' },
   openGraph: {
-    title: 'Zavorik Product - The AI OS for your company',
-    description: 'Persistent AI employees, native integrations, human-in-the-loop approvals, and multi-agent orchestration.',
+    title: 'Zavorik - The AI Organization OS',
+    description: 'Alex, departments led by directors, shared memory, proactive work and human approvals.',
     url: '/product',
     images: [SITE.ogImage],
   },
