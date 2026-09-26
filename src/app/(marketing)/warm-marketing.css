@@ -1146,3 +1146,13 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
 @media (prefers-reduced-motion: reduce) {
   .orgos-site .zx-reply-dots, .orgos-site .zx-side > span b.zx-badge::after { display: none; }
 }
+
+/* Homepage rhythm: 120px above and below every section left ~240px of empty page between
+   one idea and the next, which made the page feel longer and slower than it is. */
+@media (min-width: 641px) {
+  .orgos-site .warm-home > .zx-hero { padding-bottom: 88px; }
+  .orgos-site .warm-home > .zx-statement, .orgos-site .warm-home > .zx-workflow, .orgos-site .warm-home > .zx-alex, .orgos-site .warm-home > .zx-integrations, .orgos-site .warm-home > .zx-split, .orgos-site .warm-home > .warm-section { padding-block: 88px; }
+}
+@media (max-width: 640px) {
+  .orgos-site .warm-home > .zx-statement, .orgos-site .warm-home > .zx-workflow, .orgos-site .warm-home > .zx-alex, .orgos-site .warm-home > .zx-integrations, .orgos-site .warm-home > .zx-split, .orgos-site .warm-home > .warm-section { padding-block: 56px !important; }
+}
