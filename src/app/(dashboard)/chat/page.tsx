@@ -9,6 +9,8 @@ import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { DigestView } from '@/components/features/alex/DigestView'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
+import { avatarUrl } from '@/app/(marketing)/_components/agentRoster'
+import { ZavorikMark } from '@/components/brand/ZavorikMark'
 import { chatApi, opensAsWebPage, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { playbooksApi } from '@/lib/api/playbooks.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
@@ -2181,7 +2183,7 @@ function CreditFace({ credit }: { credit: Credit }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={`/agents/${credit.slug}.webp?v=2`}
+      src={avatarUrl(credit.slug)}
       alt=""
       width={24}
       height={24}
@@ -2383,13 +2385,7 @@ function RobotAvatar({ src, size = 8 }: { src?: string; size?: 8 | 14 }) {
   }
   return (
     <div className={`flex ${box} shrink-0 items-center justify-center bg-[#F0F0F3]`}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M5.5 6.5H18.5L5.5 17.5H18.5" stroke="#0D0D0D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-        <circle cx="5.5" cy="6.5" r="1.9" fill="#0D0D0D"/>
-        <circle cx="18.5" cy="6.5" r="1.9" fill="#0D0D0D"/>
-        <circle cx="5.5" cy="17.5" r="1.9" fill="#0D0D0D"/>
-        <circle cx="18.5" cy="17.5" r="2.3" fill="#7C3AED"/>
-      </svg>
+      <ZavorikMark size={22} />
     </div>
   )
 }
@@ -2447,7 +2443,7 @@ function Message({
   const seoPreviews = collectSeoPreviews(msg.actions, deliverableFiles)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
   const teamCredits = creditsFromActions(msg.actions)
-  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik AI')
+  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik')
   const communityInbox = buildCommunityInbox(msg.actions)
   const bestTimes = buildBestTimes(msg.actions)
   const evergreen = buildEvergreen(msg.actions)

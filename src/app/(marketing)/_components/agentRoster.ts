@@ -41,7 +41,7 @@ export type Agent = {
  *
  * Not in any department roster, and deliberately so: Alex sits above all three and
  * hands work down into them. Listing them as a fourteenth marketing seat would hide
- * the single most important thing about how Zavorik AI works - you brief one person, and
+ * the single most important thing about how Zavorik works - you brief one person, and
  * the company moves.
  */
 export const ALEX = {
@@ -341,9 +341,20 @@ export const HR_ROSTER: Agent[] = [
   },
 ]
 
-/** Every seat, for pages that show the whole company rather than one department. */
-export const ALL_ROSTERS: { dept: string; agents: Agent[] }[] = [
-  { dept: 'Marketing', agents: ROSTER },
-  { dept: 'Sales', agents: SALES_ROSTER },
-  { dept: 'HR & People', agents: HR_ROSTER },
+/**
+ * Every seat, for pages that show the whole company rather than one department.
+ *
+ * `live` is THE place a department's availability is decided. It used to be spelled out
+ * by hand on each page - the roster filter, the departments page, the homepage pills -
+ * and they drifted apart. Flip it here and every page follows.
+ */
+export const ALL_ROSTERS: { dept: string; agents: Agent[]; live: boolean }[] = [
+  { dept: 'Marketing', agents: ROSTER, live: true },
+  { dept: 'Sales', agents: SALES_ROSTER, live: true },
+  { dept: 'HR & People', agents: HR_ROSTER, live: false },
 ]
+
+/** Departments announced but with no roster yet. */
+export const PLANNED_DEPTS = ['Customer Support', 'Finance'] as const
+
+export const LIVE_DEPTS = ALL_ROSTERS.filter((r) => r.live).map((r) => r.dept)

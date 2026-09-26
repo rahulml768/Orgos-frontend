@@ -1,0 +1,146 @@
+/* Login / signup / onboarding: the public site's palette. */
+.zv-auth, .zv-onboard {
+  --zv-paper: #fbf8f4;
+  --zv-surface: #ffffff;
+  --zv-soft: #f1edff;
+  --zv-line: #e7e2ef;
+  --zv-ink: #1d1a2b;
+  --zv-muted: #5f5a6e;
+  --zv-accent: #5b3df5;
+  --zv-accent-strong: #4527d6;
+  --zv-pop: #ff6a3d;
+  --zv-mint: #12a150;
+  color: var(--zv-ink);
+  color-scheme: light;
+}
+.zv-auth { display: flex; min-height: 100dvh; overflow-x: hidden; background: var(--zv-paper); }
+
+/* ── Logo ── */
+.zv-logo { display: inline-flex; align-items: center; gap: 10px; color: var(--zv-ink); text-decoration: none; }
+.zv-logo strong { font-family: var(--font-display), sans-serif; font-size: 20px; font-weight: 600; letter-spacing: -.4px; }
+.zv-logo-lg { gap: 16px; }
+.zv-logo-lg strong { font-size: 40px; letter-spacing: -1.2px; }
+.zv-logo-text { display: flex; flex-direction: column; line-height: 1; }
+.zv-logo-text small { margin-top: 7px; font-size: 11px; font-weight: 600; letter-spacing: .4px; color: var(--zv-muted); }
+.zv-logo-lg .zv-logo-text small { font-size: 12.5px; }
+
+/* ── Brand panel (left) ── */
+.zv-brand { position: relative; display: none; flex: 1; flex-direction: column; overflow: hidden; background: var(--zv-paper); border-right: 1px solid var(--zv-line); }
+@media (min-width: 1024px) { .zv-brand { display: flex; } }
+.zv-brand-inner { position: relative; z-index: 1; width: 100%; max-width: 600px; padding: 56px 72px 24px; }
+.zv-brand-title { margin: 44px 0 14px; font-family: var(--font-display), sans-serif; font-size: 46px; font-weight: 600; line-height: 1.06; letter-spacing: -1.3px; color: var(--zv-ink); }
+.zv-brand-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #b03ff0 60%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
+.zv-brand-copy { max-width: 470px; margin: 0 0 28px; font-size: 15.5px; line-height: 1.7; color: var(--zv-muted); }
+.zv-brand-visual { max-width: 440px; }
+
+.zv-card { padding: 16px; border: 1px solid var(--zv-line); border-radius: 18px; background: var(--zv-surface); box-shadow: 0 30px 60px -40px #5b3df5aa; backdrop-filter: blur(6px); transform: rotate(-1deg); animation: zv-bob 7s ease-in-out infinite; }
+.zv-card-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 12px; border-bottom: 1px solid #f0ecf6; font-size: 12.5px; font-weight: 600; }
+.zv-card-head span { display: flex; align-items: center; gap: 8px; }
+.zv-card-head i { width: 7px; height: 7px; border-radius: 50%; background: var(--zv-pop); animation: zv-pulse 1.8s ease-out infinite; }
+.zv-card-head small { font-size: 10.5px; font-weight: 500; color: var(--zv-muted); }
+.zv-card-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed #f0ecf6; animation: zv-rise .6s cubic-bezier(.2, .7, .2, 1) both; }
+.zv-card-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+.zv-card-row > img { border-radius: 50%; background: var(--zv-soft); flex-shrink: 0; }
+.zv-card-row > div:not(.zv-card-faces) { flex: 1; min-width: 0; }
+.zv-card-row strong { display: block; font-size: 13.5px; }
+.zv-card-row div span { display: block; font-size: 12px; color: var(--zv-muted); }
+.zv-card-row em { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #e3f6ea; color: var(--zv-mint); }
+.zv-card-row b { padding: 5px 11px; border-radius: 7px; background: var(--zv-pop); color: #fff; font-size: 11px; box-shadow: 0 8px 18px -10px var(--zv-pop); }
+.zv-card-row.is-soon { opacity: .7; }
+.zv-card-faces { display: flex; flex-shrink: 0; }
+.zv-card-faces img { width: 26px; height: 26px; margin-right: -7px; border: 2px solid #fff; border-radius: 50%; background: var(--zv-soft); object-fit: cover; }
+.zv-card-faces + div { margin-left: 6px; }
+.zv-status { padding: 4px 10px; border-radius: 100px; background: #f1eff4; color: var(--zv-muted); font-size: 10.5px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; }
+.zv-status.is-live { display: inline-flex; align-items: center; gap: 6px; background: #e3f6ea; color: #0b6b35; }
+.zv-status.is-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--zv-mint); }
+
+.zv-brand-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; margin-top: auto; padding: 22px 72px 30px; border-top: 1px solid var(--zv-line); }
+.zv-brand-faces { display: flex; flex-shrink: 0; }
+.zv-brand-faces img { width: 30px; height: 30px; margin-right: -9px; border: 2px solid #fff; border-radius: 50%; background: var(--zv-soft); object-fit: cover; }
+.zv-brand-secure { display: flex; align-items: center; gap: 7px; margin: 0 0 0 10px; font-size: 13px; color: var(--zv-muted); }
+.zv-brand-secure svg { color: var(--zv-mint); }
+
+/* ── Form (right) ── */
+.zv-auth-form { display: flex; flex-direction: column; width: 100%; padding: 28px 24px; }
+@media (min-width: 1024px) { .zv-auth-form { width: 46%; max-width: 720px; flex-shrink: 0; padding: 40px 64px 28px; } }
+.zv-auth-mobile-logo { margin-bottom: 8px; }
+@media (min-width: 1024px) { .zv-auth-mobile-logo { display: none; } }
+.zv-auth-form-inner { width: 100%; max-width: 440px; margin: auto; padding-block: 32px; animation: zv-rise .6s cubic-bezier(.2, .7, .2, 1) both; }
+.zv-tabs { display: flex; justify-content: center; gap: 44px; margin-bottom: 34px; border-bottom: 1px solid var(--zv-line); }
+.zv-tabs a { position: relative; padding: 0 6px 14px; font-size: 16px; font-weight: 500; color: var(--zv-muted); text-decoration: none; }
+.zv-tabs a:hover { color: var(--zv-ink); }
+.zv-tabs a[aria-current="page"] { font-weight: 700; color: var(--zv-ink); }
+.zv-tabs a[aria-current="page"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--zv-accent); }
+.zv-legal { margin: 0; padding-top: 18px; border-top: 1px solid var(--zv-line); text-align: center; font-size: 12.5px; color: var(--zv-muted); }
+.zv-legal a { font-weight: 600; color: var(--zv-accent); text-decoration: none; }
+
+.zv-auth h1, .zv-title { margin: 0 0 8px; font-family: var(--font-display), sans-serif; font-size: 30px; font-weight: 600; line-height: 1.15; letter-spacing: -.6px; color: var(--zv-ink); }
+.zv-auth h1 { text-align: center; }
+.zv-auth h1 em, .zv-title em { font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-style: italic; color: var(--zv-accent); }
+.zv-sub { margin: 0 0 28px; text-align: center; font-size: 14.5px; line-height: 1.6; color: var(--zv-muted); }
+
+.zv-form { display: flex; flex-direction: column; gap: 18px; }
+.zv-row { display: flex; gap: 12px; }
+.zv-row > * { flex: 1; min-width: 0; }
+.zv-field { display: flex; flex-direction: column; gap: 8px; }
+.zv-label-row { display: flex; align-items: center; justify-content: space-between; }
+.zv-label { font-size: 13.5px; font-weight: 600; color: var(--zv-ink); }
+.zv-hint { font-size: 13px; font-weight: 600; color: var(--zv-accent); cursor: pointer; }
+.zv-hint:hover { text-decoration: underline; }
+.zv-input { height: 50px; width: 100%; padding: 0 14px; border: 1.5px solid var(--zv-line); border-radius: 10px; background: var(--zv-surface); color: var(--zv-ink); font: inherit; font-size: 14.5px; outline: none; transition: border-color .15s, box-shadow .15s; }
+.zv-input::placeholder { color: #a6a1b3; }
+.zv-input:hover { border-color: #d6cff0; }
+.zv-input:focus { border-color: var(--zv-accent); box-shadow: 0 0 0 4px #5b3df51f; }
+.zv-input.is-error { border-color: #e5484d; box-shadow: 0 0 0 4px #e5484d1a; }
+.zv-input-wrap { position: relative; }
+.zv-input-wrap .zv-input { padding-right: 44px; }
+.zv-eye { position: absolute; right: 6px; top: 50%; display: grid; place-items: center; width: 38px; height: 38px; transform: translateY(-50%); border: 0; border-radius: 8px; background: transparent; color: #a6a1b3; cursor: pointer; }
+.zv-eye:hover { background: var(--zv-soft); color: var(--zv-accent); }
+.zv-error { margin: 0; font-size: 13px; color: #d93036; }
+.zv-error a { color: var(--zv-ink); font-weight: 600; text-decoration: underline; }
+
+.zv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; width: 100%; margin-top: 6px; border: 0; border-radius: 10px; background: linear-gradient(90deg, var(--zv-accent), #6d4dff); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 28px -14px var(--zv-accent); transition: filter .2s, transform .2s; }
+.zv-btn:hover:not(:disabled) { filter: brightness(.94); transform: translateY(-1px); }
+.zv-btn:disabled { opacity: .6; cursor: default; }
+
+.zv-switch { margin: 22px 0 0; text-align: center; font-size: 14px; color: var(--zv-muted); }
+.zv-switch a { margin-left: 4px; font-weight: 600; color: var(--zv-accent); text-decoration: none; }
+.zv-switch a:hover { text-decoration: underline; }
+.zv-fine { margin: 14px 0 0; text-align: center; font-size: 12px; color: var(--zv-muted); }
+
+/* ── Onboarding's right panel (reuses these) ── */
+.zv-auth-aside { position: relative; display: none; flex: 1; overflow: hidden; background: linear-gradient(150deg, #efeaff 0%, #f6f1ff 45%, #fff0e8 100%); border-left: 1px solid var(--zv-line); }
+@media (min-width: 1024px) { .zv-auth-aside { display: flex; align-items: center; } }
+.zv-auth-orb { position: absolute; border-radius: 50%; pointer-events: none; }
+.zv-auth-orb-1 { width: 520px; height: 520px; right: -160px; top: -180px; background: radial-gradient(circle, #5b3df52e, transparent 65%); animation: zv-drift 14s ease-in-out infinite; }
+.zv-auth-orb-2 { width: 460px; height: 460px; left: -160px; bottom: -200px; background: radial-gradient(circle, #ff6a3d26, transparent 65%); animation: zv-drift 18s ease-in-out infinite reverse; }
+.zv-pill { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 26px; padding: 7px 14px; border: 1px solid #ddd4fb; border-radius: 100px; background: #ffffffb3; font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--zv-accent); }
+.zv-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--zv-pop); animation: zv-pulse 1.8s ease-out infinite; }
+.zv-aside-title { margin: 0 0 18px; font-family: var(--font-display), sans-serif; font-size: 48px; font-weight: 500; line-height: 1.08; letter-spacing: -1px; color: var(--zv-ink); }
+.zv-aside-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #b03ff0 55%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+.zv-aside-copy { max-width: 440px; margin: 0 0 32px; font-size: 15px; line-height: 1.75; color: var(--zv-muted); }
+
+/* Onboarding's profile fields are a shared component the dashboard settings page also
+   renders, so they are recoloured here, scoped, rather than edited at the source. */
+.zv-onboard .zv-title { font-size: 30px; font-weight: 500; }
+.zv-onboard input:not([type="checkbox"]):not([type="radio"]), .zv-onboard textarea, .zv-onboard select { border-color: #e7e2ef; background-color: #fff; }
+.zv-onboard input:focus, .zv-onboard textarea:focus, .zv-onboard select:focus { border-color: #5b3df5; box-shadow: 0 0 0 4px #5b3df51f; outline: none; }
+
+@keyframes zv-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes zv-bob { 0%, 100% { transform: rotate(-1deg) translateY(0); } 50% { transform: rotate(-1deg) translateY(-6px); } }
+@keyframes zv-drift { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-30px, 24px); } }
+@keyframes zv-pulse { 0% { box-shadow: 0 0 0 0 #ff6a3d8c; } 100% { box-shadow: 0 0 0 8px #ff6a3d00; } }
+
+@media (max-width: 1280px) and (min-width: 1024px) {
+  .zv-brand-inner { padding: 44px 48px 20px; }
+  .zv-brand-title { font-size: 40px; margin-top: 30px; }
+  .zv-brand-foot { padding-inline: 48px; }
+}
+@media (max-width: 480px) {
+  .zv-auth h1, .zv-title { font-size: 27px; }
+  .zv-row { flex-direction: column; gap: 18px; }
+  .zv-tabs { gap: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zv-auth *, .zv-auth *::before, .zv-auth *::after, .zv-onboard * { animation: none !important; transition: none !important; }
+}

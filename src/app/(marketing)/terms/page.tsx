@@ -11,7 +11,7 @@ import { LegalDoc, Section, listStyle } from '../_components/LegalDoc'
  */
 
 export const metadata: Metadata = {
-  title: 'Terms of Service - Zavorik AI',
+  title: 'Terms of Service',
   description:
     'The terms you agree to when you use Zavorik AI: what the service does, what you own, and where the limits are.',
   alternates: { canonical: '/terms' },

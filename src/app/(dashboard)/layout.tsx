@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { Loader2, Menu, Plus, X } from 'lucide-react'
-import { beginRouteLoad } from '@/components/layout/RouteLoader'
+import RouteLoader, { beginRouteLoad } from '@/components/layout/RouteLoader'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthSync } from '@/hooks/useAuthSync'
 import { useChatInit } from '@/hooks/useChatInit'
@@ -211,5 +211,13 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 }
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return <DashboardContent>{children}</DashboardContent>
+  return (
+    <>
+      {/* Suspense because RouteLoader reads useSearchParams. */}
+      <Suspense fallback={null}>
+        <RouteLoader />
+      </Suspense>
+      <DashboardContent>{children}</DashboardContent>
+    </>
+  )
 }

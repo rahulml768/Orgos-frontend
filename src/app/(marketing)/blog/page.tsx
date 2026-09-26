@@ -3,11 +3,17 @@ import Link from 'next/link'
 import { PageGlow } from '../_components/PageGlow'
 import { listPosts } from './data'
 
-export const metadata: Metadata = {
-  title: 'Blog - how AI departments actually run',
-  description:
-    'Notes from building Zavorik AI: what AI agents do well inside a company, where humans stay in the loop, and what breaks when you let software run a department.',
-  alternates: { canonical: '/blog' },
+// An empty index ("No posts yet") is a thin page - kept out of the index until the first
+// post exists, so it can't drag down how Google rates the rest of the site.
+export async function generateMetadata(): Promise<Metadata> {
+  const posts = await listPosts().catch(() => [])
+  return {
+    title: 'Blog - how AI departments actually run',
+    description:
+      'Notes from building Zavorik: what AI agents do well inside a company, where humans stay in the loop, and what breaks when you let software run a department.',
+    alternates: { canonical: '/blog' },
+    ...(posts.length === 0 && { robots: { index: false, follow: true } }),
+  }
 }
 
 // Published posts change when someone approves one, so the list is revalidated on a

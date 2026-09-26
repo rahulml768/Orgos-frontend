@@ -171,7 +171,7 @@ function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; 
 
 export function buildSocialPreview(
   actions?: ActionTaken[],
-  companyName = 'Zavorik AI',
+  companyName = 'Zavorik',
 ): SocialPreviewPackage | null {
   if (!actions?.length) return null
   const assets = sortCarouselAssets(collectAssets(actions))
@@ -220,7 +220,7 @@ interface TaskOutputLike {
 /** Build the same LinkedIn-style preview from a Tasks page `output` blob. */
 export function buildSocialPreviewFromTask(
   output: TaskOutputLike | null | undefined,
-  companyName = 'Zavorik AI',
+  companyName = 'Zavorik',
 ): SocialPreviewPackage | null {
   if (!output) return null
   const fromDelegations = harvestAssetsFromDelegations(output.delegations)

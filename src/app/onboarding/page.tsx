@@ -23,7 +23,8 @@ import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
 // One definition of the portrait URL, version stamp included. Copying the `?v=` by hand
 // is how a re-rendered portrait keeps serving the old picture from cache.
-import { avatarUrl } from '@/app/(marketing)/_components/agentRoster'
+import { ALL_ROSTERS, avatarUrl } from '@/app/(marketing)/_components/agentRoster'
+import { AuthLogo } from '@/components/auth/AuthShell'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { resolveCompanyId } from '@/lib/integrations/resolve-company'
 import type { DepartmentTemplate } from '@/types'
@@ -53,7 +54,7 @@ const INDUSTRIES = [
   { id: 'sales',      label: 'Sales & Revenue',          icon: <TrendingUp size={14} />, color: 'bg-[#ECFDF5] text-[#059669]' },
   { id: 'technology', label: 'Technology',               icon: <Bot size={14} />,        color: 'bg-[#EFF6FF] text-[#2563EB]' },
   { id: 'ecommerce',  label: 'E-commerce & Retail',      icon: <Building2 size={14} />,  color: 'bg-[#FFF7ED] text-[#EA580C]' },
-  { id: 'operations', label: 'Operations',               icon: <Briefcase size={14} />,  color: 'bg-[#F4F4F5] text-[#3F3F46]' },
+  { id: 'operations', label: 'Operations',               icon: <Briefcase size={14} />,  color: 'bg-[#F1EDFF] text-[#3F3F46]' },
   { id: 'support',    label: 'Customer Support',         icon: <Headphones size={14} />, color: 'bg-[#ECFEFF] text-[#0891B2]' },
   { id: 'finance',    label: 'Financial Services',       icon: <Wallet size={14} />,     color: 'bg-[#FFFBEB] text-[#D97706]' },
   { id: 'other',      label: 'Other',                    icon: <Sparkles size={14} />,   color: 'bg-[#F5F3FF] text-[#7C3AED]' },
@@ -373,27 +374,22 @@ export default function OnboardingPage() {
 
   if (!guardReady) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#fafafa]">
+      <div className="flex h-screen items-center justify-center bg-[#FBF8F4]">
         <Loader2 className="animate-spin text-gray-400" size={24} />
       </div>
     )
   }
 
   return (
-    <div className="flex h-[100dvh] w-full overflow-hidden bg-white">
+    <div className="zv-onboard flex h-[100dvh] w-full overflow-hidden bg-[#FBF8F4]">
 
       {/* ── LEFT ── */}
-      <div className="flex w-full flex-col bg-white lg:w-[52%] xl:w-[50%]">
+      <div className="flex w-full flex-col bg-[#FBF8F4] lg:w-[52%] xl:w-[50%]">
 
         {/* Logo + step label */}
         <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-[#0D0D0D]">
-              <Bot size={17} className="text-white" />
-            </div>
-            <span className="text-[16px] font-extrabold tracking-[-0.5px] text-[#0D0D0D]">Zavorik AI</span>
-          </div>
-          <span className="rounded-full bg-[#F4F4F5] px-2.5 py-1 text-[11px] font-semibold text-[#52525B]">
+          <AuthLogo />
+          <span className="rounded-full border border-[#DDD4FB] bg-[#F1EDFF] px-3 py-1 text-[11px] font-semibold text-[#5B3DF5]">
             Step {step} of {TOTAL_STEPS} · {STEP_LABELS[step - 1]}
           </span>
         </div>
@@ -444,13 +440,13 @@ export default function OnboardingPage() {
         </div>
 
         {/* Bottom nav */}
-        <div className="flex items-center justify-between border-t border-[#EBEBED] bg-white/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
+        <div className="flex items-center justify-between border-t border-[#E7E2EF] bg-[#FBF8F4]/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
             {step > 1 && step < 4 ? (
               <button
                 type="button"
                 onClick={() => { setStep(s => s - 1); setError('') }}
-                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#72727E] transition hover:bg-[#F4F4F5] hover:text-[#0D0D0D]"
+                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#5F5A6E] transition hover:bg-[#F1EDFF] hover:text-[#1D1A2B]"
               >
                 Back
               </button>
@@ -464,7 +460,7 @@ export default function OnboardingPage() {
             type="button"
             onClick={stepHandler}
             disabled={loading}
-            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#0D0D0D] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-60"
+            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#5B3DF5] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#4527D6] disabled:opacity-60"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
             {loading
@@ -488,8 +484,8 @@ export default function OnboardingPage() {
 function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
     <div className="mb-6 max-w-xl">
-      <h1 className="text-[26px] font-extrabold leading-[1.15] tracking-[-0.7px] text-[#0D0D0D]">{title}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-[#72727E]">{subtitle}</p>
+      <h1 className="zv-title">{title}</h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">{subtitle}</p>
     </div>
   )
 }
@@ -555,7 +551,7 @@ function Step2({
     <div className="max-w-xl">
       <StepHeader
         title="Choose your AI departments"
-        subtitle="These are the teams Zavorik AI ships fully staffed - each one arrives with trained agents and its tool integrations."
+        subtitle="These are the teams Zavorik ships fully staffed - each one arrives with trained agents and its tool integrations."
       />
 
       <div className="relative">
@@ -565,16 +561,16 @@ function Step2({
           placeholder="Search departments…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#E8E8EC] bg-white pl-10 pr-4 text-[13.5px] text-[#0D0D0D] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#0D0D0D] focus:shadow-[0_0_0_3px_rgba(13,13,13,.06)]"
+          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#E7E2EF] bg-white pl-10 pr-4 text-[13.5px] text-[#1D1A2B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#5B3DF5] focus:shadow-[0_0_0_3px_rgba(91,61,245,.14)]"
         />
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#0D0D0D]/10 bg-[#FAFAFA] px-3.5 py-2.5">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0D0D0D]">
+        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#5B3DF5]/10 bg-[#F7F4FC] px-3.5 py-2.5">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5B3DF5]">
             <Check size={11} className="text-white" strokeWidth={3} />
           </span>
-          <span className="text-[13px] font-semibold text-[#0D0D0D]">
+          <span className="text-[13px] font-semibold text-[#1D1A2B]">
             {selectedIds.length} team{selectedIds.length > 1 ? 's' : ''} selected
           </span>
         </div>
@@ -592,7 +588,7 @@ function Step2({
       }`}>
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 size={22} className="animate-spin text-[#0D0D0D]" />
+            <Loader2 size={22} className="animate-spin text-[#1D1A2B]" />
           </div>
         ) : templates.length === 0 ? (
           <p className="py-12 text-center text-[13px] text-[#A1A1AA]">No departments match that search.</p>
@@ -611,8 +607,8 @@ function Step2({
                 onClick={() => toggle(t.id)}
                 className={`group flex w-full flex-col rounded-[14px] border-[1.5px] text-left transition-all ${
                   selected
-                    ? 'border-[#0D0D0D] bg-white shadow-[0_0_0_3px_rgba(13,13,13,.05)]'
-                    : 'border-[#E8E8EC] bg-white hover:border-[#C4C4CC]'
+                    ? 'border-[#5B3DF5] bg-white shadow-[0_0_0_3px_rgba(91,61,245,.12)]'
+                    : 'border-[#E7E2EF] bg-white hover:border-[#CBBFF0]'
                 }`}
               >
                 <div className="flex items-start gap-3.5 p-4">
@@ -620,7 +616,7 @@ function Step2({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[14.5px] font-bold tracking-[-0.2px] text-[#0D0D0D]">
+                      <p className="text-[14.5px] font-bold tracking-[-0.2px] text-[#1D1A2B]">
                         {t.name}
                       </p>
                       {recommended && (
@@ -630,15 +626,15 @@ function Step2({
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[#72727E]">{t.description}</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#5F5A6E]">{t.description}</p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       {employees.length > 0 && (
-                        <span className="rounded-[6px] bg-[#F4F4F5] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
+                        <span className="rounded-[6px] bg-[#F1EDFF] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {employees.length} AI agent{employees.length > 1 ? 's' : ''}
                         </span>
                       )}
                       {integrations.length > 0 && (
-                        <span className="rounded-[6px] bg-[#F4F4F5] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
+                        <span className="rounded-[6px] bg-[#F1EDFF] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {integrations.length} integration{integrations.length > 1 ? 's' : ''}
                         </span>
                       )}
@@ -647,21 +643,21 @@ function Step2({
 
                   <span className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition ${
                     selected
-                      ? 'border-[#0D0D0D] bg-[#0D0D0D]'
-                      : 'border-[#D4D4D8] group-hover:border-[#0D0D0D]'
+                      ? 'border-[#5B3DF5] bg-[#5B3DF5]'
+                      : 'border-[#D4D4D8] group-hover:border-[#5B3DF5]'
                   }`}>
                     {selected && <Check size={12} className="text-white" strokeWidth={3} />}
                   </span>
                 </div>
 
                 {selected && (employees.length > 0 || integrations.length > 0) && (
-                  <div className="border-t border-[#F1F1F3] px-4 py-3">
+                  <div className="border-t border-[#EFEAF8] px-4 py-3">
                     {employees.length > 0 && (
                       <div className="mb-2 flex flex-wrap gap-1.5">
                         {employees.map((emp, i) => (
                           <span
                             key={i}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#EBEBED] bg-white px-2 py-1 text-[11px] font-medium text-[#52525B]"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E2EF] bg-white px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
                             <AgentFace name={emp.name} slug={emp.avatar} dot={dot} />
                             {prettyLabel(emp.role)}
@@ -674,7 +670,7 @@ function Step2({
                         {integrations.map(intg => (
                           <span
                             key={intg.id}
-                            className="inline-flex items-center rounded-full bg-[#F4F4F5] px-2 py-1 text-[11px] font-medium text-[#52525B]"
+                            className="inline-flex items-center rounded-full bg-[#F1EDFF] px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
                             {providerLabel(intg.provider)}
                           </span>
@@ -691,13 +687,13 @@ function Step2({
 
       {/* The catalog is deliberately small - anything else is built on demand. */}
       {!loading && (
-        <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3.5">
+        <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#E7E2EF] bg-[#F7F4FC] px-4 py-3.5">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F5F3FF]">
             <MessageSquare size={16} className="text-[#7C3AED]" strokeWidth={2.2} />
           </span>
           <div className="min-w-0">
-            <p className="text-[13px] font-bold text-[#0D0D0D]">Need a team that isn&apos;t here?</p>
-            <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#72727E]">
+            <p className="text-[13px] font-bold text-[#1D1A2B]">Need a team that isn&apos;t here?</p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5F5A6E]">
               Just ask Alex - &ldquo;add a legal team&rdquo; or &ldquo;I need a product designer&rdquo; - and
               he builds the department and its agents around how you actually work.
             </p>
@@ -806,34 +802,34 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
       />
 
       {totalTools > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E8E8EC] bg-[#FAFAFA] px-4 py-3">
+        <div className="mb-5 flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-[#F7F4FC] px-4 py-3">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white">
-            <Link2 size={16} className="text-[#0D0D0D]" />
+            <Link2 size={16} className="text-[#1D1A2B]" />
           </span>
           <div>
-            <p className="text-[13.5px] font-bold text-[#0D0D0D]">
+            <p className="text-[13.5px] font-bold text-[#1D1A2B]">
               {connectedCount} of {totalTools} connected
             </p>
-            <p className="text-[12px] text-[#72727E]">Skip any tool - you can connect it later from Integrations</p>
+            <p className="text-[12px] text-[#5F5A6E]">Skip any tool - you can connect it later from Integrations</p>
           </div>
         </div>
       )}
 
       {totalTools === 0 ? (
-        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#E8E8EC] bg-[#FAFAFA] px-6 py-10 text-center">
-          <p className="text-[13px] text-[#72727E]">No integrations needed for the teams you picked.</p>
+        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#E7E2EF] bg-[#F7F4FC] px-6 py-10 text-center">
+          <p className="text-[13px] text-[#5F5A6E]">No integrations needed for the teams you picked.</p>
           <p className="mt-1 text-[12px] text-[#A1A1AA]">You can add tools anytime from the Integrations page.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {deptIntegrations.map(({ dept, integrations }) => (
-            <div key={dept.id} className="overflow-hidden rounded-[14px] border-[1.5px] border-[#E8E8EC] bg-white">
-              <div className="flex items-center gap-2.5 border-b border-[#F1F1F3] bg-[#FAFAFA] px-4 py-3">
+            <div key={dept.id} className="overflow-hidden rounded-[14px] border-[1.5px] border-[#E7E2EF] bg-white">
+              <div className="flex items-center gap-2.5 border-b border-[#EFEAF8] bg-[#F7F4FC] px-4 py-3">
                 <DeptTile name={dept.name} size="sm" />
-                <p className="text-[13.5px] font-bold tracking-[-0.2px] text-[#0D0D0D]">{dept.name}</p>
+                <p className="text-[13.5px] font-bold tracking-[-0.2px] text-[#1D1A2B]">{dept.name}</p>
               </div>
 
-              <div className="divide-y divide-[#F1F1F3]">
+              <div className="divide-y divide-[#EFEAF8]">
                 {integrations.map(intg => {
                   const label = providerLabel(intg.provider)
                   const meta = PROVIDER_META[intg.provider] ?? { slug: intg.provider, color: '#374151' }
@@ -879,7 +875,7 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
                           type="button"
                           onClick={() => handleConnect(intg.provider)}
                           disabled={isConnecting}
-                          className="flex shrink-0 items-center gap-1.5 rounded-[8px] bg-[#0D0D0D] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-60"
+                          className="flex shrink-0 items-center gap-1.5 rounded-[8px] bg-[#5B3DF5] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[#4527D6] disabled:opacity-60"
                         >
                           {isConnecting && <Loader2 size={12} className="animate-spin" />}
                           {isConnecting ? 'Connecting…' : 'Connect'}
@@ -903,14 +899,14 @@ function Step4Complete({ companyName }: { companyName: string }) {
   return (
     <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
       <div className="relative">
-        <div className="absolute inset-0 rounded-3xl bg-[#22C55E]/20 blur-2xl" />
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-[20px] bg-[#0D0D0D]">
+        <div className="absolute inset-0 rounded-3xl bg-[#5B3DF5]/25 blur-2xl" />
+        <div className="relative flex h-20 w-20 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#5B3DF5] to-[#B03FF0]">
           <Check size={32} className="text-white" strokeWidth={2.5} />
         </div>
       </div>
-      <h1 className="mt-6 text-[26px] font-extrabold tracking-[-0.7px] text-[#0D0D0D]">You&apos;re all set</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-[#72727E]">
-        <span className="font-bold text-[#0D0D0D]">{companyName || 'Your company'}</span> is ready -
+      <h1 className="zv-title mt-6">You&apos;re all <em>set</em></h1>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">
+        <span className="font-bold text-[#1D1A2B]">{companyName || 'Your company'}</span> is ready -
         your AI teams are coming online now.
       </p>
 
@@ -920,7 +916,7 @@ function Step4Complete({ companyName }: { companyName: string }) {
           'Departments installed',
           'AI agents configured',
         ].map(item => (
-          <div key={item} className="flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E8E8EC] bg-white px-4 py-3">
+          <div key={item} className="flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-white px-4 py-3">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#22C55E]">
               <Check size={11} className="text-white" strokeWidth={3} />
             </span>
@@ -946,10 +942,10 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
           key={i}
           className={`h-1.5 rounded-full transition-all duration-300 ${
             i + 1 === current
-              ? 'w-6 bg-[#0D0D0D]'
+              ? 'w-6 bg-[#5B3DF5]'
               : i + 1 < current
-              ? 'w-1.5 bg-[#0D0D0D]/30'
-              : 'w-1.5 bg-[#E8E8EC]'
+              ? 'w-1.5 bg-[#5B3DF5]/30'
+              : 'w-1.5 bg-[#E7E2EF]'
           }`}
         />
       ))}
@@ -962,30 +958,28 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
 const PANEL_COPY = [
   {
     eyebrow: '01 · Company',
-    title: 'Ground the org\nin your business',
+    title: 'Ground the org',
+    em: 'in your business.',
     sub: 'Name, site, industry - so every agent writes and acts as your company, not a generic AI.',
   },
   {
     eyebrow: '02 · Departments',
-    title: 'Staff the teams\nyou need first',
-    sub: 'Marketing, Sales, HR - each arrives with agents who already know their craft.',
+    title: 'Staff the teams',
+    em: 'you need first.',
+    sub: 'Each department arrives with agents who already know their craft.',
   },
   {
     eyebrow: '03 · Integrations',
-    title: 'Plug into tools\nyou already run',
+    title: 'Plug into tools',
+    em: 'you already run.',
     sub: 'Drafts work without them. Publishing, CRM sync and ads need the real connections.',
   },
   {
     eyebrow: '04 · Launch',
-    title: 'Your AI org\nis ready',
+    title: 'Your AI org',
+    em: 'is ready.',
     sub: 'Open the dashboard. Alex and your teams pick up from what you just told them.',
   },
-] as const
-
-const PANEL_TEAMS = [
-  { name: 'Marketing', tone: '#F472B6', roles: 'Taylor · Blake · Jordan' },
-  { name: 'Sales', tone: '#34D399', roles: 'SDR · AE · Analyst' },
-  { name: 'People', tone: '#60A5FA', roles: 'Hiring · Ops' },
 ] as const
 
 const PANEL_TOOLS = [
@@ -1000,56 +994,32 @@ function RightPanel({ step }: { step: number }) {
   const copy = PANEL_COPY[Math.min(Math.max(step, 1), TOTAL_STEPS) - 1]
 
   return (
-    <aside className="relative hidden flex-1 overflow-hidden bg-[#09090B] lg:flex lg:flex-col">
-      {/* Atmosphere - ink floor, warm rim light, cool depth. Not purple-on-black. */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-0 bg-[radial-gradient(90%_70%_at_12%_0%,rgba(251,191,36,0.11),transparent_55%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(80%_60%_at_100%_100%,rgba(45,212,191,0.10),transparent_50%)]" />
-        <div className="onboard-grid absolute inset-0 opacity-[0.35]" />
-        <div className="onboard-sheen absolute -left-1/4 top-1/4 h-[420px] w-[420px] rounded-full bg-white/[0.03] blur-3xl" />
-      </div>
+    <aside className="zv-auth-aside relative hidden flex-1 overflow-hidden lg:flex lg:flex-col">
+      <span className="zv-auth-orb zv-auth-orb-1" aria-hidden="true" />
+      <span className="zv-auth-orb zv-auth-orb-2" aria-hidden="true" />
 
-      {/* Brand as a real plane, not a floating sticker */}
-      <div className="relative z-10 flex items-center justify-between px-10 pt-10">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-white">
-            <Bot size={16} className="text-[#09090B]" strokeWidth={2.25} />
-          </span>
-          <span className="text-[15px] font-extrabold tracking-[-0.4px] text-white">Zavorik</span>
-        </div>
-        <span className="text-[11px] font-semibold uppercase tracking-[1.4px] text-white/35">
-          Setup
-        </span>
-      </div>
-
-      <div className="relative z-10 flex flex-1 flex-col justify-center px-10 pb-8 pt-6">
-        <p
-          key={`eye-${step}`}
-          className="onboard-enter text-[11px] font-semibold uppercase tracking-[1.6px] text-[#FBBF24]/80"
-        >
-          {copy.eyebrow}
+      <div className="relative z-10 flex flex-1 flex-col justify-center px-12 pb-8 pt-12">
+        <p key={`eye-${step}`} className="onboard-enter zv-pill self-start">
+          <i /> {copy.eyebrow}
         </p>
         <h2
           key={`title-${step}`}
-          className="onboard-enter mt-3 whitespace-pre-line text-[34px] font-extrabold leading-[1.08] tracking-[-1.2px] text-white"
+          className="onboard-enter zv-aside-title !text-[42px]"
           style={{ animationDelay: '60ms' }}
         >
           {copy.title}
+          <br />
+          <em>{copy.em}</em>
         </h2>
         <p
           key={`sub-${step}`}
-          className="onboard-enter mt-3 max-w-[340px] text-[14px] leading-relaxed text-white/45"
+          className="onboard-enter zv-aside-copy"
           style={{ animationDelay: '110ms' }}
         >
           {copy.sub}
         </p>
 
-        {/* Grounded scene - changes with step; never a robot orbiting in empty space */}
-        <div
-          key={`scene-${step}`}
-          className="onboard-enter relative mt-10"
-          style={{ animationDelay: '160ms' }}
-        >
+        <div key={`scene-${step}`} className="onboard-enter relative" style={{ animationDelay: '160ms' }}>
           {step === 1 && <SceneCompany />}
           {step === 2 && <SceneDepartments />}
           {step === 3 && <SceneIntegrations />}
@@ -1057,16 +1027,16 @@ function RightPanel({ step }: { step: number }) {
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center gap-2 px-10 pb-10">
+      <div className="relative z-10 flex items-center gap-2 px-12 pb-10">
         {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
           <div
             key={i}
-            className={`h-1 rounded-full transition-all duration-500 ${
+            className={`h-1.5 rounded-full transition-all duration-500 ${
               i + 1 === step
-                ? 'w-8 bg-[#FBBF24]'
+                ? 'w-8 bg-gradient-to-r from-[#5B3DF5] to-[#FF6A3D]'
                 : i + 1 < step
-                ? 'w-4 bg-white/40'
-                : 'w-4 bg-white/12'
+                ? 'w-4 bg-[#5B3DF5]/40'
+                : 'w-4 bg-[#1D1A2B]/10'
             }`}
           />
         ))}
@@ -1077,8 +1047,7 @@ function RightPanel({ step }: { step: number }) {
 
 function SceneFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-[18px] border border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.9)]">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent" />
+    <div className="relative overflow-hidden rounded-[18px] border border-[#E7E2EF] bg-white/85 p-5 shadow-[0_30px_70px_-40px_rgba(91,61,245,.55)]">
       {children}
     </div>
   )
@@ -1089,58 +1058,68 @@ function SceneCompany() {
     <SceneFrame>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-white/30">Profile</p>
-          <p className="mt-1 text-[18px] font-bold tracking-[-0.4px] text-white">Your company</p>
-          <p className="mt-0.5 text-[12px] text-white/40">Website · Industry · Size</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Profile</p>
+          <p className="mt-1 text-[18px] font-bold tracking-[-0.4px] text-[#1D1A2B]">Your company</p>
+          <p className="mt-0.5 text-[12px] text-[#5F5A6E]">Website · Industry · Size</p>
         </div>
-        <div className="onboard-pulse h-2.5 w-2.5 rounded-full bg-[#34D399]" />
+        <div className="onboard-pulse h-2.5 w-2.5 rounded-full bg-[#12A150]" />
       </div>
       <div className="mt-5 grid grid-cols-3 gap-2">
         {['Name', 'Site', 'Market'].map((label, i) => (
-          <div
-            key={label}
-            className="rounded-[12px] border border-white/[0.06] bg-black/25 px-3 py-3"
-            style={{ animationDelay: `${180 + i * 70}ms` }}
-          >
-            <div className="h-1.5 w-8 rounded-full bg-white/15" />
-            <p className="mt-3 text-[11px] font-medium text-white/50">{label}</p>
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.06]">
+          <div key={label} className="rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3">
+            <div className="h-1.5 w-8 rounded-full bg-[#DDD4FB]" />
+            <p className="mt-3 text-[11px] font-medium text-[#5F5A6E]">{label}</p>
+            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#EFEAF8]">
               <div
-                className="onboard-fill h-full rounded-full bg-[#FBBF24]/70"
+                className="onboard-fill h-full rounded-full bg-gradient-to-r from-[#5B3DF5] to-[#FF6A3D]"
                 style={{ animationDelay: `${220 + i * 90}ms` }}
               />
             </div>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[11px] leading-relaxed text-white/35">
-        Agents read this first - so copy, research and hiring stay on-brand for whatever you sell.
+      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5F5A6E]">
+        Agents read this first - so copy, research and outreach stay on-brand for whatever you sell.
       </p>
     </SceneFrame>
   )
 }
 
 function SceneDepartments() {
+  // Live / coming-soon comes from the roster, the one place it is decided.
   return (
     <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-white/30">Org spine</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Org spine</p>
       <div className="mt-4 space-y-2.5">
-        {PANEL_TEAMS.map((team, i) => (
+        {ALL_ROSTERS.map((team, i) => (
           <div
-            key={team.name}
-            className="onboard-row flex items-center gap-3 rounded-[12px] border border-white/[0.06] bg-black/20 px-3 py-2.5"
+            key={team.dept}
+            className={`onboard-row flex items-center gap-3 rounded-[12px] border px-3 py-2.5 ${
+              team.live ? 'border-[#EFEAF8] bg-white' : 'border-dashed border-[#E7E2EF] bg-white/50'
+            }`}
             style={{ animationDelay: `${140 + i * 90}ms` }}
           >
-            <span
-              className="h-9 w-1.5 rounded-full"
-              style={{ backgroundColor: team.tone }}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold text-white">{team.name}</p>
-              <p className="truncate text-[11px] text-white/40">{team.roles}</p>
+            <div className="flex shrink-0">
+              {team.agents.slice(0, 3).map(a => (
+                // eslint-disable-next-line @next/next/no-img-element -- fixed 28px decorative avatar
+                <img
+                  key={a.slug}
+                  src={avatarUrl(a.slug)}
+                  alt=""
+                  width={28}
+                  height={28}
+                  className={`-mr-2 h-7 w-7 rounded-full border-2 border-white bg-[#F1EDFF] object-cover ${team.live ? '' : 'opacity-70 grayscale-[.5]'}`}
+                />
+              ))}
             </div>
-            <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10px] font-semibold text-white/45">
-              Ready
+            <div className="ml-2 min-w-0 flex-1">
+              <p className="text-[13px] font-bold text-[#1D1A2B]">{team.dept}</p>
+              <p className="truncate text-[11px] text-[#5F5A6E]">{team.agents.slice(0, 3).map(a => a.name).join(' · ')}</p>
+            </div>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              team.live ? 'bg-[#E3F6EA] text-[#0B6B35]' : 'bg-[#F1EFF4] text-[#5F5A6E]'
+            }`}>
+              {team.live ? 'Ready' : 'Soon'}
             </span>
           </div>
         ))}
@@ -1152,13 +1131,13 @@ function SceneDepartments() {
 function SceneIntegrations() {
   return (
     <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-white/30">Tool rail</p>
-      <p className="mt-1 text-[13px] font-semibold text-white/70">Dock what you already use</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Tool rail</p>
+      <p className="mt-1 text-[13px] font-semibold text-[#1D1A2B]">Dock what you already use</p>
       <div className="mt-5 flex flex-wrap gap-2.5">
         {PANEL_TOOLS.map((tool, i) => (
           <div
             key={tool.slug}
-            className="onboard-row flex items-center gap-2.5 rounded-[12px] border border-white/[0.08] bg-black/30 py-1.5 pl-1.5 pr-3"
+            className="onboard-row flex items-center gap-2.5 rounded-[12px] border border-[#E7E2EF] bg-white py-1.5 pl-1.5 pr-3"
             style={{ animationDelay: `${120 + i * 60}ms` }}
           >
             <ConnectorIcon
@@ -1167,13 +1146,12 @@ function SceneIntegrations() {
               brandLabel={tool.label}
               className="!h-7 !w-7 !rounded-[8px] !p-1"
             />
-            <span className="text-[12px] font-semibold text-white/75">{tool.label}</span>
+            <span className="text-[12px] font-semibold text-[#1D1A2B]">{tool.label}</span>
           </div>
         ))}
       </div>
-      <div className="mt-5 h-px w-full bg-gradient-to-r from-transparent via-white/15 to-transparent" />
-      <p className="mt-3 text-[11px] text-white/35">
-        Connected tools sit on the rail - no icons floating in empty space.
+      <p className="mt-5 border-t border-[#EFEAF8] pt-3 text-[11.5px] text-[#5F5A6E]">
+        Connect now or later - your team starts drafting either way.
       </p>
     </SceneFrame>
   )
@@ -1183,22 +1161,19 @@ function SceneLaunch() {
   return (
     <SceneFrame>
       <div className="flex items-center gap-4">
-        <div className="relative flex h-14 w-14 items-center justify-center rounded-[16px] bg-[#FBBF24]">
-          <Check size={26} className="text-[#09090B]" strokeWidth={2.75} />
-          <span className="onboard-ring absolute inset-0 rounded-[16px] border border-[#FBBF24]/50" />
+        <div className="relative flex h-14 w-14 items-center justify-center rounded-[16px] bg-gradient-to-br from-[#5B3DF5] to-[#B03FF0]">
+          <Check size={26} className="text-white" strokeWidth={2.75} />
+          <span className="onboard-ring absolute inset-0 rounded-[16px] border border-[#5B3DF5]/50" />
         </div>
         <div>
-          <p className="text-[16px] font-extrabold tracking-[-0.3px] text-white">Org is live</p>
-          <p className="mt-0.5 text-[12px] text-white/45">Alex is online · teams standing by</p>
+          <p className="text-[16px] font-extrabold tracking-[-0.3px] text-[#1D1A2B]">Org is live</p>
+          <p className="mt-0.5 text-[12px] text-[#5F5A6E]">Alex is online · teams standing by</p>
         </div>
       </div>
       <div className="mt-5 grid grid-cols-3 gap-2">
         {['Chat', 'Work', 'Approvals'].map(label => (
-          <div
-            key={label}
-            className="rounded-[12px] border border-white/[0.06] bg-black/25 px-3 py-3 text-center"
-          >
-            <p className="text-[12px] font-semibold text-white/70">{label}</p>
+          <div key={label} className="rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3 text-center">
+            <p className="text-[12px] font-semibold text-[#1D1A2B]">{label}</p>
           </div>
         ))}
       </div>

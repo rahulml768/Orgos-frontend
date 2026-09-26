@@ -1,5 +1,5 @@
 import type { Viewport } from 'next'
-import { Instrument_Serif, Plus_Jakarta_Sans } from 'next/font/google'
+import { DM_Sans, Outfit } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { Providers } from './providers'
@@ -7,18 +7,19 @@ import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
 import { MicrosoftClarity } from '@/components/analytics/MicrosoftClarity'
 import './globals.css'
 
-const jakarta = Plus_Jakarta_Sans({
+// The same pair as Canvas Client: DM Sans for everything you read, Outfit for headings.
+// Both are variable fonts, so every weight comes from one file each. DM Sans carries its
+// real italic too - without it, emphasis and quoted text get a synthesised slant.
+const body = DM_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-jakarta',
+  style: ['normal', 'italic'],
+  variable: '--font-body',
   display: 'swap',
 })
 
-const instrument = Instrument_Serif({
+const display = Outfit({
   subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  variable: '--font-instrument',
+  variable: '--font-display',
   display: 'swap',
 })
 
@@ -30,7 +31,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full antialiased ${jakarta.variable} ${instrument.variable}`}>
+    <html lang="en" className={`h-full antialiased ${body.variable} ${display.variable}`}>
       <body className="min-h-full bg-background font-sans text-foreground">
         <Providers>{children}</Providers>
         <GoogleAnalytics />

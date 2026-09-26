@@ -158,7 +158,7 @@ export function WorkspaceDetailView({
     : undefined
   const socialPreview = buildSocialPreviewFromTask(
     workspace.output,
-    activeWorkspace?.name ?? 'Zavorik AI',
+    activeWorkspace?.name ?? 'Zavorik',
   )
   const communityInbox = buildCommunityInboxFromTask(workspace.output)
   const bestTimes = buildBestTimesFromTask(workspace.output)

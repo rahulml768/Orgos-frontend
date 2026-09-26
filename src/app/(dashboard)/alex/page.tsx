@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { AlexInboxClient } from '@/components/features/alex/AlexInboxClient'
 
 export const metadata = {
-  title: 'Alex · Zavorik AI',
+  title: 'Alex · Zavorik',
   description: 'What your Chief of Staff raised on his own, and what he’s waiting on.',
 }
 

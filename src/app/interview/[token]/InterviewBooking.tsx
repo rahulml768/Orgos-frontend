@@ -223,7 +223,7 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'center',
     padding: '40px 20px',
     background: '#f5f6f8',
-    fontFamily: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontFamily: 'var(--font-body), system-ui, -apple-system, "Segoe UI", sans-serif',
   },
   card: {
     width: '100%',

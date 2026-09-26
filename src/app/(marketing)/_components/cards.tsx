@@ -379,7 +379,7 @@ function EmailCard() {
       <div className="mk-mail__from">
         <span className="mk-mail__avatar">A</span>
         <span className="mk-app__title">
-          <strong>Alex · Zavorik AI</strong>
+          <strong>Alex · Zavorik</strong>
           <em>to me</em>
         </span>
         <span className="mk-mail__time">Mon 08:00</span>

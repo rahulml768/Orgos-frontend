@@ -1,10 +1,9 @@
 'use client'
 
-import { Suspense, useEffect } from 'react'
+import { useEffect } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
 import { useAuthStore } from '@/stores/auth.store'
-import RouteLoader from '@/components/layout/RouteLoader'
 
 function AuthCookieSync() {
   useEffect(() => {
@@ -19,9 +18,8 @@ function AuthCookieSync() {
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
-      <Suspense fallback={null}>
-        <RouteLoader />
-      </Suspense>
+      {/* The route spinner lives in the dashboard layout, not here: at the root it also
+          covered the marketing site and the sign-in pages. */}
       <AuthCookieSync />
       {children}
     </QueryClientProvider>

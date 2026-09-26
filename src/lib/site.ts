@@ -1,19 +1,16 @@
 // Central marketing-site config used for SEO metadata, sitemap, robots, JSON-LD.
 export const SITE = {
-  name: 'Zavorik AI',
-  // Root marketing domain. The product app lives on the `app.` subdomain.
+  name: 'Zavorik',
   url: process.env.NEXT_PUBLIC_SITE_URL || 'https://zavorik.com',
-  // This is the search result - the one place the positioning has to survive being read
-  // by someone who has never heard of us, out of context, in one line.
+
   //
-  // It used to say "orchestrated across Marketing, Sales, Support, HR and Finance". Three
-  // of those are marked "coming soon" on every page of the site; the meta description was
-  // the one surface still promising all five, and it is the surface nobody proof-reads
-  // because it never appears on the page.
-  title: 'Zavorik AI - AI employees for your marketing, hiring and reporting',
+  // Kept under ~60 characters: the longer version was cut off mid-phrase in results.
+  title: 'Zavorik - AI employees for marketing, sales & reporting',
   description:
-    'Zavorik AI staffs your company with AI employees - they write your content, run your SEO, screen your candidates and report back every week, working alongside your people with your sign-off on anything that matters.',
-  tagline: 'AI + Human · Together. Orchestrated. Automated.',
+    'Zavorik staffs your company with AI employees - they write your content, run your SEO, find and reach your prospects and report back every week, working alongside your people with your sign-off on anything that matters.',
+  // Sits under the name wherever the full logo appears (site header, sign-in) and is
+  // the Organization slogan in structured data - one line, one place.
+  tagline: 'Delegate the work. Keep the final say.',
   twitter: '@zavorik',
   // Share card. Next replaces a nested `openGraph` object wholesale rather than merging
   // it, so any page that sets its own openGraph drops the one inherited from the layout

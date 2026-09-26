@@ -4,13 +4,15 @@ import { ROSTER } from '../_components/agentRoster'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'Meet the team - 14 AI marketing specialists',
+  // No headcount in the title: the roster grows, and a hard-coded number here drifted
+  // from the page (the title said 14 while the page listed more).
+  title: 'Meet the team - named AI specialists for marketing and sales',
   description:
-    'The people in your AI marketing department: an SEO specialist, content writer, designer, demand gen, analyst, paid ads managers and more. Each one owns a job and hands work to the next.',
+    'Meet your AI team: an SEO specialist, content writer, designer, paid ads managers, an SDR, outreach specialist, account executive and more, led by Alex, your AI chief of staff. Each one owns a job and hands work to the next.',
   alternates: { canonical: '/ai-team' },
   openGraph: {
     title: 'Meet your AI marketing department',
-    description: 'Fourteen specialists who hand work to each other - not one chatbot wearing fourteen hats.',
+    description: 'Named specialists who hand work to each other - not one chatbot wearing every hat.',
     url: '/ai-team',
     images: [SITE.ogImage],
   },
@@ -27,12 +29,13 @@ const jsonLd = {
   })),
 }
 
-export default function TeamPage() {
+export default async function TeamPage({ searchParams }: { searchParams: Promise<{ department?: string }> }) {
+  const { department } = await searchParams
   return (
     <div className="orgos-site">
       <script type="application/ld+json"
               dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <RosterClient />
+      <RosterClient key={department ?? 'Marketing'} initialDepartment={department} />
     </div>
   )
 }

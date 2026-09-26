@@ -4,6 +4,18 @@ import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 
+/**
+ * The dashboard's spinner: route changes and page fetches inside the app.
+ *
+ * Mounted by the dashboard layout, not the root. It used to sit in the root providers, so
+ * it also covered the marketing site - an app-styled white card dropped over the hero on
+ * every click, even for navigations that finished in a fifth of a second.
+ */
+
+/** A navigation that finishes inside this never shows the spinner. A flash on a fast click
+ *  reads as the app stuttering, not as the app working. */
+const SHOW_AFTER_MS = 300
+
 let holds = 0
 let notify: ((busy: boolean) => void) | null = null
 let safety: ReturnType<typeof setTimeout> | null = null
@@ -26,7 +38,7 @@ function bump(delta: number) {
   }
 }
 
-/** One global spinner — routes, page fetches, anything that used to draw a bar. */
+/** Hold the spinner - routes, page fetches, anything that used to draw a bar. */
 export function beginRouteLoad() {
   bump(1)
 }
@@ -41,10 +53,27 @@ export default function RouteLoader() {
   const [visible, setVisible] = useState(false)
 
   useEffect(() => {
-    notify = setVisible
-    setVisible(holds > 0)
+    let timer: ReturnType<typeof setTimeout> | null = null
+    const onBusy = (busy: boolean) => {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+      if (busy) timer = setTimeout(() => setVisible(true), SHOW_AFTER_MS)
+      else setVisible(false)
+    }
+    notify = onBusy
+    onBusy(holds > 0)
     return () => {
+      if (timer) clearTimeout(timer)
       notify = null
+      // Leaving the dashboard ends whatever it was waiting for. Without this a hold taken
+      // on the click that left would still be counted when the dashboard mounts again.
+      holds = 0
+      if (safety) {
+        clearTimeout(safety)
+        safety = null
+      }
     }
   }, [])
 

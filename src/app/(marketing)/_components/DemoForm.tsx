@@ -111,7 +111,7 @@ export function DemoForm({ sourceDetail, submitLabel }: Props = {}) {
         </p>
       )}
       <p className="demo-form__note">
-        We&rsquo;ll only use this to reply about Zavorik AI. No newsletter, no sharing.
+        We&rsquo;ll only use this to reply about Zavorik. No newsletter, no sharing.
       </p>
     </form>
   )

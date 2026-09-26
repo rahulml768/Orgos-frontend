@@ -1,178 +1,203 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowUpRight, Search, X } from 'lucide-react'
 import { ALEX, ALL_ROSTERS, avatarUrl, type Agent } from './agentRoster'
-import { PageGlow } from './PageGlow'
+import { MARKETING_ROUTES } from '@/lib/site'
 
-/**
- * The roster reads portrait-first: at a glance you meet people, and only when one is
- * opened does the detail arrive. The alternative - every capability visible at once -
- * turns fourteen agents into a wall of bullets nobody reads.
- */
-export function RosterClient() {
+export function RosterClient({
+  initialDepartment = 'Marketing',
+}: {
+  initialDepartment?: string
+}) {
   const [open, setOpen] = useState<Agent | null>(null)
-  const [dept, setDept] = useState(ALL_ROSTERS[0].dept)
+  const [dept, setDept] = useState(
+    ALL_ROSTERS.some((team) => team.dept === initialDepartment)
+      ? initialDepartment
+      : 'Marketing'
+  )
+  const [query, setQuery] = useState('')
+  const dialog = useRef<HTMLDialogElement>(null)
+  const active =
+    ALL_ROSTERS.find((team) => team.dept === dept) ?? ALL_ROSTERS[0]
+  const agents = active.agents.filter((agent) =>
+    `${agent.name} ${agent.role}`
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
+  )
 
-  const active = ALL_ROSTERS.find(d => d.dept === dept) ?? ALL_ROSTERS[0]
-  const total = ALL_ROSTERS.reduce((n, d) => n + d.agents.length, 0)
+  useEffect(() => {
+    if (!open) return
+    const modal = dialog.current
+    const previousOverflow = document.body.style.overflow
+    modal?.showModal()
+    document.body.style.overflow = 'hidden'
+    return () => {
+      modal?.close()
+      document.body.style.overflow = previousOverflow
+    }
+  }, [open])
 
   return (
-    <>
-      <PageGlow />
-      <main className="roster">
-        <div className="section-label">The team</div>
-        <h1 className="roster__title">
-          {total} specialists.<br />
-          <span className="roster__title-dim">Three departments, one company.</span>
+    <main id="main-content" className="warm-page warm-container">
+      <div className="warm-page-heading">
+        <span className="warm-eyebrow">MEET YOUR NEW COLLEAGUES</span>
+        <h1>
+          Different talents.
+          <br />
+          <em>One team.</em>
         </h1>
-        <p className="roster__lede">
-          Not a chatbot with {total} personalities - separate specialists who hand work to
-          each other. Reese finds the keyword, Blake writes the post, Jordan makes the
-          image, Sage builds the page that captures the lead, Noa tells you which one
-          worked. Then Sales picks it up. Your own teammates join the same roster - they
-          get briefed, do work and sign off right alongside them.
+        <p>
+          Named AI specialists, each with a clear role. Get to know the people
+          behind the work.
         </p>
-
-        {/* Alex comes before the tabs, not inside them. The tabs are departments; Alex
-            is who you brief, and burying them in a grid of fourteen would misrepresent
-            how the product is actually used. */}
-        <section className="chief">
-          <div className="chief__portrait">
-            <Image src={avatarUrl(ALEX.slug)} alt="" width={600} height={600} priority />
-          </div>
-          <div className="chief__body">
-            <span className="chief__eyebrow">Start here</span>
-            <h2>
-              {ALEX.name} <span className="chief__role">· {ALEX.role}</span>
-            </h2>
-            <p className="chief__tagline">{ALEX.tagline}</p>
-
-            <div className="chief__grid">
-              {ALEX.does.map(d => (
-                <div key={d.title} className="chief__item">
-                  <h3>{d.title}</h3>
-                  <p>{d.body}</p>
-                </div>
-              ))}
-            </div>
-
-            <Link href="/demo" className="chief__cta">
-              Brief Alex on something real →
-            </Link>
-          </div>
-        </section>
-
-        <div className="chief__handoff">
-          <span>Alex hands the work to</span>
+      </div>
+      <div className="warm-chief">
+        <Image
+          className="warm-portrait"
+          src={avatarUrl(ALEX.slug)}
+          alt="Alex, AI chief of staff"
+          width={140}
+          height={140}
+          priority
+        />
+        <div>
+          <span className="warm-eyebrow">YOUR CHIEF OF STAFF</span>
+          <h2>Start with Alex.</h2>
+          <p>
+            Share the goal. Alex brings in the right specialists and keeps
+            everything moving.
+          </p>
         </div>
-
-        <div className="roster__tabs" role="tablist" aria-label="Departments">
-          {ALL_ROSTERS.map(d => (
+        <Link className="warm-text-link" href={MARKETING_ROUTES.demo}>
+          Meet Alex <ArrowUpRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+      <div className="warm-roster-controls">
+        <div
+          className="warm-filters"
+          role="group"
+          aria-label="Filter by department"
+        >
+          {ALL_ROSTERS.map((team) => (
             <button
-              key={d.dept}
-              role="tab"
-              aria-selected={d.dept === dept}
-              className={`roster__tab${d.dept === dept ? ' roster__tab--on' : ''}`}
-              onClick={() => setDept(d.dept)}
+              key={team.dept}
+              aria-pressed={team.dept === dept}
+              onClick={() => {
+                setDept(team.dept)
+                setQuery('')
+              }}
             >
-              {d.dept}
-              <span className="roster__tab-count">{d.agents.length}</span>
+              {team.dept}
+              {team.live ? '' : ' · Soon'}
             </button>
           ))}
         </div>
-
-        <div className="roster__grid">
-          {active.agents.map(agent => (
-            <button
-              key={agent.slug}
-              className={`agent-card${agent.lead ? ' agent-card--lead' : ''}`}
-              style={{ ['--accent' as string]: agent.accent }}
-              onClick={() => setOpen(agent)}
-              aria-label={`${agent.name}, ${agent.role} - see what they do`}
-            >
-              <div className="agent-card__portrait">
-                <Image
-                  src={avatarUrl(agent.slug)}
-                  alt=""
-                  width={600}
-                  height={600}
-                  sizes="(max-width: 640px) 45vw, (max-width: 1100px) 30vw, 240px"
-                />
-              </div>
-              <div className="agent-card__meta">
-                <span className="agent-card__name">{agent.name}</span>
-                <span className="agent-card__role">{agent.role}</span>
-                <span className="agent-card__more">
-                  Show details
-                  <span className="agent-card__arrow" aria-hidden="true">→</span>
-                </span>
-              </div>
-            </button>
-          ))}
-
-          {/* Your own people belong on this roster too. A team page that lists only AI
-              reads as a replacement pitch; the product is a mixed team, so the invite
-              sits in the grid beside them rather than in a footer nobody reaches. */}
-          <div style={{
-            border: '1.5px dashed rgba(255,255,255,.14)', borderRadius: 16, display: 'flex',
-            flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-            padding: '32px 24px', textAlign: 'center', background: 'rgba(139,92,246,.04)',
-          }}>
-            <div style={{ width: 46, height: 46, borderRadius: 13, background: 'rgba(139,92,246,.12)', border: '1px solid rgba(139,92,246,.28)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <circle cx="8.5" cy="7" r="3.2" stroke="#A78BFA" strokeWidth="1.4" />
-                <path d="M2.5 17c0-3.1 2.7-5.3 6-5.3s6 2.2 6 5.3" stroke="#A78BFA" strokeWidth="1.4" strokeLinecap="round" />
-                <path d="M16 5.5v5M13.5 8h5" stroke="#A78BFA" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
+        <label className="warm-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            aria-label="Search agents by name or role"
+            placeholder="Find a name or role"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
+      </div>
+      <p className="warm-roster-status" role="status">
+        {!active.live
+          ? 'Coming soon · Preview the planned team'
+          : `${agents.length} ${agents.length === 1 ? 'specialist' : 'specialists'} · Explore a profile to learn more`}
+      </p>
+      <div className="warm-roster-grid">
+        {agents.map((agent) => (
+          <button
+            key={agent.slug}
+            className="warm-person"
+            onClick={() => setOpen(agent)}
+            aria-label={`Meet ${agent.name}, ${agent.role}`}
+            aria-haspopup="dialog"
+          >
+            <div className="warm-person-photo">
+              <Image
+                src={avatarUrl(agent.slug)}
+                alt=""
+                width={600}
+                height={600}
+                sizes="(max-width: 900px) 44vw, 260px"
+              />
+              <span className="warm-person-arrow">
+                <ArrowUpRight size={19} aria-hidden="true" />
+              </span>
             </div>
-            <p style={{ fontSize: 15, fontWeight: 700, color: 'rgba(255,255,255,.75)', margin: '0 0 8px' }}>
-              And your own people
-            </p>
-            <p style={{ fontSize: 13, color: 'rgba(255,255,255,.32)', lineHeight: 1.65, margin: '0 0 18px', maxWidth: 210 }}>
-              Invite your teammates into the same workspace. They get briefed, assigned and
-              approve work exactly like the specialists above.
-            </p>
-            <Link href="/demo" style={{ background: '#fff', color: '#060606', borderRadius: 9, padding: '10px 22px', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>
-              Invite your team →
-            </Link>
-          </div>
+            <div className="warm-person-info">
+              <h3>{agent.name}</h3>
+              <span>{agent.role}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+      {agents.length === 0 && (
+        <p className="warm-empty">
+          No matching specialists. Try another name or role.
+        </p>
+      )}
+      <div className="warm-invite">
+        <div>
+          <h2>Your people belong here, too.</h2>
+          <p>Bring your teammates into the same workspace.</p>
         </div>
-      </main>
-
-      {open && (
-        <div className="agent-modal" role="dialog" aria-modal="true"
-             aria-label={`${open.name}, ${open.role}`} onClick={() => setOpen(null)}>
-          <div className="agent-modal__panel" style={{ ['--accent' as string]: open.accent }}
-               onClick={e => e.stopPropagation()}>
-            <button className="agent-modal__close" onClick={() => setOpen(null)} aria-label="Close">
-              ×
+        <Link href={MARKETING_ROUTES.demo} className="warm-text-link">
+          Explore together <ArrowUpRight size={18} aria-hidden="true" />
+        </Link>
+      </div>
+      <dialog
+        ref={dialog}
+        className="warm-agent-dialog"
+        aria-labelledby="agent-dialog-title"
+        onCancel={() => setOpen(null)}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setOpen(null)
+        }}
+      >
+        {open && (
+          <div className="warm-dialog-inner">
+            <button
+              autoFocus
+              className="warm-dialog-close"
+              onClick={() => setOpen(null)}
+              aria-label="Close profile"
+            >
+              <X size={18} />
             </button>
-
-            {/* The portrait stays large here - this is the moment someone is deciding
-                whether this feels like a colleague or a feature list. */}
-            <div className="agent-modal__portrait">
-              <Image src={avatarUrl(open.slug)} alt="" width={600} height={600} priority />
-            </div>
-
-            <div className="agent-modal__body">
-              <span className="agent-modal__role">{open.role}</span>
-              <h2>{open.name}</h2>
-              <p className="agent-modal__owns">{open.owns}</p>
-
-              <h3>What {open.name} actually does</h3>
+            <Image
+              className="warm-portrait"
+              src={avatarUrl(open.slug)}
+              alt={open.name}
+              width={190}
+              height={220}
+            />
+            <div>
+              <span className="warm-eyebrow">
+                {open.role}
+                {active.live ? '' : ' · Coming soon'}
+              </span>
+              <h2 id="agent-dialog-title">{open.name}</h2>
+              <p>{open.owns}</p>
               <ul>
-                {open.does.map((d, i) => <li key={i}>{d}</li>)}
+                {open.does.map((task) => (
+                  <li key={task}>{task}</li>
+                ))}
               </ul>
-
-              <Link href="/demo" className="agent-modal__cta">
-                See {open.name} work on your brief →
+              <Link href={MARKETING_ROUTES.demo} className="warm-text-link">
+                See the team in action{' '}
+                <ArrowUpRight size={17} aria-hidden="true" />
               </Link>
             </div>
           </div>
-        </div>
-      )}
-    </>
+        )}
+      </dialog>
+    </main>
   )
 }

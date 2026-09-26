@@ -4,9 +4,15 @@ import { redirect } from 'next/navigation'
 import { listJobs, OWN_WORKSPACE_ID } from './data'
 import { SITE } from '@/lib/site'
 
-export const metadata: Metadata = {
-  title: 'Careers',
-  alternates: { canonical: '/careers' },
+// The fallback screens below are setup instructions, not a careers page - they stay out
+// of search. When there is a slug the page redirects, so the target is what gets indexed.
+export async function generateMetadata(): Promise<Metadata> {
+  const data = OWN_WORKSPACE_ID ? await listJobs(OWN_WORKSPACE_ID).catch(() => null) : null
+  return {
+    title: 'Careers',
+    alternates: { canonical: '/careers' },
+    ...(!data?.company.slug && { robots: { index: false, follow: true } }),
+  }
 }
 
 export const revalidate = 15

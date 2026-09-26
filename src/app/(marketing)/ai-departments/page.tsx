@@ -3,13 +3,15 @@ import { DepartmentsClient } from '../_components/DepartmentsClient'
 import { SITE } from '@/lib/site'
 
 export const metadata: Metadata = {
-  title: 'AI Departments - Marketing, Sales, Support, HR & Finance',
+  // Marketing and Sales are live (see ALL_ROSTERS); the title and description are what a
+  // searcher reads, so they promise what the page offers.
+  title: 'AI Departments - AI marketing and sales teams, fully staffed',
   description:
-    'Pre-configured AI departments, fully staffed from minute one. Marketing, Sales, Customer Support, HR & People, and Finance - each with the right AI specialists, integrations, and goals.',
+    'Pre-staffed AI departments you can start today: Marketing and Sales, each with named AI specialists, the right integrations and your sign-off on anything that matters. HR & People is next.',
   alternates: { canonical: '/ai-departments' },
   openGraph: {
-    title: 'Zavorik AI AI Departments - Your whole company, fully staffed',
-    description: 'Marketing, Sales, Support, HR and Finance departments, each pre-staffed with AI specialists.',
+    title: 'Zavorik Departments - AI marketing and sales teams',
+    description: 'Marketing and Sales departments, each pre-staffed with AI specialists.',
     url: '/ai-departments',
     images: [SITE.ogImage],
   },

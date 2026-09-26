@@ -18,15 +18,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: MARKETING_ROUTES.departments, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.marketplace, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.team, priority: 0.8, changeFrequency: 'monthly' },
-    { path: MARKETING_ROUTES.blog, priority: 0.7, changeFrequency: 'weekly' },
-    { path: MARKETING_ROUTES.careers, priority: 0.6, changeFrequency: 'weekly' },
     { path: '/demo', priority: 0.6, changeFrequency: 'monthly' },
   ]
 
-  // No `lastModified` on the static pages. It was `now`, which told crawlers that every
-  // page on the site changed at the moment they asked - on every crawl, forever. A
-  // sitemap that claims that is one whose dates get ignored, including on the blog posts
-  // and job listings below, where the date is real and worth trusting.
+ 
   const staticEntries: MetadataRoute.Sitemap = entries.map(e => ({
     url: new URL(e.path, SITE.url).toString(),
     changeFrequency: e.changeFrequency,
@@ -50,9 +45,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // page is a job Google's job search never sees. Tenants' careers pages are deliberately
   // absent: they are their pages to submit, not ours to enumerate.
   let jobEntries: MetadataRoute.Sitemap = []
+  let companySlug: string | null | undefined
   try {
     const data = await listJobs(OWN_WORKSPACE_ID)
-    const companySlug = data?.company.slug
+    companySlug = data?.company.slug
     jobEntries = companySlug
       ? (data?.jobs ?? []).map(j => ({
           url: new URL(`/careers/${companySlug}/${j.slug}`, SITE.url).toString(),
@@ -65,5 +61,18 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     jobEntries = []
   }
 
-  return [...staticEntries, ...postEntries, ...jobEntries]
+  // The blog and careers indexes are noindex while empty (see their pages), and a sitemap
+  // listing a noindex URL is a contradiction Search Console flags - so they join only once
+  // there is something behind them.
+  const indexEntries: MetadataRoute.Sitemap = [
+    ...(postEntries.length
+      ? [{ url: new URL(MARKETING_ROUTES.blog, SITE.url).toString(), changeFrequency: 'weekly' as const, priority: 0.7 }]
+      : []),
+    // Bare /careers redirects to our company page, so that page is the one listed.
+    ...(jobEntries.length && companySlug
+      ? [{ url: new URL(`/careers/${companySlug}`, SITE.url).toString(), changeFrequency: 'weekly' as const, priority: 0.6 }]
+      : []),
+  ]
+
+  return [...staticEntries, ...indexEntries, ...postEntries, ...jobEntries]
 }

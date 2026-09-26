@@ -10,6 +10,7 @@ import { ROUTES } from '@/lib/constants'
 import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings, UserRound, X } from 'lucide-react'
 import { UserAvatar, userInitials } from '@/components/ui/UserAvatar'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
+import { ZavorikMark } from '@/components/brand/ZavorikMark'
 import { can, isDepartmentAuthority, NAV_PERMISSIONS } from '@/lib/auth/permissions'
 
 // When true, the sidebar renders as an icon-only rail.
@@ -566,15 +567,7 @@ export default function Sidebar({
       {/* Logo + collapse toggle */}
       <div className={`flex items-center gap-2 pb-3.5 pt-5 ${isRail ? 'flex-col px-2' : 'justify-between px-4'}`}>
         {isRail ? (
-          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-[#0D0D0D]">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M5.5 6.5H18.5L5.5 17.5H18.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              <circle cx="5.5" cy="6.5" r="1.9" fill="#fff" />
-              <circle cx="18.5" cy="6.5" r="1.9" fill="#fff" />
-              <circle cx="5.5" cy="17.5" r="1.9" fill="#fff" />
-              <circle cx="18.5" cy="17.5" r="2.3" fill="#A78BFA" />
-            </svg>
-          </div>
+          <ZavorikMark size={34} />
         ) : (
           <OrgOsLogo light />
         )}

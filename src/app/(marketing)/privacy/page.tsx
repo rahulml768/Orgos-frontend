@@ -15,7 +15,7 @@ import { LegalDoc, Section, listStyle } from '../_components/LegalDoc'
  */
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy - Zavorik AI',
+  title: 'Privacy Policy',
   description:
     'What Zavorik AI collects, why, who processes it, how long it is kept, and how to have it deleted.',
   alternates: { canonical: '/privacy' },

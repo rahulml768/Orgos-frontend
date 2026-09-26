@@ -44,16 +44,16 @@ export function LegalDoc({
             fontWeight: 800,
             letterSpacing: '-1.6px',
             lineHeight: 1.1,
-            color: '#fff',
+            color: '#1d1a2b',
             margin: '0 0 10px',
           }}
         >
           {title}
         </h1>
-        <p style={{ fontSize: 13, color: 'rgba(255,255,255,.35)', margin: '0 0 28px' }}>
+        <p style={{ fontSize: 13, color: '#5f5a6e', margin: '0 0 28px' }}>
           Last updated {updated}
         </p>
-        <div style={{ fontSize: 15.5, color: 'rgba(255,255,255,.62)', lineHeight: 1.8 }}>
+        <div style={{ fontSize: 15.5, color: '#5f5a6e', lineHeight: 1.8 }}>
           {intro}
         </div>
         <div style={{ marginTop: 40 }}>{children}</div>
@@ -69,7 +69,7 @@ export function Section({ heading, children }: { heading: string; children: Reac
         style={{
           fontSize: 19,
           fontWeight: 700,
-          color: '#fff',
+          color: '#1d1a2b',
           letterSpacing: '-0.3px',
           margin: '0 0 12px',
         }}
@@ -79,7 +79,7 @@ export function Section({ heading, children }: { heading: string; children: Reac
       <div
         style={{
           fontSize: 15,
-          color: 'rgba(255,255,255,.6)',
+          color: '#5f5a6e',
           lineHeight: 1.8,
         }}
       >
@@ -95,8 +95,8 @@ export function Fill({ what }: { what: string }) {
   return (
     <mark
       style={{
-        background: 'rgba(245,158,11,.15)',
-        color: '#fbbf24',
+        background: 'rgba(45, 35, 100, .15)',
+        color: '#5f5a6e',
         padding: '1px 7px',
         borderRadius: 5,
         fontSize: 13.5,
