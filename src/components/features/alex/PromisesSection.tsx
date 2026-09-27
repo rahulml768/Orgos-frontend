@@ -32,6 +32,12 @@ function dueLabel(due: string | null): { text: string; late: boolean } | null {
   }
 }
 
+/** The server's own reason for a refusal (e.g. "Connect Gmail first"), when it gave one. */
+function serverMessage(err: unknown): string | null {
+  const data = (err as { response?: { data?: { message?: unknown } } } | null)?.response?.data
+  return typeof data?.message === 'string' && data.message ? data.message : null
+}
+
 const IN_PROGRESS = new Set(['pending', 'researching', 'ready', 'delivering'])
 
 /**
@@ -85,9 +91,11 @@ function PreparedStatus({ prepared }: { prepared: PreparedWork | null }) {
  * where one is installed - and when an email keeps the promise, queues it for one-click
  * approval. Nothing is sent until the founder approves it.
  *
- * Reading sent mail is its own consent, so until it is on this shows the ask, not a list.
- * Hidden entirely where there is no mailbox to read, or for a member without full access
- * (the endpoints refuse them - it is the founder's own mail).
+ * Reading sent mail is its own consent, so until it is on this shows the ask, not a list -
+ * or, with no Gmail connected, the way to connect one. Where no mailbox is read yet, the
+ * same click also turns reading on for the main account, and the card says so first.
+ * Hidden for a member without full access (the endpoints refuse them - it is the
+ * founder's own mail) and on a server not yet set up for it.
  */
 export function PromisesSection() {
   const { getToken } = useAuthToken()
@@ -140,8 +148,8 @@ export function PromisesSection() {
       setSettings(s)
       setNote('Reading your recent sent mail now — promises will appear here in a few minutes.')
       setTimeout(() => void reload(), 45_000)
-    } catch {
-      setNote('Could not turn this on. Check that mailbox reading is connected.')
+    } catch (err) {
+      setNote(serverMessage(err) ?? 'Could not turn this on. Try again in a moment.')
     } finally {
       setBusy(null)
     }
@@ -175,7 +183,9 @@ export function PromisesSection() {
     }
   }
 
-  if (!settings?.available) return null
+  // Nothing to show until the server can answer, and nothing for a member without full
+  // access (the endpoints refuse them) - it is the founder's own mail.
+  if (!settings?.ready) return null
 
   return (
     <section className="mb-6">
@@ -201,18 +211,36 @@ export function PromisesSection() {
           </p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--orgos-text-secondary)]">
             Alex reads the mail you <em>send</em> for things you said you’d do — “I’ll send
-            the deck by Friday” — prepares the work before it’s due, and reminds you the day
-            before. When an email keeps the promise, it waits for your approval; nothing goes
-            out on its own. This also notes who you’ve written to.
+            the deck by Friday” — gets the right people on your team to make it, and reminds you
+            the day before. When an email keeps the promise, it waits for your approval; nothing
+            goes out on its own.
           </p>
-          <button
-            type="button"
-            onClick={() => void turnOn()}
-            disabled={busy === 'toggle'}
-            className="mt-3 h-8 rounded-full bg-[var(--orgos-accent)] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[var(--orgos-accent-hover)] disabled:opacity-60"
-          >
-            {busy === 'toggle' ? 'Turning on…' : 'Read my sent mail for promises'}
-          </button>
+          {settings.gmail_connected && !settings.available && (
+            // Said before the button, because this click is also the yes to reading mail.
+            <p className="mt-2 text-[12px] leading-relaxed text-[var(--orgos-text-secondary)]">
+              This turns on mail reading for your main Gmail account — your inbox and your sent
+              folder — so Alex also sees who is waiting on you.
+            </p>
+          )}
+          {settings.gmail_connected ? (
+            <button
+              type="button"
+              onClick={() => void turnOn()}
+              disabled={busy === 'toggle'}
+              className="mt-3 h-8 rounded-full bg-[var(--orgos-accent)] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[var(--orgos-accent-hover)] disabled:opacity-60"
+            >
+              {busy === 'toggle'
+                ? 'Turning on…'
+                : settings.available ? 'Read my sent mail for promises' : 'Turn on mail reading and promises'}
+            </button>
+          ) : (
+            <Link
+              href={ROUTES.INTEGRATIONS}
+              className="mt-3 inline-flex h-8 items-center rounded-full bg-[var(--orgos-accent)] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[var(--orgos-accent-hover)]"
+            >
+              Connect Gmail first
+            </Link>
+          )}
         </div>
       )}
 

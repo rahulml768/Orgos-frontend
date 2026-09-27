@@ -8,9 +8,17 @@ export interface ProactiveRunAck {
 
 /** Whether promises are read from the founder's sent mail (a separate consent). */
 export interface PromiseSettings {
-  /** A mailbox is connected for reading - the precondition for turning this on. */
+  /** The server has the promises feature set up (its database migration has run). */
+  ready: boolean
+  /** A Gmail account is connected - without one there is nothing to read. */
+  gmail_connected: boolean
+  /** A mailbox is already being read. When false, opting in also turns reading on. */
   available: boolean
   enabled: boolean
+}
+
+const NOT_READY: PromiseSettings = {
+  ready: false, gmail_connected: false, available: false, enabled: false,
 }
 
 /** Work Alex prepared for a promise, from the proactive-work queue. */
@@ -54,14 +62,14 @@ export const proactiveApi = {
   promiseSettings: async (token: string): Promise<PromiseSettings> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<PromiseSettings>>('/proactive/promises/settings')
-    return res.data.data ?? { available: false, enabled: false }
+    return res.data.data ?? NOT_READY
   },
 
   setPromises: async (token: string, enabled: boolean): Promise<PromiseSettings> => {
     const client = createApiClient(token)
     const res = await client.put<ApiResponse<PromiseSettings>>(
       '/proactive/promises/settings', { enabled })
-    return res.data.data ?? { available: false, enabled: false }
+    return res.data.data ?? NOT_READY
   },
 
   listPromises: async (token: string): Promise<SentPromise[]> => {
