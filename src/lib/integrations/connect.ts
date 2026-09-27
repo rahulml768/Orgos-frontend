@@ -27,6 +27,7 @@ import { integrationsApi } from '@/lib/api/integrations.api'
 const OWN_OAUTH: Record<string, string> = {
   google_calendar: 'google-calendar',
   google_ads: 'google-ads',
+  twitter: 'x',
 }
 
 export type ConnectOutcome =
