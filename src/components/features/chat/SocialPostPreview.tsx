@@ -93,11 +93,27 @@ function isContentWriter(role: string, name: string): boolean {
   return r.includes('content_writer') || n.includes('blake')
 }
 
+/** Did anyone who writes copy work on this turn, however deep in the delegation tree? */
+type DelegationNode = { to?: string; name?: string; delegations?: DelegationNode[] }
+
+function copyWriterRan(delegations: DelegationNode[] | undefined): boolean {
+  for (const d of delegations ?? []) {
+    if (isSocialManager(d.to ?? '') || isContentWriter(d.to ?? '', d.name ?? '')) return true
+    if (copyWriterRan(d.delegations)) return true
+  }
+  return false
+}
+
 function findCaption(actions: ActionTaken[]): string {
   let fromWriter = ''
   let fromDeliverable = ''
   for (const a of actions) {
     if (a.type !== 'department_delegated') continue
+    // A deliverable is only a caption when somebody who writes copy produced it. With
+    // only the designer on the turn, Jordan's question back to the founder ("the
+    // graphic tools need a headline - should I use a placeholder?") was laid out as the
+    // LinkedIn post itself.
+    const hadWriter = copyWriterRan(a.delegations)
     for (const d of a.delegations ?? []) {
       const role = d.to ?? ''
       const name = d.name ?? ''
@@ -108,7 +124,7 @@ function findCaption(actions: ActionTaken[]): string {
       if (isSocialManager(role)) return cap
       if (!fromWriter && isContentWriter(role, name)) fromWriter = cap
     }
-    if (!fromDeliverable && a.deliverable) {
+    if (hadWriter && !fromDeliverable && a.deliverable) {
       const cap = extractCaptionFromText(a.deliverable)
       if (cap.length > 40) fromDeliverable = cap
     }
