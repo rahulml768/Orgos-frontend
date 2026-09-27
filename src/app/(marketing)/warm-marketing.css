@@ -1,7 +1,7 @@
 /* Public website only. Keep the workspace's theme independent. */
 .orgos-site {
   --font-display: var(--font-tight);
-  --mk-paper: #fbf8f4;
+  --mk-paper: #fdf3ec;
   --mk-surface: #ffffff;
   --mk-soft: #f1edff;
   --mk-line: #e7e2ef;
@@ -17,7 +17,7 @@
   color: var(--mk-ink);
   color-scheme: light;
 }
-html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
+html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
 .orgos-site ::selection { background: #e4ddff; color: #1d1a2b; }
 .orgos-site :focus-visible { outline: 2px solid var(--mk-accent); outline-offset: 5px; }
 .orgos-site a { text-decoration: none; }
@@ -620,7 +620,8 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
 .orgos-site .warm-stack-card:last-child { margin-bottom: 0; }
 .orgos-site .warm-stack-card.tone-ink { background: #1d1a2b; border-color: #1d1a2b; }
 .orgos-site .warm-stack-card.tone-lav { background: #efeaff; }
-.orgos-site .warm-stack-card.tone-peach { background: #fff0e8; }
+/* Soft amber, not peach: the site's ground is a soft peach now, and a peach card vanished into it. */
+.orgos-site .warm-stack-card.tone-peach { background: #fff6e0; border-color: #f6e3b8; }
 .orgos-site .warm-stack-copy h3 { margin: 14px 0 12px; font-family: var(--font-display), sans-serif; font-size: clamp(28px, 2.7vw, 38px); font-weight: 500; line-height: 1.08; letter-spacing: -1px; }
 .orgos-site .warm-stack-copy p { max-width: 420px; margin: 0 0 14px; font-size: 14.5px; line-height: 1.65; color: var(--mk-muted); }
 .orgos-site .tone-ink .warm-stack-copy h3 { color: #fff; }

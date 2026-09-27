@@ -1,7 +1,7 @@
 /* Login / signup / onboarding: the public site's palette. */
 .zv-auth, .zv-onboard {
   --font-display: var(--font-tight);
-  --zv-paper: #fbf8f4;
+  --zv-paper: #fdf3ec;
   --zv-surface: #ffffff;
   --zv-soft: #f1edff;
   --zv-line: #e7e2ef;

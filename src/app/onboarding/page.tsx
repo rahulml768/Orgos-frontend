@@ -386,17 +386,17 @@ export default function OnboardingPage() {
 
   if (!guardReady) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FBF8F4]">
+      <div className="flex h-screen items-center justify-center bg-[#FDF3EC]">
         <Loader2 className="animate-spin text-gray-400" size={24} />
       </div>
     )
   }
 
   return (
-    <div className="zv-onboard flex h-[100dvh] w-full overflow-hidden bg-[#FBF8F4]">
+    <div className="zv-onboard flex h-[100dvh] w-full overflow-hidden bg-[#FDF3EC]">
 
       {/* ── LEFT ── */}
-      <div className="flex w-full flex-col bg-[#FBF8F4] lg:w-[52%] xl:w-[50%]">
+      <div className="flex w-full flex-col bg-[#FDF3EC] lg:w-[52%] xl:w-[50%]">
 
         {/* Logo + step label */}
         <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
@@ -452,7 +452,7 @@ export default function OnboardingPage() {
         </div>
 
         {/* Bottom nav */}
-        <div className="flex items-center justify-between border-t border-[#E7E2EF] bg-[#FBF8F4]/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
+        <div className="flex items-center justify-between border-t border-[#E7E2EF] bg-[#FDF3EC]/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
             {step > 1 && step < 4 ? (
               <button
