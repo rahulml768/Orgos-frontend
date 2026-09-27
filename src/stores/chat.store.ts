@@ -22,6 +22,8 @@ export interface ChatSessionMeta {
   sessionKind?: 'alex' | 'employee'
   /** Its last message is Alex speaking unprompted - something is sitting here for you. */
   awaitingYou?: boolean
+  /** Pinned chats stay above the date groups; set by the founder or at birth (growth plan). */
+  pinnedAt?: Date | null
 }
 
 const SESSIONS_PAGE_SIZE = 20
@@ -62,6 +64,7 @@ interface ChatStore {
   setCompanyScope: (companyId: string | null) => void
   refreshSessions: (token: string) => Promise<void>
   loadMoreSessions: (token: string) => Promise<void>
+  setPinned: (token: string, sessionId: string, pinned: boolean) => Promise<void>
   createSession: (token: string) => Promise<string | null>
   loadSessionMessages: (token: string, sessionId: string) => Promise<void>
   updateSession: (id: string, messages: ExtendedChatMessage[], title?: string) => void
@@ -89,6 +92,7 @@ function mapSession(s: {
   department_name?: string
   session_kind?: 'alex' | 'employee'
   awaiting_you?: boolean
+  pinned_at?: string | null
 }, prev?: ChatSessionMeta): ChatSessionMeta {
   return {
     id: s.id,
@@ -105,6 +109,7 @@ function mapSession(s: {
     // Not carried over from `prev`: the server recomputes it on every page, and a stale
     // true would leave a dot on a chat that has since been answered.
     awaitingYou: s.awaiting_you === true,
+    pinnedAt: s.pinned_at ? new Date(s.pinned_at) : null,
   }
 }
 
@@ -270,6 +275,20 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
+      setPinned: async (token, sessionId, pinned) => {
+        const apply = (value: Date | null) => set(state => ({
+          sessions: state.sessions.map(s => (s.id === sessionId ? { ...s, pinnedAt: value } : s)),
+        }))
+        const before = get().sessions.find(s => s.id === sessionId)?.pinnedAt ?? null
+        apply(pinned ? new Date() : null)
+        try {
+          const res = await chatApi.setPinned(token, sessionId, pinned)
+          apply(res.pinned_at ? new Date(res.pinned_at) : null)
+        } catch {
+          apply(before)
+        }
+      },
+
       createSession: async (token) => {
         try {
           const s = await chatApi.createSession(token)
@@ -365,13 +384,16 @@ export function groupSessionsByDate(sessions: ChatSessionMeta[]) {
     (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
   )
 
+  const pinned: ChatSessionMeta[] = []
   const today: ChatSessionMeta[] = []
   const older: ChatSessionMeta[] = []
 
   for (const s of sorted) {
-    if (s.updatedAt >= startOfToday) today.push(s)
+    if (s.pinnedAt) pinned.push(s)
+    else if (s.updatedAt >= startOfToday) today.push(s)
     else older.push(s)
   }
+  pinned.sort((a, b) => (b.pinnedAt?.getTime() ?? 0) - (a.pinnedAt?.getTime() ?? 0))
 
-  return { today, older }
+  return { pinned, today, older }
 }

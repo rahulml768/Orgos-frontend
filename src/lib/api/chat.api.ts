@@ -434,6 +434,8 @@ export interface BackendChatSession {
   employee_name?: string
   employee_role?: string
   department_name?: string
+  awaiting_you?: boolean
+  pinned_at?: string | null
 }
 
 export interface BackendChatMessage {
@@ -519,6 +521,14 @@ export const chatApi = {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<SessionsPage>>(
       `/chat/sessions?limit=${limit}&offset=${offset}`,
+    )
+    return res.data.data
+  },
+
+  setPinned: async (token: string, sessionId: string, pinned: boolean): Promise<{ id: string; pinned_at: string | null }> => {
+    const client = createApiClient(token)
+    const res = await client.patch<ApiResponse<{ id: string; pinned_at: string | null }>>(
+      `/chat/sessions/${sessionId}/pin`, { pinned },
     )
     return res.data.data
   },

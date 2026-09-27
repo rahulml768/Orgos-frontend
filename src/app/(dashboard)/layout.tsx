@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Suspense, useEffect, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { Loader2, Menu, Plus, X } from 'lucide-react'
+import { Loader2, Menu, Pin, PinOff, Plus, X } from 'lucide-react'
 import RouteLoader, { beginRouteLoad } from '@/components/layout/RouteLoader'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthSync } from '@/hooks/useAuthSync'
@@ -23,18 +23,25 @@ function ChatHistoryDrawer({ open, onClose }: { open: boolean; onClose: () => vo
   const hasMoreSessions = useChatStore(s => s.hasMoreSessions)
   const loadMoreSessions = useChatStore(s => s.loadMoreSessions)
   const generatingSessionIds = useChatStore(s => s.generatingSessionIds)
-  const { today: todaySessions, older: olderSessions } = groupSessionsByDate(sessions)
+  const setPinned = useChatStore(s => s.setPinned)
+  const { pinned: pinnedSessions, today: todaySessions, older: olderSessions } = groupSessionsByDate(sessions)
+
+  const togglePin = async (id: string, pinned: boolean) => {
+    const token = await getToken()
+    if (token) void setPinned(token, id, pinned)
+  }
 
   const activeSessionId = pathname.startsWith('/chat/')
     ? pathname.replace('/chat/', '').split('/')[0] || null
     : null
 
-  const renderRow = (s: { id: string; title: string; awaitingYou?: boolean }) => {
+  const renderRow = (s: { id: string; title: string; awaitingYou?: boolean; pinnedAt?: Date | null }) => {
     const generating = generatingSessionIds.includes(s.id)
     const waiting = !!s.awaitingYou && !generating
+    const isPinned = !!s.pinnedAt
     return (
+      <div key={s.id} className="group relative">
       <Link
-        key={s.id}
         href={`/chat/${s.id}`}
         onClick={onClose}
         title={generating ? `${s.title?.trim() || 'New chat'} - replying…` : (s.title?.trim() || 'New chat')}
@@ -53,7 +60,22 @@ function ChatHistoryDrawer({ open, onClose }: { open: boolean; onClose: () => vo
         {generating && (
           <Loader2 size={12} aria-label="Replying" className="shrink-0 animate-spin text-[var(--orgos-text-muted)]" />
         )}
+        <span aria-hidden className="w-6 shrink-0" />
       </Link>
+      <button
+        type="button"
+        onClick={() => void togglePin(s.id, !isPinned)}
+        title={isPinned ? 'Unpin' : 'Pin to top'}
+        aria-label={isPinned ? 'Unpin chat' : 'Pin chat'}
+        className={`absolute right-1.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-[var(--orgos-text-muted)] transition hover:bg-[var(--orgos-border)] hover:text-[var(--orgos-text)] focus:opacity-100 ${
+          isPinned ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+        }`}
+      >
+        {isPinned
+          ? <><Pin size={13} className="group-hover:hidden" /><PinOff size={13} className="hidden group-hover:block" /></>
+          : <Pin size={13} />}
+      </button>
+      </div>
     )
   }
 
@@ -109,6 +131,14 @@ function ChatHistoryDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             <p className="px-2 py-6 text-center text-[13px] text-[var(--orgos-text-muted)]">No chats yet</p>
           ) : (
             <>
+              {pinnedSessions.length > 0 && (
+                <div className="mb-2">
+                  <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--orgos-text-muted)]">
+                    Pinned
+                  </p>
+                  {pinnedSessions.map(renderRow)}
+                </div>
+              )}
               {todaySessions.length > 0 && (
                 <div className="mb-2">
                   <p className="px-2 pb-1 pt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--orgos-text-muted)]">
