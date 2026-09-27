@@ -20,6 +20,11 @@ export interface PreparedWork {
   title: string | null
   summary: string | null
   completed_at: string | null
+  /** The specialist who made it, when it was not Alex, e.g. "Morgan (presentation specialist)". */
+  prepared_by?: string | null
+  /** The approval that sends the promised email, when one was raised. */
+  approval_id?: string | null
+  approval_status?: 'pending' | 'approved' | 'rejected' | 'expired' | string | null
 }
 
 /** Something the founder said they would do, found in an email they sent. */

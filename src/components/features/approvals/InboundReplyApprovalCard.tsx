@@ -40,12 +40,13 @@ function str(v: unknown): string {
  *
  *   inbound_reply  an answer to what they wrote
  *   chase_ack      an acknowledgment that their message has not been forgotten
+ *   promise_reply  what the founder promised them, prepared by Alex from their sent mail
  *
  * Rendering the second one through its own component would mean two places to change
  * every time the send flow moves - and this card is where "Sending cannot be undone"
  * already lives.
  */
-const DRAFT_TYPES = new Set(['inbound_reply', 'chase_ack', 'scheduling_offer'])
+const DRAFT_TYPES = new Set(['inbound_reply', 'chase_ack', 'scheduling_offer', 'promise_reply'])
 
 export function isInboundReplyApproval(ap: Approval): boolean {
   return DRAFT_TYPES.has((ap.type || '').toLowerCase())
@@ -80,6 +81,9 @@ export function InboundReplyApprovalCard({
   const asksFor = str(p.asks_for)
   const unknowns = str(p.unknowns)
   const customerWrote = str(p.customer_wrote)
+  // A promise_reply carries the founder's own sentence: the draft is judged against it.
+  const promised = str(p.promised)
+  const isPromise = (approval.type || '').toLowerCase() === 'promise_reply'
 
   const [subject, setSubject] = useState(str(p.subject))
   const [body, setBody] = useState(str(p.body))
@@ -114,7 +118,7 @@ export function InboundReplyApprovalCard({
         </svg>
         <div className="min-w-0 flex-1">
           <p className="text-[12.5px] font-semibold leading-snug text-[#323338]">
-            Reply to {to || 'a customer'}
+            {isPromise ? 'Send to' : 'Reply to'} {to || 'a customer'}
           </p>
           <p className="mt-0.5 truncate text-[11px] text-[#9CA3AF]">
             {replyFrom ? `from ${replyFrom}` : 'from your connected account'}
@@ -133,6 +137,16 @@ export function InboundReplyApprovalCard({
           <p className="mt-1 text-[10.5px] leading-snug text-[#A16207]">
             Add it to the reply below before you send, or send without it.
           </p>
+        </div>
+      )}
+
+      {/* What the founder promised - the only way to judge whether this keeps it. */}
+      {promised && (
+        <div className="mb-2.5 rounded-lg border-l-2 border-[#c4b5fd] bg-[#faf9fe] px-2.5 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6d28d9]">
+            You promised
+          </p>
+          <p className="mt-0.5 text-[12px] italic leading-snug text-[#4b5563]">“{promised}”</p>
         </div>
       )}
 
@@ -234,7 +248,7 @@ export function InboundReplyApprovalCard({
             ? 'flex h-[30px] flex-1 items-center justify-center rounded-[7px] bg-[#0D0D0D] text-[11.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-50'
             : 'inline-flex items-center gap-1.5 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#262626] disabled:opacity-50'}
         >
-          {busy ? '…' : 'Send reply'}
+          {busy ? '…' : isPromise ? 'Send' : 'Send reply'}
         </button>
       </div>
     </div>

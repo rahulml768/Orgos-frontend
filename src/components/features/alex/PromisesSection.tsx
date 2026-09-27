@@ -4,7 +4,9 @@ import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Loader2 } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
-import { proactiveApi, type PromiseSettings, type SentPromise } from '@/lib/api/proactive.api'
+import {
+  proactiveApi, type PreparedWork, type PromiseSettings, type SentPromise,
+} from '@/lib/api/proactive.api'
 import { ROUTES } from '@/lib/constants'
 
 const KIND_LABEL: Record<string, string> = {
@@ -30,12 +32,58 @@ function dueLabel(due: string | null): { text: string; late: boolean } | null {
   }
 }
 
+const IN_PROGRESS = new Set(['pending', 'researching', 'ready', 'delivering'])
+
+/**
+ * Where a promise's work stands, as the one thing to do next.
+ *
+ * A pending send approval outranks everything else: it is the only state where one click
+ * from the founder keeps the promise.
+ */
+function PreparedStatus({ prepared }: { prepared: PreparedWork | null }) {
+  if (!prepared) return null
+  const maker = prepared.prepared_by ? ` · by ${prepared.prepared_by}` : ''
+  if (prepared.approval_status === 'pending') {
+    return (
+      <Link
+        href={ROUTES.DASHBOARD}
+        className="rounded-full bg-[var(--orgos-accent)] px-3 py-1 text-[12px] font-semibold text-white transition hover:bg-[var(--orgos-accent-hover)]"
+      >
+        Ready to send — review
+      </Link>
+    )
+  }
+  if (prepared.approval_status === 'approved') {
+    return <span className="text-[12px] font-semibold text-emerald-700">Sent</span>
+  }
+  if (prepared.status === 'delivered' && prepared.title) {
+    return (
+      <Link
+        href={ROUTES.DOCUMENTS}
+        className="text-[12px] font-semibold text-[var(--orgos-accent)] hover:underline"
+      >
+        Prepared: {prepared.title}{maker}
+      </Link>
+    )
+  }
+  if (IN_PROGRESS.has(prepared.status)) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--orgos-text-secondary)]">
+        <Loader2 size={12} className="animate-spin" /> Alex is preparing this
+      </span>
+    )
+  }
+  return null
+}
+
 /**
  * What the founder promised other people, read from the mail they sent.
  *
  * Every other section on this page is somebody waiting on the founder because THEY asked.
  * This is the one nobody else tracks: the founder's own "I'll send it by Friday". Alex
- * prepares the promised thing before it is due; the founder still sends it.
+ * prepares the promised thing before it is due - through the specialist whose job it is,
+ * where one is installed - and when an email keeps the promise, queues it for one-click
+ * approval. Nothing is sent until the founder approves it.
  *
  * Reading sent mail is its own consent, so until it is on this shows the ask, not a list.
  * Hidden entirely where there is no mailbox to read, or for a member without full access
@@ -153,8 +201,9 @@ export function PromisesSection() {
           </p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--orgos-text-secondary)]">
             Alex reads the mail you <em>send</em> for things you said you’d do — “I’ll send
-            the deck by Friday” — and prepares the work before it’s due. You review and send
-            it; nothing goes out on its own. This also notes who you’ve written to.
+            the deck by Friday” — prepares the work before it’s due, and reminds you the day
+            before. When an email keeps the promise, it waits for your approval; nothing goes
+            out on its own. This also notes who you’ve written to.
           </p>
           <button
             type="button"
@@ -203,18 +252,7 @@ export function PromisesSection() {
                   </p>
                 )}
                 <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {prepared?.status === 'delivered' && prepared.title ? (
-                    <Link
-                      href={ROUTES.DOCUMENTS}
-                      className="text-[12px] font-semibold text-[var(--orgos-accent)] hover:underline"
-                    >
-                      Prepared: {prepared.title}
-                    </Link>
-                  ) : prepared && ['pending', 'researching', 'ready', 'delivering'].includes(prepared.status) ? (
-                    <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--orgos-text-secondary)]">
-                      <Loader2 size={12} className="animate-spin" /> Alex is preparing this
-                    </span>
-                  ) : null}
+                  <PreparedStatus prepared={prepared} />
                   <div className="ml-auto flex gap-1.5">
                     <button
                       type="button"
