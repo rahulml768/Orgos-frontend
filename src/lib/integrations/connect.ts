@@ -28,6 +28,7 @@ const OWN_OAUTH: Record<string, string> = {
   google_calendar: 'google-calendar',
   google_ads: 'google-ads',
   twitter: 'x',
+  x: 'x',
 }
 
 export type ConnectOutcome =
