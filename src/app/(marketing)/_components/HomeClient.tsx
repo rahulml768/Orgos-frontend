@@ -22,6 +22,7 @@ import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
 import { PlanCard } from './PlanCard'
 import { ReplayLoop } from './ReplayLoop'
+import { HeroTaskBox } from './HeroTaskBox'
 import { FEATURED_INTEGRATIONS, INTEGRATIONS } from './integrationsData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
@@ -293,14 +294,10 @@ export function HomeClient() {
             AI employees who plan, produce and report back - organized into departments,
             coordinated by Alex, with your sign-off on anything that matters.
           </p>
-          <div className="warm-actions">
-            <Link className="warm-button" href={ROUTES.SIGNUP}>
-              Build your organization <ArrowUpRight size={18} aria-hidden="true" />
-            </Link>
-            <Link className="warm-text-link" href={MARKETING_ROUTES.demo}>
-              See it in action <ArrowRight size={17} aria-hidden="true" />
-            </Link>
-          </div>
+          <HeroTaskBox />
+          <Link className="warm-text-link zx-hero-demo" href={MARKETING_ROUTES.demo}>
+            See it in action <ArrowRight size={17} aria-hidden="true" />
+          </Link>
         </div>
         <ReplayLoop slides={HERO_SCENES.map((sc) => <ProductScreen key={sc.brief} scene={sc} />)} />
       </section>

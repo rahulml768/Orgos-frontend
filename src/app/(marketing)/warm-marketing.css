@@ -670,6 +670,24 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
 .orgos-site .zx-hero-copy > p { max-width: 500px; margin: 0; font-size: 17px; color: var(--mk-muted); }
 .orgos-site .zx-hero .warm-actions { margin-top: 36px; }
 
+/* Hero task box - the first instruction, typed before signing up */
+.orgos-site .zx-taskbox { margin-top: 30px; max-width: 540px; }
+.orgos-site .zx-taskbox-card { display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border: 1px solid var(--mk-line); border-radius: 16px; background: var(--mk-surface); box-shadow: 0 24px 48px -32px #1d1a2b55, 0 2px 6px #1d1a2b0a; transition: border-color .2s, box-shadow .2s; }
+.orgos-site .zx-taskbox-card:focus-within { border-color: var(--mk-accent); box-shadow: 0 24px 48px -30px #5b3df566, 0 0 0 4px var(--mk-soft); }
+.orgos-site .zx-taskbox-label { font-size: 12px; font-weight: 600; letter-spacing: .2px; color: var(--mk-muted); }
+.orgos-site .zx-taskbox-card textarea { width: 100%; min-height: 72px; resize: none; border: 0; outline: none; background: transparent; font: inherit; font-size: 15.5px; line-height: 1.5; color: var(--mk-ink); }
+.orgos-site .zx-taskbox-card textarea::placeholder { color: #9a95a8; }
+.orgos-site .zx-taskbox-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 10px; border-top: 1px solid #f1edf6; }
+.orgos-site .zx-taskbox-foot span { font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-taskbox-foot .warm-button { min-height: 42px; padding: 10px 18px; gap: 10px; flex-shrink: 0; }
+.orgos-site .zx-taskbox-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.orgos-site .zx-taskbox-chip { padding: 7px 13px; border: 1px solid var(--mk-line); border-radius: 100px; background: var(--mk-surface); color: var(--mk-ink); font-size: 12.5px; cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.orgos-site .zx-taskbox-chip:hover { border-color: var(--mk-accent); background: var(--mk-soft); color: var(--mk-accent); }
+@media (max-width: 640px) {
+  .orgos-site .zx-taskbox-foot { flex-direction: column; align-items: stretch; }
+  .orgos-site .zx-taskbox-foot span { text-align: center; }
+}
+
 /* Product screen - one frame style for every product visual on the site */
 .orgos-site .zx-screen { border-radius: 18px; border: 1px solid #e3ddef; background: #fff; box-shadow: 0 40px 80px -48px #1d1a2b66, 0 2px 6px #1d1a2b0d; overflow: hidden; }
 .orgos-site .zx-chrome { display: flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-bottom: 1px solid #efeaf6; background: #faf9fc; }
@@ -1213,3 +1231,4 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
   .orgos-site .warm-nav-inner { height: 60px; padding: 0 8px 0 16px; }
 }
 .orgos-site .warm-menu-toggle { border-radius: 999px; border-color: transparent; background: var(--mk-soft); }
+.orgos-site .zx-hero-demo { display: inline-flex; margin-top: 18px; }

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import axios from 'axios'
 import { startConnect } from '@/lib/integrations/connect'
+import { hasFirstTask } from '@/lib/firstTask'
 import { onboardingApi } from '@/lib/api/onboarding.api'
 import { authApi } from '@/lib/api/auth.api'
 import {
@@ -355,6 +356,13 @@ export default function OnboardingPage() {
       planSession = done?.plan_session_id
     } catch {
       // proceed regardless
+    }
+    // THEIR OWN TASK FIRST, IF THEY TYPED ONE. A founder who wrote "win back customers who
+    // went quiet" on the homepage came to have that done; a new chat sends it the moment it
+    // opens (see lib/firstTask). The growth plan is still written, pinned in the sidebar.
+    if (hasFirstTask()) {
+      router.push(ROUTES.CHAT)
+      return
     }
     // Straight into the thread where Alex is writing their first growth plan - an empty
     // dashboard is the worst possible first screen for someone who doesn't know what to ask.

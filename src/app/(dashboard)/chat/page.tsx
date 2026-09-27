@@ -2,6 +2,7 @@
 
 import { Suspense, useState, useRef, useEffect, useId, useCallback } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
+import { hasFirstTask, takeFirstTask } from '@/lib/firstTask'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
@@ -728,6 +729,24 @@ function ChatPageInner() {
     // the typed text - otherwise the specialist never sees the file.
     await runAgentStream(token, targetId, baseMessages, content)
   }
+
+  // THE HOMEPAGE TASK, SENT ONCE. A visitor who typed what they wanted done before signing
+  // up lands here after onboarding, and that task is the first message - see lib/firstTask.
+  // Taken only once a token exists, so an auth race cannot consume it and send nothing;
+  // the ref stops a double effect run from sending it twice.
+  const firstTaskSentRef = useRef(false)
+  useEffect(() => {
+    if (firstTaskSentRef.current || sessionId || !isSignedIn || !alexAllowed) return
+    if (!hasFirstTask()) return
+    firstTaskSentRef.current = true
+    void (async () => {
+      const token = await getToken()
+      if (!token) { firstTaskSentRef.current = false; return }
+      const task = takeFirstTask()
+      if (task) await send(task)
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, isSignedIn, alexAllowed])
 
   // When the current run finishes, auto-send whatever the user queued mid-run.
   useEffect(() => {
