@@ -347,14 +347,18 @@ export default function OnboardingPage() {
 
   const handleComplete = async () => {
     setLoading(true)
+    let planSession: string | undefined
     try {
       const token = await getToken()
       if (!token) return
-      await onboardingApi.complete(token)
+      const done = await onboardingApi.complete(token)
+      planSession = done?.plan_session_id
     } catch {
       // proceed regardless
     }
-    router.push(ROUTES.DASHBOARD)
+    // Straight into the thread where Alex is writing their first growth plan - an empty
+    // dashboard is the worst possible first screen for someone who doesn't know what to ask.
+    router.push(planSession ? `/chat/${planSession}` : ROUTES.DASHBOARD)
   }
 
   // Order comes from the AI ranking when available, else the catalog's own

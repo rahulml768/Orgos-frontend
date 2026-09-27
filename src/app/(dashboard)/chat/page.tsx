@@ -560,6 +560,22 @@ function ChatPageInner() {
     void restoreWorkflowFromMessages(activeSession.messages as ExtendedMessage[])
   }, [sessionId, activeSession?.loaded, activeSession?.messages, restoreWorkflowFromMessages])
 
+  // The first growth plan is written in the background after onboarding. While the
+  // thread's last word is "I'm writing it", check back so it appears without a refresh -
+  // and stop the moment it lands (or after ten minutes, if something went wrong).
+  const planPending = !!activeSession?.loaded &&
+    !!(activeSession.messages.at(-1) as ExtendedMessage | undefined)?.growth_plan_pending
+  useEffect(() => {
+    if (!planPending || !sessionId) return
+    const started = Date.now()
+    const id = setInterval(() => {
+      if (Date.now() - started > 10 * 60_000) { clearInterval(id); return }
+      void loadSessionMessages(sessionId)
+    }, 8000)
+    return () => clearInterval(id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadSessionMessages is stable in practice
+  }, [planPending, sessionId])
+
   // Deep-link after approval: /chat/[id]?workflow=runId
   useEffect(() => {
     const runId = searchParams.get('workflow')

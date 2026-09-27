@@ -121,9 +121,10 @@ export const onboardingApi = {
     return res.data.data
   },
 
-  complete: async (token: string): Promise<Company> => {
+  /** `plan_session_id` is the chat thread where Alex writes the first growth plan. */
+  complete: async (token: string): Promise<Company & { plan_session_id?: string }> => {
     const client = createApiClient(token)
-    const res = await client.patch<ApiResponse<Company>>('/onboarding/complete')
+    const res = await client.patch<ApiResponse<Company & { plan_session_id?: string }>>('/onboarding/complete')
     return res.data.data
   },
 }
