@@ -1156,3 +1156,32 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fbf8f4; }
 @media (max-width: 640px) {
   .orgos-site .warm-home > .zx-statement, .orgos-site .warm-home > .zx-workflow, .orgos-site .warm-home > .zx-alex, .orgos-site .warm-home > .zx-integrations, .orgos-site .warm-home > .zx-split, .orgos-site .warm-home > .warm-section { padding-block: 56px !important; }
 }
+
+/* ══ Premium pass: readable nav, a footer with colour ══
+   The nav links were 12px and the footer 10-11px on the page's own background, so the
+   site ended without closing. Sized to what premium SaaS sites use (15-16px nav, 14-15px
+   footer links), and the footer is the brand's deep ink, opened by the logo's gradient. */
+.orgos-site .warm-nav-links { gap: 34px; }
+.orgos-site .warm-nav-links a, .orgos-site .warm-nav-actions > a:not(.warm-button) { font-size: 15px; font-weight: 500; color: #3d3850; }
+.orgos-site .warm-nav .warm-button { font-size: 14.5px; }
+@media (max-width: 1100px) { .orgos-site .warm-nav-links { gap: 22px; } .orgos-site .warm-nav-links a { font-size: 14px; } }
+
+.orgos-site .warm-footer {
+  position: relative; margin-top: 24px; padding: 76px 0 30px; border-top: 0;
+  background: radial-gradient(900px 360px at 12% 0%, rgb(91 61 245 / 22%), transparent 70%), #16132a;
+  color: #cfcadb;
+}
+.orgos-site .warm-footer::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, #5b3df5, #8b5cf6 45%, #ff6a3d); }
+.orgos-site .warm-footer .warm-logo strong { color: #ffffff; font-size: 24px; }
+.orgos-site .warm-footer .warm-logo-text small { color: #a49fb6; font-size: 11.5px; }
+.orgos-site .warm-footer-top { gap: 44px; }
+.orgos-site .warm-footer-top p { color: #b5b0c5; font-size: 15px; margin-top: 18px; }
+.orgos-site .warm-footer-group { gap: 14px; }
+.orgos-site .warm-footer-group h2 { color: #ffffff; font-size: 13px; letter-spacing: 1.2px; text-transform: uppercase; margin-bottom: 8px; }
+.orgos-site .warm-footer-group a { font-size: 15px; color: #cfcadb; }
+.orgos-site .warm-footer a:hover { color: #ffffff; text-decoration-color: #ff6a3d; }
+.orgos-site .warm-footer-bottom { border-top-color: rgb(255 255 255 / 12%); color: #a49fb6; font-size: 13px; margin-top: 56px; }
+.orgos-site .warm-footer-bottom a { font-size: 13px; color: #a49fb6; }
+.orgos-site .warm-footer :focus-visible { outline-color: #b9a8ff; }
+/* Buttons read at the same size as the nav they sit beside. */
+.orgos-site .warm-button { font-size: 14.5px; }
