@@ -37,10 +37,13 @@ const MEMORY_KINDS = [
   { kind: 'Brand & voice', body: 'How you sound, what you never say, which claims need proof.' },
 ]
 
+// A made-up customer (a bakery), never Zavorik: the site gets read by research agents -
+// ours included, at onboarding - and an example stated about "our" pricing or plans was
+// recorded as a real fact about Zavorik. Keep examples about someone else's business.
 const TIMELINE = [
-  { when: 'Changed 12 Aug', text: 'Starter plan price moved from $29 to $39.' },
-  { when: 'Decided 3 Sep', text: 'Launch emails go out Tuesday mornings.' },
-  { when: 'Learned 18 Sep', text: 'Case-study posts drive 3× the demo requests.' },
+  { when: 'Changed 12 Aug', text: 'Delivery radius moved from 5 km to 8 km.' },
+  { when: 'Decided 3 Sep', text: 'New menu posts go out on Friday mornings.' },
+  { when: 'Learned 18 Sep', text: 'Recipe reels bring 3× more orders than photo posts.' },
 ]
 
 // The rules the product actually enforces - sales director and account executive
@@ -184,11 +187,11 @@ export function ProductClient() {
               </div>
             ))}
           </div>
-          <ol className="zx-timeline" aria-label="Example: facts that changed over time">
+          <ol className="zx-timeline" aria-label="Example from a bakery’s workspace: facts that changed over time">
             {TIMELINE.map((t) => (
               <li key={t.when}><span>{t.when}</span><p>{t.text}</p></li>
             ))}
-            <li className="zx-timeline-note">Example. Ask “what’s our Starter price?” and you get $39 - with the date it changed.</li>
+            <li className="zx-timeline-note">Example from a bakery’s workspace. Ask “how far do we deliver?” and you get 8 km - with the date it changed.</li>
           </ol>
         </div>
       </section>
