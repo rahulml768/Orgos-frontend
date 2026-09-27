@@ -784,6 +784,18 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
 .orgos-site .zx-approve-actions { display: flex; gap: 8px; }
 .orgos-site .zx-approve-actions b { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--mk-line); font-size: 13px; color: var(--mk-ink); }
 .orgos-site .zx-approve-actions b:first-child { background: var(--mk-accent); border-color: var(--mk-accent); color: #fff; }
+/* The promise card: the same approval, lifted out so it reads as the new thing. */
+.orgos-site .zx-approve-card.is-promise { border: 1.5px solid var(--mk-accent); box-shadow: 0 0 0 6px var(--mk-soft), 0 40px 80px -48px #1d1a2b66; }
+.orgos-site .zx-approve-card.is-promise .zx-approve-head { background: linear-gradient(90deg, var(--mk-soft), #fff); }
+.orgos-site .zx-promise-chip { margin-left: auto; padding: 4px 10px; border-radius: 100px; background: var(--mk-pop); color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.orgos-site .zx-promise-quote { margin: 10px 0 10px; padding: 10px 12px; border-left: 3px solid var(--mk-accent); border-radius: 0 10px 10px 0; background: var(--mk-soft); font-size: 14px; line-height: 1.5; font-style: italic; color: var(--mk-ink); }
+.orgos-site .zx-promise-quote span { display: block; margin-bottom: 3px; font-size: 11px; font-style: normal; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--mk-accent); }
+.orgos-site .zx-split .zx-approve-body .zx-promise-quote + p { margin-top: 0; }
+.orgos-site .zx-promise-team { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+.orgos-site .zx-promise-team span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 100px; border: 1px solid var(--mk-line); background: #fff; font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-approve-body .zx-promise-team img { width: 22px; height: 22px; }
+.orgos-site .zx-split .zx-promise-note { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--mk-pop-soft); font-size: 15px; line-height: 1.55; color: var(--mk-ink); }
+.orgos-site .zx-promise-note strong { color: var(--mk-ink); }
 
 /* Calmer pieces carried over */
 .orgos-site .warm-home .warm-section { padding-block: 120px; }

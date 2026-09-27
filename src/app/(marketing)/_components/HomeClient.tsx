@@ -492,15 +492,40 @@ export function HomeClient() {
             You decide where the line is. Anything a customer would see - a campaign, an email,
             a post, a spend - stops and waits for you, in the app, in Slack or on WhatsApp.
           </p>
+          <p className="zx-promise-note">
+            <strong>Even the promises you make.</strong>{' '}Write &ldquo;I&apos;ll send it by
+            Friday&rdquo; in an email and Alex gets the right people to make it, reminds you the
+            day before, and waits for your one-tap send.
+          </p>
         </div>
-        <div className="zx-approve-card" aria-label="Example approval request">
-          <div className="zx-approve-head"><SlackMark size={18} /> #sales</div>
+        {/* The one approval nobody else raises: a promise the founder made in their own
+            sent mail, made by the team and waiting only on "Send". Highlighted because it
+            is the thing a founder has never seen software do for them. */}
+        <div className="zx-approve-card is-promise" aria-label="Example: a promise from your sent mail, ready to send">
+          <div className="zx-approve-head">
+            <GmailMark size={16} /> From your sent mail
+            <span className="zx-promise-chip">Promise kept</span>
+          </div>
           <div className="zx-approve-body">
-            <Image src={avatarUrl('sales-casey')} alt="" width={34} height={34} />
+            <Image src={avatarUrl('alex')} alt="" width={34} height={34} />
             <div>
-              <strong>Casey · Sales</strong>
-              <p>I&apos;ve drafted outreach to 250 prospects. It reaches real people, so it&apos;s waiting for you.</p>
-              <div className="zx-approve-actions"><b>Approve</b><b>Reject</b></div>
+              <strong>Alex · Chief of Staff</strong>
+              <blockquote className="zx-promise-quote">
+                <span>You promised Rohan on Tuesday</span>
+                &ldquo;I&apos;ll send you the Q3 pricing comparison by Friday.&rdquo;
+              </blockquote>
+              <p>Due tomorrow. It&apos;s made, and the email is drafted in your voice.</p>
+              <div className="zx-promise-team">
+                <span>
+                  <Image src={avatarUrl('sales-sam')} alt="" width={22} height={22} />
+                  Sam pulled the numbers
+                </span>
+                <span>
+                  <Image src={avatarUrl('jordan')} alt="" width={22} height={22} />
+                  Jordan designed the one-pager
+                </span>
+              </div>
+              <div className="zx-approve-actions"><b>Send</b><b>Edit</b></div>
             </div>
           </div>
         </div>
