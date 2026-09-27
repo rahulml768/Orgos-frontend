@@ -16,6 +16,7 @@ import { PersonWaitingCard } from './PersonWaitingCard'
 import { InboxItemCard } from './InboxItemCard'
 import { SchedulingCard } from './SchedulingCard'
 import { WhatAlexKnows } from './WhatAlexKnows'
+import { PromisesSection } from './PromisesSection'
 
 const EMPTY: AlexInbox = {
   waiting_on_you: [], people_waiting: [], scheduling: [], items: [],
@@ -255,6 +256,11 @@ export function AlexInboxClient() {
             </p>
           </section>
         )}
+
+        {/* The founder's own promises, from their sent mail. After the people waiting on
+            a reply - both are debts to someone outside - and before what is merely in
+            flight. Renders nothing where no mailbox is connected. */}
+        <PromisesSection />
 
         {/* Last of the three "who is waiting on whom" sections, and the only one where
             nobody is blocked: Alex asked, a stranger has not answered, and until it goes

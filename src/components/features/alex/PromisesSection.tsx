@@ -1,0 +1,255 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Loader2 } from 'lucide-react'
+import { useAuthToken } from '@/hooks/useAuthToken'
+import { proactiveApi, type PromiseSettings, type SentPromise } from '@/lib/api/proactive.api'
+import { ROUTES } from '@/lib/constants'
+
+const KIND_LABEL: Record<string, string> = {
+  deliverable: 'Deliverable',
+  reply: 'Reply',
+  meeting: 'Meeting',
+  intro: 'Intro',
+  other: 'Follow-up',
+}
+
+function dueLabel(due: string | null): { text: string; late: boolean } | null {
+  if (!due) return null
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const when = new Date(`${due}T00:00:00`)
+  const days = Math.round((when.getTime() - today.getTime()) / 86_400_000)
+  if (days < 0) return { text: `${-days}d overdue`, late: true }
+  if (days === 0) return { text: 'Due today', late: true }
+  if (days === 1) return { text: 'Due tomorrow', late: false }
+  return {
+    text: `Due ${when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}`,
+    late: false,
+  }
+}
+
+/**
+ * What the founder promised other people, read from the mail they sent.
+ *
+ * Every other section on this page is somebody waiting on the founder because THEY asked.
+ * This is the one nobody else tracks: the founder's own "I'll send it by Friday". Alex
+ * prepares the promised thing before it is due; the founder still sends it.
+ *
+ * Reading sent mail is its own consent, so until it is on this shows the ask, not a list.
+ * Hidden entirely where there is no mailbox to read, or for a member without full access
+ * (the endpoints refuse them - it is the founder's own mail).
+ */
+export function PromisesSection() {
+  const { getToken } = useAuthToken()
+  const [settings, setSettings] = useState<PromiseSettings | null>(null)
+  const [promises, setPromises] = useState<SentPromise[]>([])
+  const [busy, setBusy] = useState<string | null>(null)
+  const [note, setNote] = useState('')
+
+  const fetchAll = useCallback(async () => {
+    const token = await getToken()
+    if (!token) return null
+    const s = await proactiveApi.promiseSettings(token)
+    const list = s.enabled ? await proactiveApi.listPromises(token) : []
+    return { s, list }
+  }, [getToken])
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const data = await fetchAll()
+        if (cancelled || !data) return
+        setSettings(data.s)
+        setPromises(data.list)
+      } catch {
+        // No access or no backend support yet: the section simply does not render.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [fetchAll])
+
+  async function reload() {
+    try {
+      const data = await fetchAll()
+      if (!data) return
+      setSettings(data.s)
+      setPromises(data.list)
+    } catch {
+      setNote('Could not refresh your promises.')
+    }
+  }
+
+  async function turnOn() {
+    setBusy('toggle')
+    setNote('')
+    try {
+      const token = await getToken()
+      if (!token) return
+      const s = await proactiveApi.setPromises(token, true)
+      setSettings(s)
+      setNote('Reading your recent sent mail now — promises will appear here in a few minutes.')
+      setTimeout(() => void reload(), 45_000)
+    } catch {
+      setNote('Could not turn this on. Check that mailbox reading is connected.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function turnOff() {
+    setBusy('toggle')
+    try {
+      const token = await getToken()
+      if (!token) return
+      setSettings(await proactiveApi.setPromises(token, false))
+      setPromises([])
+    } catch {
+      setNote('Could not turn this off. Try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  async function close(p: SentPromise, status: 'done' | 'cancelled') {
+    setBusy(p.id)
+    try {
+      const token = await getToken()
+      if (!token) return
+      await proactiveApi.closePromise(token, p.id, status)
+      setPromises(prev => prev.filter(x => x.id !== p.id))
+    } catch {
+      setNote('Could not update that promise. Try again.')
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (!settings?.available) return null
+
+  return (
+    <section className="mb-6">
+      <div className="mb-2 flex items-baseline gap-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--orgos-accent)]">
+          Promises you made
+        </h2>
+        {settings.enabled && (
+          <span className="text-[11px] text-[var(--orgos-text-muted)]">
+            {promises.length} open
+          </span>
+        )}
+      </div>
+
+      {note && (
+        <p className="mb-2 text-[12px] text-[var(--orgos-text-secondary)]">{note}</p>
+      )}
+
+      {!settings.enabled && (
+        <div className="rounded-2xl border border-[#e7e3f3] bg-white px-5 py-4 shadow-soft">
+          <p className="text-[13.5px] font-semibold text-[var(--orgos-text)]">
+            Never drop a promise you made over email
+          </p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--orgos-text-secondary)]">
+            Alex reads the mail you <em>send</em> for things you said you’d do — “I’ll send
+            the deck by Friday” — and prepares the work before it’s due. You review and send
+            it; nothing goes out on its own. This also notes who you’ve written to.
+          </p>
+          <button
+            type="button"
+            onClick={() => void turnOn()}
+            disabled={busy === 'toggle'}
+            className="mt-3 h-8 rounded-full bg-[var(--orgos-accent)] px-3.5 text-[12.5px] font-semibold text-white transition hover:bg-[var(--orgos-accent-hover)] disabled:opacity-60"
+          >
+            {busy === 'toggle' ? 'Turning on…' : 'Read my sent mail for promises'}
+          </button>
+        </div>
+      )}
+
+      {settings.enabled && promises.length === 0 && (
+        <p className="rounded-[10px] border border-dashed border-[var(--orgos-border)] px-4 py-4 text-center text-[12.5px] text-[var(--orgos-text-secondary)]">
+          No open promises found in your recent sent mail.
+        </p>
+      )}
+
+      {settings.enabled && promises.length > 0 && (
+        <div className="flex flex-col gap-2.5">
+          {promises.map(p => {
+            const due = dueLabel(p.due_date)
+            const who = p.counterparty_name || p.counterparty
+            const prepared = p.prepared
+            return (
+              <div key={p.id} className="rounded-2xl border border-[#e7e3f3] bg-white px-4 py-3.5 shadow-soft">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
+                    {KIND_LABEL[p.kind ?? 'other'] ?? 'Follow-up'}
+                  </span>
+                  {due && (
+                    <span className={`text-[11.5px] font-semibold ${due.late ? 'text-red-600' : 'text-[var(--orgos-text-secondary)]'}`}>
+                      {due.text}
+                    </span>
+                  )}
+                  {who && (
+                    <span className="text-[11.5px] text-[var(--orgos-text-muted)]">to {who}</span>
+                  )}
+                </div>
+                <p className="mt-1.5 text-[13.5px] font-semibold leading-snug text-[var(--orgos-text)]">
+                  {p.description}
+                </p>
+                {p.evidence && (
+                  <p className="mt-1 border-l-2 border-[#ddd4f0] pl-2.5 text-[12.5px] italic leading-relaxed text-[var(--orgos-text-secondary)]">
+                    “{p.evidence}”
+                  </p>
+                )}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {prepared?.status === 'delivered' && prepared.title ? (
+                    <Link
+                      href={ROUTES.DOCUMENTS}
+                      className="text-[12px] font-semibold text-[var(--orgos-accent)] hover:underline"
+                    >
+                      Prepared: {prepared.title}
+                    </Link>
+                  ) : prepared && ['pending', 'researching', 'ready', 'delivering'].includes(prepared.status) ? (
+                    <span className="inline-flex items-center gap-1.5 text-[12px] text-[var(--orgos-text-secondary)]">
+                      <Loader2 size={12} className="animate-spin" /> Alex is preparing this
+                    </span>
+                  ) : null}
+                  <div className="ml-auto flex gap-1.5">
+                    <button
+                      type="button"
+                      disabled={busy === p.id}
+                      onClick={() => void close(p, 'done')}
+                      className="h-7 rounded-full border border-[var(--orgos-border)] px-3 text-[12px] font-semibold text-[var(--orgos-text)] transition hover:bg-[var(--orgos-surface-subtle)] disabled:opacity-60"
+                    >
+                      Done
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy === p.id}
+                      onClick={() => void close(p, 'cancelled')}
+                      className="h-7 rounded-full px-3 text-[12px] font-semibold text-[var(--orgos-text-muted)] transition hover:text-[var(--orgos-text)] disabled:opacity-60"
+                    >
+                      Drop
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {settings.enabled && (
+        <button
+          type="button"
+          onClick={() => void turnOff()}
+          disabled={busy === 'toggle'}
+          className="mt-2 text-[11px] text-[var(--orgos-text-muted)] underline-offset-2 hover:underline"
+        >
+          Stop reading sent mail for promises
+        </button>
+      )}
+    </section>
+  )
+}
