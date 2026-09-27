@@ -183,9 +183,22 @@ export function PromisesSection() {
     }
   }
 
-  // Nothing to show until the server can answer, and nothing for a member without full
-  // access (the endpoints refuse them) - it is the founder's own mail.
-  if (!settings?.ready) return null
+  // Nothing for a member without full access (the endpoints refuse them, so settings stay
+  // null) - it is the founder's own mail.
+  if (!settings) return null
+  // Only an owner/admin gets this far, and they are the person who can fix it: say what
+  // is missing instead of leaving an empty page they cannot explain.
+  if (!settings.ready) {
+    return (
+      <section className="mb-6">
+        <p className="rounded-[10px] border border-dashed border-[var(--orgos-border)] px-4 py-3 text-[12.5px] text-[var(--orgos-text-secondary)]">
+          <span className="font-semibold text-[var(--orgos-text)]">Promises you made</span> needs
+          a server update before it can start: apply database migrations 121 and 122, then
+          restart the backend.
+        </p>
+      </section>
+    )
+  }
 
   return (
     <section className="mb-6">
