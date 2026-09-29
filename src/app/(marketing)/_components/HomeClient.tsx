@@ -13,6 +13,12 @@ import {
   ShieldCheck,
   History,
   Download,
+  CalendarClock,
+  ListTodo,
+  BellRing,
+  Handshake,
+  Inbox,
+  NotebookPen,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { MARKETING_ROUTES } from '@/lib/site'
@@ -41,6 +47,31 @@ const WORKFLOW: { who: string; slugs: string[]; what: string; memory?: boolean }
   { who: 'Sales', slugs: ['sales-jordan'], what: 'Jordan calls the top 10 accounts' },
   { who: 'Alex', slugs: ['alex'], what: 'Reports 9 replies, 3 renewals - and saves it to memory' },
 ]
+
+// Alex as the founder's chief of staff: the work that eats a founder's own week, not only
+// the company's. Every card is a tool Alex has today (see app/agents/ceo/tools.py) and the
+// example is the shape of what it does - illustrative, never a customer's data. A card is
+// added here only once its tool has been seen working end to end.
+const CHIEF_OF_STAFF = [
+  { icon: CalendarClock, title: 'Meetings, arranged',
+    ask: '“Find 30 minutes with Priya next week.”',
+    does: 'Emails her three times you are actually free, reads her reply and books it. If she asks for later, he asks what works.' },
+  { icon: ListTodo, title: 'Your day, planned',
+    ask: '“Plan my Tuesday.”',
+    does: 'Builds the day from your open tasks, deadlines and calendar - and blocks focus time so it stays yours.' },
+  { icon: BellRing, title: 'Nothing slips',
+    ask: '“Remind me to call the bank Friday at 5.”',
+    does: 'Reminders that repeat and snooze, and watches on the web - “tell me when they publish pricing”.' },
+  { icon: Handshake, title: 'Promises you made',
+    ask: '“I’ll send the deck by Friday.”',
+    does: 'Spots it in the mail you send, gets the right people to make it, and reminds you the day before.' },
+  { icon: Inbox, title: 'Inbox, handled',
+    ask: 'Who is waiting on you?',
+    does: 'Surfaces the people waiting on a reply and drafts it in your voice for your OK. Newsletters and job alerts stay out of the way.' },
+  { icon: NotebookPen, title: 'Every meeting, prepared',
+    ask: 'Before your 3pm with Northwind',
+    does: 'A brief on who they are and what is still open - and afterwards, the follow-ups captured so nothing is lost.' },
+] as const
 
 // Illustrative, and labelled as such - the real check-in is built from a customer's own
 // data, none of which belongs on a public page.
@@ -337,6 +368,32 @@ export function HomeClient() {
             </li>
           ))}
         </ol>
+      </section>
+
+      {/* ── CHIEF OF STAFF: Alex takes the founder's own work, not just the team's ── */}
+      <section className="zx-cos warm-container">
+        <div className="zx-head">
+          <span className="warm-eyebrow">ALEX · YOUR CHIEF OF STAFF</span>
+          <h2>Not just an assistant. <em>He takes the founder’s job off your plate.</em></h2>
+          <p className="zx-head-sub">
+            Alex runs your team - and your day. The meetings, follow-ups, promises and inbox
+            that fill a founder’s week get done before you think of them, and nothing reaches
+            anyone outside your company without your say.
+          </p>
+        </div>
+        <ul className="zx-cos-grid">
+          {CHIEF_OF_STAFF.map(({ icon: Icon, title, ask, does }, i) => (
+            <li key={title} className="zx-cos-card" style={beat(i)}>
+              <span className="zx-cos-icon"><Icon size={18} aria-hidden="true" /></span>
+              <strong>{title}</strong>
+              <em>{ask}</em>
+              <p>{does}</p>
+            </li>
+          ))}
+        </ul>
+        <Link className="warm-text-link zx-center-link" href={ROUTES.SIGNUP}>
+          Hand Alex your week <ArrowUpRight size={17} aria-hidden="true" />
+        </Link>
       </section>
 
       {/* ── INSIDE A PLAN: Alex routes, the director plans ── */}
