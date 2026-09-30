@@ -77,7 +77,7 @@ export function GET() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 10, height: 10, borderRadius: 10, background: '#22C55E', display: 'flex' }} />
           <div style={{ fontSize: 25, color: 'rgba(255,255,255,0.45)' }}>
-            An AI team that collaborates with your human team - always in your control.
+            {SITE.tagline}
           </div>
         </div>
       </div>

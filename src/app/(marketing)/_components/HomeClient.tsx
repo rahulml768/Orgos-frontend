@@ -285,7 +285,7 @@ export function HomeClient() {
       {/* ── HERO: one line of category, one promise, one visual ── */}
       <section className="zx-hero warm-container">
         <div className="zx-hero-copy">
-          <span className="warm-eyebrow">THE AI ORGANIZATION OS</span>
+          <span className="warm-eyebrow">YOUR WHOLE ORGANIZATION, IN ONE CONVERSATION</span>
           <h1>
             You set the direction.
             <br />

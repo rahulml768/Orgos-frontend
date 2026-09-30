@@ -10,7 +10,7 @@ export const SITE = {
     'Zavorik staffs your company with AI employees - they write your content, run your SEO, find and reach your prospects and report back every week, working alongside your people with your sign-off on anything that matters.',
   // Sits under the name wherever the full logo appears (site header, sign-in) and is
   // the Organization slogan in structured data - one line, one place.
-  tagline: 'Delegate the work. Keep the final say.',
+  tagline: 'Your whole organization, in one conversation.',
   twitter: '@zavorik',
   // Share card. Next replaces a nested `openGraph` object wholesale rather than merging
   // it, so any page that sets its own openGraph drops the one inherited from the layout
