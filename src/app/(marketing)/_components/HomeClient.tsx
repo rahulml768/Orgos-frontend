@@ -21,7 +21,7 @@ import { ZavorikMark } from '@/components/brand/ZavorikMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
 import { PlanCard } from './PlanCard'
-import { ChiefOfStaff } from './ChiefOfStaff'
+import { BeforeAfter } from './BeforeAfter'
 import { ReplayLoop } from './ReplayLoop'
 import { HeroTaskBox } from './HeroTaskBox'
 import { FEATURED_INTEGRATIONS, INTEGRATIONS } from './integrationsData'
@@ -292,8 +292,9 @@ export function HomeClient() {
             <em>Your organization delivers.</em>
           </h1>
           <p>
-            AI employees who plan, produce and report back - organized into departments,
-            coordinated by Alex, with your sign-off on anything that matters.
+            <strong>Stop coordinating the work.</strong> AI employees plan, produce and report
+            back - organized into departments, coordinated by Alex, with your sign-off on
+            anything that matters.
           </p>
           <HeroTaskBox />
           <Link className="warm-text-link zx-hero-demo" href={MARKETING_ROUTES.demo}>
@@ -340,19 +341,20 @@ export function HomeClient() {
         </ol>
       </section>
 
-      {/* ── CHIEF OF STAFF: Alex takes the founder's own work, not just the team's ── */}
+      {/* ── BEFORE / AFTER: the benefit is not more agents - the founder stops coordinating ── */}
       <section className="zx-cos warm-container">
         <div className="zx-head">
-          <span className="warm-eyebrow">ALEX · YOUR CHIEF OF STAFF</span>
-          <h2>Not just an assistant. <em>He takes the founder’s job off your plate.</em></h2>
+          <span className="warm-eyebrow">WHAT ACTUALLY CHANGES</span>
+          <h2>Not more AI agents. <em>You stop coordinating the work.</em></h2>
           <p className="zx-head-sub">
-            Alex runs your team - and your day. Nothing reaches anyone outside your company
-            without your say.
+            Today you are the relay between every tool and every person. With Zavorik you say
+            what you want once - Alex and your organization do the rest, and you approve what
+            leaves the company.
           </p>
         </div>
-        <ChiefOfStaff />
+        <BeforeAfter />
         <Link className="warm-text-link zx-center-link" href={ROUTES.SIGNUP}>
-          Hand Alex your week <ArrowUpRight size={17} aria-hidden="true" />
+          Stop coordinating. Start approving <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
       </section>
 

@@ -734,51 +734,64 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
 /* Signature workflow - nodes light up in turn along one line */
 .orgos-site .zx-workflow { padding-block: 120px; }
 
-/* Chief of staff: two live conversations - Alex with the founder's contacts, and with the
-   founder. Every message carries its sender. */
+/* Before / after: the founder as the relay between tools, then one instruction and one
+   decision. The before row lights hop by hop; the after row carries a travelling pulse. */
+.orgos-site .zx-hero-copy > p strong { color: var(--mk-ink); font-weight: 600; }
 .orgos-site .zx-cos { padding-block: 104px; border-top: 1px solid var(--mk-line); }
 .orgos-site .zx-cos .zx-head { margin-bottom: 36px; }
-.orgos-site .zx-cos-show { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-.orgos-site .zx-cv { display: flex; flex-direction: column; padding: 18px 20px 14px; border-radius: 20px; border: 1px solid var(--mk-line); background: var(--mk-surface); box-shadow: 0 34px 70px -52px #1d1a2b66; transition: transform .35s ease, box-shadow .35s ease; }
-.orgos-site .zx-cv:hover { transform: translateY(-3px); box-shadow: 0 40px 80px -48px #5b3df544; }
-.orgos-site .zx-cv-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #efeaf6; }
-.orgos-site .zx-cv-head > div { display: grid; }
-.orgos-site .zx-cv-head strong { font-size: 14px; color: var(--mk-ink); }
-.orgos-site .zx-cv-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 10px; background: var(--mk-soft); color: var(--mk-accent); }
-.orgos-site .zx-cv-channel { font-size: 12px; color: var(--mk-muted); animation: zx-cv-fade .4s ease both; }
-.orgos-site .zx-cv-body { display: flex; flex-direction: column; gap: 12px; min-height: 318px; padding-top: 14px; }
-.orgos-site .zx-cv-msg { display: flex; align-items: flex-start; gap: 9px; max-width: 92%; animation: zx-cv-in .45s cubic-bezier(.2, .8, .2, 1) both; }
-.orgos-site .zx-cv-msg.is-mine { flex-direction: row-reverse; align-self: flex-end; }
-.orgos-site .zx-cv-av { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; object-fit: cover; font-size: 10.5px; font-weight: 700; color: var(--mk-ink); }
-.orgos-site .zx-cv-av.is-you { background: var(--mk-ink); color: #fff; font-size: 9.5px; }
-.orgos-site .zx-cv-col { display: grid; gap: 3px; min-width: 0; }
-.orgos-site .zx-cv-msg.is-mine .zx-cv-col { justify-items: end; }
-.orgos-site .zx-cv-name { font-size: 11.5px; font-weight: 600; color: var(--mk-ink); }
-.orgos-site .zx-cv-name em { margin-left: 6px; font-family: inherit; font-style: normal; font-weight: 500; color: var(--mk-muted); }
-.orgos-site .zx-cv-msg p { margin: 0; padding: 9px 13px; border-radius: 4px 14px 14px 14px; background: #f5f3f8; color: var(--mk-ink); font-size: 13.5px; line-height: 1.5; white-space: pre-line; }
-.orgos-site .zx-cv-msg.is-alex p { background: var(--mk-soft); }
-.orgos-site .zx-cv-msg.is-mine p { border-radius: 14px 4px 14px 14px; background: var(--mk-ink); color: #fff; }
-.orgos-site .zx-cv-ok { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--mk-mint); animation: zx-cv-fade .4s .5s ease both; }
-.orgos-site .zx-cv-typing p { display: inline-flex; gap: 4px; padding: 12px 14px; }
-.orgos-site .zx-cv-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--mk-accent); opacity: .35; animation: zx-cv-dot 1s ease-in-out infinite; }
-.orgos-site .zx-cv-typing i:nth-child(2) { animation-delay: .15s; }
-.orgos-site .zx-cv-typing i:nth-child(3) { animation-delay: .3s; }
-.orgos-site .zx-cv-done { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; margin: 2px 0 0 37px; padding: 7px 13px; border-radius: 100px; background: var(--mk-mint-soft); color: var(--mk-mint); font-size: 13px; font-weight: 600; animation: zx-cv-pop .5s cubic-bezier(.3, 1.5, .5, 1) both; }
-.orgos-site .zx-cv-dots { display: flex; justify-content: center; gap: 6px; padding-top: 10px; }
-.orgos-site .zx-cv-dots button { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 100px; background: var(--mk-line); cursor: pointer; transition: width .3s ease, background .3s ease; }
-.orgos-site .zx-cv-dots button[aria-current="true"] { width: 22px; background: var(--mk-accent); }
-@keyframes zx-cv-in { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+.orgos-site .zx-ba { display: grid; gap: 18px; }
+.orgos-site .zx-ba-card { padding: 22px 24px; border-radius: 20px; border: 1px solid var(--mk-line); background: var(--mk-surface); }
+.orgos-site .zx-ba-card.is-before { background: repeating-linear-gradient(135deg, #fff, #fff 12px, #fcfaf8 12px, #fcfaf8 24px); }
+.orgos-site .zx-ba-card.is-after { border: 1.5px solid var(--mk-accent); background: linear-gradient(180deg, #fff, #faf8ff); box-shadow: 0 0 0 6px var(--mk-soft), 0 40px 80px -52px #5b3df566; }
+.orgos-site .zx-ba-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 18px; }
+.orgos-site .zx-ba-top strong { font-size: 17px; color: var(--mk-ink); }
+.orgos-site .zx-ba-tag { padding: 4px 11px; border-radius: 100px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+.orgos-site .is-before .zx-ba-tag { background: var(--mk-pop-soft); color: #c2410c; }
+.orgos-site .is-after .zx-ba-tag { background: var(--mk-accent); color: #fff; }
+.orgos-site .zx-ba-track { position: relative; width: fit-content; max-width: 100%; }
+.orgos-site .zx-ba-track .zx-ba-flow { position: relative; z-index: 1; }
+.orgos-site .zx-ba-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.orgos-site .zx-ba-node { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px 7px 7px; border-radius: 100px; border: 1px solid var(--mk-line); background: #fff; font-size: 13.5px; font-weight: 600; color: var(--mk-ink); }
+.orgos-site .zx-ba-node.is-you { padding: 5px; }
+.orgos-site .zx-ba-ico { display: inline-flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; border-radius: 50%; background: #f3f1f6; color: var(--mk-muted); font-size: 10.5px; font-weight: 700; }
+.orgos-site .zx-ba-node.is-you .zx-ba-ico { padding: 0 8px; border-radius: 100px; background: var(--mk-ink); color: #fff; }
+.orgos-site .is-after .zx-ba-node { border-color: #ddd5fb; }
+.orgos-site .zx-ba-face { border-radius: 50%; }
+.orgos-site .zx-ba-faces { display: inline-flex; }
+.orgos-site .zx-ba-faces img { margin-left: -8px; border: 2px solid #fff; border-radius: 50%; }
+.orgos-site .zx-ba-faces img:first-child { margin-left: 0; }
+.orgos-site .zx-ba-node.is-ok { background: var(--mk-mint-soft); border-color: #bfe8cf; color: var(--mk-mint); }
+.orgos-site .zx-ba-node.is-ok .zx-ba-ico { background: var(--mk-mint); color: #fff; }
+.orgos-site .zx-ba-arrow { display: inline-flex; color: #c9c2d6; }
+.orgos-site .is-after .zx-ba-arrow { color: var(--mk-accent); }
+.orgos-site .zx-ba-cost { margin: 16px 0 0; font-size: 14px; color: var(--mk-muted); }
+.orgos-site .is-before .zx-ba-cost { color: #b4532a; }
+.orgos-site .is-after .zx-ba-cost { color: var(--mk-ink); font-weight: 600; }
+/* Before: hops arrive one by one - the slow relay. After: arrives at once, then a pulse runs it. */
+.orgos-site .zx-ba.is-in .is-before .zx-ba-node, .orgos-site .zx-ba.is-in .is-before .zx-ba-arrow { animation: zx-ba-hop .45s calc(var(--i, 0) * .32s) cubic-bezier(.2, .8, .2, 1) both; }
+.orgos-site .zx-ba.is-in .is-before .zx-ba-cost { animation: zx-cv-fade .5s 2.4s ease both; }
+.orgos-site .zx-ba.is-in .is-after { animation: zx-ba-rise .6s 2.6s cubic-bezier(.2, .8, .2, 1) both; }
+.orgos-site .zx-ba.is-in .is-after .zx-ba-node.is-ok { animation: zx-cv-pop .5s 3.3s cubic-bezier(.3, 1.5, .5, 1) both; }
+.orgos-site .zx-ba-pulse { position: absolute; top: 50%; left: 0; width: 70px; height: 3px; margin-top: -1.5px; border-radius: 3px; background: linear-gradient(90deg, transparent, var(--mk-accent), transparent); opacity: 0; pointer-events: none; }
+.orgos-site .zx-ba.is-in .zx-ba-pulse { animation: zx-ba-run 2.4s 3.4s ease-in-out infinite; }
+/* Held back until the section is in view, so the relay plays instead of flashing. */
+@media (prefers-reduced-motion: no-preference) {
+  .orgos-site .zx-ba:not(.is-in) .is-before .zx-ba-node, .orgos-site .zx-ba:not(.is-in) .is-before .zx-ba-arrow,
+  .orgos-site .zx-ba:not(.is-in) .is-before .zx-ba-cost, .orgos-site .zx-ba:not(.is-in) .is-after { opacity: 0; }
+}
+@keyframes zx-ba-hop { from { opacity: 0; transform: translateY(8px) scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes zx-ba-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes zx-ba-run { 0% { left: 0; opacity: 0; } 15% { opacity: 1; } 85% { opacity: 1; } 100% { left: calc(100% - 70px); opacity: 0; } }
 @keyframes zx-cv-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes zx-cv-pop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
-@keyframes zx-cv-dot { 0%, 100% { opacity: .3; transform: none; } 50% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .orgos-site .zx-cv, .orgos-site .zx-cv-msg, .orgos-site .zx-cv-done, .orgos-site .zx-cv-ok, .orgos-site .zx-cv-channel { animation: none; transition: none; }
-  .orgos-site .zx-cv:hover { transform: none; }
+  .orgos-site .zx-ba *, .orgos-site .zx-ba-card { animation: none !important; }
+  .orgos-site .zx-ba-pulse { display: none; }
 }
 @media (max-width: 900px) {
-  .orgos-site .zx-cos-show { grid-template-columns: 1fr; }
   .orgos-site .zx-cos { padding-block: 72px; }
-  .orgos-site .zx-cv-body { min-height: 390px; }
+  .orgos-site .zx-ba-card { padding: 18px 16px; }
+  .orgos-site .zx-ba-pulse { display: none; }
 }
 .orgos-site .zx-flow { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; margin: 0; padding: 0; list-style: none; }
 .orgos-site .zx-flow::before { content: ""; position: absolute; left: 8%; right: 8%; top: 26px; height: 2px; background: var(--mk-line); }
