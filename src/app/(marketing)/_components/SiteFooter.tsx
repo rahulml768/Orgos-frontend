@@ -42,7 +42,7 @@ export function SiteFooter() {
             <Link href="/" aria-label="Zavorik home">
               <SiteLogo size={32} />
             </Link>
-            <p>The AI Organization OS.</p>
+            <p>Your people and AI employees, working as one organization.</p>
           </div>
           {groups.map((group) => (
             <div className="warm-footer-group" key={group.title}>
