@@ -12,6 +12,9 @@ import { metricsApi, type BudgetStatus } from '@/lib/api/metrics.api'
 import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
+import { departmentsApi } from '@/lib/api/departments.api'
+import { useOpenEmployeeChat } from '@/hooks/useOpenEmployeeChat'
+import { teamLead } from '@/lib/team-lead'
 import { getPageCache, setPageCache, clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
 import { alexAvatar } from '@/lib/agentAvatars'
@@ -59,6 +62,25 @@ export default function DashboardPage() {
   const { userProfile, activeWorkspace, workspaceAccess } = useAuthStore()
   const showAlex = canAccessAlex(workspaceAccess)
   const deptNames = (workspaceAccess?.departments ?? []).map(d => d.name).filter(Boolean)
+  const openEmployeeChat = useOpenEmployeeChat()
+  const [openingLead, setOpeningLead] = useState(false)
+  const [leadError, setLeadError] = useState('')
+  // Without Alex, the way to give the team work is to brief the department's lead.
+  const briefTeamLead = async () => {
+    setOpeningLead(true)
+    setLeadError('')
+    try {
+      const token = await getToken()
+      if (!token) return
+      const lead = teamLead((await departmentsApi.list(token))[0])
+      if (!lead) { setLeadError('Your department has no team members yet.'); return }
+      await openEmployeeChat(lead.id)
+    } catch {
+      setLeadError('Could not open the team chat. Try again.')
+    } finally {
+      setOpeningLead(false)
+    }
+  }
   const workspaceId = activeWorkspace?.id ?? 'ws'
   const CK_DATA = `dashboard:data:${workspaceId}`
   const CK_BRIEF = `dashboard:briefing:${workspaceId}`
@@ -206,7 +228,9 @@ export default function DashboardPage() {
   }
 
   useEffect(() => {
-    if (!isSignedIn) return
+    // The briefing is Alex's company-wide check-in. Someone who cannot talk to Alex is not
+    // shown it, so it is not fetched - and certainly not generated - on their behalf.
+    if (!isSignedIn || !showAlex) return
     // Cached briefing → just refresh the latest quietly; don't auto-generate an
     // expensive new one on every visit.
     void loadBriefing(!getPageCache(CK_BRIEF))
@@ -216,7 +240,7 @@ export default function DashboardPage() {
   // Separate from the briefing on purpose: this is cheap, it is the headline, and it must
   // not wait on a check-in that may still be generating.
   useEffect(() => {
-    if (!isSignedIn) return
+    if (!isSignedIn || !showAlex) return
     let cancelled = false
     void (async () => {
       try {
@@ -615,6 +639,15 @@ export default function DashboardPage() {
               ? `You have ${data!.stats.pending_approvals} approval${data!.stats.pending_approvals === 1 ? '' : 's'} waiting in ${deptNames[0] ?? 'your department'}.`
               : `Nothing urgent in ${deptNames[0] ?? 'your department'} - check Work for active deliverables.`}
           </p>
+          <button
+            type="button"
+            disabled={openingLead}
+            onClick={() => void briefTeamLead()}
+            className="mt-3 rounded-[9px] bg-[#0D0D0D] px-3.5 py-2 text-[12px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-60"
+          >
+            {openingLead ? 'Opening…' : `Brief your ${deptNames[0] ?? ''} team`.replace('  ', ' ')}
+          </button>
+          {leadError && <p className="mt-2 text-[12px] text-red-600">{leadError}</p>}
         </div>
         )}
 

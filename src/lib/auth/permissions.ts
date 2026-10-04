@@ -6,8 +6,9 @@ export function can(access: WorkspaceAccess | null | undefined, slug: string): b
   return (access.permissions ?? []).includes(slug)
 }
 
-export function isDepartmentAuthority(access: WorkspaceAccess | null | undefined): boolean {
-  return Boolean(access?.is_department_authority && !access?.is_full_access)
+
+export function isDepartmentScoped(access: WorkspaceAccess | null | undefined): boolean {
+  return Boolean(access && !access.is_full_access)
 }
 
 export function canAccessAlex(access: WorkspaceAccess | null | undefined): boolean {

@@ -11,7 +11,7 @@ import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings, UserRound
 import { UserAvatar, userInitials } from '@/components/ui/UserAvatar'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { ZavorikMark } from '@/components/brand/ZavorikMark'
-import { can, isDepartmentAuthority, NAV_PERMISSIONS } from '@/lib/auth/permissions'
+import { can, isDepartmentScoped, NAV_PERMISSIONS } from '@/lib/auth/permissions'
 
 // When true, the sidebar renders as an icon-only rail.
 const CollapseContext = createContext(false)
@@ -534,9 +534,15 @@ export default function Sidebar({
 
   const showNav = (key: keyof typeof NAV_PERMISSIONS) => {
     const perm = NAV_PERMISSIONS[key]
-    if (!perm) return !isDepartmentAuthority(workspaceAccess)
+    if (!perm) return !isDepartmentScoped(workspaceAccess)
     return can(workspaceAccess, perm)
   }
+
+  // A teammate scoped to one department sees it by name: it is their team, not a directory.
+  const scopedDepts = isDepartmentScoped(workspaceAccess)
+    ? (workspaceAccess?.departments ?? []).map(d => d.name).filter(Boolean)
+    : []
+  const departmentsLabel = (scopedDepts.length === 1 && scopedDepts[0]) || 'Departments'
 
   const hasWorkspaceGroup = showNav('departments') || showNav('work') || showNav('approvals') || showNav('documents')
   const hasPeopleGroup = showNav('team') || showNav('hiring')
@@ -605,7 +611,7 @@ export default function Sidebar({
 
           {hasWorkspaceGroup && <NavGroupHeader label="Workspace" />}
           {showNav('departments') && (
-            <NavItem href={ROUTES.DEPARTMENTS} label="Departments" icon={<IconDepts active={isDepts} />} onNavigate={onClose} />
+            <NavItem href={ROUTES.DEPARTMENTS} label={departmentsLabel} icon={<IconDepts active={isDepts} />} onNavigate={onClose} />
           )}
           {(showNav('work') || showNav('approvals')) && (
             <NavItem href={ROUTES.WORK} label="Work" icon={<IconWork active={isWork} />} onNavigate={onClose} />

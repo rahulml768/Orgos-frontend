@@ -9,8 +9,10 @@ import { onboardingApi } from '@/lib/api/onboarding.api'
 import type { DepartmentTemplate } from '@/types'
 import { employeesApi, type EmployeeReport, type EmployeeStatus, type TeamStandup } from '@/lib/api/employees.api'
 import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
-import { useChatStore } from '@/stores/chat.store'
 import { useAuthStore } from '@/stores/auth.store'
+import { canAccessAlex, isDepartmentScoped } from '@/lib/auth/permissions'
+import { useOpenEmployeeChat } from '@/hooks/useOpenEmployeeChat'
+import { teamLead, roleLabel } from '@/lib/team-lead'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { agentAvatar, avatarFromSlug, agentProfile, alexAvatar } from '@/lib/agentAvatars'
 import { ROUTES } from '@/lib/constants'
@@ -86,8 +88,13 @@ function AgentAvatar({
 export default function DepartmentsPage() {
   const router = useRouter()
   const { getToken, accessToken } = useAuthToken()
-  const ensureSession = useChatStore(s => s.ensureSession)
+  const openEmployeeChat = useOpenEmployeeChat()
   const workspaceId = useAuthStore(s => s.activeWorkspace?.id) ?? 'ws'
+  const workspaceAccess = useAuthStore(s => s.workspaceAccess)
+  // An invited teammate works inside their own department: they brief its lead instead of
+  // Alex, and the catalog (installing and removing whole departments) is not theirs to use.
+  const scoped = isDepartmentScoped(workspaceAccess)
+  const alexAllowed = canAccessAlex(workspaceAccess)
   const CK = `departments:${workspaceId}`
   const cached = getPageCache<{ departments: DepartmentOverview[]; templates: DepartmentTemplate[] }>(CK)
   const [departments, setDepartments] = useState<DepartmentOverview[]>(cached?.departments ?? [])
@@ -135,7 +142,7 @@ export default function DepartmentsPage() {
     try {
       const [depts, tmpls] = await Promise.all([
         departmentsApi.list(token),
-        onboardingApi.getTemplates(token).catch(() => []),
+        scoped ? Promise.resolve([]) : onboardingApi.getTemplates(token).catch(() => []),
       ])
       setDepartments(depts)
       setTemplates(tmpls)
@@ -234,14 +241,7 @@ export default function DepartmentsPage() {
     if (!token) return
     setActionLoading(`msg-${employeeId}`)
     try {
-      const session = await employeesApi.createChatSession(token, employeeId)
-      ensureSession({
-        id: session.id, title: session.title, created_at: session.created_at,
-        updated_at: session.updated_at, employee_id: session.employee_id,
-        employee_name: session.employee_name, employee_role: session.employee_role,
-        department_name: session.department_name, session_kind: 'employee',
-      })
-      router.push(`/chat/${session.id}`)
+      await openEmployeeChat(employeeId)
     } catch (e) {
       openModal('status', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not start chat'}</p>)
     } finally {
@@ -306,15 +306,50 @@ export default function DepartmentsPage() {
   return (
     <div className={scrollPage}>
       <PageHeader
-        title="AI Departments"
-        subtitle="Your AI team organized by function"
+        title={scoped && departments.length > 0 ? departments.map(d => d.name).join(' · ') : 'AI Departments'}
+        subtitle={scoped ? 'Your team - brief them here and the work stays in this department' : 'Your AI team organized by function'}
         border
       />
       <div className={`${pageContainer} ${pagePad}`}>
 
+        {/* Someone who cannot brief Alex briefs their department's lead, who hands the work
+            to the right specialist - the same job Alex does, inside one department. */}
+        {!loading && !alexAllowed && departments.map(dept => {
+          const lead = teamLead(dept)
+          if (!lead) return null
+          return (
+            <div key={dept.id} className="relative mb-6 overflow-hidden rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
+              <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+                <AgentAvatar name={lead.name} role={lead.role} avatar={lead.avatar} size={60} radius={16} colorCls={EMP_COLORS[0]} />
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex items-center gap-2">
+                    <span className="text-[15px] font-bold text-[#111318]">{lead.name}</span>
+                    <span className="rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#7C3AED]">
+                      {roleLabel(lead.role)}
+                    </span>
+                  </div>
+                  <p className="max-w-xl text-[13px] leading-relaxed text-[#676879]">
+                    Tell {lead.name} what you need. {lead.name} hands it to the right person on
+                    the {dept.name} team and brings back the finished work.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={actionLoading === `msg-${lead.id}`}
+                  onClick={() => void handleMessage(lead.id)}
+                  className="flex w-full shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-4 py-2.5 text-[12.5px] font-bold text-white shadow-soft transition hover:bg-[#262626] disabled:opacity-60 sm:w-auto"
+                >
+                  {actionLoading === `msg-${lead.id}` ? <Loader2 size={13} className="animate-spin" /> : null}
+                  Brief {lead.name}
+                </button>
+              </div>
+            </div>
+          )
+        })}
+
         {/* Alex - the CEO sits above the org, because that is how the product works: you
             brief one chief of staff and the departments below are who the work lands on. */}
-        {!loading && departments.length > 0 && (
+        {!loading && alexAllowed && departments.length > 0 && (
           <div className="relative mb-6 overflow-hidden rounded-2xl border border-[#eceef2] bg-white p-5 shadow-soft sm:p-6">
             {/* A soft violet wash on the right keeps Alex feeling like the "command" card
                 without a heavy dark block. */}
@@ -358,7 +393,7 @@ export default function DepartmentsPage() {
           </div>
         )}
 
-        {(departments.length > 0 || templates.length > 0) && (
+        {!scoped && (departments.length > 0 || templates.length > 0) && (
           <PageListToolbar
             className="mb-6"
             search={search}
@@ -409,7 +444,7 @@ export default function DepartmentsPage() {
         )}
 
         {/* All departments catalog - install/uninstall */}
-        {templates.length > 0 && (
+        {!scoped && templates.length > 0 && (
           <div className="mt-10">
             <div className="mb-4">
               <h2 className="text-[16px] font-bold text-[#0D0D0D]">All Departments</h2>

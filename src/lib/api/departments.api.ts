@@ -16,6 +16,9 @@ export interface DepartmentEmployeeRow {
   is_active: boolean
   /** Portrait slug assigned by the backend (app/data/agent_avatars.py). */
   avatar?: string
+  /** 'director' | 'manager' | 'specialist' - where they sit in the department. */
+  node_type?: string
+  parent_id?: string | null
 }
 
 export interface CreateAgentRequest {

@@ -8,7 +8,7 @@ import { employeesApi } from '@/lib/api/employees.api'
 import { chatApi, type ConnectSuggestion, type PendingAction } from '@/lib/api/chat.api'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { useAuthStore } from '@/stores/auth.store'
-import { isDepartmentAuthority } from '@/lib/auth/permissions'
+import { isDepartmentScoped } from '@/lib/auth/permissions'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { collectConnectFromAction, suggestionsFromMessage } from '@/lib/chat/connectSuggestions'
@@ -233,7 +233,7 @@ function AgentMessageBody({
 export default function AgentChatPage() {
   const { getToken, accessToken } = useAuthToken()
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
-  const deptOnly = isDepartmentAuthority(workspaceAccess)
+  const deptOnly = isDepartmentScoped(workspaceAccess)
   const [agents, setAgents] = useState<AgentDef[]>([ALEX])
   const [activeAgent, setActiveAgent] = useState<AgentDef>(ALEX)
   const [messages, setMessages] = useState<Msg[]>([])

@@ -196,10 +196,15 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
               <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
             </div>
           )}
-          <p className="-mt-1 text-[11px] text-[#9CA3AF]">
-            {role === MANAGER_OPTION
-              ? 'Manager reviews approvals for this department.'
-              : `Joins as ${humanizeRole(role)} - works on tasks in this role.`}
+          {/* What they will actually get, said before the invite goes out: one department,
+              briefed through its own team, and approvals only if they manage it. */}
+          <p className="-mt-1 text-[11px] leading-snug text-[#9CA3AF]">
+            {dept
+              ? `They will see only ${depts.find(d => d.id === dept)?.name ?? 'this department'} and can give work only to its team. ` +
+                (role === MANAGER_OPTION
+                  ? 'As manager they also approve its work.'
+                  : `They join as ${humanizeRole(role)} and do not approve.`)
+              : 'Pick the department they will work in - it is the only one they will see.'}
           </p>
 
           {err && (
