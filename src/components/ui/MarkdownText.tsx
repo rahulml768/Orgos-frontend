@@ -55,18 +55,26 @@ const splitRow = (line: string): string[] =>
     .split('|')
     .map(c => c.trim())
 
+// Short cells (a name, a domain, an email) stay on one line; long ones wrap at a
+// readable width instead of being squeezed to a word per line.
+const fit = (cell: string) =>
+  cell.length <= 28 ? 'whitespace-nowrap' : 'min-w-[14rem] max-w-[24rem]'
+
 function Table({ head, body, keyPrefix }: { head: string[]; body: string[][]; keyPrefix: string }) {
   // Wide comparison tables must scroll inside their own box - never push the chat
-  // column sideways.
+  // column sideways. `contain: inline-size` keeps the box at the column's width even
+  // inside flex parents that would otherwise grow to the table and clip it, and the
+  // cells keep a readable minimum width: squeezed to fit, a nine-column prospect list
+  // wrapped one word per line and still ran off the right edge.
   return (
-    <div className="my-2 overflow-x-auto rounded-[10px] border border-[#E8E8EC]">
-      <table className="w-full border-collapse text-[13.5px]">
+    <div className="my-2 w-full overflow-x-auto rounded-[10px] border border-[#E8E8EC] [contain:inline-size]">
+      <table className="min-w-full border-collapse text-[13.5px]">
         <thead>
           <tr className="bg-[#FAFAFA]">
             {head.map((cell, i) => (
               <th
                 key={`${keyPrefix}-h${i}`}
-                className="border-b border-[#E8E8EC] px-3 py-2 text-left font-semibold text-[#0D0D0D]"
+                className={`${fit(cell)} border-b border-[#E8E8EC] px-3 py-2 text-left align-bottom font-semibold text-[#0D0D0D]`}
               >
                 {renderInline(cell, `${keyPrefix}-h${i}`)}
               </th>
@@ -77,7 +85,7 @@ function Table({ head, body, keyPrefix }: { head: string[]; body: string[][]; ke
           {body.map((row, r) => (
             <tr key={`${keyPrefix}-r${r}`} className="border-b border-[#F4F4F5] last:border-0">
               {row.map((cell, c) => (
-                <td key={`${keyPrefix}-r${r}c${c}`} className="px-3 py-2 align-top text-[#3F3F46]">
+                <td key={`${keyPrefix}-r${r}c${c}`} className={`${fit(cell)} px-3 py-2 align-top text-[#3F3F46]`}>
                   {renderInline(cell, `${keyPrefix}-r${r}c${c}`)}
                 </td>
               ))}
@@ -114,8 +122,21 @@ export function MarkdownText({ content, className }: { content: string; classNam
       flushPlain()
       const rows: string[][] = []
       let j = i
-      for (; j < lines.length && TABLE_LINE.test(lines[j].trimEnd()); j++) {
+      for (; j < lines.length; j++) {
         const raw = lines[j].trimEnd()
+        if (!TABLE_LINE.test(raw)) {
+          // A blank line between rows does not end the table. Models often put one after
+          // every row of a wide table, and each row then rendered as its own one-row table
+          // - the data row bold, as if it were a header, in a separate box. It ends only
+          // when the next pipe line opens a NEW table (its own |---| divider follows it).
+          if (raw.trim() || rows.length === 0) break
+          let k = j
+          while (k < lines.length && !lines[k].trim()) k++
+          const next = k < lines.length ? lines[k].trimEnd() : ''
+          if (!TABLE_LINE.test(next) || TABLE_DIVIDER.test((lines[k + 1] ?? '').trimEnd())) break
+          j = k - 1
+          continue
+        }
         if (TABLE_DIVIDER.test(raw)) continue
         rows.push(splitRow(raw))
       }
