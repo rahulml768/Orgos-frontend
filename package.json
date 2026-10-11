@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:ads": "node --test tests/ads-campaign.test.cjs"
+    "test:ads": "node --test tests/ads-campaign.test.cjs",
+    "test:onboarding": "node --test tests/onboarding-review.test.cjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
