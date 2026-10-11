@@ -10,8 +10,8 @@
  * same records the agents read, and the backend keeps them through later re-reads.
  */
 
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { AlertCircle, Check, Loader2, Pencil, Plus, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AlertCircle, Check, ImageUp, Loader2, Pencil, Plus, X } from 'lucide-react'
 
 import { useAuthToken } from '@/hooks/useAuthToken'
 import {
@@ -69,6 +69,10 @@ export function BrandReview() {
   const { getToken } = useAuthToken()
   const [brand, setBrand] = useState<BrandReviewData | null>(null)
   const [logo, setLogo] = useState<string | null>(null)
+  // Bumped after an upload: the logo URL does not change, the picture behind it does.
+  const [logoVersion, setLogoVersion] = useState(0)
+  const [uploadingLogo, setUploadingLogo] = useState(false)
+  const logoInput = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [saving, setSaving] = useState(false)
@@ -107,7 +111,29 @@ export function BrandReview() {
       else if (url) URL.revokeObjectURL(url)
     })()
     return () => { alive = false; if (url) URL.revokeObjectURL(url) }
-  }, [logoUrl, getToken])
+  }, [logoUrl, logoVersion, getToken])
+
+  const uploadLogo = async (file: File | undefined) => {
+    if (!file || uploadingLogo) return
+    setUploadingLogo(true)
+    setError('')
+    try {
+      const token = await getToken()
+      if (!token) return
+      const { logo_persisted: persisted, ...next } = await onboardingApi.uploadLogo(token, file)
+      if (persisted === false) {
+        // Not something a founder can act on - the storage bucket is missing on the server.
+        console.warn('Logo saved to disk only; it will reset on the next deploy until the brand-assets bucket exists.')
+      }
+      setBrand(next)
+      setLogoVersion(v => v + 1)
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not upload that logo. Try again.'))
+    } finally {
+      setUploadingLogo(false)
+      if (logoInput.current) logoInput.current.value = ''
+    }
+  }
 
   const submit = useCallback(async (changes: BrandReviewChanges) => {
     setSaving(true)
@@ -187,6 +213,28 @@ export function BrandReview() {
                   No logo
                 </div>
               )}
+              <div className="flex shrink-0 flex-col items-start gap-1">
+                <button
+                  type="button"
+                  onClick={() => logoInput.current?.click()}
+                  disabled={uploadingLogo}
+                  className="flex items-center gap-1 text-[11.5px] font-semibold text-[#5B3DF5] disabled:opacity-50"
+                >
+                  {uploadingLogo ? <Loader2 size={12} className="animate-spin" /> : <ImageUp size={12} />}
+                  {logo ? 'Change logo' : 'Upload logo'}
+                </button>
+                {brand.visuals.logo_source === 'founder' && (
+                  <span className="text-[11px] text-[#9CA3AF]" data-testid="logo-founder">Uploaded by you</span>
+                )}
+                <input
+                  ref={logoInput}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  data-testid="logo-input"
+                  onChange={e => void uploadLogo(e.target.files?.[0])}
+                />
+              </div>
               <div className="flex flex-wrap gap-2">
                 {brand.visuals.colors.length === 0 && (
                   <p className="text-[12.5px] text-[#9CA3AF]">No colours read yet</p>

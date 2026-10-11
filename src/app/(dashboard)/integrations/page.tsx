@@ -20,6 +20,7 @@ import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { appPage } from '@/components/layout/responsive'
+import { isSafeReturnPath, takeOAuthReturn } from '@/lib/integrations/oauth-return'
 
 type CatalogCache = {
   connectors: CatalogConnector[]
@@ -113,9 +114,14 @@ export default function IntegrationsPage() {
         // The value is validated server-side before it becomes part of a redirect, and
         // checked again here - a relative path only, never protocol-relative, because
         // "//evil.com" is a path to a router and an origin to a browser.
+        //
+        // Our own OAuth flows (Google Ads, X) come back here with no `next`, so the path
+        // remembered before the redirect covers them. Read either way, so it is cleared.
         const next = new URLSearchParams(window.location.search).get('next')
-        if (next && next.startsWith('/') && !next.startsWith('//')) {
-          router.replace(next)
+        const remembered = takeOAuthReturn()
+        const target = isSafeReturnPath(next) ? next : remembered
+        if (target) {
+          router.replace(target)
         }
       } catch {
         // keep empty

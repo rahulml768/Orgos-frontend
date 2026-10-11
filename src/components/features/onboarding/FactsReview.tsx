@@ -166,7 +166,7 @@ function FactRow({ fact }: { fact: LearnedFact }) {
 
 // ─── Gaps ─────────────────────────────────────────────────────────────────────
 
-function GapForm({ gaps, onSaved }: { gaps: string[]; onSaved: (l: OnboardingLearned) => void }) {
+export function GapForm({ gaps, onSaved }: { gaps: string[]; onSaved: (l: OnboardingLearned) => void }) {
   const { getToken } = useAuthToken()
   const [values, setValues] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
@@ -239,7 +239,7 @@ function GapForm({ gaps, onSaved }: { gaps: string[]; onSaved: (l: OnboardingLea
 
 // ─── Open questions ───────────────────────────────────────────────────────────
 
-function QuestionRow({ id, question, onAnswered }: {
+export function QuestionRow({ id, question, onAnswered }: {
   id: string; question: string; onAnswered: () => void
 }) {
   const { getToken } = useAuthToken()
@@ -290,7 +290,7 @@ function QuestionRow({ id, question, onAnswered }: {
 
 // ─── Documents ────────────────────────────────────────────────────────────────
 
-function DocumentUpload({ documents, onChanged }: {
+export function DocumentUpload({ documents, onChanged }: {
   documents: string[]; onChanged: (l: OnboardingLearned) => void
 }) {
   const { getToken } = useAuthToken()

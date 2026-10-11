@@ -22,6 +22,10 @@ fs.mkdirSync(OUT, { recursive: true })
 // ── mock backend state ───────────────────────────────────────────────────────
 const state = {
   learnedCalls: 0,
+  companyCreated: false,
+  completed: false,
+  connected: [],
+  logoUploads: 0,
   facts: [
     { label: 'Product', value: 'AI receptionist for dental clinics', stated: true, origin: 'site', source: 'From https://smiledesk.in (auto-extracted)' },
     { label: 'Who it is for', value: 'Dental clinics in India', stated: true, origin: 'site', source: 'From https://smiledesk.in (auto-extracted)' },
@@ -50,6 +54,7 @@ const state = {
   },
 }
 const requests = []
+const consoleErrors = []
 
 function learned() {
   state.learnedCalls += 1
@@ -70,14 +75,33 @@ const fail = (status, code, message) => ({ status, body: { success: false, code,
 async function handle(method, url, body, raw) {
   const p = url.replace(API, '').split('?')[0]
   requests.push({ method, path: p, body })
-  if (p === '/auth/me') return ok({ id: 'u1', email: 'founder@smiledesk.in', active_workspace: null })
-  if (p === '/onboarding/company') return ok({ id: 'co-1', name: body.name, onboarding_completed: false, created_at: '' })
+  if (p === '/auth/me') {
+    return ok({
+      id: 'u1', email: 'founder@smiledesk.in',
+      active_workspace: state.companyCreated
+        ? { active_company_id: 'co-1', companies: { id: 'co-1', name: 'SmileDesk', onboarding_completed: state.completed } }
+        : null,
+    })
+  }
+  if (p === '/onboarding/company') {
+    state.companyCreated = true
+    return ok({ id: 'co-1', name: body.name, onboarding_completed: false, created_at: '' })
+  }
   if (p.startsWith('/onboarding/departments/recommend') || p === '/onboarding/departments/templates') {
     return ok([{ id: 't-mkt', name: 'Marketing', description: 'Content, social and brand', icon: 'megaphone', display_order: 1,
-      department_template_employees: [{ id: 'e1', name: 'Blake', role: 'content_writer' }], department_template_integrations: [], ai_recommended: true }])
+      department_template_employees: [{ id: 'e1', name: 'Blake', role: 'content_writer' }],
+      department_template_integrations: [{ id: 'i1', provider: 'gmail', is_required: false }], ai_recommended: true }])
   }
   if (p === '/onboarding/departments/install') return ok([{ id: 'd1', name: 'Marketing' }])
-  if (p === '/integrations/') return ok([])
+  if (p === '/integrations/') return ok(state.connected.map(provider => ({ provider, status: 'connected' })))
+  // Composio's flow: the browser leaves for the provider and comes back to our callback,
+  // /integrations?next=<where it started>. The provider leg is skipped here.
+  if (p === '/integrations/connect') {
+    return ok({ backend: 'composio', connection_id: 'ca_1',
+      redirect_url: `${BASE}/integrations?next=${encodeURIComponent(body.return_to)}` })
+  }
+  if (p === '/integrations/save') { state.connected.push(body.provider); return ok({ id: 'int-1', provider: body.provider }) }
+  if (p === '/knowledge') return ok({ sections: [] })
   if (p === '/integrations/catalog') return ok({ connectors: [], external_tools: [] })
   if (p === '/onboarding/learned') return ok(learned())
   if (p === '/onboarding/gaps') {
@@ -115,7 +139,12 @@ async function handle(method, url, body, raw) {
     if (body.confirm) { b.confirmed = true; b.confirmed_at = new Date().toISOString() }
     return ok(b)
   }
-  if (p === '/onboarding/complete') return ok({ id: 'co-1', onboarding_completed: true })
+  if (p === '/onboarding/brand/logo' && method === 'POST') {
+    state.logoUploads += 1
+    state.brand.visuals.logo_source = 'founder'
+    return ok({ ...state.brand, logo_persisted: true })
+  }
+  if (p === '/onboarding/complete') { state.completed = true; return ok({ id: 'co-1', onboarding_completed: true }) }
   return null
 }
 
@@ -129,7 +158,6 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
     localStorage.setItem('orgos-auth', JSON.stringify({ state: { accessToken: 'test-token', userProfile: null, activeWorkspace: null, workspaceAccess: null }, version: 0 }))
   })
   const page = await context.newPage()
-  const consoleErrors = []
   page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()) })
   page.on('pageerror', e => consoleErrors.push(String(e)))
 
@@ -140,8 +168,9 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await context.route(`${API}/**`, async route => {
     const req = route.request()
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
-    if (req.url().endsWith('/onboarding/brand/logo')) {
-      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'image/svg+xml' }, body: LOGO_SVG })
+    if (req.method() === 'GET' && req.url().endsWith('/onboarding/brand/logo')) {
+      const svg = state.logoUploads ? LOGO_SVG.replace('#0EA5A4', '#6366F1').replace('SmileDesk', 'Uploaded') : LOGO_SVG
+      return route.fulfill({ status: 200, headers: { ...cors, 'content-type': 'image/svg+xml' }, body: svg })
     }
     const raw = req.postData() || ''
     let body = null
@@ -164,6 +193,18 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await page.locator('button', { hasText: 'Content, social and brand' }).first().click()
   await cont()
   await page.getByText(/Step 3 of 6/).waitFor()
+
+  // Connect Gmail: the page is left for the OAuth flow and comes back through
+  // /integrations. It must land on step 3 again - not on the dashboard.
+  await page.getByRole('button', { name: 'Connect', exact: true }).click()
+  await page.waitForURL(/\/integrations/)
+  await page.waitForURL(/\/onboarding/, { timeout: 60000 })
+  await page.getByText(/Step 3 of 6 · Integrations/).waitFor()
+  // The pointer is still where Connect was, and hovering the button reads "Disconnect".
+  await page.mouse.move(5, 5)
+  await page.getByRole('button', { name: 'Connected' }).waitFor()
+  assert.equal(requests.find(r => r.path === '/integrations/connect').body.return_to, '/onboarding')
+  await shot('00-back-from-oauth-step3.png')
   await cont()
 
   // ── Step 4: facts ──
@@ -205,6 +246,11 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await page.getByRole('button', { name: 'Remove pricing-sheet.pdf' }).click()
   await page.getByText('pricing-sheet.pdf', { exact: true }).waitFor({ state: 'detached' })
   assert.ok(requests.some(r => r.method === 'DELETE' && r.path === '/onboarding/documents/pricing-sheet.pdf'))
+
+  // A refresh mid-onboarding resumes here, with what was saved still there.
+  await page.reload({ waitUntil: 'networkidle' })
+  await page.getByText(/Step 4 of 6 · Your facts/).waitFor()
+  await page.getByText('Rs 1,999/month per clinic, billed yearly').waitFor()
   await cont()
 
   // ── Step 5: brand ──
@@ -212,6 +258,12 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await page.getByText('Dental practice software').waitFor()
   await page.getByAltText('Your logo').waitFor()
   await shot('04-brand-review.png')
+
+  // Upload the founder's own logo
+  await page.getByTestId('logo-input').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from('fake-png') })
+  await page.getByTestId('logo-founder').waitFor()
+  assert.equal(state.logoUploads, 1)
+  assert.ok(await page.getByRole('button', { name: /Change logo/ }).isVisible())
   await page.getByTestId('brand-review').screenshot({ path: path.join(OUT, '04b-brand-full.png') })
 
   await page.getByRole('button', { name: /Edit/ }).click()
@@ -264,6 +316,19 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await page.getByRole('button', { name: /Launch dashboard/ }).click()
   await page.waitForURL(/\/dashboard|\/chat/)
   assert.ok(requests.some(r => r.path === '/onboarding/complete'))
+  assert.equal(await page.evaluate(() => localStorage.getItem('orgos-onboarding-progress')), null,
+    'progress is cleared once onboarding completes')
+
+  // After onboarding: the gap left open is still answerable on "What Alex knows".
+  await page.goto(`${BASE}/alex?tab=knows`, { waitUntil: 'networkidle', timeout: 120000 })
+  await page.getByTestId('gap-form').waitFor({ timeout: 30000 })
+  await page.getByRole('textbox', { name: 'Refunds' }).fill('Full refund within 14 days')
+  await page.getByRole('button', { name: /Save 1 answer/ }).click()
+  await page.getByText('Full refund within 14 days').waitFor()
+  assert.deepEqual(requests.filter(r => r.path === '/onboarding/gaps').pop().body,
+    { answers: [{ label: 'Refunds', answer: 'Full refund within 14 days' }] })
+  await page.getByTestId('document-drop').scrollIntoViewIfNeeded()
+  await shot('10-alex-knows-after-answer.png')
 
   const relevant = consoleErrors.filter(e => !/Download the React DevTools|favicon|vercel|_vercel|speed-insights|Failed to load resource/i.test(e))
   console.log(JSON.stringify({ ok: true, requests: requests.map(r => `${r.method} ${r.path}`), consoleErrors: relevant }, null, 1))
@@ -271,5 +336,6 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
 })().catch(async e => {
   console.error('E2E FAILED:', e)
   console.error('requests:', requests.map(r => `${r.method} ${r.path}`).join('\n'))
+  console.error('console errors:', consoleErrors.join('\n'))
   process.exit(1)
 })

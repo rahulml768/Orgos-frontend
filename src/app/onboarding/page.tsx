@@ -30,6 +30,12 @@ import { FactsReview } from '@/components/features/onboarding/FactsReview'
 import { BrandReview } from '@/components/features/onboarding/BrandReview'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { resolveCompanyId } from '@/lib/integrations/resolve-company'
+import {
+  clearOnboardingProgress,
+  loadOnboardingProgress,
+  resumeStep,
+  saveOnboardingProgress,
+} from '@/lib/onboarding/progress'
 import type { DepartmentTemplate } from '@/types'
 
 const TOTAL_STEPS = 6
@@ -168,6 +174,7 @@ export default function OnboardingPage() {
   const { getToken, isSignedIn } = useAuthToken()
   const router = useRouter()
   const { setActiveWorkspace } = useAuthStore()
+  const activeCompanyId = useAuthStore(s => s.activeWorkspace?.id)
 
   const [step, setStep] = useState(1)
   const [guardReady, setGuardReady] = useState(false)
@@ -231,6 +238,19 @@ export default function OnboardingPage() {
           return
         }
         const ws = me.active_workspace
+        // CREATED BUT NOT FINISHED: back to where they were, not the dashboard. Step 1
+        // creates the company, so after a refresh - or the full page load an OAuth
+        // connect comes back with - this founder looks exactly like one who is done.
+        if (ws?.companies?.id && ws.companies.onboarding_completed === false) {
+          setActiveWorkspace(ws.companies as never)
+          const saved = loadOnboardingProgress(ws.companies.id)
+          setStep(resumeStep(saved, TOTAL_STEPS))
+          if (saved?.selectedIds.length) setSelectedIds(saved.selectedIds)
+          const name = saved?.companyName || ws.companies.name
+          if (name) setProfile(prev => ({ ...prev, companyName: name }))
+          setGuardReady(true)
+          return
+        }
         if (ws?.companies?.id || ws?.active_company_id) {
           if (ws.companies) setActiveWorkspace(ws.companies as never)
           router.replace(ROUTES.DASHBOARD)
@@ -242,6 +262,28 @@ export default function OnboardingPage() {
       setGuardReady(true)
     })()
   }, [isSignedIn, getToken, router, setActiveWorkspace])
+
+  // Kept on every move past step 1, so a refresh or an OAuth round trip resumes here.
+  useEffect(() => {
+    if (step < 2 || step >= TOTAL_STEPS || !activeCompanyId) return
+    saveOnboardingProgress({
+      companyId: activeCompanyId, step, selectedIds, companyName: profile.companyName,
+    })
+  }, [step, selectedIds, activeCompanyId, profile.companyName])
+
+  // Resumed past step 2, the catalogue was never loaded - and step 3 lists the tools for
+  // the teams picked, which it reads from it.
+  useEffect(() => {
+    if (step < 3 || templates.length > 0) return
+    void (async () => {
+      try {
+        const token = await getToken()
+        if (token) setTemplates(await onboardingApi.getTemplates(token))
+      } catch {
+        /* step 3 then shows no tools; connecting from Integrations still works */
+      }
+    })()
+  }, [step, templates.length, getToken])
 
   useEffect(() => {
     if (step !== 2) return
@@ -365,6 +407,7 @@ export default function OnboardingPage() {
       if (!token) return
       const done = await onboardingApi.complete(token)
       planSession = done?.plan_session_id
+      clearOnboardingProgress()
     } catch {
       // proceed regardless
     }
@@ -780,9 +823,9 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
       } else if (outcome.status === 'failed') {
         setErrors(prev => ({ ...prev, [provider]: outcome.error }))
       }
-      // 'redirecting' - onboarding is being left for the hosted sign-in page. Composio
-      // sends them back to /integrations rather than here, which is a real gap: see the
-      // note in startConnect. It is better than the modal that never opened.
+      // 'redirecting' - onboarding is being left for the sign-in page. The way back is
+      // /integrations, which sends them on here (lib/integrations/oauth-return), and the
+      // guard above resumes this step from the saved progress.
     } catch (e) {
       let msg = 'Could not connect'
       if (axios.isAxiosError(e)) {
