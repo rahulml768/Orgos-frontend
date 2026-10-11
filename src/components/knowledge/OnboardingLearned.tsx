@@ -16,6 +16,13 @@ import { useEffect, useState } from 'react'
 
 import { onboardingApi, type OnboardingLearned } from '@/lib/api/onboarding.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { DocumentUpload, GapForm, QuestionRow } from '@/components/features/onboarding/FactsReview'
+
+const ORIGIN_LABEL: Record<string, string> = {
+  founder: 'You told us',
+  document: 'From a document',
+  profile: 'From signup',
+}
 
 export function OnboardingLearnedCard() {
   const { getToken } = useAuthToken()
@@ -46,6 +53,7 @@ export function OnboardingLearnedCard() {
   const brand = learned?.brand ?? {}
   const stated = (learned?.facts ?? []).filter(f => f.stated)
   const gaps = learned?.gaps ?? []
+  const questions = learned?.open_questions ?? []
   const hasSomething =
     learned?.status === 'ready' && (stated.length > 0 || !!brand.category)
 
@@ -66,7 +74,25 @@ export function OnboardingLearnedCard() {
     )
   }
 
-  if (!hasSomething) return null
+  // Nothing read - no site, or one we could not read - is exactly when a document is the
+  // way in, so the upload still shows. Before the first answer arrives, nothing does.
+  if (!learned) return null
+  if (!hasSomething) {
+    return (
+      <section className="mb-10" data-testid="learned-empty">
+        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#7c3aed]">
+          What we know about you
+        </p>
+        <p className="mt-2 max-w-xl text-[13.5px] leading-relaxed text-[#72727E]">
+          We have nothing from your website yet. Upload a pitch deck, pricing sheet or
+          one-pager and the whole team works from it.
+        </p>
+        <div className="mt-4 max-w-xl">
+          <DocumentUpload documents={learned.documents ?? []} onChanged={setLearned} />
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section className="mb-10">
@@ -109,25 +135,40 @@ export function OnboardingLearnedCard() {
               <p className="w-44 shrink-0 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF]">
                 {f.label || 'Fact'}
               </p>
-              <p className="text-[13.5px] leading-relaxed text-[#0D0D0D]">{f.value}</p>
+              <div>
+                <p className="text-[13.5px] leading-relaxed text-[#0D0D0D]">{f.value}</p>
+                {f.origin && ORIGIN_LABEL[f.origin] && (
+                  <p className="mt-0.5 text-[11px] text-[#7c3aed]">{ORIGIN_LABEL[f.origin]}</p>
+                )}
+              </div>
             </div>
           ))}
         </div>
       )}
 
-      {gaps.length > 0 && (
-        <div className="mt-4 rounded-xl border border-[#F0E3BE] bg-[#FDF8EC] p-4">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[#8a6d1f]">
-            Your site does not say
-          </p>
-          <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#5f4d1a]">
-            {gaps.join(' · ')}
-          </p>
-          <p className="mt-2 text-[12.5px] text-[#8a6d1f]">
-            Tell Alex any of these and the whole team writes with it.
-          </p>
-        </div>
-      )}
+      {/* Answerable right here - "tell Alex" was the only way in, and a gap nobody thought
+          to mention stayed open for good. */}
+      <div className="mt-6 max-w-xl">
+        {gaps.length > 0 && <GapForm gaps={gaps} onSaved={setLearned} />}
+
+        {questions.length > 0 && (
+          <div className="mb-6 space-y-3">
+            {questions.map(q => (
+              <QuestionRow
+                key={q.id}
+                id={q.id}
+                question={q.question}
+                onAnswered={() => setLearned(prev => prev && {
+                  ...prev,
+                  open_questions: (prev.open_questions ?? []).filter(x => x.id !== q.id),
+                })}
+              />
+            ))}
+          </div>
+        )}
+
+        <DocumentUpload documents={learned?.documents ?? []} onChanged={setLearned} />
+      </div>
 
       {(learned?.competitors.length ?? 0) > 0 && (
         <div className="mt-4 rounded-xl border border-[#E8E8EC] bg-white p-4">

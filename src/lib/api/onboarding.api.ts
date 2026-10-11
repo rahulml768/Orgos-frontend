@@ -129,6 +129,8 @@ export interface BrandReview {
   strategy: BrandStrategy & { category_is_not: string[] }
   visuals: {
     logo_url: string | null
+    /** 'founder' once they uploaded one; 'site' when it was read off their site. */
+    logo_source?: 'founder' | 'site' | null
     colors: BrandColor[]
     typography: string[]
     imagery_style: string
@@ -241,6 +243,17 @@ export const onboardingApi = {
   reviewBrand: async (token: string, changes: BrandReviewChanges): Promise<BrandReview> => {
     const client = createApiClient(token)
     const res = await client.patch<ApiResponse<BrandReview>>('/onboarding/brand', changes)
+    return res.data.data
+  },
+
+  /** Replace the site's logo with the founder's own (PNG, JPG or WebP, up to 5 MB). */
+  uploadLogo: async (token: string, file: File): Promise<BrandReview & { logo_persisted?: boolean }> => {
+    const client = createApiClient(token)
+    const form = new FormData()
+    form.append('file', file)
+    const res = await client.post<ApiResponse<BrandReview & { logo_persisted?: boolean }>>(
+      '/onboarding/brand/logo', form, { headers: { 'Content-Type': 'multipart/form-data' } },
+    )
     return res.data.data
   },
 
