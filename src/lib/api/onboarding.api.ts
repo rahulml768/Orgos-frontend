@@ -42,6 +42,16 @@ export interface LearnedFact {
   value: string
   /** false when the site never stated it - kept, because the gaps are the useful half. */
   stated: boolean
+  /** Which part of the fact sheet it came from. Older backends leave it out. */
+  origin?: 'site' | 'founder' | 'document' | 'profile'
+  source?: string
+}
+
+/** Something the system asked the founder and is still waiting on. */
+export interface LearnedQuestion {
+  id: string
+  question: string
+  kind: string
 }
 
 export interface LearnedRival {
@@ -70,6 +80,79 @@ export interface OnboardingLearned {
   }
   competitors: LearnedRival[]
   questions: string[]
+  /** The same questions with ids, answerable through alexApi.answerQuestion. */
+  open_questions?: LearnedQuestion[]
+  /** Filenames of documents read into the fact sheet. */
+  documents?: string[]
+}
+
+export interface GapAnswer {
+  label: string
+  answer: string
+}
+
+export interface UploadedDocument {
+  filename: string
+  facts: string[]
+  chars: number
+  learned: OnboardingLearned
+}
+
+export interface BrandColor {
+  hex: string
+  use?: string
+  name?: string
+}
+
+export interface BrandVoiceRule {
+  dimension: string
+  guideline: string
+  say?: string
+  never?: string
+}
+
+export interface BrandStrategy {
+  category: string
+  positioning: string
+  primary_message: string
+  worldview: string
+  audience: string[]
+}
+
+/** The brand signup set from the site, as the confirm step shows it. */
+export interface BrandReview {
+  status: 'working' | 'partial' | 'ready'
+  has: { strategy: boolean; visuals: boolean; voice: boolean }
+  confirmed: boolean
+  confirmed_at?: string | null
+  founder_set: string[]
+  strategy: BrandStrategy & { category_is_not: string[] }
+  visuals: {
+    logo_url: string | null
+    /** 'founder' once they uploaded one; 'site' when it was read off their site. */
+    logo_source?: 'founder' | 'site' | null
+    colors: BrandColor[]
+    typography: string[]
+    imagery_style: string
+    terms: string[]
+  }
+  voice: BrandVoiceRule[]
+}
+
+export interface BrandReviewChanges {
+  strategy?: Partial<BrandStrategy>
+  colors?: BrandColor[]
+  voice?: BrandVoiceRule[]
+  confirm?: boolean
+}
+
+/** The sentence the backend wrote for the founder, or a fallback. */
+export function apiErrorMessage(e: unknown, fallback: string): string {
+  const data = (e as { response?: { data?: { message?: unknown; detail?: unknown } } })
+    ?.response?.data
+  if (typeof data?.message === 'string' && data.message) return data.message
+  if (typeof data?.detail === 'string' && data.detail) return data.detail
+  return fallback
 }
 
 export const onboardingApi = {
@@ -119,6 +202,73 @@ export const onboardingApi = {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<OnboardingLearned>>('/onboarding/learned')
     return res.data.data
+  },
+
+  /**
+   * Close gaps the site left ("Pricing: not stated") in the founder's own words. Stored
+   * exactly as typed; returns the refreshed `learned` payload with those gaps gone.
+   */
+  answerGaps: async (token: string, answers: GapAnswer[]): Promise<OnboardingLearned> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<OnboardingLearned>>('/onboarding/gaps', { answers })
+    return res.data.data
+  },
+
+  /** A pitch deck, pricing sheet or one-pager, read into the fact sheet. */
+  uploadDocument: async (token: string, file: File): Promise<UploadedDocument> => {
+    const client = createApiClient(token)
+    const form = new FormData()
+    form.append('file', file)
+    const res = await client.post<ApiResponse<UploadedDocument>>('/onboarding/documents', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+    return res.data.data
+  },
+
+  removeDocument: async (token: string, filename: string): Promise<OnboardingLearned> => {
+    const client = createApiClient(token)
+    const res = await client.delete<ApiResponse<OnboardingLearned>>(
+      `/onboarding/documents/${encodeURIComponent(filename)}`,
+    )
+    return res.data.data
+  },
+
+  getBrand: async (token: string): Promise<BrandReview> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<BrandReview>>('/onboarding/brand')
+    return res.data.data
+  },
+
+  /** "Looks right" is `{ confirm: true }`; an edit sends only the parts that changed. */
+  reviewBrand: async (token: string, changes: BrandReviewChanges): Promise<BrandReview> => {
+    const client = createApiClient(token)
+    const res = await client.patch<ApiResponse<BrandReview>>('/onboarding/brand', changes)
+    return res.data.data
+  },
+
+  /** Replace the site's logo with the founder's own (PNG, JPG or WebP, up to 5 MB). */
+  uploadLogo: async (token: string, file: File): Promise<BrandReview & { logo_persisted?: boolean }> => {
+    const client = createApiClient(token)
+    const form = new FormData()
+    form.append('file', file)
+    const res = await client.post<ApiResponse<BrandReview & { logo_persisted?: boolean }>>(
+      '/onboarding/brand/logo', form, { headers: { 'Content-Type': 'multipart/form-data' } },
+    )
+    return res.data.data
+  },
+
+  /**
+   * The captured logo as an object URL. Fetched rather than linked: the endpoint needs the
+   * bearer token, which an <img src> cannot send. The caller revokes it.
+   */
+  brandLogo: async (token: string): Promise<string | null> => {
+    const client = createApiClient(token)
+    try {
+      const res = await client.get<Blob>('/onboarding/brand/logo', { responseType: 'blob' })
+      return URL.createObjectURL(res.data)
+    } catch {
+      return null
+    }
   },
 
   /** `plan_session_id` is the chat thread where Alex writes the first growth plan. */

@@ -26,13 +26,21 @@ import { ROUTES } from '@/lib/constants'
 // is how a re-rendered portrait keeps serving the old picture from cache.
 import { ALL_ROSTERS, avatarUrl } from '@/app/(marketing)/_components/agentRoster'
 import { AuthLogo } from '@/components/auth/AuthShell'
+import { FactsReview } from '@/components/features/onboarding/FactsReview'
+import { BrandReview } from '@/components/features/onboarding/BrandReview'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { resolveCompanyId } from '@/lib/integrations/resolve-company'
+import {
+  clearOnboardingProgress,
+  loadOnboardingProgress,
+  resumeStep,
+  saveOnboardingProgress,
+} from '@/lib/onboarding/progress'
 import type { DepartmentTemplate } from '@/types'
 
-const TOTAL_STEPS = 4
+const TOTAL_STEPS = 6
 
-const STEP_LABELS = ['Company', 'Departments', 'Integrations', 'Launch']
+const STEP_LABELS = ['Company', 'Departments', 'Integrations', 'Your facts', 'Your brand', 'Launch']
 
 const PROVIDER_META: Record<string, { slug: string; color: string }> = {
   gmail: { slug: 'gmail', color: '#EA4335' },
@@ -166,6 +174,7 @@ export default function OnboardingPage() {
   const { getToken, isSignedIn } = useAuthToken()
   const router = useRouter()
   const { setActiveWorkspace } = useAuthStore()
+  const activeCompanyId = useAuthStore(s => s.activeWorkspace?.id)
 
   const [step, setStep] = useState(1)
   const [guardReady, setGuardReady] = useState(false)
@@ -207,7 +216,12 @@ export default function OnboardingPage() {
 
   // Invited team members skip company setup - only founders go through onboarding.
   useEffect(() => {
-    if (!isSignedIn) {
+    // The store, not `isSignedIn`: on a reload of /onboarding the first render is the
+    // hydration render, where the persisted token has not been applied yet - so
+    // `isSignedIn` reads false for a signed-in founder, this sent them to /login, and the
+    // proxy bounced /login to /dashboard. A founder who refreshed mid-onboarding landed on
+    // an empty dashboard with no way back.
+    if (!isSignedIn && !useAuthStore.getState().accessToken) {
       router.replace(ROUTES.LOGIN)
       return
     }
@@ -224,6 +238,19 @@ export default function OnboardingPage() {
           return
         }
         const ws = me.active_workspace
+        // CREATED BUT NOT FINISHED: back to where they were, not the dashboard. Step 1
+        // creates the company, so after a refresh - or the full page load an OAuth
+        // connect comes back with - this founder looks exactly like one who is done.
+        if (ws?.companies?.id && ws.companies.onboarding_completed === false) {
+          setActiveWorkspace(ws.companies as never)
+          const saved = loadOnboardingProgress(ws.companies.id)
+          setStep(resumeStep(saved, TOTAL_STEPS))
+          if (saved?.selectedIds.length) setSelectedIds(saved.selectedIds)
+          const name = saved?.companyName || ws.companies.name
+          if (name) setProfile(prev => ({ ...prev, companyName: name }))
+          setGuardReady(true)
+          return
+        }
         if (ws?.companies?.id || ws?.active_company_id) {
           if (ws.companies) setActiveWorkspace(ws.companies as never)
           router.replace(ROUTES.DASHBOARD)
@@ -235,6 +262,28 @@ export default function OnboardingPage() {
       setGuardReady(true)
     })()
   }, [isSignedIn, getToken, router, setActiveWorkspace])
+
+  // Kept on every move past step 1, so a refresh or an OAuth round trip resumes here.
+  useEffect(() => {
+    if (step < 2 || step >= TOTAL_STEPS || !activeCompanyId) return
+    saveOnboardingProgress({
+      companyId: activeCompanyId, step, selectedIds, companyName: profile.companyName,
+    })
+  }, [step, selectedIds, activeCompanyId, profile.companyName])
+
+  // Resumed past step 2, the catalogue was never loaded - and step 3 lists the tools for
+  // the teams picked, which it reads from it.
+  useEffect(() => {
+    if (step < 3 || templates.length > 0) return
+    void (async () => {
+      try {
+        const token = await getToken()
+        if (token) setTemplates(await onboardingApi.getTemplates(token))
+      } catch {
+        /* step 3 then shows no tools; connecting from Integrations still works */
+      }
+    })()
+  }, [step, templates.length, getToken])
 
   useEffect(() => {
     if (step !== 2) return
@@ -342,8 +391,12 @@ export default function OnboardingPage() {
     }
   }
 
-  const handleStep3 = () => {
-    setStep(4)
+  // Steps 4 and 5 save as the founder works through them (each gap, upload and brand edit
+  // has its own button), so Continue only moves on. Both are optional: a founder who
+  // skips them gets the same workspace as before, with the gaps still listed later.
+  const handleReviewStep = () => {
+    setError('')
+    setStep(s => s + 1)
   }
 
   const handleComplete = async () => {
@@ -354,6 +407,7 @@ export default function OnboardingPage() {
       if (!token) return
       const done = await onboardingApi.complete(token)
       planSession = done?.plan_session_id
+      clearOnboardingProgress()
     } catch {
       // proceed regardless
     }
@@ -381,7 +435,7 @@ export default function OnboardingPage() {
   const stepHandler =
     step === 1 ? handleStep1
     : step === 2 ? handleStep2
-    : step === 3 ? handleStep3
+    : step < TOTAL_STEPS ? handleReviewStep
     : handleComplete
 
   if (!guardReady) {
@@ -440,7 +494,11 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 4 && <Step4Complete companyName={profile.companyName} />}
+          {step === 4 && <FactsReview />}
+
+          {step === 5 && <BrandReview />}
+
+          {step === TOTAL_STEPS && <Step4Complete companyName={profile.companyName} />}
 
           {/* Server/network failures only - missing fields are flagged on the field itself. */}
           {error && (
@@ -454,7 +512,7 @@ export default function OnboardingPage() {
         {/* Bottom nav */}
         <div className="flex items-center justify-between border-t border-[#E7E2EF] bg-[#FDF3EC]/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
-            {step > 1 && step < 4 ? (
+            {step > 1 && step < TOTAL_STEPS ? (
               <button
                 type="button"
                 onClick={() => { setStep(s => s - 1); setError('') }}
@@ -476,8 +534,8 @@ export default function OnboardingPage() {
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
             {loading
-              ? (step === 4 ? 'Launching…' : 'Saving…')
-              : step === 4
+              ? (step === TOTAL_STEPS ? 'Launching…' : 'Saving…')
+              : step === TOTAL_STEPS
               ? 'Launch dashboard'
               : 'Continue'}
             {!loading && <ChevronRight size={15} />}
@@ -765,9 +823,9 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
       } else if (outcome.status === 'failed') {
         setErrors(prev => ({ ...prev, [provider]: outcome.error }))
       }
-      // 'redirecting' - onboarding is being left for the hosted sign-in page. Composio
-      // sends them back to /integrations rather than here, which is a real gap: see the
-      // note in startConnect. It is better than the modal that never opened.
+      // 'redirecting' - onboarding is being left for the sign-in page. The way back is
+      // /integrations, which sends them on here (lib/integrations/oauth-return), and the
+      // guard above resumes this step from the saved progress.
     } catch (e) {
       let msg = 'Could not connect'
       if (axios.isAxiosError(e)) {
@@ -987,7 +1045,19 @@ const PANEL_COPY = [
     sub: 'Drafts work without them. Publishing, CRM sync and ads need the real connections.',
   },
   {
-    eyebrow: '04 · Launch',
+    eyebrow: '04 · Your facts',
+    title: 'Fill the gaps',
+    em: 'your site left.',
+    sub: 'Pricing, plans, who it is for - answered once, quoted correctly by every agent after.',
+  },
+  {
+    eyebrow: '05 · Your brand',
+    title: 'Check how',
+    em: 'you will sound.',
+    sub: 'Positioning, colours and voice read off your site. Fix anything that is off before your team starts writing.',
+  },
+  {
+    eyebrow: '06 · Launch',
     title: 'Your AI org',
     em: 'is ready.',
     sub: 'Open the dashboard. Alex and your teams pick up from what you just told them.',
@@ -1035,7 +1105,9 @@ function RightPanel({ step }: { step: number }) {
           {step === 1 && <SceneCompany />}
           {step === 2 && <SceneDepartments />}
           {step === 3 && <SceneIntegrations />}
-          {step === 4 && <SceneLaunch />}
+          {step === 4 && <SceneFacts />}
+          {step === 5 && <SceneBrand />}
+          {step === TOTAL_STEPS && <SceneLaunch />}
         </div>
       </div>
 
@@ -1165,6 +1237,55 @@ function SceneIntegrations() {
       <p className="mt-5 border-t border-[#EFEAF8] pt-3 text-[11.5px] text-[#5F5A6E]">
         Connect now or later - your team starts drafting either way.
       </p>
+    </SceneFrame>
+  )
+}
+
+function SceneFacts() {
+  return (
+    <SceneFrame>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Fact sheet</p>
+      <div className="mt-4 space-y-2">
+        {[
+          { label: 'Product', value: 'Read from your site', ok: true },
+          { label: 'Pricing', value: 'You tell us', ok: false },
+          { label: 'Plans', value: 'From your pricing sheet', ok: true },
+        ].map((row, i) => (
+          <div
+            key={row.label}
+            className="onboard-row flex items-center gap-3 rounded-[12px] border border-[#EFEAF8] bg-white px-3 py-2.5"
+            style={{ animationDelay: `${140 + i * 90}ms` }}
+          >
+            <span className={`h-2 w-2 rounded-full ${row.ok ? 'bg-[#12A150]' : 'bg-[#F5B83D]'}`} />
+            <p className="w-20 text-[12px] font-bold text-[#1D1A2B]">{row.label}</p>
+            <p className="text-[12px] text-[#5F5A6E]">{row.value}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5F5A6E]">
+        Replies to customers are only written from facts you or your site actually state.
+      </p>
+    </SceneFrame>
+  )
+}
+
+function SceneBrand() {
+  return (
+    <SceneFrame>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Brand kit</p>
+      <div className="mt-4 flex gap-2">
+        {['#5B3DF5', '#FF6A3D', '#1D1A2B', '#F7F4FC'].map((hex, i) => (
+          <div
+            key={hex}
+            className="onboard-row h-12 flex-1 rounded-[10px] border border-[#EFEAF8]"
+            style={{ background: hex, animationDelay: `${120 + i * 70}ms` }}
+          />
+        ))}
+      </div>
+      <div className="mt-4 rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[1px] text-[#5F5A6E]">Voice</p>
+        <p className="mt-1 text-[12.5px] text-[#1D1A2B]">Plain, specific, no buzzwords.</p>
+      </div>
     </SceneFrame>
   )
 }

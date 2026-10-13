@@ -3,6 +3,7 @@
 import axios from 'axios'
 import { createFrontendClient } from '@pipedream/sdk/browser'
 import { integrationsApi } from '@/lib/api/integrations.api'
+import { rememberOAuthReturn } from '@/lib/integrations/oauth-return'
 
 /**
  * Starting an OAuth flow, whichever integrations backend the server is on.
@@ -72,6 +73,9 @@ export async function startConnect(opts: {
         error: 'This one is not configured on the server yet.',
       }
     }
+    // These callbacks come back to a fixed /integrations; this is how it knows where to
+    // send them on to.
+    rememberOAuthReturn(returnTo)
     if (typeof window !== 'undefined') window.location.href = url
     return { status: 'redirecting', provider }
   }
@@ -106,6 +110,7 @@ export async function startConnect(opts: {
     }
     // Full navigation, not a new tab: pop-up blockers eat the tab silently, and a
     // blocked pop-up looks exactly like a button that does nothing.
+    rememberOAuthReturn(returnTo)
     window.location.href = started.redirect_url
     return { status: 'redirecting', provider }
   }
