@@ -101,9 +101,9 @@ export const onboardingApi = {
     return res.data.data
   },
 
-  installDepartments: async (token: string, template_ids: string[]): Promise<Department[]> => {
+  installDepartments: async (token: string, template_ids: string[]): Promise<(Department & { setup_session_id?: string })[]> => {
     const client = createApiClient(token)
-    const res = await client.post<ApiResponse<Department[]>>('/onboarding/departments/install', { template_ids })
+    const res = await client.post<ApiResponse<(Department & { setup_session_id?: string })[]>>('/onboarding/departments/install', { template_ids })
     return res.data.data
   },
 

@@ -465,6 +465,8 @@ export interface BackendChatMessage {
     unprompted?: boolean
     /** The first growth plan is being written - the thread refreshes until it lands. */
     growth_plan_pending?: boolean
+    marketing_setup_card?: boolean
+    marketing_setup_pending?: boolean
   }
   created_at: string
 }
@@ -483,6 +485,8 @@ export interface ExtendedChatMessage extends ChatMessage {
   /** A digest Alex wrote on his own — rendered as sections rather than as one blob. */
   unprompted?: boolean
   growth_plan_pending?: boolean
+  marketing_setup_card?: boolean
+  marketing_setup_pending?: boolean
   // Set when a run died mid-stream: the message the user sent, so Retry can re-send that
   // exact text instead of making them re-type it (or type "do it again", which the agent
   // reads as a fresh instruction and re-runs the whole job from scratch).
@@ -507,6 +511,8 @@ function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
     workflow_started: meta?.workflow_started ?? null,
     unprompted: meta?.unprompted ?? false,
     growth_plan_pending: meta?.growth_plan_pending ?? false,
+    marketing_setup_card: meta?.marketing_setup_card ?? false,
+    marketing_setup_pending: meta?.marketing_setup_pending ?? false,
   }
 }
 

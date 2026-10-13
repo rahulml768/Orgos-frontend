@@ -22,6 +22,7 @@ import { beginRouteLoad, endRouteLoad } from '@/components/layout/RouteLoader'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
+import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
 
 type ModalKind = 'status' | 'report' | 'standup' | 'team' | null
 
@@ -212,8 +213,10 @@ export default function DepartmentsPage() {
     if (!token) return
     setInstallingId(templateId)
     try {
-      await onboardingApi.installDepartments(token, [templateId])
+      const installed = await onboardingApi.installDepartments(token, [templateId])
       await load()
+      const setupSession = installed.find(dept => dept.name === 'Marketing')?.setup_session_id
+      if (setupSession) router.push(`/chat/${encodeURIComponent(setupSession)}`)
     } catch (e) {
       openModal('status', 'Error', <p className="text-[13px] text-red-600">{e instanceof Error ? e.message : 'Could not install department'}</p>)
     } finally {
@@ -311,6 +314,7 @@ export default function DepartmentsPage() {
         border
       />
       <div className={`${pageContainer} ${pagePad}`}>
+        {!loading && departments.some(d => d.name.toLowerCase() === 'marketing') && <MarketingFoundation />}
 
         {/* Someone who cannot brief Alex briefs their department's lead, who hands the work
             to the right specialist - the same job Alex does, inside one department. */}
