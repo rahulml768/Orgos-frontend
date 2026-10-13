@@ -7,12 +7,14 @@ import Link from 'next/link'
 import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
 import { useAuthStore } from '@/stores/auth.store'
+import { useAuthToken } from '@/hooks/useAuthToken'
 import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { AuthAwayCard, AuthShell } from '@/components/auth/AuthShell'
 
 export default function LoginPage() {
+  const { isLoaded } = useAuthToken()
   const router = useRouter()
   const { setUserProfile, setActiveWorkspace, setWorkspaceAccess } = useAuthStore()
 
@@ -78,6 +80,7 @@ export default function LoginPage() {
           <span className="zv-label">Email address</span>
           <input
             type="email"
+            disabled={!isLoaded}
             placeholder="name@company.com"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -96,6 +99,7 @@ export default function LoginPage() {
           <div className="zv-input-wrap">
             <input
               id="login-password"
+              disabled={!isLoaded}
               type={showPassword ? 'text' : 'password'}
               placeholder="Enter your password"
               value={password}
@@ -118,7 +122,7 @@ export default function LoginPage() {
 
         {error && <p className="zv-error">{error}</p>}
 
-        <button type="submit" disabled={loading} className="zv-btn">
+        <button type="submit" disabled={loading || !isLoaded} className="zv-btn">
           {loading ? 'Signing in…' : (
             <>
               Continue <ArrowRight size={16} aria-hidden="true" />

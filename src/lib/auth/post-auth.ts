@@ -25,11 +25,15 @@ export function nextParam(): string | null {
 export function authDestination(result: {
   has_workspace?: boolean
   pending_invite_token?: string | null
+  active_workspace?: { companies?: { onboarding_completed?: boolean } | null } | null
 }, next?: string | null): string {
   // An invite is a stronger claim than wherever they were headed: it decides which
   // workspace they are even in.
   if (result.pending_invite_token) {
     return `/invite/${result.pending_invite_token}`
+  }
+  if (result.active_workspace?.companies?.onboarding_completed === false) {
+    return ROUTES.ONBOARDING
   }
   // Only once they have a workspace. Somebody mid-onboarding sent straight to a deep
   // link lands on a screen that needs the setup they have not finished.

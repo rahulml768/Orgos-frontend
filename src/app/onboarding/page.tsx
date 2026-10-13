@@ -16,9 +16,12 @@ import { authApi } from '@/lib/api/auth.api'
 import {
   CompanyProfileFields,
   profileToPayload,
+  profileFromApi,
+  parseTagInput,
   type CompanyProfileFormValues,
   type ProfileFieldErrors,
 } from '@/components/features/company/CompanyProfileFields'
+import { restoreSetup, saveSetupProfile, installSetupDepartments, finishSetup } from '@/lib/onboarding/setup'
 import { integrationsApi } from '@/lib/api/integrations.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
@@ -163,12 +166,15 @@ function DeptTile({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
 export default function OnboardingPage() {
-  const { getToken, isSignedIn } = useAuthToken()
+  const { getToken, isSignedIn, isLoaded } = useAuthToken()
   const router = useRouter()
   const { setActiveWorkspace } = useAuthStore()
 
   const [step, setStep] = useState(1)
   const [guardReady, setGuardReady] = useState(false)
+  const [guardError, setGuardError] = useState('')
+  const [guardRetry, setGuardRetry] = useState(0)
+  const [companyId, setCompanyId] = useState<string | null>(null)
 
   // Step 1
   const [profile, setProfile] = useState<CompanyProfileFormValues>({
@@ -192,6 +198,7 @@ export default function OnboardingPage() {
   const [templates, setTemplates] = useState<DepartmentTemplate[]>([])
   const [aiRecommended, setAiRecommended] = useState<Set<string>>(new Set())
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  const [installedIds, setInstalledIds] = useState<string[]>([])
   const [templateSearch, setTemplateSearch] = useState('')
   const [loadingTemplates, setLoadingTemplates] = useState(false)
 
@@ -207,18 +214,22 @@ export default function OnboardingPage() {
 
   // Invited team members skip company setup - only founders go through onboarding.
   useEffect(() => {
+    let cancelled = false
+    if (!isLoaded) return
     if (!isSignedIn) {
       router.replace(ROUTES.LOGIN)
       return
     }
     void (async () => {
       const token = await getToken()
+      setGuardError('')
       if (!token) {
-        setGuardReady(true)
+        router.replace(ROUTES.LOGIN)
         return
       }
       try {
         const me = await authApi.me(token)
+        if (cancelled) return
         if (me.pending_invite_token) {
           router.replace(`/invite/${me.pending_invite_token}`)
           return
@@ -226,15 +237,32 @@ export default function OnboardingPage() {
         const ws = me.active_workspace
         if (ws?.companies?.id || ws?.active_company_id) {
           if (ws.companies) setActiveWorkspace(ws.companies as never)
-          router.replace(ROUTES.DASHBOARD)
-          return
+          if (ws.companies?.onboarding_completed === true) {
+            router.replace(ROUTES.DASHBOARD)
+            return
+          }
+          const savedId = ws.companies?.id || ws.active_company_id
+          setCompanyId(savedId)
+          const saved = await restoreSetup(token, savedId)
+          if (cancelled) return
+          if (saved.profile.onboarding_completed === true) {
+            router.replace(ROUTES.DASHBOARD)
+            return
+          }
+          setProfile(profileFromApi(saved.profile))
+          setIndustries(parseTagInput(saved.profile.industry ?? ''))
+          setTemplates(saved.templates)
+          setSelectedIds(saved.installedIds)
+          setInstalledIds(saved.installedIds)
+          setStep(saved.step)
         }
-      } catch {
-        // New user - stay on onboarding
+        if (!cancelled) setGuardReady(true)
+      } catch (e) {
+        if (!cancelled) setGuardError(e instanceof Error ? e.message : 'Could not load your saved setup. Please retry.')
       }
-      setGuardReady(true)
     })()
-  }, [isSignedIn, getToken, router, setActiveWorkspace])
+    return () => { cancelled = true }
+  }, [isLoaded, isSignedIn, getToken, router, setActiveWorkspace, guardRetry])
 
   useEffect(() => {
     if (step !== 2) return
@@ -309,13 +337,14 @@ export default function OnboardingPage() {
     setLoading(true)
     try {
       const token = await getToken()
-      if (!token) return
-      const company = await onboardingApi.createCompany(token, profileToPayload(profile, industries))
-      setActiveWorkspace(company)
+      if (!token) throw new Error('Please sign in again to save your setup.')
+      const company = await saveSetupProfile(token, companyId, profileToPayload(profile, industries))
+      setCompanyId(company.id)
+      setActiveWorkspace(company as never)
       setStep(2)
     } catch (e) {
       const msg = (e as { message?: string }).message ?? ''
-      setError(msg || 'Could not create company. Please try again.')
+      setError(msg || 'Could not save company details. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -332,11 +361,12 @@ export default function OnboardingPage() {
     setLoading(true)
     try {
       const token = await getToken()
-      if (!token) return
-      await onboardingApi.installDepartments(token, selectedIds)
+      if (!token) throw new Error('Please sign in again to install your teams.')
+      await installSetupDepartments(token, selectedIds, templates)
+      setInstalledIds(selectedIds)
       setStep(3)
-    } catch {
-      setError('Could not install departments. Please try again.')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not install departments. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -347,26 +377,24 @@ export default function OnboardingPage() {
   }
 
   const handleComplete = async () => {
+    setError('')
     setLoading(true)
-    let planSession: string | undefined
     try {
       const token = await getToken()
-      if (!token) return
-      const done = await onboardingApi.complete(token)
-      planSession = done?.plan_session_id
-    } catch {
-      // proceed regardless
+      if (!token) throw new Error('Please sign in again to finish setup.')
+      const done = await finishSetup(token)
+      setActiveWorkspace(done)
+      // Keep the visitor's original task for the first Alex chat after successful setup.
+      if (hasFirstTask()) {
+        router.push(ROUTES.CHAT)
+        return
+      }
+      router.push(done.plan_session_id ? `/chat/${done.plan_session_id}` : ROUTES.DASHBOARD)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not finish setup. Please retry.')
+    } finally {
+      setLoading(false)
     }
-    // THEIR OWN TASK FIRST, IF THEY TYPED ONE. A founder who wrote "win back customers who
-    // went quiet" on the homepage came to have that done; a new chat sends it the moment it
-    // opens (see lib/firstTask). The growth plan is still written, pinned in the sidebar.
-    if (hasFirstTask()) {
-      router.push(ROUTES.CHAT)
-      return
-    }
-    // Straight into the thread where Alex is writing their first growth plan - an empty
-    // dashboard is the worst possible first screen for someone who doesn't know what to ask.
-    router.push(planSession ? `/chat/${planSession}` : ROUTES.DASHBOARD)
   }
 
   // Order comes from the AI ranking when available, else the catalog's own
@@ -386,8 +414,11 @@ export default function OnboardingPage() {
 
   if (!guardReady) {
     return (
-      <div className="flex h-screen items-center justify-center bg-[#FDF3EC]">
-        <Loader2 className="animate-spin text-gray-400" size={24} />
+      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#FDF3EC] px-6">
+        {guardError ? <>
+          <p className="max-w-md text-center text-sm text-red-700">Could not load your setup. {guardError}</p>
+          <button type="button" onClick={() => setGuardRetry(n => n + 1)} className="rounded-lg bg-[#5B3DF5] px-4 py-2 text-sm font-semibold text-white">Retry setup</button>
+        </> : <Loader2 className="animate-spin text-gray-400" size={24} />}
       </div>
     )
   }
@@ -423,6 +454,7 @@ export default function OnboardingPage() {
             <Step2
               templates={filteredTemplates}
               selectedIds={selectedIds}
+              installedIds={installedIds}
               setSelectedIds={ids => { setSelectedIds(ids); if (ids.length > 0) setDeptError('') }}
               search={templateSearch}
               setSearch={setTemplateSearch}
@@ -457,6 +489,7 @@ export default function OnboardingPage() {
             {step > 1 && step < 4 ? (
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => { setStep(s => s - 1); setError('') }}
                 className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#5F5A6E] transition hover:bg-[#F1EDFF] hover:text-[#1D1A2B]"
               >
@@ -537,6 +570,7 @@ function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: S
 interface Step2Props {
   templates: DepartmentTemplate[]
   selectedIds: string[]
+  installedIds: string[]
   setSelectedIds: (ids: string[]) => void
   search: string
   setSearch: (v: string) => void
@@ -546,9 +580,10 @@ interface Step2Props {
 }
 
 function Step2({
-  templates, selectedIds, setSelectedIds, search, setSearch, loading, aiRecommended, deptError,
+  templates, selectedIds, installedIds, setSelectedIds, search, setSearch, loading, aiRecommended, deptError,
 }: Step2Props) {
   const toggle = (id: string) => {
+    if (installedIds.includes(id)) return
     setSelectedIds(
       selectedIds.includes(id)
         ? selectedIds.filter(s => s !== id)
@@ -631,6 +666,7 @@ function Step2({
                       <p className="text-[14.5px] font-bold tracking-[-0.2px] text-[#1D1A2B]">
                         {t.name}
                       </p>
+                      {installedIds.includes(t.id) && <span className="text-[10px] font-semibold text-green-700">Installed</span>}
                       {recommended && (
                         <span className={`inline-flex items-center gap-1 rounded-full ${tile} px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.4px] ${icon}`}>
                           <span className={`h-1 w-1 rounded-full ${dot}`} />

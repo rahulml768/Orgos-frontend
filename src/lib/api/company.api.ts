@@ -12,6 +12,7 @@ export interface CompanyProfile {
   description?: string
   company_size?: string
   knowledge?: string
+  timezone?: string
   onboarding_completed?: boolean
   created_at?: string
   target_audience: string[]
@@ -27,6 +28,7 @@ export type CompanyProfileInput = {
   description?: string
   company_size?: string
   knowledge?: string
+  timezone?: string
   target_audience?: string[]
   target_markets?: string[]
   competitors?: string[]

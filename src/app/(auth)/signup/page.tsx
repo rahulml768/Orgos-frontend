@@ -7,6 +7,7 @@ import { ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { authApi } from '@/lib/api/auth.api'
 import { warmBackend } from '@/lib/warmBackend'
 import { useAuthStore } from '@/stores/auth.store'
+import { useAuthToken } from '@/hooks/useAuthToken'
 import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
@@ -30,6 +31,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
 
 
 export default function SignupPage() {
+  const { isLoaded } = useAuthToken()
   const router = useRouter()
   const { setUserProfile, setActiveWorkspace, setWorkspaceAccess } = useAuthStore()
 
@@ -100,6 +102,7 @@ export default function SignupPage() {
             <input
               type="text"
               placeholder="Alex"
+              disabled={!isLoaded}
               value={firstName}
               onChange={e => setFirstName(e.target.value)}
               required
@@ -112,6 +115,7 @@ export default function SignupPage() {
             <input
               type="text"
               placeholder="Smith"
+              disabled={!isLoaded}
               value={lastName}
               onChange={e => setLastName(e.target.value)}
               required
@@ -126,6 +130,7 @@ export default function SignupPage() {
           <span className="zv-label">Work email</span>
           <input
             type="email"
+            disabled={!isLoaded}
             placeholder="name@company.com"
             value={email}
             onChange={e => { setEmail(e.target.value); setEmailExists(false) }}
@@ -148,6 +153,7 @@ export default function SignupPage() {
           <div className="zv-input-wrap">
             <input
               id="signup-password"
+              disabled={!isLoaded}
               type={showPassword ? 'text' : 'password'}
               placeholder="Min. 8 characters"
               value={password}
@@ -171,7 +177,7 @@ export default function SignupPage() {
 
         {error && <p className="zv-error">{error}</p>}
 
-        <button type="submit" disabled={loading} className="zv-btn">
+        <button type="submit" disabled={loading || !isLoaded} className="zv-btn">
           {loading ? 'Creating account…' : (
             <>
               Create account <ArrowRight size={16} aria-hidden="true" />
