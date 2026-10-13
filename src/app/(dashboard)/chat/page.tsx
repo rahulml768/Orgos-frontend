@@ -32,6 +32,7 @@ import { AgentTeamCards } from '@/components/features/chat/AgentTeamCards'
 import WorkflowPlanPanel from '@/components/features/workflows/WorkflowPlanPanel'
 import WorkflowRunPanel from '@/components/features/workflows/WorkflowRunPanel'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
+import { MarketingSetupCard } from '@/components/features/chat/MarketingSetupCard'
 import { HiringProcessCard } from '@/components/features/chat/HiringProcessCard'
 import { VisualizationCard } from '@/components/features/chat/visualizations/VisualizationCard'
 import { ConnectToolCard } from '@/components/features/chat/ConnectToolCard'
@@ -565,7 +566,8 @@ function ChatPageInner() {
   // thread's last word is "I'm writing it", check back so it appears without a refresh -
   // and stop the moment it lands (or after ten minutes, if something went wrong).
   const planPending = !!activeSession?.loaded &&
-    !!(activeSession.messages.at(-1) as ExtendedMessage | undefined)?.growth_plan_pending
+    (!!(activeSession.messages.at(-1) as ExtendedMessage | undefined)?.growth_plan_pending ||
+      activeSession.messages.some(m => (m as ExtendedMessage).marketing_setup_pending))
   useEffect(() => {
     if (!planPending || !sessionId) return
     const started = Date.now()
@@ -2575,6 +2577,7 @@ function Message({
           {msg.pending_action && onExecute && (
             <ConfirmActionCard action={msg.pending_action} onExecute={onExecute} />
           )}
+          {!isUser && msg.marketing_setup_card && <MarketingSetupCard connectedProviders={connectedProviders} onConnected={onConnected} />}
           {(msg.connect_suggestions ?? (msg.connect_suggestion ? [msg.connect_suggestion] : [])).length > 0 && (
             <ConnectSuggestionsList
               suggestions={msg.connect_suggestions ?? (msg.connect_suggestion ? [msg.connect_suggestion] : [])}
