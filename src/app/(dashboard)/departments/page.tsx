@@ -24,6 +24,7 @@ import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
 import { MarketingInstallPanel, MarketingModulesPanel } from '@/components/features/departments/MarketingModules'
+import { OrgTree } from '@/components/features/departments/OrgTree'
 
 type ModalKind = 'status' | 'report' | 'standup' | 'team' | null
 
@@ -407,6 +408,8 @@ export default function DepartmentsPage() {
             </div>
           </div>
         )}
+
+        {!loading && alexAllowed && !scoped && <OrgTree departments={departments} />}
 
         {!scoped && (departments.length > 0 || templates.length > 0) && (
           <PageListToolbar
