@@ -6,6 +6,8 @@ import Link from 'next/link'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { ALEX, ALL_ROSTERS, avatarUrl, type Agent } from './agentRoster'
 import { MARKETING_ROUTES } from '@/lib/site'
+import { orgFor } from './orgChart'
+import { RosterTree } from './RosterTree'
 
 export function RosterClient({
   initialDepartment = 'Marketing',
@@ -110,6 +112,10 @@ export function RosterClient({
           ? 'Coming soon · Preview the planned team'
           : `${agents.length} ${agents.length === 1 ? 'specialist' : 'specialists'} · Explore a profile to learn more`}
       </p>
+      {active.live && !query.trim() && (() => {
+        const root = orgFor(active.dept, active.agents)
+        return root ? <RosterTree dept={active.dept} root={root} /> : null
+      })()}
       <div className="warm-roster-grid">
         {agents.map((agent) => (
           <button

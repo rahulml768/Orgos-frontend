@@ -1305,3 +1305,15 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
 }
 .orgos-site .warm-menu-toggle { border-radius: 999px; border-color: transparent; background: var(--mk-soft); }
 .orgos-site .zx-hero-demo { display: inline-flex; margin-top: 18px; }
+
+/* Org tree on the team page: indented so four levels stay readable on a phone. */
+.orgos-site .warm-tree { margin: 8px 0 40px; padding: 24px; border: 1px solid #e7e2ef; border-radius: 20px; background: #fff; }
+.orgos-site .warm-tree h2 { margin: 0 0 6px; font-size: 22px; }
+.orgos-site .warm-tree > p { margin: 0 0 16px; color: #5f5a6e; font-size: 14.5px; max-width: 60ch; }
+.orgos-site .warm-tree ul { list-style: none; margin: 0; padding: 0; }
+.orgos-site .warm-tree ul ul { margin-left: 20px; padding-left: 18px; border-left: 1.5px solid #e7e2ef; }
+.orgos-site .warm-tree-person { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
+.orgos-site .warm-tree-person strong { display: block; font-size: 15px; }
+.orgos-site .warm-tree-person small { display: block; color: #72727e; font-size: 12.5px; }
+.orgos-site .warm-tree-face { flex: none; border-radius: 30%; object-fit: cover; }
+.orgos-site .warm-tree-initial { display: inline-flex; align-items: center; justify-content: center; background: #ede9fe; color: #6d28d9; font-weight: 700; }
