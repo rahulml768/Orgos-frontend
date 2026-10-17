@@ -1306,14 +1306,39 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
 .orgos-site .warm-menu-toggle { border-radius: 999px; border-color: transparent; background: var(--mk-soft); }
 .orgos-site .zx-hero-demo { display: inline-flex; margin-top: 18px; }
 
-/* Org tree on the team page: indented so four levels stay readable on a phone. */
-.orgos-site .warm-tree { margin: 8px 0 40px; padding: 24px; border: 1px solid #e7e2ef; border-radius: 20px; background: #fff; }
+/* Org chart on the team page: a drawn chart on wide screens, an indented list on phones. */
+.orgos-site .warm-tree { margin: 8px 0 40px; padding: 28px 24px; border: 1px solid #e7e2ef; border-radius: 20px; background: #fff; }
 .orgos-site .warm-tree h2 { margin: 0 0 6px; font-size: 22px; }
-.orgos-site .warm-tree > p { margin: 0 0 16px; color: #5f5a6e; font-size: 14.5px; max-width: 60ch; }
+.orgos-site .warm-tree > p { margin: 0 0 20px; color: #5f5a6e; font-size: 14.5px; max-width: 60ch; }
 .orgos-site .warm-tree ul { list-style: none; margin: 0; padding: 0; }
-.orgos-site .warm-tree ul ul { margin-left: 20px; padding-left: 18px; border-left: 1.5px solid #e7e2ef; }
+.orgos-site .warm-tree-face { flex: none; border-radius: 30%; object-fit: cover; }
+.orgos-site .warm-tree-initial { display: inline-flex; align-items: center; justify-content: center; background: #ede9fe; color: #6d28d9; font-weight: 700; }
+
+.orgos-site .warm-org-chart { display: none; }
+.orgos-site .warm-org-top { display: flex; flex-direction: column; align-items: center; }
+.orgos-site .warm-org-stem { width: 1.5px; height: 22px; background: #cfc7e3; }
+.orgos-site .warm-org-cols { display: flex; justify-content: center; }
+.orgos-site .warm-org-col { position: relative; flex: 1 1 0; min-width: 150px; max-width: 220px; padding: 22px 8px 0; display: flex; flex-direction: column; align-items: center; }
+/* The bar across the top of the row, and the drop from the bar to each column. */
+.orgos-site .warm-org-col::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1.5px; background: #cfc7e3; }
+.orgos-site .warm-org-col:first-child::before { left: 50%; }
+.orgos-site .warm-org-col:last-child::before { right: 50%; }
+.orgos-site .warm-org-col:only-child::before { display: none; }
+.orgos-site .warm-org-col::after { content: ""; position: absolute; top: 0; left: 50%; width: 1.5px; height: 22px; background: #cfc7e3; }
+.orgos-site .warm-org-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; width: 100%; padding: 10px 8px; border: 1px solid #e7e2ef; border-radius: 14px; background: #faf8ff; }
+.orgos-site .warm-org-card.is-lead { background: #f1edff; border-color: #d9d0f5; }
+.orgos-site .warm-org-card strong { font-size: 14px; margin-top: 4px; }
+.orgos-site .warm-org-card small { color: #72727e; font-size: 11.5px; line-height: 1.3; }
+.orgos-site .warm-org-top .warm-org-card { width: 190px; }
+.orgos-site .warm-org-members { position: relative; display: flex; flex-direction: column; gap: 8px; width: 100%; margin-top: 18px; }
+.orgos-site .warm-org-members::before { content: ""; position: absolute; top: -18px; left: 50%; width: 1.5px; height: 18px; background: #cfc7e3; }
+
+.orgos-site .warm-tree-list ul { margin-left: 20px; padding-left: 18px; border-left: 1.5px solid #e7e2ef; }
 .orgos-site .warm-tree-person { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
 .orgos-site .warm-tree-person strong { display: block; font-size: 15px; }
 .orgos-site .warm-tree-person small { display: block; color: #72727e; font-size: 12.5px; }
-.orgos-site .warm-tree-face { flex: none; border-radius: 30%; object-fit: cover; }
-.orgos-site .warm-tree-initial { display: inline-flex; align-items: center; justify-content: center; background: #ede9fe; color: #6d28d9; font-weight: 700; }
+
+@media (min-width: 900px) {
+  .orgos-site .warm-org-chart { display: block; }
+  .orgos-site .warm-tree-list { display: none; }
+}

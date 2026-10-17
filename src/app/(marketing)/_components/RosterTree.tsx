@@ -10,6 +10,17 @@ function Face({ name, slug, size }: { name: string; slug?: string; size: number 
   )
 }
 
+function Card({ node, size, strong }: { node: OrgNode; size: number; strong?: boolean }) {
+  return (
+    <div className={`warm-org-card${strong ? ' is-lead' : ''}`}>
+      <Face name={node.name} slug={node.slug} size={size} />
+      <strong>{node.name}</strong>
+      <small>{node.role}</small>
+    </div>
+  )
+}
+
+/** Phone layout: the same tree as an indented list, since four levels will not fit across. */
 function Branch({ node, depth }: { node: OrgNode; depth: number }) {
   return (
     <li>
@@ -27,13 +38,39 @@ function Branch({ node, depth }: { node: OrgNode; depth: number }) {
   )
 }
 
-/** Alex on top, the department's director under Alex, then leads and their people. */
+/**
+ * Alex on top, the director under Alex, the leads side by side beneath the director, and each
+ * lead's people stacked under the lead. Wide screens draw it as a chart; phones get a list.
+ */
 export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
+  const columns = root.team ?? []
   return (
     <section className="warm-tree" aria-label={`How the ${dept} team is organised`}>
       <h2>How the {dept} team is organised</h2>
       <p>You brief Alex. Alex hands the work to the director, the director to the right lead, and the lead to the specialist who owns it.</p>
-      <ul className="warm-tree-root">
+
+      <div className="warm-org-chart" aria-hidden="true">
+        <div className="warm-org-top">
+          <Card node={{ name: 'Alex', role: 'Chief of Staff', slug: ALEX.slug }} size={64} strong />
+          <span className="warm-org-stem" />
+          <Card node={root} size={64} strong />
+          <span className="warm-org-stem" />
+        </div>
+        <div className="warm-org-cols">
+          {columns.map(col => (
+            <div className="warm-org-col" key={col.name + col.role}>
+              <Card node={col} size={52} strong={!!col.team?.length} />
+              {col.team && col.team.length > 0 && (
+                <div className="warm-org-members">
+                  {col.team.map(m => <Card key={m.name + m.role} node={m} size={38} />)}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <ul className="warm-tree-list warm-tree-root">
         <li>
           <div className="warm-tree-person">
             <Face name="Alex" slug={ALEX.slug} size={48} />

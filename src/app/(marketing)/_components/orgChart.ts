@@ -11,17 +11,17 @@ export type OrgNode = { name: string; role: string; slug?: string; team?: OrgNod
 const MARKETING: OrgNode = {
   name: 'Taylor', role: 'Marketing Director', slug: 'taylor',
   team: [
-    { name: 'Sasha', role: 'Social lead', team: [
-      { name: 'Lena', role: 'LinkedIn' }, { name: 'Theo', role: 'X' },
-      { name: 'Ivy', role: 'Instagram' }, { name: 'Riley', role: 'Reddit (drafts only)' },
+    { name: 'Sasha', role: 'Social lead', slug: 'sasha', team: [
+      { name: 'Lena', role: 'LinkedIn', slug: 'lena' }, { name: 'Theo', role: 'X', slug: 'theo' },
+      { name: 'Ivy', role: 'Instagram', slug: 'ivy' }, { name: 'Riley', role: 'Reddit (drafts only)', slug: 'riley' },
       { name: 'Quinn', role: 'Facebook, TikTok and cross-channel', slug: 'quinn' },
     ] },
-    { name: 'Sienna', role: 'SEO lead', team: [
-      { name: 'Tess', role: 'Technical SEO' }, { name: 'Kit', role: 'Keywords and content SEO' },
-      { name: 'Gia', role: 'GEO - cited by AI search' }, { name: 'Reese', role: 'Rankings, links, local', slug: 'reese' },
+    { name: 'Sienna', role: 'SEO lead', slug: 'sienna', team: [
+      { name: 'Tess', role: 'Technical SEO', slug: 'tess' }, { name: 'Kit', role: 'Keywords and content SEO', slug: 'kit' },
+      { name: 'Gia', role: 'GEO - cited by AI search', slug: 'gia' }, { name: 'Reese', role: 'Rankings, links, local', slug: 'reese' },
     ] },
-    { name: 'Cora', role: 'Content lead', team: [
-      { name: 'Wren', role: 'Long-form' }, { name: 'Cody', role: 'Conversion copy' },
+    { name: 'Cora', role: 'Content lead', slug: 'cora', team: [
+      { name: 'Wren', role: 'Long-form', slug: 'wren' }, { name: 'Cody', role: 'Conversion copy', slug: 'cody' },
       { name: 'Blake', role: 'Content writer', slug: 'blake' }, { name: 'Skylar', role: 'Brand voice', slug: 'skylar' },
       { name: 'Jordan', role: 'Creative designer', slug: 'jordan' },
     ] },
