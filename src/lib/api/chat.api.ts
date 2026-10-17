@@ -1,5 +1,5 @@
 import { createApiClient } from './client'
-import type { ApiResponse } from '@/types'
+import type { ApiResponse, TemplateModule } from '@/types'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000'
 
@@ -155,6 +155,10 @@ export interface ActionTaken {
   task?: string
   template_id?: string
   install_and_run?: boolean
+  // department_install_proposal for a team that comes in parts (Marketing): its parts, and the
+  // ones this request needs, ticked to begin with.
+  modules?: TemplateModule[]
+  suggested_modules?: string[]
   // needs_clarification, and next_steps (moves offered after work lands - same shape,
   // rendered as the same tappable chips)
   question?: string

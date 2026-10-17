@@ -73,6 +73,7 @@ import {
 } from 'lucide-react'
 import { useChatHistory } from '@/components/layout/ChatHistoryContext'
 import { beginRouteLoad } from '@/components/layout/RouteLoader'
+import { ModulePicker } from '@/components/features/departments/ModulePicker'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -777,7 +778,7 @@ function ChatPageInner() {
     await runAgentStream(token, targetId, baseMessages, confirmText, { confirmAgentCreation: true })
   }
 
-  const approveDepartmentInstall = async (targetId: string, proposal: ActionTaken) => {
+  const approveDepartmentInstall = async (targetId: string, proposal: ActionTaken, modules?: string[]) => {
     const token = await getToken()
     if (!token) throw new Error('Not signed in')
 
@@ -796,7 +797,7 @@ function ChatPageInner() {
 
     // Permanent catalog install first. Card must finish here - do NOT hold it open for
     // the follow-up stream (a GA report can take minutes / wait on Connect).
-    await onboardingApi.installDepartments(token, [templateId])
+    await onboardingApi.installDepartments(token, [templateId], modules)
 
     const task = (proposal.task || '').trim()
     const confirmText = task
@@ -1471,7 +1472,7 @@ function ChatPageInner() {
                     }
                     onApproveDepartmentInstall={
                       currentSessionId
-                        ? (proposal) => approveDepartmentInstall(currentSessionId, proposal)
+                        ? (proposal, modules) => approveDepartmentInstall(currentSessionId, proposal, modules)
                         : undefined
                     }
                     onQuickReply={(t) => { void send(t) }}
@@ -2466,7 +2467,7 @@ function Message({
   onOpenWorkflowPanel?: (run: WorkflowStarted) => void
   onDynamicTeamDecision?: (sessionId: string, keep: boolean) => Promise<void>
   onApproveProposal?: (proposal: ActionTaken) => Promise<void>
-  onApproveDepartmentInstall?: (proposal: ActionTaken) => Promise<void>
+  onApproveDepartmentInstall?: (proposal: ActionTaken, modules?: string[]) => Promise<void>
   onQuickReply?: (text: string) => void
   onFeedback?: (verdict: 'up' | 'down') => void
   onRetry?: (text: string) => void
@@ -3675,10 +3676,13 @@ function DepartmentInstallCard({
   onApprove,
 }: {
   proposal: ActionTaken
-  onApprove: (proposal: ActionTaken) => Promise<void>
+  onApprove: (proposal: ActionTaken, modules?: string[]) => Promise<void>
 }) {
   const [status, setStatus] = useState<'idle' | 'installing' | 'done' | 'declined' | 'error'>('idle')
   const [error, setError] = useState('')
+  // A team that comes in parts: the parts this request needs are ticked; the owner can change them.
+  const parts = proposal.modules ?? []
+  const [picked, setPicked] = useState<string[]>(proposal.suggested_modules ?? ['content'])
 
   const displayName = proposal.display_name || proposal.department || 'team'
   const summary = proposal.summary ?? ''
@@ -3688,7 +3692,7 @@ function DepartmentInstallCard({
     setStatus('installing')
     setError('')
     try {
-      await onApprove(proposal)
+      await onApprove(proposal, parts.length > 0 ? picked : undefined)
       setStatus('done')
     } catch (e) {
       setStatus('error')
@@ -3725,6 +3729,11 @@ function DepartmentInstallCard({
           <>Full {displayName} team - installs permanently, then runs your request.</>
         )}
       </p>
+      {parts.length > 0 && (status === 'idle' || status === 'error') && (
+        <div className="mb-3">
+          <ModulePicker modules={parts} value={picked} onChange={setPicked} />
+        </div>
+      )}
       {status === 'error' && error ? (
         <p className="mb-2 text-[12px] text-red-600">{error}</p>
       ) : null}
