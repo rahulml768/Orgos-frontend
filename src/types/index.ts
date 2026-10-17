@@ -46,6 +46,18 @@ export interface DepartmentEmployee {
   avatar?: string
 }
 
+/** One installable part of a department that comes in parts (Marketing). */
+export interface TemplateModule {
+  key: string
+  label: string
+  about: string
+  /** Core: always installed, cannot be switched off. */
+  always: boolean
+  people: { name: string; role: string; avatar?: string }[]
+  /** Only on a department that is already installed. */
+  installed?: boolean
+}
+
 export interface DepartmentTemplate {
   id: string
   name: string
@@ -54,6 +66,8 @@ export interface DepartmentTemplate {
   display_order: number
   department_template_employees: DepartmentEmployee[]
   department_template_integrations: TemplateIntegration[]
+  /** Present on a department that comes in parts: the owner picks which to install. */
+  modules?: TemplateModule[]
 }
 
 export interface TemplateIntegration {

@@ -1,5 +1,5 @@
 import { createApiClient } from './client'
-import type { ApiResponse, Company, DepartmentTemplate, Department } from '@/types'
+import type { ApiResponse, Company, DepartmentTemplate, Department, TemplateModule } from '@/types'
 
 export interface CreateCompanyPayload {
   name: string
@@ -184,9 +184,26 @@ export const onboardingApi = {
     return res.data.data
   },
 
-  installDepartments: async (token: string, template_ids: string[]): Promise<(Department & { setup_session_id?: string })[]> => {
+  /** `modules` picks the parts of a department that comes in parts (Marketing); left out installs everything. */
+  installDepartments: async (token: string, template_ids: string[], modules?: string[]): Promise<(Department & { setup_session_id?: string })[]> => {
     const client = createApiClient(token)
-    const res = await client.post<ApiResponse<(Department & { setup_session_id?: string })[]>>('/onboarding/departments/install', { template_ids })
+    const res = await client.post<ApiResponse<(Department & { setup_session_id?: string })[]>>(
+      '/onboarding/departments/install', modules ? { template_ids, modules } : { template_ids })
+    return res.data.data
+  },
+
+  /** Marketing's modules for this workspace: which are installed, which can still be added. */
+  getMarketingModules: async (token: string): Promise<{ installed: boolean; modules: TemplateModule[] }> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<{ installed: boolean; modules: TemplateModule[] }>>('/onboarding/departments/marketing/modules')
+    return res.data.data
+  },
+
+  /** Add modules to the Marketing team that is already installed; nobody there is touched. */
+  addMarketingModules: async (token: string, modules: string[]): Promise<{ installed: boolean; modules: TemplateModule[]; added: string[] }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ installed: boolean; modules: TemplateModule[]; added: string[] }>>(
+      '/onboarding/departments/marketing/modules', { modules })
     return res.data.data
   },
 

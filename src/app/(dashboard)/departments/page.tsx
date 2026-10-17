@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
+import { MarketingInstallPanel, MarketingModulesPanel } from '@/components/features/departments/MarketingModules'
 
 type ModalKind = 'status' | 'report' | 'standup' | 'team' | null
 
@@ -198,7 +199,7 @@ export default function DepartmentsPage() {
         {!isInstalled && (
           <button
             type="button"
-            onClick={() => { closeModal(); void handleInstall(tpl.id) }}
+            onClick={() => { closeModal(); startInstall(tpl) }}
             className="mt-5 flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#262626]"
           >
             <Plus size={14} /> Install {tpl.name}
@@ -208,12 +209,22 @@ export default function DepartmentsPage() {
     )
   }
 
-  const handleInstall = async (templateId: string) => {
+  /** Marketing comes in parts: pick them first, then install exactly those. */
+  const startInstall = (tpl: DepartmentTemplate) => {
+    if (tpl.name === 'Marketing' && tpl.modules?.length) {
+      openModal('status', 'Install Marketing',
+        <MarketingInstallPanel modules={tpl.modules} onInstall={picked => { closeModal(); void handleInstall(tpl.id, picked) }} />)
+      return
+    }
+    void handleInstall(tpl.id)
+  }
+
+  const handleInstall = async (templateId: string, modules?: string[]) => {
     const token = await getToken()
     if (!token) return
     setInstallingId(templateId)
     try {
-      const installed = await onboardingApi.installDepartments(token, [templateId])
+      const installed = await onboardingApi.installDepartments(token, [templateId], modules)
       await load()
       const setupSession = installed.find(dept => dept.name === 'Marketing')?.setup_session_id
       if (setupSession) router.push(`/chat/${encodeURIComponent(setupSession)}`)
@@ -525,6 +536,17 @@ export default function DepartmentsPage() {
 
                     <div className="mt-4 flex-1" />
 
+                    {isInstalled && tpl.name === 'Marketing' && (
+                      <button
+                        type="button"
+                        onClick={() => openModal('status', 'Marketing modules',
+                          <MarketingModulesPanel onChanged={() => void load()} />)}
+                        className="mb-2 flex items-center justify-center gap-1.5 rounded-[10px] bg-[#EEF0FF] px-3 py-2 text-[12.5px] font-bold text-[#4F46E5] transition hover:bg-[#E0E4FF]"
+                      >
+                        <Plus size={13} /> Add modules
+                      </button>
+                    )}
+
                     {isInstalled ? (
                       <button
                         type="button"
@@ -539,7 +561,7 @@ export default function DepartmentsPage() {
                     ) : (
                       <button
                         type="button"
-                        onClick={() => void handleInstall(tpl.id)}
+                        onClick={() => startInstall(tpl)}
                         disabled={installingId === tpl.id}
                         className="flex items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-40"
                       >

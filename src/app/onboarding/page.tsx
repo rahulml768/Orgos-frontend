@@ -40,6 +40,8 @@ import {
   saveOnboardingProgress,
 } from '@/lib/onboarding/progress'
 import type { DepartmentTemplate } from '@/types'
+import { ModulePicker } from '@/components/features/departments/ModulePicker'
+import { DEFAULT_MARKETING_MODULES } from '@/components/features/departments/MarketingModules'
 
 const TOTAL_STEPS = 6
 
@@ -207,6 +209,8 @@ export default function OnboardingPage() {
   const [templates, setTemplates] = useState<DepartmentTemplate[]>([])
   const [aiRecommended, setAiRecommended] = useState<Set<string>>(new Set())
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  // Which parts of Marketing to install (it comes in parts); core is always there.
+  const [moduleChoice, setModuleChoice] = useState<string[]>(DEFAULT_MARKETING_MODULES)
   const [installedIds, setInstalledIds] = useState<string[]>([])
   const [templateSearch, setTemplateSearch] = useState('')
   const [loadingTemplates, setLoadingTemplates] = useState(false)
@@ -411,7 +415,8 @@ export default function OnboardingPage() {
     try {
       const token = await getToken()
       if (!token) throw new Error('Please sign in again to install your teams.')
-      await installSetupDepartments(token, selectedIds, templates)
+      const marketingPicked = templates.some(t => selectedIds.includes(t.id) && t.name === 'Marketing' && t.modules?.length)
+      await installSetupDepartments(token, selectedIds, templates, marketingPicked ? moduleChoice : undefined)
       setInstalledIds(selectedIds)
       setStep(3)
     } catch (e) {
@@ -516,6 +521,8 @@ export default function OnboardingPage() {
               loading={loadingTemplates}
               aiRecommended={aiRecommended}
               deptError={deptError}
+              moduleChoice={moduleChoice}
+              setModuleChoice={setModuleChoice}
             />
           )}
 
@@ -636,10 +643,13 @@ interface Step2Props {
   loading: boolean
   aiRecommended: Set<string>
   deptError: string
+  moduleChoice: string[]
+  setModuleChoice: (keys: string[]) => void
 }
 
 function Step2({
   templates, selectedIds, installedIds, setSelectedIds, search, setSearch, loading, aiRecommended, deptError,
+  moduleChoice, setModuleChoice,
 }: Step2Props) {
   const toggle = (id: string) => {
     if (installedIds.includes(id)) return
@@ -707,8 +717,8 @@ function Step2({
             const { tile, icon, dot } = deptStyle(t.name)
 
             return (
+              <div key={t.id}>
               <button
-                key={t.id}
                 type="button"
                 onClick={() => toggle(t.id)}
                 className={`group flex w-full flex-col rounded-[14px] border-[1.5px] text-left transition-all ${
@@ -787,6 +797,13 @@ function Step2({
                   </div>
                 )}
               </button>
+              {/* A department that comes in parts: say which parts, before anything installs. */}
+              {selected && !installedIds.includes(t.id) && (t.modules?.length ?? 0) > 0 && (
+                <div className="mt-2 rounded-[14px] border-[1.5px] border-[#EFEAF8] bg-white p-3.5">
+                  <ModulePicker modules={t.modules ?? []} value={moduleChoice} onChange={setModuleChoice} />
+                </div>
+              )}
+              </div>
             )
           })
         )}

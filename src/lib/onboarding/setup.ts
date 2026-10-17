@@ -27,8 +27,10 @@ export async function saveSetupProfile(token: string, companyId: string | null, 
     : onboardingApi.createCompany(token, payload)
 }
 
-export async function installSetupDepartments(token: string, ids: string[], templates: DepartmentTemplate[]) {
-  const installed = await onboardingApi.installDepartments(token, ids)
+export async function installSetupDepartments(
+  token: string, ids: string[], templates: DepartmentTemplate[], marketingModules?: string[],
+) {
+  const installed = await onboardingApi.installDepartments(token, ids, marketingModules)
   const installedNames = new Set(installed.map(d => d.name.trim().toLowerCase()))
   const missing = templates.filter(t => ids.includes(t.id) && !installedNames.has(t.name.trim().toLowerCase()))
   if (missing.length > 0 || installed.length === 0) {
