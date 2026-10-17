@@ -59,16 +59,26 @@ function reportsOf(parentId: string, byParent: Map<string, Person[]>): Person[] 
     .sort((a, b) => (byParent.get(b.id)?.length ?? 0) - (byParent.get(a.id)?.length ?? 0))
 }
 
-/** Someone's own people, stacked. Goes deeper than two levels if the team ever does. */
+/** Someone's own people as compact rows hanging off them. Goes deeper if the team ever does. */
 function Stack({ person, byParent }: { person: Person; byParent: Map<string, Person[]> }) {
   const kids = reportsOf(person.id, byParent)
   if (kids.length === 0) return null
   return (
-    <div className="relative mt-[18px] flex w-full flex-col gap-2">
-      <span className={`absolute left-1/2 top-[-18px] h-[18px] w-[1.5px] ${LINE}`} />
+    <div className="relative mt-3 flex w-full flex-col gap-1.5 pl-[22px]">
+      <span className={`absolute bottom-[22px] left-[10px] top-[-12px] w-[1.5px] ${LINE}`} />
       {kids.map(k => (
         <div key={k.id}>
-          <Card name={k.name} role={roleLabel(k.role)} src={faceOf(k)} size={36} lead={(byParent.get(k.id)?.length ?? 0) > 0} testId={`org-${k.id}`} />
+          <div
+            data-testid={`org-${k.id}`}
+            className="relative flex items-center gap-2 rounded-xl border border-[#EFEAF8] bg-[#FAF8FF] px-2 py-1.5
+              before:absolute before:left-[-12px] before:top-1/2 before:h-[1.5px] before:w-3 before:bg-[#CFC7E3]"
+          >
+            <Face src={faceOf(k)} name={k.name} size={28} />
+            <span className="min-w-0">
+              <span className="block truncate text-[12.5px] font-bold leading-tight text-[#0D0D0D]">{k.name}</span>
+              <span className="block truncate text-[10.5px] leading-tight text-[#72727E]">{roleLabel(k.role)}</span>
+            </span>
+          </div>
           <Stack person={k} byParent={byParent} />
         </div>
       ))}
@@ -111,7 +121,7 @@ function Chart({ dept }: { dept: DepartmentOverview }) {
           {columns.map(col => (
             <div
               key={col.id}
-              className="relative flex w-[150px] flex-col items-center px-2 pt-[18px]
+              className="relative flex w-[200px] flex-col items-stretch px-2 pt-[18px]
                 before:absolute before:left-0 before:right-0 before:top-0 before:h-[1.5px] before:bg-[#CFC7E3]
                 first:before:left-1/2 last:before:right-1/2 only:before:hidden
                 after:absolute after:left-1/2 after:top-0 after:h-[18px] after:w-[1.5px] after:bg-[#CFC7E3]"

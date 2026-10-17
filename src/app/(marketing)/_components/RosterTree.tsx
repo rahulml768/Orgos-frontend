@@ -43,7 +43,14 @@ function Branch({ node, depth }: { node: OrgNode; depth: number }) {
  * lead's people stacked under the lead. Wide screens draw it as a chart; phones get a list.
  */
 export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
-  const columns = root.team ?? []
+  const all = root.team ?? []
+  // Where there are team leads, the people who report straight to the director share one
+  // column instead of each taking a full-width slot, which pushed the chart off the page.
+  const singles = all.filter(n => !n.team?.length)
+  const columns = all.some(n => n.team?.length) && singles.length > 1
+    ? [...all.filter(n => n.team?.length),
+       { name: 'Direct team', role: `Report straight to ${root.name}`, team: singles } as OrgNode]
+    : all
   return (
     <section className="warm-tree" aria-label={`How the ${dept} team is organised`}>
       <h2>How the {dept} team is organised</h2>
@@ -62,7 +69,12 @@ export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
               <Card node={col} size={52} strong={!!col.team?.length} />
               {col.team && col.team.length > 0 && (
                 <div className="warm-org-members">
-                  {col.team.map(m => <Card key={m.name + m.role} node={m} size={38} />)}
+                  {col.team.map(m => (
+                    <div className="warm-org-row" key={m.name + m.role}>
+                      <Face name={m.name} slug={m.slug} size={30} />
+                      <span><strong>{m.name}</strong><small>{m.role}</small></span>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
