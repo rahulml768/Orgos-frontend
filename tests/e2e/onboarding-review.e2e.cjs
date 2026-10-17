@@ -26,6 +26,7 @@ const state = {
   completed: false,
   connected: [],
   logoUploads: 0,
+  foundationCalls: 0,
   facts: [
     { label: 'Product', value: 'AI receptionist for dental clinics', stated: true, origin: 'site', source: 'From https://smiledesk.in (auto-extracted)' },
     { label: 'Who it is for', value: 'Dental clinics in India', stated: true, origin: 'site', source: 'From https://smiledesk.in (auto-extracted)' },
@@ -66,6 +67,30 @@ function learned() {
     gaps: facts.filter(f => !f.stated).map(f => f.label), brand: {}, competitors: [],
     questions: state.questions.map(q => q.question), open_questions: state.questions,
     documents: state.documents,
+  }
+}
+
+// The playbook the backend writes after Marketing is installed: research, a plan, then five
+// documents. Each poll of the page sees the next stage, so the step is exercised end to end.
+const DOC_TITLES = { product_information: 'Product information', marketing_strategy: 'Marketing strategy',
+  competitor_analysis: 'Competitor analysis', brand_voice: 'Brand voice', content_strategy: 'Content strategy' }
+function foundation() {
+  state.foundationCalls += 1
+  const n = state.foundationCalls
+  const stage = n === 1 ? 'research' : n === 2 ? 'planning' : 'documents'
+  if (n < 4) return { documents: [], can_edit: true, setup: { status: 'running', stage, attempts: 1 } }
+  return {
+    can_edit: true, setup: { status: 'ready', stage: 'complete', attempts: 1 },
+    documents: Object.entries(DOC_TITLES).map(([key, title]) => ({
+      company_id: 'co-1', document_key: key, title, status: 'draft', version: 1, updated_at: '2026-10-17T10:00:00Z',
+      content: `## ${title}
+
+SmileDesk sells an AI receptionist to dental clinics in India. **Pricing** is not stated on the site.
+
+- Audience: clinic owners
+- Rivals: none recorded`,
+      sources: [{ kind: 'company_profile', label: 'Company profile and recorded website facts', url: 'https://smiledesk.in' }],
+    })),
   }
 }
 
@@ -144,6 +169,7 @@ async function handle(method, url, body, raw) {
     state.brand.visuals.logo_source = 'founder'
     return ok({ ...state.brand, logo_persisted: true })
   }
+  if (p === '/marketing/foundation' && method === 'GET') return ok(foundation())
   if (p === '/onboarding/complete') { state.completed = true; return ok({ id: 'co-1', onboarding_completed: true }) }
   return null
 }
@@ -192,14 +218,14 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await page.getByText('Marketing', { exact: true }).first().waitFor()
   await page.locator('button', { hasText: 'Content, social and brand' }).first().click()
   await cont()
-  await page.getByText(/Step 3 of 6/).waitFor()
+  await page.getByText(/Step 3 of 7/).waitFor()
 
   // Connect Gmail: the page is left for the OAuth flow and comes back through
   // /integrations. It must land on step 3 again - not on the dashboard.
   await page.getByRole('button', { name: 'Connect', exact: true }).click()
   await page.waitForURL(/\/integrations/)
   await page.waitForURL(/\/onboarding/, { timeout: 60000 })
-  await page.getByText(/Step 3 of 6 · Integrations/).waitFor()
+  await page.getByText(/Step 3 of 7 · Integrations/).waitFor()
   // The pointer is still where Connect was, and hovering the button reads "Disconnect".
   await page.mouse.move(5, 5)
   await page.getByRole('button', { name: 'Connected' }).waitFor()
@@ -208,7 +234,7 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await cont()
 
   // ── Step 4: facts ──
-  await page.getByText(/Step 4 of 6 · Your facts/).waitFor()
+  await page.getByText(/Step 4 of 7 · Your facts/).waitFor()
   await page.getByText(/Reading smiledesk\.in/).waitFor()
   await shot('01-facts-reading-site.png')
   await page.getByTestId('gap-form').waitFor({ timeout: 20000 })
@@ -249,12 +275,12 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
 
   // A refresh mid-onboarding resumes here, with what was saved still there.
   await page.reload({ waitUntil: 'networkidle' })
-  await page.getByText(/Step 4 of 6 · Your facts/).waitFor()
+  await page.getByText(/Step 4 of 7 · Your facts/).waitFor()
   await page.getByText('Rs 1,999/month per clinic, billed yearly').waitFor()
   await cont()
 
   // ── Step 5: brand ──
-  await page.getByText(/Step 5 of 6 · Your brand/).waitFor()
+  await page.getByText(/Step 5 of 7 · Your brand/).waitFor()
   await page.getByText('Dental practice software').waitFor()
   await page.getByAltText('Your logo').waitFor()
   await shot('04-brand-review.png')
@@ -299,18 +325,37 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
   await shot('08b-brand-editor-mobile.png')
   await page.getByRole('button', { name: 'Cancel' }).click()
   await page.getByRole('button', { name: 'Back' }).click()
-  await page.getByText(/Step 4 of 6/).waitFor()
+  await page.getByText(/Step 4 of 7/).waitFor()
   await page.waitForTimeout(300)
   const overflowFacts = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
   assert.equal(overflowFacts, false, 'no horizontal scroll at 390px (facts)')
   await shot('09-facts-mobile.png')
   await page.setViewportSize({ width: 1360, height: 900 })
   await cont()
-  await page.getByText(/Step 5 of 6/).waitFor()
+  await page.getByText(/Step 5 of 7/).waitFor()
   await cont()
 
-  // ── Step 6: launch ──
-  await page.getByText(/Step 6 of 6 · Launch/).waitFor()
+  // ── Step 6: the Marketing playbook, written while the founder reads their facts and brand ──
+  await page.getByText(/Step 6 of 7 · Your playbook/).waitFor()
+  await page.getByTestId('strategy-review').waitFor()
+  await page.getByText('Reading your site, your rivals and your brand').waitFor()
+  await shot('10-playbook-working.png')
+  await page.getByTestId('doc-product_information').waitFor({ timeout: 45000 })
+  for (const key of Object.keys(DOC_TITLES)) await page.getByTestId(`doc-${key}`).waitFor()
+  assert.ok(await page.getByText('Draft').first().isVisible())
+  await page.getByTestId('doc-marketing_strategy').getByRole('button').click()
+  await page.getByTestId('doc-marketing_strategy').getByText('Pricing').waitFor()
+  await shot('11-playbook-ready.png')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.waitForTimeout(300)
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1), false,
+    'no horizontal scroll at 390px (playbook)')
+  await shot('12-playbook-mobile.png')
+  await page.setViewportSize({ width: 1360, height: 900 })
+  await cont()
+
+  // ── Step 7: launch ──
+  await page.getByText(/Step 7 of 7 · Launch/).waitFor()
   await shot('07-launch.png')
 
   await page.getByRole('button', { name: /Launch dashboard/ }).click()

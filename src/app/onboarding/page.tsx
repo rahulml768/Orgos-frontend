@@ -31,6 +31,7 @@ import { ALL_ROSTERS, avatarUrl } from '@/app/(marketing)/_components/agentRoste
 import { AuthLogo } from '@/components/auth/AuthShell'
 import { FactsReview } from '@/components/features/onboarding/FactsReview'
 import { BrandReview } from '@/components/features/onboarding/BrandReview'
+import { StrategyReview } from '@/components/features/onboarding/StrategyReview'
 import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
 import { resolveCompanyId } from '@/lib/integrations/resolve-company'
 import {
@@ -43,9 +44,9 @@ import type { DepartmentTemplate } from '@/types'
 import { ModulePicker } from '@/components/features/departments/ModulePicker'
 import { DEFAULT_MARKETING_MODULES } from '@/components/features/departments/MarketingModules'
 
-const TOTAL_STEPS = 6
+const TOTAL_STEPS = 7
 
-const STEP_LABELS = ['Company', 'Departments', 'Integrations', 'Your facts', 'Your brand', 'Launch']
+const STEP_LABELS = ['Company', 'Departments', 'Integrations', 'Your facts', 'Your brand', 'Your playbook', 'Launch']
 
 const PROVIDER_META: Record<string, { slug: string; color: string }> = {
   gmail: { slug: 'gmail', color: '#EA4335' },
@@ -465,6 +466,11 @@ export default function OnboardingPage() {
   )
 
   const selectedTemplates = templates.filter(t => selectedIds.includes(t.id))
+  // The playbook step has something to show only when Marketing is installed.
+  // Past the install step, a team that was picked is installed (step 3 is only reachable after
+  // it), which holds after a refresh too, before the installed list has been read back.
+  const marketingInstalled = templates.some(
+    t => t.name === 'Marketing' && (installedIds.includes(t.id) || (step >= 3 && selectedIds.includes(t.id))))
 
   const stepHandler =
     step === 1 ? handleStep1
@@ -537,6 +543,7 @@ export default function OnboardingPage() {
           {step === 4 && <FactsReview />}
 
           {step === 5 && <BrandReview />}
+          {step === 6 && <StrategyReview marketingInstalled={marketingInstalled} />}
 
           {step === TOTAL_STEPS && <Step4Complete companyName={profile.companyName} />}
 
@@ -1111,7 +1118,13 @@ const PANEL_COPY = [
     sub: 'Positioning, colours and voice read off your site. Fix anything that is off before your team starts writing.',
   },
   {
-    eyebrow: '06 · Launch',
+    eyebrow: '06 · Your playbook',
+    title: 'Read what your',
+    em: 'team works from.',
+    sub: 'Product, audience, rivals, voice and content plan - written from your site, ready to correct.',
+  },
+  {
+    eyebrow: '07 · Launch',
     title: 'Your AI org',
     em: 'is ready.',
     sub: 'Open the dashboard. Alex and your teams pick up from what you just told them.',
@@ -1161,6 +1174,7 @@ function RightPanel({ step }: { step: number }) {
           {step === 3 && <SceneIntegrations />}
           {step === 4 && <SceneFacts />}
           {step === 5 && <SceneBrand />}
+          {step === 6 && <ScenePlaybook />}
           {step === TOTAL_STEPS && <SceneLaunch />}
         </div>
       </div>
@@ -1339,6 +1353,29 @@ function SceneBrand() {
       <div className="mt-4 rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3">
         <p className="text-[11px] font-semibold uppercase tracking-[1px] text-[#5F5A6E]">Voice</p>
         <p className="mt-1 text-[12.5px] text-[#1D1A2B]">Plain, specific, no buzzwords.</p>
+      </div>
+    </SceneFrame>
+  )
+}
+
+function ScenePlaybook() {
+  const docs = ['Product', 'Strategy', 'Rivals', 'Voice', 'Content plan']
+  return (
+    <SceneFrame>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Marketing playbook</p>
+      <div className="mt-4 space-y-2">
+        {docs.map((d, i) => (
+          <div
+            key={d}
+            className="onboard-row flex items-center gap-3 rounded-[10px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-2.5"
+            style={{ animationDelay: `${120 + i * 70}ms` }}
+          >
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5B3DF5]">
+              <Check size={11} className="text-white" strokeWidth={3} />
+            </span>
+            <span className="text-[12.5px] font-semibold text-[#1D1A2B]">{d}</span>
+          </div>
+        ))}
       </div>
     </SceneFrame>
   )
