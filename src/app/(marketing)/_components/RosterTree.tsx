@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import { ALEX, avatarUrl } from './agentRoster'
+import { RoleIcon } from '@/components/ui/RoleIcon'
 import type { OrgNode } from './orgChart'
 
 function Face({ name, slug, size }: { name: string; slug?: string; size: number }) {
@@ -13,7 +14,7 @@ function Face({ name, slug, size }: { name: string; slug?: string; size: number 
 function Card({ node, size, strong }: { node: OrgNode; size: number; strong?: boolean }) {
   return (
     <div className={`warm-org-card${strong ? ' is-lead' : ''}`}>
-      <Face name={node.name} slug={node.slug} size={size} />
+      {node.faces ? <RoleIcon role="team" size={size} /> : <Face name={node.name} slug={node.slug} size={size} />}
       <strong>{node.name}</strong>
       <small>{node.role}</small>
     </div>
@@ -25,7 +26,9 @@ function Branch({ node, depth }: { node: OrgNode; depth: number }) {
   return (
     <li>
       <div className="warm-tree-person">
-        <Face name={node.name} slug={node.slug} size={depth === 0 ? 44 : 34} />
+        {node.icon && depth >= 2
+          ? <RoleIcon role={node.icon} size={34} />
+          : <Face name={node.name} slug={node.slug} size={depth === 0 ? 44 : 34} />}
         <span>
           <strong>{node.name}</strong>
           <small>{node.role}{node.team?.length ? ` · leads ${node.team.length}` : ''}</small>
@@ -49,7 +52,7 @@ export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
   const singles = all.filter(n => !n.team?.length)
   const columns = all.some(n => n.team?.length) && singles.length > 1
     ? [...all.filter(n => n.team?.length),
-       { name: 'Direct team', role: `Report straight to ${root.name}`, team: singles } as OrgNode]
+       { name: 'Direct team', role: `Report straight to ${root.name}`, team: singles, faces: true } as OrgNode]
     : all
   return (
     <section className="warm-tree" aria-label={`How the ${dept} team is organised`}>
@@ -71,7 +74,9 @@ export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
                 <div className="warm-org-members">
                   {col.team.map(m => (
                     <div className="warm-org-row" key={m.name + m.role}>
-                      <Face name={m.name} slug={m.slug} size={30} />
+                      {col.faces || !m.icon
+                        ? <Face name={m.name} slug={m.slug} size={30} />
+                        : <RoleIcon role={m.icon} size={30} />}
                       <span><strong>{m.name}</strong><small>{m.role}</small></span>
                     </div>
                   ))}

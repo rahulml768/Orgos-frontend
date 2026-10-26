@@ -16,6 +16,7 @@ import { ChevronDown } from 'lucide-react'
 import type { DepartmentEmployeeRow, DepartmentOverview } from '@/lib/api/departments.api'
 import { agentAvatar, alexAvatar, avatarFromSlug } from '@/lib/agentAvatars'
 import { roleLabel } from '@/lib/team-lead'
+import { RoleIcon } from '@/components/ui/RoleIcon'
 
 type Person = DepartmentEmployeeRow
 
@@ -73,7 +74,8 @@ function Stack({ person, byParent }: { person: Person; byParent: Map<string, Per
             className="relative flex items-center gap-2 rounded-xl border border-[#EFEAF8] bg-[#FAF8FF] px-2 py-1.5
               before:absolute before:left-[-12px] before:top-1/2 before:h-[1.5px] before:w-3 before:bg-[#CFC7E3]"
           >
-            <Face src={faceOf(k)} name={k.name} size={28} />
+            {/* Cartoon portraits stop at the leads; below them the channel or craft is the mark. */}
+            <RoleIcon role={k.role} size={28} />
             <span className="min-w-0">
               <span className="block truncate text-[12.5px] font-bold leading-tight text-[#0D0D0D]">{k.name}</span>
               <span className="block truncate text-[10.5px] leading-tight text-[#72727E]">{roleLabel(k.role)}</span>
