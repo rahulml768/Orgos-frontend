@@ -85,22 +85,26 @@ export function FeatureGrid() {
   )
 }
 
-/** Rows of app tiles drifting past, alternating direction, faded at both edges. */
+/**
+ * One row of named app tiles drifting past, faded at both edges. One row, not several:
+ * with sixteen tools, extra rows only repeat the same icons in another order.
+ */
 export function AppMarquee() {
   // One tile per distinct mark: the Google products all share Google's mark.
   const markOf = (a: (typeof INTEGRATIONS)[number]) => (a.mark as ReactElement).type
   const apps = INTEGRATIONS.filter((a, i, all) => all.findIndex((b) => markOf(b) === markOf(a)) === i)
-  const rows = [apps, [...apps.slice(6), ...apps.slice(0, 6)], [...apps.slice(11), ...apps.slice(0, 11)]]
+    .map((a) => (a.name.startsWith('Google') ? { ...a, name: 'Google' } : a))
   return (
     <div className="sx-marquee" aria-label={`Works with ${INTEGRATIONS.map((a) => a.name).join(', ')}`}>
-      {rows.map((row, r) => (
-        <div key={r} className={`sx-marquee-row${r % 2 ? ' is-rev' : ''}`} aria-hidden="true">
-          {[...row, ...row].map((a, i) => (
-            // X's mark is drawn white, for a dark tile
-            <span key={a.name + i} className={`sx-app${a.name === 'X' ? ' is-dark' : ''}`} title={a.name}>{a.mark}</span>
-          ))}
-        </div>
-      ))}
+      <div className="sx-marquee-row" aria-hidden="true">
+        {[...apps, ...apps].map((a, i) => (
+          <span key={a.name + i} className="sx-app-item">
+            {/* X's mark is drawn white, for a dark tile */}
+            <span className={`sx-app${a.name === 'X' ? ' is-dark' : ''}`}>{a.mark}</span>
+            <small>{a.name}</small>
+          </span>
+        ))}
+      </div>
     </div>
   )
 }
