@@ -9,4 +9,4 @@
  * Its own file because next.config.ts reads it too: the image optimiser only accepts
  * the exact `?v=` value listed there, so the two must never disagree.
  */
-export const AVATAR_VERSION = '5'
+export const AVATAR_VERSION = '6'
