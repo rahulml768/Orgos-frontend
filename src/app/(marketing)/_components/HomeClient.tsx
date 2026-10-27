@@ -21,10 +21,10 @@ import { ZavorikMark } from '@/components/brand/ZavorikMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
 import { PlanCard } from './PlanCard'
-import { BeforeAfter } from './BeforeAfter'
+import { AppMarquee, ChatbotCompare, FeatureGrid } from './Showcase'
 import { ReplayLoop } from './ReplayLoop'
 import { HeroTaskBox } from './HeroTaskBox'
-import { FEATURED_INTEGRATIONS, INTEGRATIONS } from './integrationsData'
+import { INTEGRATIONS } from './integrationsData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
 const beat = (i: number) => ({ '--i': i }) as CSSProperties
@@ -352,11 +352,13 @@ export function HomeClient() {
             leaves the company.
           </p>
         </div>
-        <BeforeAfter />
+        <ChatbotCompare />
         <Link className="warm-text-link zx-center-link" href={ROUTES.SIGNUP}>
           Stop coordinating. Start approving <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
       </section>
+
+      <FeatureGrid />
 
       {/* ── INSIDE A PLAN: Alex routes, the director plans ── */}
       <section className="zx-alex warm-container">
@@ -464,11 +466,7 @@ export function HomeClient() {
         <div className="zx-head zx-head-center">
           <h2>Works with the tools your company <em>already uses.</em></h2>
         </div>
-        <div className="zx-logo-grid">
-          {FEATURED_INTEGRATIONS.map((w) => (
-            <span key={w.name}>{w.mark}{w.name}</span>
-          ))}
-        </div>
+        <AppMarquee />
         <Link className="warm-text-link zx-center-link" href={`${MARKETING_ROUTES.product}#integrations`}>
           View all {INTEGRATIONS.length} integrations <ArrowUpRight size={17} aria-hidden="true" />
         </Link>

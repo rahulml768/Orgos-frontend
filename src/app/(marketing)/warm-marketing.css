@@ -1,7 +1,7 @@
 /* Public website only. Keep the workspace's theme independent. */
 .orgos-site {
   --font-display: var(--font-tight);
-  --mk-paper: #fdf3ec;
+  --mk-paper: #fcfaf7;
   --mk-surface: #ffffff;
   --mk-soft: #f1edff;
   --mk-line: #e7e2ef;
@@ -17,7 +17,7 @@
   color: var(--mk-ink);
   color-scheme: light;
 }
-html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
+html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site ::selection { background: #e4ddff; color: #1d1a2b; }
 .orgos-site :focus-visible { outline: 2px solid var(--mk-accent); outline-offset: 5px; }
 .orgos-site a { text-decoration: none; }
@@ -36,7 +36,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fdf3ec; }
 .orgos-site .warm-logo strong { font-family: var(--font-display), sans-serif; font-size: 21px; font-weight: 600; letter-spacing: -.5px; color: var(--mk-ink); }
 .orgos-site .warm-logo-text { display: flex; flex-direction: column; line-height: 1; }
 .orgos-site .warm-logo-text small { margin-top: 5px; font-size: 10px; font-weight: 500; letter-spacing: .3px; color: var(--mk-muted); white-space: nowrap; }
-.orgos-site .warm-nav { position: sticky; top: 0; z-index: 50; background: rgb(251 248 244 / 92%); backdrop-filter: blur(16px); border-bottom: 1px solid var(--mk-line); }
+.orgos-site .warm-nav { position: sticky; top: 0; z-index: 50; background: rgb(252 250 247 / 92%); backdrop-filter: blur(16px); border-bottom: 1px solid var(--mk-line); }
 .orgos-site .warm-nav-inner { max-width: 1320px; margin-inline: auto; height: 80px; padding: 0 48px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
 .orgos-site .warm-nav-links, .orgos-site .warm-nav-actions { display: flex; align-items: center; gap: 28px; }
 .orgos-site .warm-nav-links a, .orgos-site .warm-nav-actions > a:not(.warm-button) { font-size: 12px; font-weight: 500; color: var(--mk-muted); padding-block: 12px; }

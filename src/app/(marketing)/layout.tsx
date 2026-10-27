@@ -4,6 +4,7 @@ import { SiteNav } from './_components/SiteNav'
 import { SiteFooter } from './_components/SiteFooter'
 import './marketing.css'
 import './warm-marketing.css'
+import './showcase.css'
 
 // Fonts come from the root layout (DM Sans + Outfit, on <html>), so the marketing site and
 // the app are the same typeface - loading a second family here would ship two fonts for
