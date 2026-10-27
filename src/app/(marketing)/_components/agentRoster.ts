@@ -225,6 +225,45 @@ export const ROSTER: Agent[] = [
   },
 ]
 
+/**
+ * The marketing leads - the director and the four people who each own a channel family
+ * (see orgChart.ts). The team page's grid shows these; everyone under them is in the tree.
+ */
+export const MARKETING_LEADS: Agent[] = [
+  ROSTER.find((a) => a.slug === 'taylor')!,
+  {
+    slug: 'sasha', name: 'Sasha', role: 'Social Lead',
+    accent: '#E8C9D8',
+    owns: 'Runs every social channel, with a specialist on each one.',
+    does: [
+      'Plans what goes out on LinkedIn, X, Instagram, Reddit and Facebook',
+      'Fits each post to how its channel actually reads',
+      'Keeps the channels saying one thing in one voice',
+    ],
+  },
+  {
+    slug: 'sienna', name: 'Sienna', role: 'SEO Lead',
+    accent: '#C9E8D4',
+    owns: 'Owns how the business is found - in search and in AI answers.',
+    does: [
+      'Fixes the technical problems that keep pages from ranking',
+      'Picks the keywords worth winning and the pages that win them',
+      'Gets the business cited when people ask AI search',
+    ],
+  },
+  {
+    slug: 'cora', name: 'Cora', role: 'Content Lead',
+    accent: '#E8DCC9',
+    owns: 'Owns everything the business publishes, from blog posts to landing copy.',
+    does: [
+      'Briefs the writers and designers on each piece',
+      'Checks every draft against the brand voice before it ships',
+      'Keeps long-form, copy and creative pulling the same way',
+    ],
+  },
+  { ...ROSTER.find((a) => a.slug === 'parker')!, role: 'Paid and Campaigns Lead' },
+]
+
 export const SALES_ROSTER: Agent[] = [
   {
     slug: 'sales-dana', name: 'Dana', role: 'Sales Director', dept: 'Sales', lead: true,

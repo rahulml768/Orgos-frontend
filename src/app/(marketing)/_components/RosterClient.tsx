@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight, Search, X } from 'lucide-react'
-import { ALEX, ALL_ROSTERS, avatarUrl, type Agent } from './agentRoster'
+import { ALEX, ALL_ROSTERS, MARKETING_LEADS, avatarUrl, type Agent } from './agentRoster'
 import { MARKETING_ROUTES } from '@/lib/site'
 import { orgFor } from './orgChart'
 import { RosterTree } from './RosterTree'
@@ -24,7 +24,15 @@ export function RosterClient({
   const dialog = useRef<HTMLDialogElement>(null)
   const active =
     ALL_ROSTERS.find((team) => team.dept === dept) ?? ALL_ROSTERS[0]
-  const agents = active.agents.filter((agent) =>
+  // Marketing's grid is its leads; the people under them are in the tree above it. A search
+  // still reaches everyone, leads included.
+  const pool =
+    active.dept === 'Marketing'
+      ? query.trim()
+        ? [...MARKETING_LEADS, ...active.agents.filter((a) => !MARKETING_LEADS.some((l) => l.slug === a.slug))]
+        : MARKETING_LEADS
+      : active.agents
+  const agents = pool.filter((agent) =>
     `${agent.name} ${agent.role}`
       .toLowerCase()
       .includes(query.trim().toLowerCase())
@@ -110,7 +118,9 @@ export function RosterClient({
       <p className="warm-roster-status" role="status">
         {!active.live
           ? 'Coming soon · Preview the planned team'
-          : `${agents.length} ${agents.length === 1 ? 'specialist' : 'specialists'} · Explore a profile to learn more`}
+          : active.dept === 'Marketing' && !query.trim()
+            ? `${agents.length} leads · Explore a profile to learn more`
+            : `${agents.length} ${agents.length === 1 ? 'specialist' : 'specialists'} · Explore a profile to learn more`}
       </p>
       {active.live && !query.trim() && (() => {
         const root = orgFor(active.dept, active.agents)
