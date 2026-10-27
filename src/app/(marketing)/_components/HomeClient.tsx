@@ -285,16 +285,16 @@ export function HomeClient() {
       {/* ── HERO: one line of category, one promise, one visual ── */}
       <section className="zx-hero warm-container">
         <div className="zx-hero-copy">
-          <span className="warm-eyebrow">YOUR WHOLE ORGANIZATION, IN ONE CONVERSATION</span>
+          <span className="warm-eyebrow">FOR FOUNDERS, SMALL AGENCIES AND TEAMS OF 5–50</span>
           <h1>
             You set the direction.
             <br />
             <em>Your organization delivers.</em>
           </h1>
           <p>
-            <strong>Stop coordinating the work.</strong> AI employees plan, produce and report
-            back - organized into departments, coordinated by Alex, with your sign-off on
-            anything that matters.
+            <strong>Built for founders who still run marketing, sales and reporting themselves.</strong>{' '}
+            AI employees plan, produce and report back - coordinated by Alex, with your sign-off
+            on anything that matters.
           </p>
           <HeroTaskBox />
           <Link className="warm-text-link zx-hero-demo" href={MARKETING_ROUTES.demo}>
@@ -504,10 +504,11 @@ export function HomeClient() {
       <section className="zx-split zx-split-rev warm-container">
         <div>
           <span className="warm-eyebrow">HUMAN APPROVALS</span>
-          <h2>Nothing ships <em>without your sign-off.</em></h2>
+          <h2>You set the rules. <em>Zavorik works within them.</em></h2>
           <p>
-            You decide where the line is. Anything a customer would see - a campaign, an email,
-            a post, a spend - stops and waits for you, in the app, in Slack or on WhatsApp.
+            Campaigns, emails and spend wait for you, in the app, in Slack or on WhatsApp. A
+            social post waits the first time on each channel; after that, only copy that passes
+            review goes out on its own.
           </p>
           <p className="zx-promise-note">
             <strong>Even the promises you make.</strong>{' '}Write &ldquo;I&apos;ll send it by

@@ -55,7 +55,7 @@ export const ALEX = {
     },
     {
       title: 'Works while you sleep',
-      body: 'A daily review that acts on what is safe and tells you after, and flags what is not. Nothing that spends money or goes public happens without you.',
+      body: 'A daily review that acts on what is safe and tells you after, and flags what is not. Nothing that spends money or emails a customer happens without you.',
     },
     {
       title: 'Says when it does not know',

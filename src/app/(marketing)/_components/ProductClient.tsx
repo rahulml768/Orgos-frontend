@@ -6,6 +6,7 @@ import { MARKETING_ROUTES } from '@/lib/site'
 import { GmailMark, SlackMark, WhatsAppMark } from '@/components/brand/logos'
 import { ALEX, ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { INTEGRATIONS } from './integrationsData'
+import { teamSize } from './orgChart'
 
 /*
  * The homepage makes the claims; this page shows the mechanics. Nothing here repeats a
@@ -156,7 +157,7 @@ export function ProductClient() {
                     <Image src={avatarUrl(director.slug)} alt="" width={44} height={44} className="zx-tree-dir" />
                     <strong>{d.dept}</strong>
                     <span>{director.name}, director{d.live ? '' : ' · soon'}</span>
-                    <span>{d.agents.length} specialists</span>
+                    <span>{teamSize(d)} specialists</span>
                     <div className="zx-tree-faces">
                       {d.agents.filter((a) => a !== director).slice(0, 3).map((a) => (
                         <Image key={a.slug} src={avatarUrl(a.slug)} alt="" width={30} height={30} />

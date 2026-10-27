@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowUpRight } from 'lucide-react'
 import { MARKETING_ROUTES } from '@/lib/site'
 import { ALL_ROSTERS, PLANNED_DEPTS, avatarUrl } from './agentRoster'
+import { teamSize } from './orgChart'
 
 // Copy per department. Which ones are live is NOT decided here - it comes from
 // ALL_ROSTERS, so this page can never disagree with the roster or the homepage.
@@ -40,7 +41,7 @@ export function DepartmentsClient() {
         {ALL_ROSTERS.map((dept) => (
           <article className={`warm-dept${dept.live ? '' : ' is-soon'}`} key={dept.dept}>
             <span className="warm-eyebrow">
-              {dept.live ? 'AVAILABLE NOW' : 'COMING SOON'} · {dept.agents.length} SPECIALISTS
+              {dept.live ? 'AVAILABLE NOW' : 'COMING SOON'} · {teamSize(dept)} SPECIALISTS
             </span>
             <h2>{dept.dept}</h2>
             <p>{DEPT_COPY[dept.dept]?.description}</p>

@@ -16,7 +16,7 @@ export const FAQS = [
   },
   {
     q: 'What does it do without asking me?',
-    a: 'It reviews the company each morning, acts on what is safe, and drafts what is not. Anything with real consequences - sending a campaign, publishing, spending, anything a customer would see - stops and waits for you.',
+    a: 'It reviews the company each morning, acts on what is safe, and drafts what is not. Sending a campaign or an email, spending, and the first post on each social channel stop and wait for you. After that, social posts go out on their own only if they pass review.',
   },
   {
     q: 'Can it invent numbers?',

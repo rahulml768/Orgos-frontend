@@ -50,6 +50,17 @@ function flat(dept: 'Sales' | 'HR & People', agents: { slug: string; name: strin
   }
 }
 
+/**
+ * How many specialists a department has: everyone under its director, at every level.
+ * The one count the site shows - the departments, product and team pages each counted
+ * a different list before, so Marketing read as 15 on one page and 25 on another.
+ */
+export function teamSize(r: { dept: string; agents: { slug: string; name: string; role: string; lead?: boolean }[] }): number {
+  const under = (n: OrgNode): number => (n.team ?? []).reduce((sum, m) => sum + 1 + under(m), 0)
+  const root = orgFor(r.dept, r.agents)
+  return root ? under(root) : r.agents.length
+}
+
 export function orgFor(dept: string, agents: { slug: string; name: string; role: string; lead?: boolean }[]): OrgNode | null {
   if (dept === 'Marketing') return MARKETING
   if (dept === 'Sales' || dept === 'HR & People') return flat(dept, agents)

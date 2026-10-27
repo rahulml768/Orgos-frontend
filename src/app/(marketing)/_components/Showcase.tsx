@@ -54,8 +54,8 @@ const FEATURES = [
     ),
   },
   {
-    title: 'Nothing leaves without you',
-    body: 'Anything that spends money or goes public waits for your approval, in the app, in Slack or on WhatsApp.',
+    title: 'You set the rules',
+    body: 'Campaigns, emails and spend wait for your approval. Social posts wait the first time on each channel.',
     art: (
       <div className="sx-approve" aria-hidden="true">
         <div className="sx-approve-card">

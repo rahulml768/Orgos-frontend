@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { ALEX, ALL_ROSTERS, MARKETING_LEADS, avatarUrl, type Agent } from './agentRoster'
 import { MARKETING_ROUTES } from '@/lib/site'
-import { orgFor } from './orgChart'
+import { orgFor, teamSize } from './orgChart'
 import { RosterTree } from './RosterTree'
 
 export function RosterClient({
@@ -119,7 +119,7 @@ export function RosterClient({
         {!active.live
           ? 'Coming soon · Preview the planned team'
           : active.dept === 'Marketing' && !query.trim()
-            ? `${agents.length} leads · Explore a profile to learn more`
+            ? `${agents.length} leads · ${teamSize(active)} specialists in all`
             : `${agents.length} ${agents.length === 1 ? 'specialist' : 'specialists'} · Explore a profile to learn more`}
       </p>
       {active.live && !query.trim() && (() => {
