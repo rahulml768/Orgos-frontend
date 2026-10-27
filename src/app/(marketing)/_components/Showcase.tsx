@@ -135,8 +135,8 @@ function ChatbotMarks() {
 const POSTS = [['Mon', 'Teaser: something new is coming'], ['Tue', 'Behind the build'], ['Wed', 'Launch day announcement'], ['Thu', 'Customer story']]
 
 /**
- * Both mockups fade gently on a 12s loop. The chatbot side: one copied answer appears
- * in an otherwise empty sheet. The Zavorik side: the team's tasks finish one by one, the
+ * Both mockups loop on a 9s cycle. The chatbot side: a cursor ferries one copied answer
+ * into an empty sheet, by hand. The Zavorik side: the team's tasks finish one by one, the
  * plan fills itself in, and the one thing that goes out waits for approval.
  */
 export function ChatbotCompare() {
@@ -170,6 +170,7 @@ export function ChatbotCompare() {
             <ol><li>A teaser for the week before</li><li>A behind-the-scenes story</li><li>A launch-day announcement</li></ol>
             <span className="sx-copy"><Copy size={11} /> Copy</span>
           </div>
+          <svg className="sx-cursor is-chat" viewBox="0 0 16 16" width="18" height="18"><path d="M2 1l11 6-5 1.4L5.6 14z" fill="#1d1a2b" stroke="#fff" strokeWidth="1" /></svg>
         </div>
         <ul>{CHATBOT.map((t) => <li key={t}><X size={13} className="sx-x" /> {t}</li>)}</ul>
       </div>
@@ -204,6 +205,7 @@ export function ChatbotCompare() {
                     <span key={day} className="sx-fill" style={{ '--i': i } as React.CSSProperties}><span>{day}</span><span>{post}</span></span>
                   ))}
                 </div>
+                <span className="sx-tag"><Image src={avatarUrl('taylor')} alt="" width={14} height={14} /> Taylor</span>
               </div>
             </div>
             <div className="sx-toast">
