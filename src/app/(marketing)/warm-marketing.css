@@ -1319,6 +1319,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site .warm-org-stem { width: 1.5px; height: 22px; background: #cfc7e3; }
 .orgos-site .warm-org-cols { display: flex; justify-content: center; }
 .orgos-site .warm-org-col { position: relative; flex: 1 1 0; min-width: 190px; max-width: 240px; padding: 22px 8px 0; display: flex; flex-direction: column; align-items: center; }
+.orgos-site .warm-org-count { margin-top: 10px; padding: 3px 10px; border-radius: 99px; background: #f3effc; color: #6b5fa0; font-size: 12px; font-weight: 500; }
 /* The bar across the top of the row, and the drop from the bar to each column. */
 .orgos-site .warm-org-col::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1.5px; background: #cfc7e3; }
 .orgos-site .warm-org-col:first-child::before { left: 50%; }
@@ -1330,12 +1331,6 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site .warm-org-card strong { font-size: 14px; margin-top: 4px; }
 .orgos-site .warm-org-card small { color: #72727e; font-size: 11.5px; line-height: 1.3; }
 .orgos-site .warm-org-top .warm-org-card { width: 190px; }
-.orgos-site .warm-org-members { position: relative; display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 12px; padding-left: 22px; }
-.orgos-site .warm-org-members::before { content: ""; position: absolute; left: 10px; top: -12px; bottom: 22px; width: 1.5px; background: #cfc7e3; }
-.orgos-site .warm-org-row { position: relative; display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 12px; background: #faf8ff; border: 1px solid #efeaf8; }
-.orgos-site .warm-org-row::before { content: ""; position: absolute; left: -12px; top: 50%; width: 12px; height: 1.5px; background: #cfc7e3; }
-.orgos-site .warm-org-row strong { display: block; font-size: 13px; line-height: 1.2; }
-.orgos-site .warm-org-row small { display: block; color: #72727e; font-size: 11px; line-height: 1.25; }
 
 .orgos-site .warm-tree-list ul { margin-left: 20px; padding-left: 18px; border-left: 1.5px solid #e7e2ef; }
 .orgos-site .warm-tree-person { display: flex; align-items: center; gap: 12px; padding: 7px 0; }

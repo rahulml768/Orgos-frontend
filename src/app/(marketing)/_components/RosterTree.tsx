@@ -1,6 +1,5 @@
 import Image from 'next/image'
 import { ALEX, avatarUrl } from './agentRoster'
-import { RoleIcon } from '@/components/ui/RoleIcon'
 import type { OrgNode } from './orgChart'
 
 function Face({ name, slug, size }: { name: string; slug?: string; size: number }) {
@@ -14,46 +13,43 @@ function Face({ name, slug, size }: { name: string; slug?: string; size: number 
 function Card({ node, size, strong }: { node: OrgNode; size: number; strong?: boolean }) {
   return (
     <div className={`warm-org-card${strong ? ' is-lead' : ''}`}>
-      {node.faces ? <RoleIcon role="team" size={size} /> : <Face name={node.name} slug={node.slug} size={size} />}
+      <Face name={node.name} slug={node.slug} size={size} />
       <strong>{node.name}</strong>
       <small>{node.role}</small>
     </div>
   )
 }
 
-/** Phone layout: the same tree as an indented list, since four levels will not fit across. */
+/** Phone layout: the same tree as an indented list, stopping at the leads like the chart. */
 function Branch({ node, depth }: { node: OrgNode; depth: number }) {
+  const team = depth === 0 ? node.team : undefined
   return (
     <li>
       <div className="warm-tree-person">
-        {node.icon && depth >= 2
-          ? <RoleIcon role={node.icon} size={34} />
-          : <Face name={node.name} slug={node.slug} size={depth === 0 ? 44 : 34} />}
+        <Face name={node.name} slug={node.slug} size={depth === 0 ? 44 : 34} />
         <span>
           <strong>{node.name}</strong>
-          <small>{node.role}{node.team?.length ? ` · leads ${node.team.length}` : ''}</small>
+          <small>{node.role}{depth > 0 && node.team?.length ? ` · ${node.team.length} specialists` : ''}</small>
         </span>
       </div>
-      {node.team && node.team.length > 0 && (
-        <ul>{node.team.map(n => <Branch key={n.name + n.role} node={n} depth={depth + 1} />)}</ul>
+      {team && team.length > 0 && (
+        <ul>{team.map(n => <Branch key={n.name + n.role} node={n} depth={depth + 1} />)}</ul>
       )}
     </li>
   )
 }
 
 /**
- * Alex on top, the director under Alex, the leads side by side beneath the director, and each
- * lead's people stacked under the lead. Wide screens draw it as a chart; phones get a list.
+ * Alex on top, the director under Alex, and the leads side by side beneath the director.
+ * The specialists under each lead are only counted here - listing all of them made the page
+ * a wall of names; the full roster comes with installation. Teams without leads show their
+ * people instead. Wide screens draw it as a chart; phones get a list.
  */
 export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
   const all = root.team ?? []
-  // Where there are team leads, the people who report straight to the director share one
-  // column instead of each taking a full-width slot, which pushed the chart off the page.
-  const singles = all.filter(n => !n.team?.length)
-  const columns = all.some(n => n.team?.length) && singles.length > 1
-    ? [...all.filter(n => n.team?.length),
-       { name: 'Direct team', role: `Report straight to ${root.name}`, team: singles, faces: true } as OrgNode]
-    : all
+  const leads = all.filter(n => n.team?.length)
+  const columns = leads.length ? leads : all
+  const shown = { ...root, team: columns }
   return (
     <section className="warm-tree" aria-label={`How the ${dept} team is organised`}>
       <h2>How the {dept} team is organised</h2>
@@ -70,18 +66,7 @@ export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
           {columns.map(col => (
             <div className="warm-org-col" key={col.name + col.role}>
               <Card node={col} size={52} strong={!!col.team?.length} />
-              {col.team && col.team.length > 0 && (
-                <div className="warm-org-members">
-                  {col.team.map(m => (
-                    <div className="warm-org-row" key={m.name + m.role}>
-                      {col.faces || !m.icon
-                        ? <Face name={m.name} slug={m.slug} size={30} />
-                        : <RoleIcon role={m.icon} size={30} />}
-                      <span><strong>{m.name}</strong><small>{m.role}</small></span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {!!col.team?.length && <span className="warm-org-count">{col.team.length} specialists</span>}
             </div>
           ))}
         </div>
@@ -93,7 +78,7 @@ export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
             <Face name="Alex" slug={ALEX.slug} size={48} />
             <span><strong>Alex</strong><small>Chief of Staff · the only one you brief</small></span>
           </div>
-          <ul><Branch node={root} depth={0} /></ul>
+          <ul><Branch node={shown} depth={0} /></ul>
         </li>
       </ul>
     </section>
