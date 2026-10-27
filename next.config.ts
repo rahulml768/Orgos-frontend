@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { AVATAR_VERSION } from './src/lib/avatarVersion'
 
 const nextConfig: NextConfig = {
   async redirects() {
@@ -24,7 +25,7 @@ const nextConfig: NextConfig = {
     // docs recommend — leaving it open would let anyone use the optimiser on arbitrary
     // query strings.
     localPatterns: [
-      { pathname: '/agents/**', search: '?v=4' },
+      { pathname: '/agents/**', search: `?v=${AVATAR_VERSION}` },
       { pathname: '/**', search: '' },
     ],
     remotePatterns: [

@@ -6,15 +6,7 @@
  * to lose someone in the first week.
  */
 
-/**
- * Bump when portraits are re-rendered.
- *
- * The files keep their names, so browsers - and Vercel's immutable asset cache - will
- * happily serve the old picture forever. Anyone who already visited would keep seeing
- * the version we replaced, which is how a fixed image stays broken for the people who
- * saw it broken first.
- */
-const AVATAR_VERSION = '5'
+import { AVATAR_VERSION } from '@/lib/avatarVersion'
 
 export function avatarUrl(slug: string): string {
   return `/agents/${slug}.webp?v=${AVATAR_VERSION}`
