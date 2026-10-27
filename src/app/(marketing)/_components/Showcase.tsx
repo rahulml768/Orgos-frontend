@@ -112,19 +112,69 @@ export function AppMarquee() {
 const CHATBOT = ['You copy every answer into another tool', 'Forgets your business between chats', 'One task at a time, and you run it']
 const ZAVORIK = ['The work gets done where it belongs', 'Remembers your customers, voice and results', 'A whole team in parallel, you just approve']
 
+/** Generic stand-ins for "the chatbots": a sparkle, a starburst and a knot, not anyone's actual logo. */
+function ChatbotMarks() {
+  return (
+    <span className="sx-bots" aria-hidden="true">
+      <span className="sx-bot">
+        <svg viewBox="0 0 24 24" width="24" height="24">
+          <defs><linearGradient id="sxSpark" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#4f8df7" /><stop offset=".55" stopColor="#9b72f2" /><stop offset="1" stopColor="#f06f8f" /></linearGradient></defs>
+          <path d="M12 2c.6 5.2 4.8 9.4 10 10-5.2.6-9.4 4.8-10 10-.6-5.2-4.8-9.4-10-10 5.2-.6 9.4-4.8 10-10Z" fill="url(#sxSpark)" />
+        </svg>
+      </span>
+      <span className="sx-bot is-burst">
+        <svg viewBox="0 0 24 24" width="24" height="24" stroke="#fff" strokeWidth="2.4" strokeLinecap="round">
+          {Array.from({ length: 6 }, (_, i) => <line key={i} x1="12" y1="3.5" x2="12" y2="20.5" transform={`rotate(${i * 30} 12 12)`} />)}
+        </svg>
+      </span>
+      <span className="sx-bot">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#1d1a2b" strokeWidth="1.7">
+          {Array.from({ length: 3 }, (_, i) => <ellipse key={i} cx="12" cy="12" rx="9" ry="4.2" transform={`rotate(${i * 60} 12 12)`} />)}
+        </svg>
+      </span>
+    </span>
+  )
+}
+
+const POSTS = [['Mon', 'Teaser: something new is coming'], ['Tue', 'Behind the build'], ['Wed', 'Launch day announcement'], ['Thu', 'Customer story']]
+
+/**
+ * Both mockups loop on a 9s cycle. The chatbot side: a cursor ferries one copied answer
+ * into an empty sheet, by hand. The Zavorik side: the team's tasks finish one by one, the
+ * plan fills itself in, and the one thing that goes out waits for approval.
+ */
 export function ChatbotCompare() {
   return (
     <div className="sx-compare">
       <div className="sx-compare-col">
-        <div className="sx-compare-head"><span className="sx-compare-icon"><MessageSquare size={20} /></span><strong>Working with chatbots</strong></div>
+        <div className="sx-compare-head"><ChatbotMarks /><strong>Working with chatbots</strong></div>
         <div className="sx-compare-art" aria-hidden="true">
-          <div className="sx-win sx-win-back"><div className="sx-win-bar"><i /><i /><i /></div><span /><span /><span /><span /></div>
+          <div className="sx-win sx-win-li">
+            <div className="sx-win-bar"><i /><i /><i /></div>
+            <div className="sx-li-top"><LinkedInMark size={14} /><span>Search</span></div>
+            <div className="sx-li-banner" />
+            <span className="sx-li-logo">N</span>
+            <b>Northstar</b>
+            <span className="sx-line" /><span className="sx-line is-short" />
+          </div>
+          <div className="sx-win sx-win-sheet">
+            <div className="sx-win-bar"><i /><i /><i /></div>
+            <div className="sx-sheet-title"><span className="sx-sheet-ico" /> Launch calendar</div>
+            <div className="sx-grid">
+              {['Day', 'Post', 'Status'].map((h) => <b key={h}>{h}</b>)}
+              <span /><span className="sx-paste">Teaser post</span><span />
+              {Array.from({ length: 6 }, (_, i) => <span key={i} />)}
+            </div>
+          </div>
           <div className="sx-win sx-win-chat">
             <div className="sx-win-bar"><i /><i /><i /></div>
+            <small className="sx-chat-name">Chatbot</small>
             <p className="me">Write a launch post for LinkedIn</p>
-            <p>Here are three ideas you could adapt for your launch…</p>
+            <p>Here are three ideas:</p>
+            <ol><li>A teaser for the week before</li><li>A behind-the-scenes story</li><li>A launch-day announcement</li></ol>
             <span className="sx-copy"><Copy size={11} /> Copy</span>
           </div>
+          <svg className="sx-cursor is-chat" viewBox="0 0 16 16" width="18" height="18"><path d="M2 1l11 6-5 1.4L5.6 14z" fill="#1d1a2b" stroke="#fff" strokeWidth="1" /></svg>
         </div>
         <ul>{CHATBOT.map((t) => <li key={t}><X size={13} className="sx-x" /> {t}</li>)}</ul>
       </div>
@@ -133,18 +183,40 @@ export function ChatbotCompare() {
         <div className="sx-compare-art" aria-hidden="true">
           <div className="sx-win sx-win-us">
             <div className="sx-win-bar"><i /><i /><i /></div>
-            <p className="me">Launch our new product next week</p>
-            {[
-              ['taylor', 'Marketing', 'Launch plan and 12 posts', 'Done'],
-              ['blake', 'Content', 'Launch blog post', 'Done'],
-              ['sales-casey', 'Sales', 'Email to 250 prospects', 'Needs you'],
-            ].map(([slug, team, task, state]) => (
-              <div key={slug} className="sx-win-row">
-                <Image src={avatarUrl(slug)} alt="" width={22} height={22} />
-                <div><b>{team}</b><span>{task}</span></div>
-                <em className={state === 'Done' ? 'is-done' : ''}>{state}</em>
+            <div className="sx-us-split">
+              <div className="sx-us-chat">
+                <p className="me">Launch our new product next week</p>
+                {[
+                  ['taylor', 'Marketing', 'Plan and 12 posts', 'Done'],
+                  ['blake', 'Content', 'Launch blog post', 'Done'],
+                  ['sales-casey', 'Sales', 'Email 250 prospects', 'Needs you'],
+                ].map(([slug, team, task, state], i) => (
+                  <div key={slug} className="sx-win-row" style={{ '--i': i } as React.CSSProperties}>
+                    <Image src={avatarUrl(slug)} alt="" width={22} height={22} />
+                    <div><b>{team}</b><span>{task}</span></div>
+                    <em className="sx-state">
+                      <i className="is-work">Working</i>
+                      <i className={state === 'Done' ? 'is-done' : 'is-ask'}>{state}</i>
+                    </em>
+                  </div>
+                ))}
               </div>
-            ))}
+              <div className="sx-us-doc">
+                <div className="sx-sheet-title"><span className="sx-sheet-ico" /> Launch calendar</div>
+                <div className="sx-grid is-us">
+                  {['Day', 'Post'].map((h) => <b key={h}>{h}</b>)}
+                  {POSTS.map(([day, post], i) => (
+                    <span key={day} className="sx-fill" style={{ '--i': i } as React.CSSProperties}><span>{day}</span><span>{post}</span></span>
+                  ))}
+                </div>
+                <span className="sx-tag"><Image src={avatarUrl('taylor')} alt="" width={14} height={14} /> Taylor</span>
+              </div>
+            </div>
+            <div className="sx-toast">
+              <Image src={avatarUrl('sales-casey')} alt="" width={20} height={20} />
+              <span>Casey wants to send the launch email</span>
+              <b>Approve</b>
+            </div>
           </div>
         </div>
         <ul>{ZAVORIK.map((t) => <li key={t}><Check size={13} className="sx-ok" /> {t}</li>)}</ul>
