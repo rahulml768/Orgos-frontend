@@ -508,7 +508,7 @@ export function HomeClient() {
           <p>
             Campaigns, emails and spend wait for you, in the app, in Slack or on WhatsApp. A
             social post waits the first time on each channel; after that, only copy that passes
-            review goes out on its own.
+            review goes out on its own, unless you switch that off.
           </p>
           <p className="zx-promise-note">
             <strong>Even the promises you make.</strong>{' '}Write &ldquo;I&apos;ll send it by

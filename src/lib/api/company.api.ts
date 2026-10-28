@@ -47,6 +47,8 @@ export interface CompanyGuardrails {
   ats_strict?: boolean
   /** ATS: when not strict, % of must-haves needed to pass (e.g. 80). */
   ats_minimum_must_match?: number | null
+  /** May Marketing post organic social copy that passed review without asking? Backend default: on. */
+  auto_publish_organic?: boolean
 }
 
 export const companyApi = {

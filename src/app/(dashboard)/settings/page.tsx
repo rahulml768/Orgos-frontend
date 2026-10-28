@@ -15,6 +15,7 @@ import { Settings, Loader2, Check } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
 import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
+import { AutoPostCard } from '@/components/features/alex/AutoPostCard'
 import { TimezoneField } from '@/components/features/company/TimezoneField'
 import { AccountSettings } from '@/components/features/settings/AccountSettings'
 
@@ -212,11 +213,12 @@ function SettingsPageInner() {
 
             {tab === 'alex' && (
               <div className="space-y-6">
-                {/* These two save themselves, so they sit above the timezone rather than
+                {/* These save themselves, so they sit above the timezone rather than
                     inside the form's save button - linking a phone must never wait on a
                     company field somebody has half-edited on another tab. */}
                 <ReachAlexCard />
                 <PlaybooksCard />
+                <AutoPostCard />
                 <TimezoneField
                   value={values.timezone}
                   onChange={zone => onChange('timezone', zone)}
