@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import axios from 'axios'
 import { startConnect } from '@/lib/integrations/connect'
-import { hasFirstTask } from '@/lib/firstTask'
+import { hasFirstTask, peekFirstWebsite, clearFirstWebsite } from '@/lib/firstTask'
 import { onboardingApi } from '@/lib/api/onboarding.api'
 import { authApi } from '@/lib/api/auth.api'
 import {
@@ -225,6 +225,15 @@ export default function OnboardingPage() {
   // anonymous line at the bottom that doesn't say WHICH field is missing.
   const [fieldErrors, setFieldErrors] = useState<ProfileFieldErrors>({})
   const [deptError, setDeptError] = useState('')
+
+  // The site they typed on the homepage is the first answer on the form. Only filled when the
+  // field is still empty, so a founder who comes back to edit it is never overwritten.
+  useEffect(() => {
+    const saved = peekFirstWebsite()
+    if (!saved) return
+    setProfile(p => (p.website.trim() ? p : { ...p, website: saved }))
+    clearFirstWebsite()
+  }, [])
 
   // Invited team members skip company setup - only founders go through onboarding.
   useEffect(() => {

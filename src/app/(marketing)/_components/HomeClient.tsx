@@ -23,7 +23,7 @@ import { FAQS } from './faqData'
 import { PlanCard } from './PlanCard'
 import { AppMarquee, ChatbotCompare, FeatureGrid } from './Showcase'
 import { ReplayLoop } from './ReplayLoop'
-import { HeroTaskBox } from './HeroTaskBox'
+import { HeroWebsiteBox } from './HeroWebsiteBox'
 import { INTEGRATIONS } from './integrationsData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
@@ -285,18 +285,17 @@ export function HomeClient() {
       {/* ── HERO: one line of category, one promise, one visual ── */}
       <section className="zx-hero warm-container">
         <div className="zx-hero-copy">
-          <span className="warm-eyebrow">FOR FOUNDERS, SMALL AGENCIES AND TEAMS OF 5–50</span>
+          <span className="warm-eyebrow">FOR FOUNDERS WHO STILL DO IT ALL THEMSELVES</span>
           <h1>
-            You set the direction.
+            Add your website.
             <br />
-            <em>Your organization delivers.</em>
+            <em>Your whole growth team gets to work.</em>
           </h1>
           <p>
-            <strong>Built for founders who still run marketing, sales and reporting themselves.</strong>{' '}
-            AI employees plan, produce and report back - coordinated by Alex, with your sign-off
-            on anything that matters.
+            Marketing, sales and hiring, planned and run by AI employees and coordinated by Alex.
+            You approve everything that goes out.
           </p>
-          <HeroTaskBox />
+          <HeroWebsiteBox />
           <Link className="warm-text-link zx-hero-demo" href={MARKETING_ROUTES.demo}>
             See it in action <ArrowRight size={17} aria-hidden="true" />
           </Link>
