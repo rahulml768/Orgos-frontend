@@ -12,6 +12,8 @@ import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { AuthDeptCards, AuthShell } from '@/components/auth/AuthShell'
+import { GoogleButton } from '@/components/auth/GoogleButton'
+import { peekFirstWebsite } from '@/lib/firstTask'
 import { reportSignupConversion } from '@/lib/analytics/conversions'
 
 function apiErrorMessage(err: unknown, fallback: string): string {
@@ -46,6 +48,11 @@ export default function SignupPage() {
 
   // Wake the (possibly cold) backend while the user fills the form.
   useEffect(() => { warmBackend() }, [])
+  // Someone who typed their website on the homepage is told what this step is for.
+  const [site, setSite] = useState('')
+  useEffect(() => {
+    try { setSite(new URL(peekFirstWebsite()).hostname.replace(/^www\./, '')) } catch { setSite('') }
+  }, [])
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -93,7 +100,13 @@ export default function SignupPage() {
       <h1>
         Create your <em>account</em>
       </h1>
-      <p className="zv-sub">Start building your team today - free during early access.</p>
+      <p className="zv-sub">
+        {site
+          ? <>One step left. Create your account and your team starts on <strong>{site}</strong>.</>
+          : 'Start building your team today - free during early access.'}
+      </p>
+
+      <GoogleButton label="Sign up with Google" next={null} />
 
       <form onSubmit={handleSignup} className="zv-form">
         <div className="zv-row">

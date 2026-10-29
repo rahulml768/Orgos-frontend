@@ -285,7 +285,7 @@ export function HomeClient() {
       {/* ── HERO: one line of category, one promise, one visual ── */}
       <section className="zx-hero warm-container">
         <div className="zx-hero-copy">
-          <span className="warm-eyebrow">FOR FOUNDERS WHO STILL DO IT ALL THEMSELVES</span>
+          <span className="warm-eyebrow">FOR FOUNDERS, SMALL TEAMS AND AGENCIES</span>
           <h1>
             Add your website.
             <br />

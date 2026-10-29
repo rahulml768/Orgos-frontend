@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
 // Auth entry points that must stay reachable without a session.
-const PUBLIC_PREFIXES = ['/login', '/signup']
+const PUBLIC_PREFIXES = ['/login', '/signup', '/sso-callback']
 
 // Public marketing site (root domain). These render for everyone; the home
 // route additionally redirects logged-in visitors to their dashboard.

@@ -58,6 +58,19 @@ export class AuthApi {
     return res.data.data
   }
 
+  /** Which sign-in methods this server offers. Google shows only when it is set up. */
+  async providers(): Promise<{ google: boolean }> {
+    const client = createApiClient()
+    const res = await client.get<ApiResponse<{ google: boolean }>>('/auth/providers')
+    return res.data.data
+  }
+
+  /** Where the browser goes to sign in with Google - the server redirects on from here. */
+  googleStartUrl(next?: string | null): string {
+    const base = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '')
+    return `${base}/auth/google/start${next ? `?next=${encodeURIComponent(next)}` : ''}`
+  }
+
   async sync(token: string, payload: SyncPayload = {}): Promise<User> {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<User>>('/auth/sync', payload)

@@ -12,6 +12,7 @@ import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
 import { ROUTES } from '@/lib/constants'
 import { AuthAwayCard, AuthShell } from '@/components/auth/AuthShell'
+import { GoogleButton, googleErrorMessage } from '@/components/auth/GoogleButton'
 
 export default function LoginPage() {
   const { isLoaded } = useAuthToken()
@@ -26,6 +27,11 @@ export default function LoginPage() {
 
   // Wake the (possibly cold) backend while the user types, so sign-in is fast.
   useEffect(() => { warmBackend() }, [])
+  // A Google attempt that did not work lands back here with ?error=... - say what happened.
+  useEffect(() => {
+    const message = googleErrorMessage(new URLSearchParams(window.location.search).get('error'))
+    if (message) setError(message)
+  }, [])
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -74,6 +80,8 @@ export default function LoginPage() {
         Welcome <em>back</em>
       </h1>
       <p className="zv-sub">Sign in to your command center.</p>
+
+      <GoogleButton label="Sign in with Google" next={nextParam()} />
 
       <form onSubmit={handleLogin} className="zv-form">
         <label className="zv-field">

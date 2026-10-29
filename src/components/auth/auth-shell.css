@@ -145,3 +145,9 @@
 @media (prefers-reduced-motion: reduce) {
   .zv-auth *, .zv-auth *::before, .zv-auth *::after, .zv-onboard * { animation: none !important; transition: none !important; }
 }
+
+/* Sign in with Google, and the divider between it and the email form */
+.zv-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; width: 100%; margin-top: 18px; border: 1px solid #ddd7ea; border-radius: 10px; background: #fff; color: #1d1a2b; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .2s, background .2s; }
+.zv-google:hover { border-color: var(--zv-accent); background: #faf8ff; }
+.zv-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 2px; color: #8a849a; font-size: 12.5px; }
+.zv-or::before, .zv-or::after { content: ""; flex: 1; height: 1px; background: #e7e2ef; }
