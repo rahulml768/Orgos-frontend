@@ -293,7 +293,7 @@ export function HomeClient() {
           </h1>
           <p>
             Marketing, sales and hiring, planned and run by AI employees and coordinated by Alex.
-            You approve everything that goes out.
+            Emails, campaigns and spend wait for your approval.
           </p>
           <HeroWebsiteBox />
           <Link className="warm-text-link zx-hero-demo" href={MARKETING_ROUTES.demo}>
