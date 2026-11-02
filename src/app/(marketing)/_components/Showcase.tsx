@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react'
 import Image from 'next/image'
 import { Check, Copy, MessageSquare, Repeat, X } from 'lucide-react'
-import { ZavorikMark } from '@/components/brand/ZavorikMark'
+import { AgentraMark } from '@/components/brand/AgentraMark'
 import { GmailMark, LinkedInMark } from '@/components/brand/logos'
 import { avatarUrl } from './agentRoster'
 import { INTEGRATIONS } from './integrationsData'
@@ -20,7 +20,7 @@ const FEATURES = [
     art: (
       <div className="sx-folders" aria-hidden="true">
         {Array.from({ length: 7 }, (_, i) => <span key={i} style={{ '--i': i } as React.CSSProperties} />)}
-        <span className="sx-folder-front"><ZavorikMark size={46} /></span>
+        <span className="sx-folder-front"><AgentraMark size={46} /></span>
       </div>
     ),
   },
@@ -110,7 +110,7 @@ export function AppMarquee() {
 }
 
 const CHATBOT = ['You copy every answer into another tool', 'Forgets your business between chats', 'One task at a time, and you run it']
-const ZAVORIK = ['The work gets done where it belongs', 'Remembers your customers, voice and results', 'A whole team in parallel, you just approve']
+const AGENTRA = ['The work gets done where it belongs', 'Remembers your customers, voice and results', 'A whole team in parallel, you just approve']
 
 /** Gemini, Claude and ChatGPT marks (paths from Simple Icons), naming the tools this is compared against. */
 function ChatbotMarks() {
@@ -136,7 +136,7 @@ const POSTS = [['Mon', 'Teaser: something new is coming'], ['Tue', 'Behind the b
 
 /**
  * Both mockups loop on a 9s cycle. The chatbot side: a cursor ferries one copied answer
- * into an empty sheet, by hand. The Zavorik side: the team's tasks finish one by one, the
+ * into an empty sheet, by hand. The Agentra side: the team's tasks finish one by one, the
  * plan fills itself in, and the one thing that goes out waits for approval.
  */
 export function ChatbotCompare() {
@@ -175,7 +175,7 @@ export function ChatbotCompare() {
         <ul>{CHATBOT.map((t) => <li key={t}><X size={13} className="sx-x" /> {t}</li>)}</ul>
       </div>
       <div className="sx-compare-col is-us">
-        <div className="sx-compare-head"><span className="sx-compare-icon is-us"><ZavorikMark size={22} /></span><strong>Working with Zavorik</strong></div>
+        <div className="sx-compare-head"><span className="sx-compare-icon is-us"><AgentraMark size={22} /></span><strong>Working with Agentra</strong></div>
         <div className="sx-compare-art" aria-hidden="true">
           <div className="sx-win sx-win-us">
             <div className="sx-win-bar"><i /><i /><i /></div>
@@ -215,7 +215,7 @@ export function ChatbotCompare() {
             </div>
           </div>
         </div>
-        <ul>{ZAVORIK.map((t) => <li key={t}><Check size={13} className="sx-ok" /> {t}</li>)}</ul>
+        <ul>{AGENTRA.map((t) => <li key={t}><Check size={13} className="sx-ok" /> {t}</li>)}</ul>
       </div>
     </div>
   )

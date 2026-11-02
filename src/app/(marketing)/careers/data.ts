@@ -55,7 +55,7 @@ const API = RAW_API.replace(/\/$/, '').endsWith('/api/v1')
   ? RAW_API.replace(/\/$/, '')
   : `${RAW_API.replace(/\/$/, '')}/api/v1`
 
-/** Zavorik's own workspace. Its careers page is not a special case - it is one of these
+/** Agentra's own workspace. Its careers page is not a special case - it is one of these
  *  companies, reached through the same routes as every tenant. */
 export const OWN_WORKSPACE_ID = process.env.ORGOS_COMPANY_ID ?? ''
 

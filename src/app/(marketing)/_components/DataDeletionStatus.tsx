@@ -67,8 +67,8 @@ export function DataDeletionStatus() {
           privacy policy
         </Link>
         . To reach a person, email{' '}
-        <a href="mailto:info@zavorik.com" style={{ color: '#5f5a6e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
-          info@zavorik.com
+        <a href="mailto:agentra69@gmail.com" style={{ color: '#5f5a6e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+          agentra69@gmail.com
         </a>
         .
       </p>

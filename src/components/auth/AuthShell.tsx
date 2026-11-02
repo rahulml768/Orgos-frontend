@@ -3,13 +3,13 @@ import Link from 'next/link'
 import { Check, ShieldCheck } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { SITE } from '@/lib/site'
-import { ZavorikMark } from '@/components/brand/ZavorikMark'
+import { AgentraMark } from '@/components/brand/AgentraMark'
 import { ALL_ROSTERS, PLANNED_DEPTS, avatarUrl } from '@/app/(marketing)/_components/agentRoster'
 import './auth-shell.css'
 
 /**
  * The door into the product, in the public site's palette - cream paper, violet accent,
- * coral highlights - so the step from zavorik.com to signing in does not feel like a
+ * coral highlights - so the step from agentra.live to signing in does not feel like a
  * jump into a different company. Brand panel on the left, the form on the right.
  */
 export function AuthShell({
@@ -74,10 +74,10 @@ export function AuthShell({
 
 export function AuthLogo({ size = 'md', tagline = false }: { size?: 'md' | 'lg'; tagline?: boolean }) {
   return (
-    <Link href="/" className={`zv-logo zv-logo-${size}`} aria-label="Zavorik home">
-      <ZavorikMark size={size === 'lg' ? 64 : 38} />
+    <Link href="/" className={`zv-logo zv-logo-${size}`} aria-label="Agentra home">
+      <AgentraMark size={size === 'lg' ? 64 : 38} />
       <span className="zv-logo-text">
-        <strong>Zavorik</strong>
+        <strong>Agentra</strong>
         {tagline && <small>{SITE.tagline}</small>}
       </span>
     </Link>

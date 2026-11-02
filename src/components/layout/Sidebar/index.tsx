@@ -10,7 +10,7 @@ import { ROUTES } from '@/lib/constants'
 import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings, UserRound, X } from 'lucide-react'
 import { UserAvatar, userInitials } from '@/components/ui/UserAvatar'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
-import { ZavorikMark } from '@/components/brand/ZavorikMark'
+import { AgentraMark } from '@/components/brand/AgentraMark'
 import { can, isDepartmentScoped, NAV_PERMISSIONS } from '@/lib/auth/permissions'
 
 // When true, the sidebar renders as an icon-only rail.
@@ -573,7 +573,7 @@ export default function Sidebar({
       {/* Logo + collapse toggle */}
       <div className={`flex items-center gap-2 pb-3.5 pt-5 ${isRail ? 'flex-col px-2' : 'justify-between px-4'}`}>
         {isRail ? (
-          <ZavorikMark size={34} />
+          <AgentraMark size={34} />
         ) : (
           <OrgOsLogo light />
         )}

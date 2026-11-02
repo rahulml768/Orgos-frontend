@@ -187,7 +187,7 @@ function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; 
 
 export function buildSocialPreview(
   actions?: ActionTaken[],
-  companyName = 'Zavorik',
+  companyName = 'Agentra',
 ): SocialPreviewPackage | null {
   if (!actions?.length) return null
   const assets = sortCarouselAssets(collectAssets(actions))
@@ -236,7 +236,7 @@ interface TaskOutputLike {
 /** Build the same LinkedIn-style preview from a Tasks page `output` blob. */
 export function buildSocialPreviewFromTask(
   output: TaskOutputLike | null | undefined,
-  companyName = 'Zavorik',
+  companyName = 'Agentra',
 ): SocialPreviewPackage | null {
   if (!output) return null
   const fromDelegations = harvestAssetsFromDelegations(output.delegations)
@@ -383,7 +383,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
       const url = URL.createObjectURL(imageBlob)
       const link = document.createElement('a')
       const label = (current?.platform || 'image').replace(/_/g, '-')
-      link.download = `zavorik-${label}-${(current?.asset_id || 'img').slice(0, 8)}.png`
+      link.download = `agentra-${label}-${(current?.asset_id || 'img').slice(0, 8)}.png`
       link.href = url
       link.click()
       URL.revokeObjectURL(url)

@@ -20,7 +20,7 @@ export const revalidate = 15
 /**
  * Our own careers page.
  *
- * Zavorik is a workspace like any customer's, so this is not a second implementation -
+ * Agentra is a workspace like any customer's, so this is not a second implementation -
  * it resolves our workspace to its public slug and hands over to the same
  * /careers/<company> route every tenant uses. One code path, so our page can never
  * quietly drift from the one we ship to them.

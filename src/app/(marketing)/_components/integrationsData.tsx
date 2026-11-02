@@ -6,7 +6,7 @@ import {
 } from '@/components/brand/logos'
 
 /**
- * Every tool Zavorik actually connects to - the one list the whole public site reads,
+ * Every tool Agentra actually connects to - the one list the whole public site reads,
  * so a count on one page can never disagree with a logo wall on another. Add a tool
  * here only once it is really connected: a buyer who finds their tool missing stops
  * trusting the page, and one who finds a tool that does not work stops trusting us.

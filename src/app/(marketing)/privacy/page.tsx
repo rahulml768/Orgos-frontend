@@ -17,7 +17,7 @@ import { LegalDoc, Section, listStyle } from '../_components/LegalDoc'
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description:
-    'What Zavorik AI collects, why, who processes it, how long it is kept, and how to have it deleted.',
+    'What Agentra AI collects, why, who processes it, how long it is kept, and how to have it deleted.',
   alternates: { canonical: '/privacy' },
 }
 
@@ -28,7 +28,7 @@ export default function PrivacyPage() {
       updated="7 August 2026"
       intro={
         <p>
-          Zavorik AI is an AI operating system for companies. This policy explains what we
+          Agentra AI is an AI operating system for companies. This policy explains what we
           collect when you use it, what we do with it, who else processes it on our behalf,
           and how to get it deleted. It is written to be checked against the product — if
           something here does not match what the software does, the software is the bug.
@@ -38,10 +38,10 @@ export default function PrivacyPage() {
       <Section heading="1. Who we are">
         <p>
           This service is operated by{' '}
-          <strong>Rahul Mittal, sole proprietor trading as Zavorik AI</strong>, based in
+          <strong>Rahul Mittal, sole proprietor trading as Agentra AI</strong>, based in
           Mohali, Punjab, India. For anything in this policy — including a request to see,
           correct or delete your data — write to{' '}
-          <a href="mailto:info@zavorik.com" style={{ color: '#a5b4fc' }}>info@zavorik.com</a>. A postal address is available on request.
+          <a href="mailto:agentra69@gmail.com" style={{ color: '#a5b4fc' }}>agentra69@gmail.com</a>. A postal address is available on request.
         </p>
       </Section>
 
@@ -94,7 +94,7 @@ export default function PrivacyPage() {
           something you asked, it is sent under that provider&apos;s API terms.
         </p>
         <p>
-          Zavorik AI&apos;s use and transfer of information received from Google APIs
+          Agentra AI&apos;s use and transfer of information received from Google APIs
           adheres to the{' '}
           <a
             href="https://developers.google.com/terms/api-services-user-data-policy"
@@ -179,7 +179,7 @@ export default function PrivacyPage() {
         <p>
           You can ask us for a copy of your data, ask us to correct it, or ask us to delete
           it, by writing to{' '}
-          <a href="mailto:info@zavorik.com" style={{ color: '#a5b4fc' }}>info@zavorik.com</a>. Depending on where you
+          <a href="mailto:agentra69@gmail.com" style={{ color: '#a5b4fc' }}>agentra69@gmail.com</a>. Depending on where you
           live, you may also have the right to object to certain processing or to complain
           to your data protection authority. We answer within 30 days.
         </p>
@@ -194,7 +194,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section heading="10. Children">
-        <p>Zavorik AI is for businesses and is not intended for anyone under 18.</p>
+        <p>Agentra AI is for businesses and is not intended for anyone under 18.</p>
       </Section>
 
       <Section heading="11. Changes">

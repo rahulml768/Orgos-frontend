@@ -1,6 +1,6 @@
 import Script from 'next/script'
 
-// Google Analytics 4. Defaults to the zavorik.com property's Measurement ID, and
+// Google Analytics 4. Defaults to the agentra.live property's Measurement ID, and
 // can be overridden per-environment via NEXT_PUBLIC_GA_ID (e.g. a separate ID for
 // previews). A GA4 Measurement ID is a public, client-side value - it's visible in
 // the page source regardless - so keeping the default in code is fine. gtag loads

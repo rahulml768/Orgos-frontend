@@ -33,7 +33,7 @@ export type Agent = {
  *
  * Not in any department roster, and deliberately so: Alex sits above all three and
  * hands work down into them. Listing them as a fourteenth marketing seat would hide
- * the single most important thing about how Zavorik works - you brief one person, and
+ * the single most important thing about how Agentra works - you brief one person, and
  * the company moves.
  */
 export const ALEX = {

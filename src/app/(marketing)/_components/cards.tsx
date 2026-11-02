@@ -323,7 +323,7 @@ function WhatsAppCard() {
       </div>
       <div className="mk-wa__thread">
         <div className="mk-wa__msg mk-wa__msg--out">
-          audit zavorik.ai
+          audit agentra.live
           <span className="mk-wa__meta">11:04 <Ticks /></span>
         </div>
         <div className="mk-wa__msg">
@@ -379,7 +379,7 @@ function EmailCard() {
       <div className="mk-mail__from">
         <span className="mk-mail__avatar">A</span>
         <span className="mk-app__title">
-          <strong>Alex · Zavorik</strong>
+          <strong>Alex · Agentra</strong>
           <em>to me</em>
         </span>
         <span className="mk-mail__time">Mon 08:00</span>

@@ -1,17 +1,17 @@
 // Central marketing-site config used for SEO metadata, sitemap, robots, JSON-LD.
 export const SITE = {
-  name: 'Zavorik',
-  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://zavorik.com',
+  name: 'Agentra',
+  url: process.env.NEXT_PUBLIC_SITE_URL || 'https://agentra.live',
 
   //
   // Kept under ~60 characters: the longer version was cut off mid-phrase in results.
-  title: 'Zavorik - AI employees for marketing, sales & reporting',
+  title: 'Agentra - AI employees for marketing, sales & reporting',
   description:
-    'Zavorik staffs your company with AI employees - they write your content, run your SEO, find and reach your prospects and report back every week, working alongside your people with your sign-off on anything that matters.',
+    'Agentra staffs your company with AI employees - they write your content, run your SEO, find and reach your prospects and report back every week, working alongside your people with your sign-off on anything that matters.',
   // Sits under the name wherever the full logo appears (site header, sign-in) and is
   // the Organization slogan in structured data - one line, one place.
   tagline: 'Your whole organization, in one conversation.',
-  twitter: '@zavorik',
+  twitter: '@agentra',
   // Share card. Next replaces a nested `openGraph` object wholesale rather than merging
   // it, so any page that sets its own openGraph drops the one inherited from the layout
   // - which is why every such page repeats `images: [SITE.ogImage]` explicitly.

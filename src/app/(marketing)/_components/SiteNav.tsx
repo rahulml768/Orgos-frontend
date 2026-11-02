@@ -46,7 +46,7 @@ export function SiteNav() {
       <nav className="warm-nav-inner" aria-label="Main navigation">
         <Link
           href="/"
-          aria-label="Zavorik home"
+          aria-label="Agentra home"
           onClick={() => setOpen(false)}
         >
           <SiteLogo size={34} />

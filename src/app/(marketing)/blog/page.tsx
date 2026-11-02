@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: 'Blog - how AI departments actually run',
     description:
-      'Notes from building Zavorik: what AI agents do well inside a company, where humans stay in the loop, and what breaks when you let software run a department.',
+      'Notes from building Agentra: what AI agents do well inside a company, where humans stay in the loop, and what breaks when you let software run a department.',
     alternates: { canonical: '/blog' },
     ...(posts.length === 0 && { robots: { index: false, follow: true } }),
   }

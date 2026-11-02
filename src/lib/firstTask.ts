@@ -7,7 +7,7 @@
  * server access log. Taken once - read and removed together - so a refresh cannot send it
  * twice.
  */
-const KEY = 'zavorik_first_task'
+const KEY = 'agentra_first_task'
 const MAX = 1200
 
 export function saveFirstTask(task: string): void {
@@ -38,7 +38,7 @@ export function takeFirstTask(): string {
   }
 }
 
-const WEBSITE_KEY = 'zavorik_first_website'
+const WEBSITE_KEY = 'agentra_first_website'
 
 /** A typed website as an address we can store: https:// added, one host, no spaces. Null if it is not one. */
 export function normalizeWebsite(input: string): string | null {

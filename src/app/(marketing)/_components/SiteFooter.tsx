@@ -28,7 +28,7 @@ const groups = [
     title: 'Contact',
     links: [
       ['Book a demo', R.demo],
-      ['info@zavorik.com', 'mailto:info@zavorik.com'],
+      ['agentra69@gmail.com', 'mailto:agentra69@gmail.com'],
     ],
   },
 ]
@@ -39,7 +39,7 @@ export function SiteFooter() {
       <div className="warm-container">
         <div className="warm-footer-top">
           <div>
-            <Link href="/" aria-label="Zavorik home">
+            <Link href="/" aria-label="Agentra home">
               <SiteLogo size={32} />
             </Link>
             <p>Your people and AI employees, working as one organization.</p>
@@ -56,7 +56,7 @@ export function SiteFooter() {
           ))}
         </div>
         <div className="warm-footer-bottom">
-          <span>© {new Date().getFullYear()} Zavorik</span>
+          <span>© {new Date().getFullYear()} Agentra</span>
           <div>
             <Link href={R.privacy}>Privacy</Link>
             <Link href={R.terms}>Terms</Link>

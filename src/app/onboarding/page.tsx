@@ -683,7 +683,7 @@ function Step2({
     <div className="max-w-xl">
       <StepHeader
         title="Choose your AI departments"
-        subtitle="These are the teams Zavorik ships fully staffed - each one arrives with trained agents and its tool integrations."
+        subtitle="These are the teams Agentra ships fully staffed - each one arrives with trained agents and its tool integrations."
       />
 
       <div className="relative">

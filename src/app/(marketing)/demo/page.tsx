@@ -6,10 +6,10 @@ import { SITE } from '@/lib/site'
 export const metadata: Metadata = {
   title: 'Request a demo - see your AI departments running',
   description:
-    'See Zavorik run a real marketing, sales or support department: agents that plan, produce and hand work to your team. Tell us what you want to automate and we will show you that, not a slide deck.',
+    'See Agentra run a real marketing, sales or support department: agents that plan, produce and hand work to your team. Tell us what you want to automate and we will show you that, not a slide deck.',
   alternates: { canonical: '/demo' },
   openGraph: {
-    title: 'Request a Zavorik demo',
+    title: 'Request a Agentra demo',
     description: 'See AI departments doing your actual work - planning, producing, handing off.',
     url: '/demo',
     images: [SITE.ogImage],
@@ -25,7 +25,7 @@ export default function DemoPage() {
           <h1>See it run on your work</h1>
           <p>
             Tell us what your team spends its week on. We&rsquo;ll show you the same job
-            running inside Zavorik - the plan, the work produced, and where a person still
+            running inside Agentra - the plan, the work produced, and where a person still
             signs off.
           </p>
           <ul className="demo-page__points">

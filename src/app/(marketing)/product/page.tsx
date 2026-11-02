@@ -6,10 +6,10 @@ import { INTEGRATIONS } from '../_components/integrationsData'
 export const metadata: Metadata = {
   title: 'Product - The AI Organization OS: Alex, departments, memory & approvals',
   description:
-    `How Zavorik runs your AI organization: Alex as chief of staff, departments led by directors, shared memory, proactive work, human approvals and ${INTEGRATIONS.length} integrations with the tools you already use.`,
+    `How Agentra runs your AI organization: Alex as chief of staff, departments led by directors, shared memory, proactive work, human approvals and ${INTEGRATIONS.length} integrations with the tools you already use.`,
   alternates: { canonical: '/product' },
   openGraph: {
-    title: 'Zavorik - The AI Organization OS',
+    title: 'Agentra - The AI Organization OS',
     description: 'Alex, departments led by directors, shared memory, proactive work and human approvals.',
     url: '/product',
     images: [SITE.ogImage],

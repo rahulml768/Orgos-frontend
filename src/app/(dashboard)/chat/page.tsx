@@ -11,7 +11,7 @@ import { MarkdownText } from '@/components/ui/MarkdownText'
 import { DigestView } from '@/components/features/alex/DigestView'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
 import { avatarUrl } from '@/app/(marketing)/_components/agentRoster'
-import { ZavorikMark } from '@/components/brand/ZavorikMark'
+import { AgentraMark } from '@/components/brand/AgentraMark'
 import { chatApi, opensAsWebPage, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
 import { playbooksApi } from '@/lib/api/playbooks.api'
 import { workflowsApi, runToWorkflowStarted } from '@/lib/api/workflows.api'
@@ -1815,7 +1815,7 @@ function GeneratedAssetImage({ asset }: { asset: GeneratedAsset }) {
   const [saved, setSaved] = useState(false)
 
   const label = (asset.platform || 'image').replace(/_/g, ' ')
-  const fileName = `zavorik-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
+  const fileName = `agentra-${label.replace(/\s+/g, '-')}-${(asset.asset_id || 'image').slice(0, 8)}.png`
 
   useEffect(() => {
     let cancelled = false
@@ -2423,7 +2423,7 @@ function RobotAvatar({ src, size = 8 }: { src?: string; size?: 8 | 14 }) {
   }
   return (
     <div className={`flex ${box} shrink-0 items-center justify-center bg-[#F0F0F3]`}>
-      <ZavorikMark size={22} />
+      <AgentraMark size={22} />
     </div>
   )
 }
@@ -2481,7 +2481,7 @@ function Message({
   const seoPreviews = collectSeoPreviews(msg.actions, deliverableFiles)
   const teamDeliverables = workSectionsFromActions(msg.actions, msg.content)
   const teamCredits = creditsFromActions(msg.actions)
-  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Zavorik')
+  const socialPreview = buildSocialPreview(msg.actions, activeWorkspace?.name ?? 'Agentra')
   const communityInbox = buildCommunityInbox(msg.actions)
   const bestTimes = buildBestTimes(msg.actions)
   const evergreen = buildEvergreen(msg.actions)

@@ -4,7 +4,7 @@ import { ResourceStub } from '../_components/ResourceStub'
 export const metadata: Metadata = {
   title: 'Help Center',
   description:
-    'Get help with Zavorik - setup, billing, permissions, and getting your AI team doing useful work.',
+    'Get help with Agentra - setup, billing, permissions, and getting your AI team doing useful work.',
   alternates: { canonical: '/help' },
   // See /docs - noindex while the page is a placeholder, follow so the links still pass.
   robots: { index: false, follow: true },

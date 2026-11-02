@@ -15,7 +15,7 @@ import { DataDeletionStatus } from '../_components/DataDeletionStatus'
  */
 export const metadata: Metadata = {
   title: 'Data deletion request',
-  description: 'The status of a request to delete data Zavorik AI received from Meta.',
+  description: 'The status of a request to delete data Agentra AI received from Meta.',
   alternates: { canonical: '/data-deletion' },
   // Nothing here is for search. It is a per-request status page reached from a link.
   robots: { index: false, follow: false },

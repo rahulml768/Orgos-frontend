@@ -38,9 +38,9 @@ const MEMORY_KINDS = [
   { kind: 'Brand & voice', body: 'How you sound, what you never say, which claims need proof.' },
 ]
 
-// A made-up customer (a bakery), never Zavorik: the site gets read by research agents -
+// A made-up customer (a bakery), never Agentra: the site gets read by research agents -
 // ours included, at onboarding - and an example stated about "our" pricing or plans was
-// recorded as a real fact about Zavorik. Keep examples about someone else's business.
+// recorded as a real fact about Agentra. Keep examples about someone else's business.
 const TIMELINE = [
   { when: 'Changed 12 Aug', text: 'Delivery radius moved from 5 km to 8 km.' },
   { when: 'Decided 3 Sep', text: 'New menu posts go out on Friday mornings.' },

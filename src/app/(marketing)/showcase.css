@@ -66,7 +66,7 @@
 .orgos-site .sx-app.is-dark { background: #000; border-color: #000; }
 @keyframes sxDrift { to { transform: translateX(-50%); } }
 
-/* chatbots vs Zavorik */
+/* chatbots vs Agentra */
 .orgos-site .sx-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
 .orgos-site .sx-compare-head { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 22px; }
 .orgos-site .sx-compare-head strong { font-size: 19px; font-weight: 600; }
@@ -114,7 +114,7 @@
 }
 @keyframes sxPaste { 0%, 52% { opacity: 0; background: transparent; } 55% { opacity: 1; background: #fff3e0; } 75%, 92% { opacity: 1; background: transparent; } 100% { opacity: 0; } }
 
-/* Zavorik side: one window, the team does the work inside it */
+/* Agentra side: one window, the team does the work inside it */
 .orgos-site .sx-win-us { inset: 18px 18px; padding: 30px 12px 12px; }
 .orgos-site .sx-us-split { display: grid; grid-template-columns: 1.1fr 1fr; gap: 12px; }
 .orgos-site .sx-us-doc { position: relative; padding-left: 12px; border-left: 1px solid var(--mk-line); }

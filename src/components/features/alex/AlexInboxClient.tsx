@@ -252,7 +252,7 @@ export function AlexInboxClient() {
                 that went out through us, and telling a founder they ignored someone they
                 answered from their phone is worse than saying nothing. */}
             <p className="mt-2 text-[11px] text-[var(--orgos-text-muted)]">
-              No reply recorded from us — mail sent outside Zavorik won’t show here.
+              No reply recorded from us — mail sent outside Agentra won’t show here.
             </p>
           </section>
         )}

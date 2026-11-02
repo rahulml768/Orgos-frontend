@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     'Pre-staffed AI departments you can start today: Marketing and Sales, each with named AI specialists, the right integrations and your sign-off on anything that matters. HR & People is next.',
   alternates: { canonical: '/ai-departments' },
   openGraph: {
-    title: 'Zavorik Departments - AI marketing and sales teams',
+    title: 'Agentra Departments - AI marketing and sales teams',
     description: 'Marketing and Sales departments, each pre-staffed with AI specialists.',
     url: '/ai-departments',
     images: [SITE.ogImage],

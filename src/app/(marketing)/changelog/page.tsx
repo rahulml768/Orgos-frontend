@@ -4,7 +4,7 @@ import { ResourceStub } from '../_components/ResourceStub'
 export const metadata: Metadata = {
   title: 'Changelog',
   description:
-    'What shipped in Zavorik - new specialists, integrations, and changes to how your AI team works.',
+    'What shipped in Agentra - new specialists, integrations, and changes to how your AI team works.',
   alternates: { canonical: '/changelog' },
   // See /docs - noindex while the page is a placeholder, follow so the links still pass.
   robots: { index: false, follow: true },

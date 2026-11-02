@@ -17,7 +17,7 @@ import {
 import { ROUTES } from '@/lib/constants'
 import { MARKETING_ROUTES } from '@/lib/site'
 import { GmailMark, SlackMark, WhatsAppMark } from '@/components/brand/logos'
-import { ZavorikMark } from '@/components/brand/ZavorikMark'
+import { AgentraMark } from '@/components/brand/AgentraMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
 import { PlanCard } from './PlanCard'
@@ -212,11 +212,11 @@ export function ProductScreen({ scene = HERO_SCENES[0] }: { scene?: HeroScene })
     <div className="zx-screen" aria-label={`Illustrative screen: ${scene.brief}`}>
       <div className="zx-chrome" aria-hidden="true">
         <i /><i /><i />
-        <span>app.zavorik.com</span>
+        <span>app.agentra.live</span>
       </div>
       <div className="zx-app">
         <aside className="zx-side" aria-hidden="true">
-          <div className="zx-side-brand"><ZavorikMark size={20} /> Zavorik</div>
+          <div className="zx-side-brand"><AgentraMark size={20} /> Agentra</div>
           <span className="is-active">
             <Image src={avatarUrl('alex')} alt="" width={20} height={20} /> Alex
           </span>
@@ -313,7 +313,7 @@ export function HomeClient() {
         <div className="zx-ladder">
           <div><span>An assistant</span><strong>answers.</strong></div>
           <div><span>An agent</span><strong>performs a task.</strong></div>
-          <div className="is-us"><span>Zavorik</span><strong>runs an organization.</strong></div>
+          <div className="is-us"><span>Agentra</span><strong>runs an organization.</strong></div>
         </div>
       </section>
 
@@ -346,7 +346,7 @@ export function HomeClient() {
           <span className="warm-eyebrow">WHAT ACTUALLY CHANGES</span>
           <h2>Not more AI agents. <em>You stop coordinating the work.</em></h2>
           <p className="zx-head-sub">
-            Today you are the relay between every tool and every person. With Zavorik you say
+            Today you are the relay between every tool and every person. With Agentra you say
             what you want once - Alex and your organization do the rest, and you approve what
             leaves the company.
           </p>
@@ -396,7 +396,7 @@ export function HomeClient() {
           <div className="zx-phone">
             <div className="zx-phone-top">
               <Image src={avatarUrl('alex')} alt="" width={30} height={30} />
-              <div><strong>Alex</strong><span>Zavorik</span></div>
+              <div><strong>Alex</strong><span>Agentra</span></div>
               <WhatsAppMark size={18} />
             </div>
             <div className="zx-phone-chat">
@@ -503,7 +503,7 @@ export function HomeClient() {
       <section className="zx-split zx-split-rev warm-container">
         <div>
           <span className="warm-eyebrow">HUMAN APPROVALS</span>
-          <h2>You set the rules. <em>Zavorik works within them.</em></h2>
+          <h2>You set the rules. <em>Agentra works within them.</em></h2>
           <p>
             Campaigns, emails and spend wait for you, in the app, in Slack or on WhatsApp. A
             social post waits the first time on each channel; after that, only copy that passes
@@ -568,7 +568,7 @@ export function HomeClient() {
             <br />
             <em>ask first.</em>
           </h2>
-          <a className="warm-text-link" href="mailto:info@zavorik.com">
+          <a className="warm-text-link" href="mailto:agentra69@gmail.com">
             Ask us anything <ArrowUpRight size={17} aria-hidden="true" />
           </a>
         </div>

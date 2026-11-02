@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: {
     default: SITE.title,
-    template: '%s - Zavorik',
+    template: '%s - Agentra',
   },
   description: SITE.description,
   applicationName: SITE.name,
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
     'AI for SMBs', 'AI marketing', 'AI sales SDR', 'AI customer support',
     'business automation', 'AI operating system',
   ],
-  authors: [{ name: 'Zavorik' }],
-  creator: 'Zavorik',
-  publisher: 'Zavorik',
+  authors: [{ name: 'Agentra' }],
+  creator: 'Agentra',
+  publisher: 'Agentra',
   // Google Search Console - only emits the meta tag if the token env is set.
   // Easiest path: verify via the existing GA tag (same Google account) - then no
   // token is needed here at all.

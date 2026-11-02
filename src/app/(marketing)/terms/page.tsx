@@ -13,7 +13,7 @@ import { LegalDoc, Section, listStyle } from '../_components/LegalDoc'
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description:
-    'The terms you agree to when you use Zavorik AI: what the service does, what you own, and where the limits are.',
+    'The terms you agree to when you use Agentra AI: what the service does, what you own, and where the limits are.',
   alternates: { canonical: '/terms' },
 }
 
@@ -24,23 +24,23 @@ export default function TermsPage() {
       updated="7 August 2026"
       intro={
         <p>
-          These terms cover your use of Zavorik AI. By creating a workspace you agree to
+          These terms cover your use of Agentra AI. By creating a workspace you agree to
           them. They are written to be read once, not skimmed forever.
         </p>
       }
     >
       <Section heading="1. Who you are agreeing with">
         <p>
-          Zavorik AI is operated by{' '}
-          <strong>Rahul Mittal, sole proprietor trading as Zavorik AI</strong>, based in
+          Agentra AI is operated by{' '}
+          <strong>Rahul Mittal, sole proprietor trading as Agentra AI</strong>, based in
           Mohali, Punjab, India. Questions about these terms go to{' '}
-          <a href="mailto:info@zavorik.com" style={{ color: '#a5b4fc' }}>info@zavorik.com</a>.
+          <a href="mailto:agentra69@gmail.com" style={{ color: '#a5b4fc' }}>agentra69@gmail.com</a>.
         </p>
       </Section>
 
       <Section heading="2. What the service is">
         <p>
-          Zavorik AI gives you a workspace of AI agents that do work alongside your team —
+          Agentra AI gives you a workspace of AI agents that do work alongside your team —
           drafting, researching, coordinating, and acting in the third-party tools you
           connect. You direct them; they do not act outside what you have set up and
           authorised.
@@ -56,7 +56,7 @@ export default function TermsPage() {
       </Section>
 
       <Section heading="4. Acceptable use">
-        <p>You may not use Zavorik AI to:</p>
+        <p>You may not use Agentra AI to:</p>
         <ul style={listStyle}>
           <li>break the law, or help anyone else do so</li>
           <li>send spam, or contact people who have asked not to be contacted</li>
@@ -96,7 +96,7 @@ export default function TermsPage() {
 
       <Section heading="7. Hiring features — you are the employer">
         <p>
-          If you use Zavorik AI to hire, <strong>you</strong> are the employer and the
+          If you use Agentra AI to hire, <strong>you</strong> are the employer and the
           controller of your applicants&apos; data. You decide the process, the criteria and
           every hiring decision. We provide the tooling and process what you ask us to on
           your behalf.
@@ -138,7 +138,7 @@ export default function TermsPage() {
 
       <Section heading="11. Ending it">
         <p>
-          You can stop using Zavorik AI and delete your workspace at any time. We may suspend
+          You can stop using Agentra AI and delete your workspace at any time. We may suspend
           an account that breaks section 4 or puts the service or other customers at risk. On
           termination, your data is deleted according to the Privacy Policy.
         </p>

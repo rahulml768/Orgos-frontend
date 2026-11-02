@@ -211,11 +211,11 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40
 
   // Steps 1-3 as a founder would
   // The website typed on the homepage (lib/firstTask) is already in the form - nothing retyped.
-  await page.addInitScript(() => { try { localStorage.setItem('zavorik_first_website', 'https://smiledesk.in') } catch {} })
+  await page.addInitScript(() => { try { localStorage.setItem('agentra_first_website', 'https://smiledesk.in') } catch {} })
   await page.goto(`${BASE}/onboarding`, { waitUntil: 'networkidle', timeout: 120000 })
   await page.getByPlaceholder('https://acme.com').waitFor()
   assert.equal(await page.getByPlaceholder('https://acme.com').inputValue(), 'https://smiledesk.in', 'website prefilled from the homepage')
-  assert.equal(await page.evaluate(() => localStorage.getItem('zavorik_first_website')), null, 'taken once')
+  assert.equal(await page.evaluate(() => localStorage.getItem('agentra_first_website')), null, 'taken once')
   await page.getByPlaceholder('Acme Inc.').fill('SmileDesk')
   await page.getByRole('button', { name: /Technology/ }).click()
   await cont()
