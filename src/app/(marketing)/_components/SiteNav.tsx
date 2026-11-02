@@ -17,8 +17,17 @@ const links = [
 
 export function SiteNav() {
   const [open, setOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
+  // The pill tightens and lifts a little once the page has moved, so it reads as floating
+  // above the content rather than as a bar the content slides under.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   useEffect(() => {
     if (!open) return
     const close = (event: KeyboardEvent) => {
@@ -39,7 +48,7 @@ export function SiteNav() {
     }
   }, [open])
   return (
-    <header className="warm-nav">
+    <header className="warm-nav" data-scrolled={scrolled || undefined}>
       <a className="warm-skip" href="#site-content">
         Skip to content
       </a>
@@ -49,7 +58,7 @@ export function SiteNav() {
           aria-label="Agentra home"
           onClick={() => setOpen(false)}
         >
-          <SiteLogo size={34} />
+          <SiteLogo size={28} tagline={false} />
         </Link>
         <div className="warm-nav-links">
           {links.map((link) => (
