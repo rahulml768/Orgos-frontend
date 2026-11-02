@@ -86,8 +86,14 @@ interface CompanyProfileFieldsProps {
    * A prop rather than three components, so the fields keep one definition. Two copies of
    * "Target markets" is two places for the hint text, the placeholder and the payload key
    * to drift, and the drift shows up as a field that silently stops saving.
+   *
+   * Onboarding uses the two narrower groups. `essentials` is what only the founder can say
+   * and the site cannot: name, website, size, industry. `extras` is optional context the site
+   * may not state (what the company does, markets, goals). Audience, competitors and notes are
+   * not asked at all there: the site is read for them, and whatever it does not say comes back
+   * as a question - or an upload - in the facts step.
    */
-  section?: 'identity' | 'market' | 'knowledge'
+  section?: 'identity' | 'market' | 'knowledge' | 'essentials' | 'extras'
 }
 
 export function CompanyProfileFields({
@@ -103,10 +109,13 @@ export function CompanyProfileFields({
 }: CompanyProfileFieldsProps) {
   const err = (key: keyof ProfileFieldErrors) => errors?.[key]
   const show = (which: 'identity' | 'market' | 'knowledge') => !section || section === which
+  const showEssentials = show('identity') || section === 'essentials'
+  const showAbout = show('identity') || section === 'extras'
+  const showMarketsAndGoals = show('market') || section === 'extras'
 
   return (
     <div className="space-y-6">
-      {show('identity') && showName && (
+      {showEssentials && showName && (
         <div className="space-y-2">
           <label className={labelClass}>
             Company name{markRequired && <Required />}
@@ -123,7 +132,7 @@ export function CompanyProfileFields({
         </div>
       )}
 
-      {show('identity') && (
+      {showEssentials && (
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <label className={labelClass}>
@@ -153,7 +162,7 @@ export function CompanyProfileFields({
       </div>
       )}
 
-      {show('identity') && (
+      {showAbout && (
       <div className="space-y-2">
         <label className={labelClass}>What does your company do?</label>
         <textarea
@@ -168,7 +177,7 @@ export function CompanyProfileFields({
       </div>
       )}
 
-      {show('identity') && industryOptions && onToggleIndustry && industries && (
+      {showEssentials && industryOptions && onToggleIndustry && industries && (
         <div className="space-y-3">
           <label className={labelClass}>
             Industry{markRequired && <Required />}
@@ -205,8 +214,9 @@ export function CompanyProfileFields({
         </div>
       )}
 
-      {show('market') && (
+      {showMarketsAndGoals && (
       <div className="grid gap-4 sm:grid-cols-2">
+        {show('market') && (
         <div className="space-y-2">
           <label className={labelClass}>Target audience</label>
           <input
@@ -218,6 +228,7 @@ export function CompanyProfileFields({
           />
           <p className={hintClass}>Comma-separated</p>
         </div>
+        )}
         <div className="space-y-2">
           <label className={labelClass}>Target markets</label>
           <input
@@ -246,7 +257,7 @@ export function CompanyProfileFields({
       </div>
       )}
 
-      {show('market') && (
+      {showMarketsAndGoals && (
       <div className="space-y-2">
         <label className={labelClass}>Business goals</label>
         <input

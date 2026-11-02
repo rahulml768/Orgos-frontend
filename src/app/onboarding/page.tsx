@@ -601,7 +601,11 @@ export default function OnboardingPage() {
       </div>
 
       {/* ── RIGHT ── */}
-      <RightPanel step={step} />
+      <RightPanel step={step} company={{
+        name: profile.companyName,
+        website: profile.website,
+        industries: industries.map(id => INDUSTRIES.find(i => i.id === id)?.label ?? id),
+      }} />
     </div>
   )
 }
@@ -632,9 +636,10 @@ function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: S
     <div className="max-w-xl">
       <StepHeader
         title="Tell us about your company"
-        subtitle="This helps your AI teams understand your business, competitors, and goals from day one."
+        subtitle="Add your website and we read the rest from it - your audience, competitors and brand. Anything we cannot find, we ask you in step 4."
       />
       <CompanyProfileFields
+        section="essentials"
         values={profile}
         onChange={updateProfile}
         industries={industries}
@@ -643,6 +648,18 @@ function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: S
         errors={errors}
         markRequired
       />
+      {/* Closed by default: none of this is needed to continue, and a site often says it already. */}
+      <details className="group mt-6 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-white/60 px-4 py-3" data-testid="onboarding-extras">
+        <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-[#1D1A2B]">
+          <span>
+            Add context your site may not say <span className="font-normal text-[#5F5A6E]">- optional</span>
+          </span>
+          <span className="text-[#5B3DF5] transition group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <div className="mt-4">
+          <CompanyProfileFields section="extras" values={profile} onChange={updateProfile} />
+        </div>
+      </details>
     </div>
   )
 }
@@ -1148,7 +1165,10 @@ const PANEL_TOOLS = [
   { label: 'Stripe', slug: 'stripe', color: '#635BFF' },
 ] as const
 
-function RightPanel({ step }: { step: number }) {
+/** What the founder has typed so far on step 1, so the side card can show it instead of bars. */
+type PanelCompany = { name: string; website: string; industries: string[] }
+
+function RightPanel({ step, company }: { step: number; company: PanelCompany }) {
   const copy = PANEL_COPY[Math.min(Math.max(step, 1), TOTAL_STEPS) - 1]
 
   return (
@@ -1178,7 +1198,7 @@ function RightPanel({ step }: { step: number }) {
         </p>
 
         <div key={`scene-${step}`} className="onboard-enter relative" style={{ animationDelay: '160ms' }}>
-          {step === 1 && <SceneCompany />}
+          {step === 1 && <SceneCompany company={company} />}
           {step === 2 && <SceneDepartments />}
           {step === 3 && <SceneIntegrations />}
           {step === 4 && <SceneFacts />}
@@ -1214,28 +1234,54 @@ function SceneFrame({ children }: { children: ReactNode }) {
   )
 }
 
-function SceneCompany() {
+/** "https://www.acme.com/about" -> "acme.com"; anything unparseable is shown as typed. */
+function siteHost(raw: string): string {
+  const value = raw.trim()
+  if (!value) return ''
+  try {
+    return new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`).hostname.replace(/^www\./, '')
+  } catch {
+    return value
+  }
+}
+
+function SceneCompany({ company }: { company: PanelCompany }) {
+  // The card shows what the founder has typed, as they type it. Until a field is filled it
+  // says what goes there, in the muted colour, so nothing on it ever reads as a loading bar.
+  const rows = [
+    { label: 'Name', value: company.name.trim(), hint: 'Your company name' },
+    { label: 'Site', value: siteHost(company.website), hint: 'yourcompany.com' },
+    { label: 'Market', value: company.industries.join(' · '), hint: 'Pick your industry' },
+  ]
+  const filled = rows.filter(r => r.value).length
   return (
     <SceneFrame>
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Profile</p>
-          <p className="mt-1 text-[18px] font-bold tracking-[-0.4px] text-[#1D1A2B]">Your company</p>
-          <p className="mt-0.5 text-[12px] text-[#5F5A6E]">Website · Industry · Size</p>
+          <p className="mt-1 truncate text-[18px] font-bold tracking-[-0.4px] text-[#1D1A2B]">
+            {rows[0].value || 'Your company'}
+          </p>
+          <p className="mt-0.5 text-[12px] text-[#5F5A6E]">
+            {filled === 0 ? 'Fill in the form and it appears here' : `${filled} of 3 details added`}
+          </p>
         </div>
-        <div className="onboard-pulse h-2.5 w-2.5 rounded-full bg-[#12A150]" />
+        <div className={`h-2.5 w-2.5 rounded-full ${filled === 3 ? 'onboard-pulse bg-[#12A150]' : 'bg-[#DDD4FB]'}`} />
       </div>
-      <div className="mt-5 grid grid-cols-3 gap-2">
-        {['Name', 'Site', 'Market'].map((label, i) => (
-          <div key={label} className="rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3">
-            <div className="h-1.5 w-8 rounded-full bg-[#DDD4FB]" />
-            <p className="mt-3 text-[11px] font-medium text-[#5F5A6E]">{label}</p>
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[#EFEAF8]">
-              <div
-                className="onboard-fill h-full rounded-full bg-gradient-to-r from-[#5B3DF5] to-[#FF6A3D]"
-                style={{ animationDelay: `${220 + i * 90}ms` }}
-              />
-            </div>
+      <div className="mt-5 space-y-2">
+        {rows.map((row, i) => (
+          <div
+            key={row.label}
+            className="onboard-row flex items-center justify-between gap-4 rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3.5 py-3"
+            style={{ animationDelay: `${200 + i * 90}ms` }}
+          >
+            <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[1px] text-[#5F5A6E]">{row.label}</p>
+            <p
+              className={`min-w-0 truncate text-right text-[13.5px] ${row.value ? 'font-semibold text-[#1D1A2B]' : 'text-[#9A95A8]'}`}
+              title={row.value || undefined}
+            >
+              {row.value || row.hint}
+            </p>
           </div>
         ))}
       </div>
