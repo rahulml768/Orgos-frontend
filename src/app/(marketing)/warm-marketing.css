@@ -1379,3 +1379,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 @media (prefers-reduced-motion: reduce) {
   .orgos-site .warm-nav-inner { transition: none; }
 }
+
+/* The hero's line above the headline is a sentence now (the problem), so it is set in caps here
+   rather than typed in caps, and it may wrap on a phone. */
+.orgos-site .zx-hero-copy > .warm-eyebrow { text-transform: uppercase; display: block; max-width: 34em; }
