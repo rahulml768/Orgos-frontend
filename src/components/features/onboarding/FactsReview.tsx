@@ -36,11 +36,15 @@ export function FactsReview() {
   const { getToken } = useAuthToken()
   const [learned, setLearned] = useState<OnboardingLearned | null>(null)
   const [loadError, setLoadError] = useState('')
+  const [lookingForRivals, setLookingForRivals] = useState(true)
 
-  // Poll while the site is still being read, the same way the knowledge page does.
+  // Poll while the site is still being read, the same way the knowledge page does. Rivals are
+  // found by a search that starts alongside the reading and usually lands a little later, so
+  // the poll also continues - for about a minute and a half - until there are some to show.
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
+    let rivalPolls = 0
     const read = async () => {
       try {
         const token = await getToken()
@@ -49,7 +53,10 @@ export function FactsReview() {
         if (!alive) return
         setLearned(data)
         setLoadError('')
-        if (data.status === 'working') timer = setTimeout(read, 6000)
+        rivalPolls += 1
+        const waitingForRivals = data.competitors.length === 0 && rivalPolls < 16
+        setLookingForRivals(waitingForRivals)
+        if (data.status === 'working' || waitingForRivals) timer = setTimeout(read, 6000)
       } catch (e) {
         if (alive) setLoadError(apiErrorMessage(e, 'Could not load what we read.'))
       }
@@ -63,6 +70,7 @@ export function FactsReview() {
   const gaps = learned?.gaps ?? []
   const questions = learned?.open_questions ?? []
   const documents = learned?.documents ?? []
+  const rivals = learned?.competitors ?? []
 
   return (
     <div className="max-w-xl" data-testid="facts-review">
@@ -109,6 +117,37 @@ export function FactsReview() {
       )}
 
       <DocumentUpload documents={documents} onChanged={setLearned} />
+
+      {(rivals.length > 0 || (lookingForRivals && learned?.status !== 'nothing_to_read')) && (
+        <Section title={rivals.length > 0 ? `Who you are up against (${rivals.length})` : 'Who you are up against'}>
+          {rivals.length === 0 ? (
+            <div className="flex items-center gap-2 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-white px-4 py-3" data-testid="rivals-searching">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#5B3DF5]" />
+              <p className="text-[13px] font-semibold text-[#1D1A2B]">Looking for companies you are compared with…</p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-hidden rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-white" data-testid="rivals">
+                {rivals.map(r => (
+                  <div key={r.name} className="border-b border-[#F1EFF4] px-4 py-3 last:border-b-0">
+                    <p className="text-[13.5px] font-semibold text-[#1D1A2B]">
+                      {r.url ? (
+                        <a href={r.url} target="_blank" rel="noreferrer" className="hover:text-[#5B3DF5] hover:underline">{r.name}</a>
+                      ) : r.name}
+                      {r.domain && <span className="ml-2 text-[11.5px] font-medium text-[#9CA3AF]">{r.domain}</span>}
+                    </p>
+                    {r.what_they_do && <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5F5A6E]">{r.what_they_do}</p>}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-[#9CA3AF]">
+                Found by searching the web, so treat them as proposals. Your playbook&apos;s competitor
+                document is written from these, and you can edit it in step 6.
+              </p>
+            </>
+          )}
+        </Section>
+      )}
 
       {stated.length > 0 && (
         <Section title={`What we know (${stated.length})`}>

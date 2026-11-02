@@ -58,6 +58,9 @@ export interface LearnedRival {
   name: string
   domain: string
   what_they_do: string
+  /** Set for rivals the search found; absent for ones the founder named. */
+  url?: string
+  found_by?: 'search'
 }
 
 export interface OnboardingLearned {
