@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
+import { resolveLanding } from '@/lib/auth/landing'
 import { ROUTES } from '@/lib/constants'
 import { AuthAwayCard, AuthShell } from '@/components/auth/AuthShell'
 import { GoogleButton, googleErrorMessage } from '@/components/auth/GoogleButton'
@@ -52,7 +53,7 @@ export default function LoginPage() {
         } as never)
       }
       if (result.access) setWorkspaceAccess(result.access)
-      router.push(authDestination(result, nextParam()))
+      router.push(await resolveLanding(authDestination(result, nextParam()), result.access_token))
     } catch (err: unknown) {
       const data = (err as { response?: { data?: { message?: string; detail?: string } } })?.response?.data
       setError(

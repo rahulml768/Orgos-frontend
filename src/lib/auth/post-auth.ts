@@ -37,8 +37,12 @@ export function authDestination(result: {
   }
   // Only once they have a workspace. Somebody mid-onboarding sent straight to a deep
   // link lands on a screen that needs the setup they have not finished.
+  //
+  // Alex is where someone with a workspace lands: the plan, the approvals and the team's
+  // work all start from that conversation, and the dashboard is a row of zeros until the
+  // team has done something.
   if (result.has_workspace) {
-    return safeNext(next) ?? ROUTES.DASHBOARD
+    return safeNext(next) ?? ROUTES.CHAT
   }
   return ROUTES.ONBOARDING
 }

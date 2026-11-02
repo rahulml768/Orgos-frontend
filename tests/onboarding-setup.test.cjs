@@ -41,7 +41,8 @@ test('invites retain priority and completed workspaces retain safe destinations'
   assert.equal(authDestination({ has_workspace: true, pending_invite_token: 'invite-token', active_workspace: { companies: { onboarding_completed: false } } }), '/invite/invite-token')
   const complete = { has_workspace: true, active_workspace: { companies: { onboarding_completed: true } } }
   assert.equal(authDestination(complete, '/chat/new-thread'), '/chat/new-thread')
-  assert.equal(authDestination(complete, '//other.example'), '/dashboard')
+  assert.equal(authDestination(complete, '//other.example'), '/chat')   // an unsafe next is ignored
+  assert.equal(authDestination(complete), '/chat')                       // with nowhere asked for, they land with Alex
 })
 
 test('refresh after company creation restores profile and resumes department selection', async () => {

@@ -279,7 +279,7 @@ export default function OnboardingPage() {
         if (ws?.companies?.id || ws?.active_company_id) {
           if (ws.companies) setActiveWorkspace(ws.companies as never)
           if (ws.companies?.onboarding_completed === true) {
-            router.replace(ROUTES.DASHBOARD)
+            router.replace(ROUTES.CHAT)
             return
           }
           const savedId = ws.companies?.id || ws.active_company_id
@@ -287,7 +287,7 @@ export default function OnboardingPage() {
           const saved = await restoreSetup(token, savedId)
           if (cancelled) return
           if (saved.profile.onboarding_completed === true) {
-            router.replace(ROUTES.DASHBOARD)
+            router.replace(ROUTES.CHAT)
             return
           }
           setProfile(profileFromApi(saved.profile))

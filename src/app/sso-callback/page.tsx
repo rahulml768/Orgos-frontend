@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { authApi } from '@/lib/api/auth.api'
 import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, safeNext } from '@/lib/auth/post-auth'
+import { resolveLanding } from '@/lib/auth/landing'
 import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
 
@@ -34,11 +35,14 @@ export default function SsoCallbackPage() {
         const ws = me.active_workspace
         if (ws?.companies) setActiveWorkspace(ws.companies as never)
         if (me.access) setWorkspaceAccess(me.access)
-        router.replace(authDestination({
+        const destination = authDestination({
           has_workspace: !!ws?.active_company_id,
           active_workspace: ws,
           pending_invite_token: me.pending_invite_token,
-        }, next))
+        }, next)
+        const landing = await resolveLanding(destination, token)
+        if (cancelled) return
+        router.replace(landing)
       } catch {
         if (!cancelled) setFailed(true)
       }

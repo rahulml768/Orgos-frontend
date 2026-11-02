@@ -10,6 +10,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { setAuthSession } from '@/lib/auth/session'
 import { authDestination, nextParam } from '@/lib/auth/post-auth'
+import { resolveLanding } from '@/lib/auth/landing'
 import { ROUTES } from '@/lib/constants'
 import { AuthDeptCards, AuthShell } from '@/components/auth/AuthShell'
 import { GoogleButton } from '@/components/auth/GoogleButton'
@@ -77,7 +78,7 @@ export default function SignupPage() {
       // The account exists by this point. Fired here rather than on submit so a failed
       // attempt is never counted as a signup - bidding steers by this number.
       reportSignupConversion()
-      router.push(authDestination(result, nextParam()))
+      router.push(await resolveLanding(authDestination(result, nextParam()), result.access_token))
     } catch (err: unknown) {
       const msg = apiErrorMessage(err, 'Something went wrong.')
       if (msg === '__EMAIL_EXISTS__') setEmailExists(true)

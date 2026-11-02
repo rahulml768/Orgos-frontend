@@ -55,9 +55,9 @@ const faqJsonLd = {
 }
 
 export default async function HomePage() {
-  // Logged-in visitors go straight to their dashboard; everyone else sees the site.
+  // Logged-in visitors go straight to Alex; everyone else sees the site.
   const token = (await cookies()).get('orgos_token')?.value
-  if (token) redirect(ROUTES.DASHBOARD)
+  if (token) redirect(ROUTES.CHAT)
 
   return (
     <>
