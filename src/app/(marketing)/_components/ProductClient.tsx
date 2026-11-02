@@ -267,7 +267,7 @@ export function ProductClient() {
 
       <section className="warm-final warm-container">
         <span className="warm-eyebrow">YOUR ORGANIZATION STARTS TODAY</span>
-        <h2>Hire your first <br /><em>department today.</em></h2>
+        <h2>Don&apos;t hire agents. <br /><em>Get an organization.</em></h2>
         <p>Free during early access. No credit card. Live in under 5 minutes.</p>
         <div className="warm-actions">
           <Link className="warm-button" href={ROUTES.SIGNUP}>Start for free <ArrowUpRight size={18} aria-hidden="true" /></Link>

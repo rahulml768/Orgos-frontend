@@ -60,8 +60,8 @@ export function RosterClient({
           <em>One team.</em>
         </h1>
         <p>
-          Named AI specialists, each with a clear role. Get to know the people
-          behind the work.
+          Alex, directors, leads and the people under them. One org, not a pile
+          of agents.
         </p>
       </div>
       <div className="warm-chief">
