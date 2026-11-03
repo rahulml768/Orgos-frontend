@@ -6,8 +6,10 @@ export const SITE = {
   //
   // Kept under ~60 characters: the longer version was cut off mid-phrase in results.
   title: 'Agentra - AI employees for marketing, sales & reporting',
+  // Under ~160 characters, for the same reason as the title: the 219-character version was
+  // cut off in results (the homepage preview flags it on our own site too).
   description:
-    'Agentra staffs your company with AI employees - they write your content, run your SEO, find and reach your prospects and report back every week, working alongside your people with your sign-off on anything that matters.',
+    'AI employees for marketing, sales and reporting. They write your content, run SEO, reach prospects and report weekly, with your sign-off on what matters.',
   // Sits under the name wherever the full logo appears (site header, sign-in) and is
   // the Organization slogan in structured data - one line, one place.
   tagline: 'Your whole organization, in one conversation.',
