@@ -1,9 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, ArrowRight, Check, Copy, Globe, Info, Loader2 } from 'lucide-react'
+import {
+  AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Globe, Info, Loader2, PenLine, ShieldCheck,
+} from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { isSignedInBrowser, normalizeWebsite, saveFirstTask, saveFirstWebsite } from '@/lib/firstTask'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
@@ -12,26 +15,35 @@ import { ALL_ROSTERS, avatarUrl } from './agentRoster'
  * The first thing a visitor gives us: their website.
  *
  * Before asking them to sign up we show them something for it - what we read they sell, a
- * few checks on the site that are facts, what four of the team would start on this week,
- * and one post Quinn has already written for them, under their own logo - so the signup is
- * to keep work they have already seen, not to find out what this is. The address still travels through signup and fills the website field in onboarding
- * (lib/firstTask), so it is never typed twice. Called from the browser, not a server action,
- * so the backend's per-visitor limit sees the visitor and not our server.
+ * few checks on the site that are facts, how the team would split the work (Alex sets the
+ * goal, a director plans it, specialists do it, it comes back for approval), and one post
+ * Quinn has already written with a picture from their own site - so the signup is to keep
+ * work they have already seen, not to find out what this is.
+ *
+ * Any site can be previewed, so nothing here speaks as if the visitor runs it: it is a
+ * preview *for* that company. Acting for it waits for signup and their own connected
+ * accounts. The address and the plan travel through signup (lib/firstTask), so nothing is
+ * typed twice. Called from the browser, not a server action, so the backend's per-visitor
+ * limit sees the visitor and not our server.
  */
 
 type SiteCheck = { id: string; label: string; ok: boolean; note: string; optional?: boolean }
 type PlanItem = { slug: string; name: string; role: string; task: string; ready?: boolean }
+type Fact = { claim: string; quote: string; source: string }
+type Post = { channel: 'LinkedIn' | 'Instagram'; text: string; facts?: Fact[] }
 type Preview = {
   domain: string
   name: string
   sells: string
   audience: string
+  goal?: string
   logo?: string
   color?: string
   checks: SiteCheck[]
   plan: PlanItem[]
   also?: PlanItem[]
-  first_post?: { channel: 'LinkedIn' | 'Instagram'; text: string } | null
+  first_post?: Post | null
+  images?: string[]
 }
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '')
@@ -44,6 +56,13 @@ const STEPS = [
   () => 'Writing your first post',
 ]
 
+/** The two directors drawn in the flow; their lines come from the same read of the site. */
+const DIRECTORS = [
+  { dept: 'Marketing', slug: 'taylor', name: 'Taylor', role: 'Marketing Director', fallback: "Turns the goal into this week's marketing plan" },
+  { dept: 'Sales', slug: 'sales-dana', name: 'Dana', role: 'Sales Director', fallback: 'Picks which buyers sales goes after first' },
+]
+const DIRECTOR_SLUGS = new Set(DIRECTORS.map(d => d.slug))
+
 export function HeroWebsiteBox() {
   const router = useRouter()
   const [site, setSite] = useState('')
@@ -51,9 +70,12 @@ export function HeroWebsiteBox() {
   const [loading, setLoading] = useState<string | null>(null)
   const [step, setStep] = useState(0)
   const [preview, setPreview] = useState<Preview | null>(null)
+  const [postText, setPostText] = useState<string | null>(null)
   const [failed, setFailed] = useState('')
+  const [footerSeen, setFooterSeen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLDivElement>(null)
+  const footer = useRef<HTMLElement>(null)
 
   useEffect(() => {
     if (!loading) return
@@ -65,11 +87,20 @@ export function HeroWebsiteBox() {
     if (preview || failed) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [preview, failed])
 
+  // The phone's sticky "start" bar steps aside once the real button at the bottom is on screen.
+  useEffect(() => {
+    const el = footer.current
+    if (!el) return
+    const io = new IntersectionObserver(([e]) => setFooterSeen(e.isIntersecting))
+    io.observe(el)
+    return () => io.disconnect()
+  }, [preview])
+
   const goSignUp = (clean: string, plan?: Preview) => {
     saveFirstWebsite(clean)
     // "Save this plan" has to mean it: the plan becomes the first thing they ask Alex, so
     // the same people pick up the same work through the normal flow after onboarding.
-    if (plan) saveFirstTask(planAsFirstTask(plan))
+    if (plan) saveFirstTask(planAsFirstTask(plan, postText))
     router.push(isSignedInBrowser() ? ROUTES.CHAT : ROUTES.SIGNUP)
   }
 
@@ -85,6 +116,7 @@ export function HeroWebsiteBox() {
 
     const domain = new URL(clean).hostname.replace(/^www\./, '')
     setPreview(null)
+    setPostText(null)
     setFailed('')
     setStep(0)
     setLoading(domain)
@@ -178,14 +210,15 @@ export function HeroWebsiteBox() {
         )}
 
         {preview && clean && (
-          <section
+          // A div, not a section: marketing.css pads every <section> 64px on phones (!important).
+          <div
             className={`zx-preview${preview.color ? ' has-brand' : ''}`}
             style={preview.color ? ({ '--brand': preview.color } as CSSProperties) : undefined}
           >
             <header className="zx-preview-head">
               <BrandLogo src={preview.logo} name={preview.name} />
               <div>
-                <span className="zx-preview-kicker">Your team has started on {preview.domain}</span>
+                <span className="zx-preview-kicker">Your AI team preview is ready for {preview.name}</span>
                 <h3>{preview.name}</h3>
                 {preview.sells && (
                   <p>{preview.sells.replace(/([^.!?])$/, '$1.')}{preview.audience ? ` For ${preview.audience.replace(/[.!?]+$/, '')}.` : ''}</p>
@@ -197,30 +230,22 @@ export function HeroWebsiteBox() {
               <FirstPost
                 key={preview.first_post.text}
                 post={preview.first_post}
+                images={preview.images ?? []}
                 name={preview.name}
                 logo={preview.logo}
+                onEdit={setPostText}
+                onStart={() => goSignUp(clean, preview)}
               />
             )}
 
-            {preview.plan.length > 0 && (
-              <>
-                <h4>Your team&apos;s first week</h4>
-                <ul className="zx-preview-plan">
-                  {preview.plan.map(p => (
-                    <li key={p.slug}>
-                      <Image src={avatarUrl(p.slug)} alt="" width={36} height={36} />
-                      <div>
-                        <strong>{p.name} <span>{p.role}</span></strong>
-                        <p>{p.task}</p>
-                        {p.ready && <span className="zx-plan-ready"><Check size={12} strokeWidth={2.8} aria-hidden="true" /> Draft ready</span>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            {preview.plan.length > 0 && <TeamFlow p={preview} />}
 
-            {!!preview.also?.length && <AlsoOnIt people={preview.also} shown={preview.plan.length} />}
+            {!!preview.also?.length && (
+              <AlsoOnIt
+                people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
+                active={preview.plan.length + DIRECTORS.length}
+              />
+            )}
 
             <h4>What we checked</h4>
             <ul className="zx-preview-checks">
@@ -236,28 +261,100 @@ export function HeroWebsiteBox() {
               ))}
             </ul>
 
-            <footer>
+            <footer ref={footer}>
               <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
                 Save this plan and start <ArrowRight size={17} aria-hidden="true" />
               </button>
               <span>Free during early access · No card</span>
+              <p className="zx-preview-own">
+                Anyone can preview a public site. Your team only acts for {preview.domain} once you
+                sign up, connect its accounts and approve the work.
+              </p>
             </footer>
-          </section>
+
+            {!footerSeen && (
+              <PageLevel>
+                <div className="zx-sticky-cta">
+                  <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
+                    Start with this AI team <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                </div>
+              </PageLevel>
+            )}
+          </div>
         )}
       </div>
     </div>
   )
 }
 
-/** Everyone in the live departments - what the "more ready" count is measured against. */
+/**
+ * How the work moves, drawn small: Alex sets the goal, each director turns it into the
+ * week's work, the specialists do it, and it comes back to the founder. The thing that
+ * separates this from a content generator is the chain, so the chain is what is shown.
+ */
+function TeamFlow({ p }: { p: Preview }) {
+  const line = (slug: string) => p.also?.find(a => a.slug === slug)?.task
+  const draft = p.plan.find(x => x.ready)
+  const depts = DIRECTORS
+    .map(d => ({ ...d, team: p.plan.filter(x => (x.slug.startsWith('sales-') ? 'Sales' : 'Marketing') === d.dept) }))
+    .filter(d => d.team.length)
+
+  return (
+    <div className="zx-flow2">
+      <h4>How your AI team works on it</h4>
+      <div className="zx-node is-alex">
+        <Image src={avatarUrl('alex')} alt="" width={40} height={40} />
+        <div>
+          <strong>Alex <span>Chief of Staff</span></strong>
+          <p>Goal: {p.goal || `Grow ${p.name}`}</p>
+        </div>
+      </div>
+      <div className="zx-flow2-line" aria-hidden="true" />
+      <div className="zx-flow2-depts">
+        {depts.map(d => (
+          <div className="zx-flow2-dept" key={d.dept}>
+            <span className="zx-flow2-tag">{d.dept}</span>
+            <div className="zx-node is-lead">
+              <Image src={avatarUrl(d.slug)} alt="" width={36} height={36} />
+              <div>
+                <strong>{d.name} <span>{d.role}</span></strong>
+                <p>{line(d.slug) || d.fallback}</p>
+              </div>
+            </div>
+            <ul className="zx-preview-plan">
+              {d.team.map(x => (
+                <li key={x.slug}>
+                  <Image src={avatarUrl(x.slug)} alt="" width={32} height={32} />
+                  <div>
+                    <strong>{x.name} <span>{x.role}</span></strong>
+                    <p>{x.task}</p>
+                    {x.ready && <span className="zx-plan-ready"><Check size={12} strokeWidth={2.8} aria-hidden="true" /> Draft ready</span>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="zx-flow2-line" aria-hidden="true" />
+      <div className="zx-flow2-end">
+        <Check size={14} strokeWidth={2.8} aria-hidden="true" />
+        {draft ? '1 draft ready for your approval' : 'Work comes back to you for approval'}
+      </div>
+    </div>
+  )
+}
+
+/** Everyone in the live departments - what "available" is counted against. */
 const TEAM_SIZE = ALL_ROSTERS.filter(r => r.live).reduce((n, r) => n + r.agents.length, 0)
 
 /**
- * The rest of the team, one at a time: the four in the plan are who starts, not everyone
- * who works. Each line is theirs for this business (same model call as the plan); the
- * faces along the top show who is next.
+ * The next people in line, one at a time, with a line each for this business; above them,
+ * how many are on this plan, how many are next and how many more can be switched on - so
+ * "available" is never mistaken for "working".
  */
-function AlsoOnIt({ people, shown }: { people: PlanItem[]; shown: number }) {
+function AlsoOnIt({ people, active }: { people: PlanItem[]; active: number }) {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
 
@@ -268,15 +365,21 @@ function AlsoOnIt({ people, shown }: { people: PlanItem[]; shown: number }) {
     return () => clearInterval(t)
   }, [paused, people.length])
 
-  const p = people[i]
-  const more = Math.max(0, TEAM_SIZE - shown - people.length)
+  if (!people.length) return null
+  const p = people[i % people.length]
+  const available = Math.max(0, TEAM_SIZE - active - people.length)
   return (
     <div className="zx-also" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <ul className="zx-also-counts">
+        <li className="is-active"><i /> {active + 1} on this plan, Alex included</li>
+        <li className="is-next"><i /> {people.length} next up</li>
+        {available > 0 && <li><i /> {available} more available</li>}
+      </ul>
       <div className="zx-also-head">
-        <h4>The rest of your team is on it too</h4>
+        <h4>Next up</h4>
         <div className="zx-also-faces">
           {people.map((x, n) => (
-            <button key={x.slug} type="button" className={n === i ? 'is-on' : undefined}
+            <button key={x.slug} type="button" className={n === i % people.length ? 'is-on' : undefined}
               onClick={() => { setI(n); setPaused(true) }} aria-label={`${x.name}, ${x.role}`}>
               <Image src={avatarUrl(x.slug)} alt="" width={28} height={28} />
             </button>
@@ -290,23 +393,33 @@ function AlsoOnIt({ people, shown }: { people: PlanItem[]; shown: number }) {
           <p>{p.task}</p>
         </div>
       </div>
-      {more > 0 && <p className="zx-also-more">+{more} more specialists ready when the work calls for them</p>}
     </div>
   )
 }
 
 /** The preview's plan, written as the founder asking Alex for it. */
-function planAsFirstTask(p: Preview): string {
-  const lines = [`Start on the first-week plan from the preview of ${p.domain}:`]
+function planAsFirstTask(p: Preview, editedPost: string | null): string {
+  const lines = [`Start on the first-week plan from the preview of ${p.domain}${p.goal ? ` (goal: ${p.goal})` : ''}:`]
   for (const item of p.plan) {
     if (item.slug === 'quinn' && p.first_post) {
-      lines.push(`- ${item.name} (${item.role}): put the ${p.first_post.channel} post you drafted in my approvals:\n"${p.first_post.text}"`)
+      lines.push(`- ${item.name} (${item.role}): put the ${p.first_post.channel} post you drafted in my approvals:\n"${editedPost ?? p.first_post.text}"`)
     } else {
       lines.push(`- ${item.name} (${item.role}): ${item.task}`)
     }
   }
-  lines.push('Check with me before anything is published or sent.')
+  lines.push(`Check with me before anything is published or sent, and nothing goes out for ${p.domain} until I have connected its accounts.`)
   return lines.join('\n')
+}
+
+/**
+ * Renders at the top of the site wrapper rather than inside the card: the card animates
+ * with a transform, and a transformed ancestor pins position: fixed to itself, which put the
+ * phone's sticky button two screens down the page instead of at the bottom of the screen.
+ */
+function PageLevel({ children }: { children: ReactNode }) {
+  // Only ever rendered after a preview has loaded in the browser, so document is there.
+  if (typeof document === 'undefined') return null
+  return createPortal(children, document.querySelector('.orgos-site') ?? document.body)
 }
 
 /** Their own logo, read off their site; their initial if the picture will not load. */
@@ -320,16 +433,25 @@ function BrandLogo({ src, name }: { src?: string; name: string }) {
 }
 
 /**
- * The post Quinn wrote, typed out the way it would be written, in a frame shaped like the
- * channel it is for - and theirs to copy before they have an account.
+ * The post Quinn wrote, in a frame shaped like the channel: a picture from their own site
+ * to flick through, the caption typed out and then editable, and every price or offer in it
+ * shown with the words on their page it came from. Theirs to copy before they have an
+ * account; nothing is posted from here.
  */
-function FirstPost({ post, name, logo }: {
-  post: { channel: 'LinkedIn' | 'Instagram'; text: string }
+function FirstPost({ post, images, name, logo, onEdit, onStart }: {
+  post: Post
+  images: string[]
   name: string
   logo?: string
+  onEdit: (text: string) => void
+  onStart: () => void
 }) {
   const [shown, setShown] = useState(0)
   const [copied, setCopied] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(post.text)
+  const [pic, setPic] = useState(0)
+  const [broken, setBroken] = useState<string[]>([])
 
   useEffect(() => {
     const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -346,7 +468,7 @@ function FirstPost({ post, name, logo }: {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(post.text)
+      await navigator.clipboard.writeText(text)
       setCopied(true)
       setTimeout(() => setCopied(false), 2200)
     } catch {
@@ -354,7 +476,12 @@ function FirstPost({ post, name, logo }: {
     }
   }
 
+  const pics = images.filter(u => !broken.includes(u))
+  const current = pics.length ? pics[pic % pics.length] : null
   const done = shown >= post.text.length
+  const facts = post.facts ?? []
+  const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u } }
+
   return (
     <div className="zx-post">
       <div className="zx-post-by">
@@ -366,18 +493,69 @@ function FirstPost({ post, name, logo }: {
           <BrandLogo src={logo} name={name} />
           <div><strong>{name}</strong><span>{post.channel} · Draft</span></div>
         </div>
-        <p className="zx-post-text" aria-hidden="true">
-          {post.text.slice(0, shown)}
-          {!done && <span className="zx-post-caret" aria-hidden="true" />}
-        </p>
-        <span className="sr-only">{post.text}</span>
+
+        {current && (
+          <div className={`zx-post-media ${post.channel === 'Instagram' ? 'is-square' : 'is-wide'}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- their own picture, on their own site */}
+            <img src={current} alt={`Picture from ${name}'s website`} onError={() => setBroken(b => [...b, current])} />
+            <span className="zx-post-media-tag">From your website</span>
+            {pics.length > 1 && (
+              <>
+                <button type="button" className="is-prev" onClick={() => setPic(n => (n - 1 + pics.length) % pics.length)} aria-label="Previous picture">
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+                <button type="button" className="is-next" onClick={() => setPic(n => (n + 1) % pics.length)} aria-label="Next picture">
+                  <ChevronRight size={18} aria-hidden="true" />
+                </button>
+                <span className="zx-post-media-count">{(pic % pics.length) + 1} / {pics.length}</span>
+              </>
+            )}
+          </div>
+        )}
+
+        {editing ? (
+          <textarea
+            className="zx-post-edit"
+            value={text}
+            rows={6}
+            aria-label="Edit the caption"
+            onChange={(e) => { setText(e.target.value); onEdit(e.target.value) }}
+          />
+        ) : (
+          <>
+            <p className="zx-post-text" aria-hidden="true">
+              {done ? text : post.text.slice(0, shown)}
+              {!done && <span className="zx-post-caret" aria-hidden="true" />}
+            </p>
+            <span className="sr-only">{text}</span>
+          </>
+        )}
+
+        {facts.length > 0 && (
+          <ul className="zx-facts">
+            {facts.map(f => (
+              <li key={f.quote}>
+                <ShieldCheck size={13} aria-hidden="true" />
+                <span>
+                  “{f.quote}” <a href={f.source} target="_blank" rel="noopener noreferrer">verified on {host(f.source)}</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className={`zx-post-actions${done ? ' is-ready' : ''}`}>
         <button type="button" onClick={() => void copy()} disabled={!done}>
-          {copied ? <><Check size={15} strokeWidth={2.6} aria-hidden="true" /> Copied</> : <><Copy size={15} aria-hidden="true" /> Copy post</>}
+          {copied ? <><Check size={15} strokeWidth={2.6} aria-hidden="true" /> Copied</> : <><Copy size={15} aria-hidden="true" /> Copy</>}
         </button>
-        <span>Written from your homepage. Nothing posts until you approve it.</span>
+        <button type="button" onClick={() => setEditing(e => !e)} disabled={!done}>
+          {editing ? <><Check size={15} strokeWidth={2.6} aria-hidden="true" /> Done</> : <><PenLine size={15} aria-hidden="true" /> Edit</>}
+        </button>
+        <button type="button" className="is-start" onClick={onStart}>
+          Start with this AI team <ArrowRight size={15} aria-hidden="true" />
+        </button>
       </div>
+      <p className="zx-post-note">Written from your homepage. Nothing is posted until you connect your accounts and approve it.</p>
     </div>
   )
 }

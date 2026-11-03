@@ -1393,7 +1393,59 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-preview-anchor { scroll-margin-top: 120px; }
 @media (max-width: 640px) { .orgos-site .zx-preview-anchor { scroll-margin-top: 96px; } }
 .orgos-site .zx-plan-ready { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; padding: 2px 8px; border-radius: 999px; background: #ecfdf3; color: #15803d; font-size: 11.5px; font-weight: 600; }
+/* The post's picture from their own site, its editable caption, and the facts behind it */
+.orgos-site .zx-post-media { position: relative; margin: 0 -16px 12px; overflow: hidden; background: #f3f1f7; }
+.orgos-site .zx-post-media.is-square { aspect-ratio: 1 / 1; }
+.orgos-site .zx-post-media.is-wide { aspect-ratio: 1.91 / 1; }
+.orgos-site .zx-post-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.orgos-site .zx-post-media-tag { position: absolute; left: 10px; top: 10px; padding: 3px 9px; border-radius: 999px; background: rgb(255 255 255 / 88%); font-size: 11px; font-weight: 600; color: var(--mk-ink); }
+.orgos-site .zx-post-media-count { position: absolute; right: 10px; top: 10px; padding: 3px 8px; border-radius: 999px; background: rgb(17 17 17 / 60%); font-size: 11px; color: #fff; }
+.orgos-site .zx-post-media button { position: absolute; top: 50%; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 90%); color: var(--mk-ink); cursor: pointer; box-shadow: 0 4px 12px -4px #0004; }
+.orgos-site .zx-post-media button.is-prev { left: 10px; }
+.orgos-site .zx-post-media button.is-next { right: 10px; }
+.orgos-site .zx-post-edit { width: 100%; padding: 10px 12px; border: 1px solid var(--mk-accent); border-radius: 10px; font: inherit; font-size: 14px; line-height: 1.55; color: var(--mk-ink); resize: vertical; outline: none; box-shadow: 0 0 0 3px var(--mk-soft); }
+.orgos-site .zx-facts { margin: 10px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--mk-line); list-style: none; display: grid; gap: 5px; }
+.orgos-site .zx-facts li { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; line-height: 1.45; color: var(--mk-muted); }
+.orgos-site .zx-facts svg { flex-shrink: 0; margin-top: 2px; color: #16a34a; }
+.orgos-site .zx-facts a { color: #15803d; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.orgos-site .zx-facts a:hover { text-decoration: underline; }
+.orgos-site .zx-post-actions button.is-start { margin-left: auto; border-color: var(--mk-accent); background: var(--mk-accent); color: #fff; }
+.orgos-site .zx-post-actions button.is-start:hover { color: #fff; filter: brightness(1.08); }
+.orgos-site .zx-post-note { margin: 6px 0 0; font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-preview-own { flex-basis: 100%; margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: var(--mk-muted); }
+
+/* Alex -> director -> specialists -> back to you, drawn small */
+.orgos-site .zx-flow2 { margin-top: 4px; }
+.orgos-site .zx-node { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--mk-line); }
+.orgos-site .zx-node img { flex-shrink: 0; border-radius: 50%; }
+.orgos-site .zx-node strong { font-size: 13.5px; color: var(--mk-ink); }
+.orgos-site .zx-node strong span { font-weight: 500; color: var(--mk-muted); }
+.orgos-site .zx-node p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--mk-ink); }
+.orgos-site .zx-node.is-alex { border-color: #ddd4f0; background: linear-gradient(135deg, #f6f3fc, #fff); }
+.orgos-site .zx-node.is-alex p { font-weight: 600; }
+.orgos-site .zx-node.is-lead { border-color: var(--mk-accent); box-shadow: 0 0 0 3px var(--mk-soft); margin-bottom: 8px; }
+.orgos-site .zx-flow2-line { width: 2px; height: 16px; margin: 4px 0 4px 31px; background: linear-gradient(var(--mk-accent), #ddd4f0); border-radius: 2px; }
+.orgos-site .zx-flow2-depts { display: grid; gap: 12px; }
+.orgos-site .zx-flow2-dept { position: relative; padding: 18px 10px 10px; border: 1px dashed #ddd4f0; border-radius: 16px; }
+.orgos-site .zx-flow2-tag { position: absolute; top: -9px; left: 12px; padding: 1px 8px; border-radius: 999px; background: var(--mk-surface); font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mk-accent); }
+.orgos-site .zx-flow2-dept .zx-preview-plan { padding-left: 14px; border-left: 2px solid #efeaf9; margin-left: 18px; }
+.orgos-site .zx-flow2-end { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #ecfdf3; color: #15803d; font-size: 13px; font-weight: 600; }
+
 /* The rest of the team, cycling under the plan */
+.orgos-site .zx-also-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px; padding: 0; list-style: none; }
+.orgos-site .zx-also-counts li { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-also-counts i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #b3aec0; }
+.orgos-site .zx-also-counts .is-active { color: var(--mk-ink); font-weight: 600; }
+.orgos-site .zx-also-counts .is-active i { border: 0; background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
+.orgos-site .zx-also-counts .is-next i { border-color: var(--mk-accent); background: var(--mk-soft); }
+
+/* Phones: a start button that stays in reach until the real one at the bottom shows */
+.orgos-site .zx-sticky-cta { display: none; }
+@media (max-width: 640px) {
+  .orgos-site .zx-sticky-cta { display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; animation: zxRise .3s ease-out both; }
+  .orgos-site .zx-sticky-cta .warm-button { width: 100%; justify-content: center; min-height: 50px; border-radius: 999px; box-shadow: 0 14px 30px -10px #5b3df599; }
+  .orgos-site .zx-post-actions button.is-start { margin-left: 0; }
+}
 .orgos-site .zx-also { margin-top: 12px; padding: 12px 14px; border: 1px dashed #ddd4f0; border-radius: 14px; background: #faf8fe; }
 .orgos-site .zx-also-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .orgos-site .zx-also-head h4 { margin: 0; }
