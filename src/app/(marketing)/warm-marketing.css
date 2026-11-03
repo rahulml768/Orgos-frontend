@@ -1544,6 +1544,20 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-modal .zx-goals { max-width: 760px; }
 }
 .orgos-site .zx-checks-block > h4 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+/* Director -> lead -> specialist: the lead's decision, then the task it became */
+.orgos-site .zx-preview-plan li.zx-lead-group { display: block; padding: 10px 12px; background: #fcfbff; border-color: #ece6f8; }
+.orgos-site .zx-lead-row { display: flex; gap: 10px; align-items: flex-start; }
+.orgos-site .zx-lead-row img { flex-shrink: 0; border-radius: 50%; }
+.orgos-site .zx-lead-row strong { font-size: 13px; color: var(--mk-ink); }
+.orgos-site .zx-lead-row strong span { font-weight: 500; color: var(--mk-muted); }
+.orgos-site .zx-lead-row p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--mk-muted); }
+.orgos-site .zx-lead-hands { position: relative; display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 0 13px; padding: 10px 12px; border: 1px solid #f1edf6; border-radius: 12px; background: #fff; }
+.orgos-site .zx-lead-hands::before { content: ''; position: absolute; left: -14px; top: -8px; width: 12px; height: 26px; border-left: 2px solid #e4dcf6; border-bottom: 2px solid #e4dcf6; border-bottom-left-radius: 8px; }
+.orgos-site .zx-lead-hands img { flex-shrink: 0; border-radius: 50%; }
+.orgos-site .zx-lead-hands strong { font-size: 13.5px; color: var(--mk-ink); }
+.orgos-site .zx-lead-hands strong span { font-weight: 500; color: var(--mk-muted); }
+.orgos-site .zx-lead-hands p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--mk-ink); }
+
 /* Sam's prospects, at the foot of the Sales column */
 .orgos-site .zx-flow2-dept .zx-leads { margin: 10px 0 0 18px; padding: 12px; }
 .orgos-site .zx-leads.is-empty .zx-leads-note { margin-top: 6px; }
