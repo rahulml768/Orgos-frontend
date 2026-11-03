@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation'
 import { AlertTriangle, ArrowRight, Check, Copy, Globe, Info, Loader2 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { isSignedInBrowser, normalizeWebsite, saveFirstTask, saveFirstWebsite } from '@/lib/firstTask'
-import { avatarUrl } from './agentRoster'
+import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 
 /**
  * The first thing a visitor gives us: their website.
@@ -20,7 +20,7 @@ import { avatarUrl } from './agentRoster'
  */
 
 type SiteCheck = { id: string; label: string; ok: boolean; note: string; optional?: boolean }
-type PlanItem = { slug: string; name: string; role: string; task: string }
+type PlanItem = { slug: string; name: string; role: string; task: string; ready?: boolean }
 type Preview = {
   domain: string
   name: string
@@ -30,6 +30,7 @@ type Preview = {
   color?: string
   checks: SiteCheck[]
   plan: PlanItem[]
+  also?: PlanItem[]
   first_post?: { channel: 'LinkedIn' | 'Instagram'; text: string } | null
 }
 
@@ -149,7 +150,7 @@ export function HeroWebsiteBox() {
         )}
       </form>
 
-      <div ref={result} aria-live="polite">
+      <div ref={result} className="zx-preview-anchor" aria-live="polite">
         {loading && (
           <div className="zx-preview zx-preview-loading">
             <Image src={avatarUrl('alex')} alt="" width={34} height={34} />
@@ -211,12 +212,15 @@ export function HeroWebsiteBox() {
                       <div>
                         <strong>{p.name} <span>{p.role}</span></strong>
                         <p>{p.task}</p>
+                        {p.ready && <span className="zx-plan-ready"><Check size={12} strokeWidth={2.8} aria-hidden="true" /> Draft ready</span>}
                       </div>
                     </li>
                   ))}
                 </ul>
               </>
             )}
+
+            {!!preview.also?.length && <AlsoOnIt people={preview.also} shown={preview.plan.length} />}
 
             <h4>What we checked</h4>
             <ul className="zx-preview-checks">
@@ -241,6 +245,52 @@ export function HeroWebsiteBox() {
           </section>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Everyone in the live departments - what the "more ready" count is measured against. */
+const TEAM_SIZE = ALL_ROSTERS.filter(r => r.live).reduce((n, r) => n + r.agents.length, 0)
+
+/**
+ * The rest of the team, one at a time: the four in the plan are who starts, not everyone
+ * who works. Each line is theirs for this business (same model call as the plan); the
+ * faces along the top show who is next.
+ */
+function AlsoOnIt({ people, shown }: { people: PlanItem[]; shown: number }) {
+  const [i, setI] = useState(0)
+  const [paused, setPaused] = useState(false)
+
+  useEffect(() => {
+    if (paused || people.length < 2) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = setInterval(() => setI(n => (n + 1) % people.length), 2600)
+    return () => clearInterval(t)
+  }, [paused, people.length])
+
+  const p = people[i]
+  const more = Math.max(0, TEAM_SIZE - shown - people.length)
+  return (
+    <div className="zx-also" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
+      <div className="zx-also-head">
+        <h4>The rest of your team is on it too</h4>
+        <div className="zx-also-faces">
+          {people.map((x, n) => (
+            <button key={x.slug} type="button" className={n === i ? 'is-on' : undefined}
+              onClick={() => { setI(n); setPaused(true) }} aria-label={`${x.name}, ${x.role}`}>
+              <Image src={avatarUrl(x.slug)} alt="" width={28} height={28} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="zx-also-row" key={p.slug} aria-live="polite">
+        <Image src={avatarUrl(p.slug)} alt="" width={36} height={36} />
+        <div>
+          <strong>{p.name} <span>{p.role}</span></strong>
+          <p>{p.task}</p>
+        </div>
+      </div>
+      {more > 0 && <p className="zx-also-more">+{more} more specialists ready when the work calls for them</p>}
     </div>
   )
 }
