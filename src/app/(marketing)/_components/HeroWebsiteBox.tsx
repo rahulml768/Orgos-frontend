@@ -281,6 +281,16 @@ export function HeroWebsiteBox() {
               />
             )}
 
+            <Prospects
+              key={`${preview.domain}|${preview.focus || ''}`}
+              domain={preview.domain}
+              focus={preview.focus || ''}
+              targets={[
+                preview.also?.find(a => a.slug === 'sales-dana')?.task,
+                preview.plan.find(x => x.slug === 'sales-casey')?.task,
+              ].filter((x): x is string => !!x)}
+            />
+
             <div className="zx-checks-block">
             <h4>What we checked</h4>
             <ul className="zx-preview-checks">
@@ -302,7 +312,6 @@ export function HeroWebsiteBox() {
               {preview.plan.length > 0 && (
                 <TeamFlow p={preview} busy={replanning} error={replanError} onPick={(g) => void replan(g)} />
               )}
-              <Prospects key={`${preview.domain}|${preview.focus || ''}`} domain={preview.domain} focus={preview.focus || ''} />
               {!!preview.also?.length && (
                 <AlsoOnIt
                   people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
@@ -455,7 +464,7 @@ type Prospect = { name: string; website: string; why: string; source: string }
  * opens so it never slows it down, and left out entirely when the search turns up fewer than
  * three that are clearly buyers: weak leads would cost more trust than no section at all.
  */
-function Prospects({ domain, focus }: { domain: string; focus: string }) {
+function Prospects({ domain, focus, targets }: { domain: string; focus: string; targets: string[] }) {
   const [list, setList] = useState<Prospect[] | null>(null)
   useEffect(() => {
     let gone = false
@@ -475,7 +484,25 @@ function Prospects({ domain, focus }: { domain: string; focus: string }) {
     return () => { gone = true }
   }, [domain, focus])
 
-  if (list && !list.length) return null
+  // Fewer than three clear buyers: say who Sam goes after instead - never weaker companies.
+  if (list && !list.length) {
+    if (!targets.length) return null
+    return (
+      <div className="zx-leads">
+        <div className="zx-leads-head">
+          <Image src={avatarUrl('sales-sam')} alt="" width={26} height={26} />
+          <h4>Who Sam will go after</h4>
+        </div>
+        <ul className="zx-leads-targets">
+          {targets.map(t => <li key={t}><Check size={13} strokeWidth={2.6} aria-hidden="true" /> {t}</li>)}
+        </ul>
+        <p className="zx-leads-note">
+          A quick search here did not turn up three clear matches, so none are shown. After
+          signup Sam builds the named list, and Casey writes to them only once you approve.
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="zx-leads">
       <div className="zx-leads-head">
