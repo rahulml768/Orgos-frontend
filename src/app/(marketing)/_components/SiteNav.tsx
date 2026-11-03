@@ -18,12 +18,23 @@ const links = [
 export function SiteNav() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const [tucked, setTucked] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const pathname = usePathname()
   // The pill tightens and lifts a little once the page has moved, so it reads as floating
-  // above the content rather than as a bar the content slides under.
+  // above the content rather than as a bar the content slides under. Reading down the page it
+  // tucks away - a floating pill otherwise sits on top of whatever is being read (the website
+  // preview's cards, a section heading) - and any scroll up brings it straight back.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
+    let last = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      setScrolled(y > 24)
+      if (y < 160) setTucked(false)
+      else if (y > last + 6) setTucked(true)
+      else if (y < last - 6) setTucked(false)
+      last = y
+    }
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -48,7 +59,7 @@ export function SiteNav() {
     }
   }, [open])
   return (
-    <header className="warm-nav" data-scrolled={scrolled || undefined}>
+    <header className="warm-nav" data-scrolled={scrolled || undefined} data-tucked={(tucked && !open) || undefined}>
       <a className="warm-skip" href="#site-content">
         Skip to content
       </a>

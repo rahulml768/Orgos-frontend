@@ -1439,6 +1439,58 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-also-counts .is-active i { border: 0; background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
 .orgos-site .zx-also-counts .is-next i { border-color: var(--mk-accent); background: var(--mk-soft); }
 
+/* Goal picker, and why each department's work serves the goal */
+.orgos-site .zx-goals { margin: 0 0 12px; padding: 12px; border-radius: 14px; background: #faf8fe; border: 1px solid #efeaf9; }
+.orgos-site .zx-goals-q { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--mk-ink); }
+.orgos-site .zx-goals-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.orgos-site .zx-goals-chips button { padding: 7px 12px; border: 1px solid var(--mk-line); border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 500; color: var(--mk-ink); cursor: pointer; transition: border-color .2s, background .2s, color .2s; }
+.orgos-site .zx-goals-chips button:hover:not(:disabled) { border-color: var(--mk-accent); color: var(--mk-accent); }
+.orgos-site .zx-goals-chips button.is-on, .orgos-site .zx-goals-chips button.is-on:hover:not(:disabled) { border-color: var(--mk-accent); background: var(--mk-accent); color: #fff; }
+.orgos-site .zx-goals-chips button:disabled { cursor: progress; opacity: .7; }
+.orgos-site .zx-goals-own { display: flex; gap: 6px; margin-top: 8px; }
+.orgos-site .zx-goals-own input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1px solid var(--mk-line); border-radius: 999px; font: inherit; font-size: 13px; outline: none; }
+.orgos-site .zx-goals-own input:focus { border-color: var(--mk-accent); }
+.orgos-site .zx-goals-own button { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--mk-ink); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.orgos-site .zx-goals-own button:disabled { opacity: .5; cursor: default; }
+.orgos-site .zx-goals-busy { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: 12.5px; color: var(--mk-accent); }
+.orgos-site .zx-goals-error { margin: 8px 0 0; font-size: 12.5px; color: #b91c1c; }
+.orgos-site .zx-flow2.is-busy .zx-node, .orgos-site .zx-flow2.is-busy .zx-flow2-dept { opacity: .45; transition: opacity .3s; }
+.orgos-site .zx-node p.zx-why { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--mk-line); font-size: 12.5px; font-weight: 400; color: var(--mk-muted); }
+.orgos-site .zx-also-counts { flex-direction: column; gap: 6px; }
+.orgos-site .zx-also-counts li { flex-wrap: wrap; gap: 4px 8px; }
+.orgos-site .zx-also-counts li strong { color: var(--mk-ink); font-weight: 600; }
+.orgos-site .zx-also-counts li span { color: var(--mk-muted); font-weight: 400; }
+.orgos-site .zx-also-note { margin: 0 0 10px; font-size: 11.5px; color: #9a95a8; }
+
+/* Desktop: picture and caption side by side, so the post is not a screen tall */
+@media (min-width: 1001px) {
+  .orgos-site .zx-preview-slot .zx-post-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "head head" "media text" "media facts"; column-gap: 16px; align-items: start; }
+  .orgos-site .zx-preview-slot .zx-post-head { grid-area: head; }
+  .orgos-site .zx-preview-slot .zx-post-media { grid-area: media; margin: 0; border-radius: 12px; }
+  .orgos-site .zx-preview-slot .zx-post-media.is-wide { aspect-ratio: 1 / 1; }
+  .orgos-site .zx-preview-slot .zx-post-text, .orgos-site .zx-preview-slot .zx-post-edit { grid-area: text; }
+  .orgos-site .zx-preview-slot .zx-facts { grid-area: facts; }
+  .orgos-site .zx-preview-slot .zx-post-media button { width: 28px; height: 28px; }
+}
+
+/* The preview under the hero on wide screens: post and checks | how the team works on it */
+.orgos-site .zx-preview-slot { grid-column: 1 / -1; min-width: 0; }
+.orgos-site .zx-preview-slot:empty { display: none; }
+.orgos-site .zx-preview-slot .zx-preview { margin-top: 0; padding: 28px; }
+@media (min-width: 1001px) {
+  .orgos-site .zx-preview-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .orgos-site .zx-preview-cols .zx-flow2 > h4:first-child, .orgos-site .zx-preview-cols .zx-checks-block > h4:first-child { margin-top: 18px; }
+}
+@media (max-width: 1000px) {
+  /* One column: post, then the team, then what is next, then the checks */
+  .orgos-site .zx-preview-cols { display: flex; flex-direction: column; }
+  .orgos-site .zx-preview-col { display: contents; }
+  .orgos-site .zx-preview-cols .zx-post { order: 1; }
+  .orgos-site .zx-preview-cols .zx-flow2 { order: 2; }
+  .orgos-site .zx-preview-cols .zx-also { order: 3; }
+  .orgos-site .zx-preview-cols .zx-checks-block { order: 4; }
+}
+
 /* Phones: a start button that stays in reach until the real one at the bottom shows */
 .orgos-site .zx-sticky-cta { display: none; }
 @media (max-width: 640px) {
@@ -1514,6 +1566,10 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .warm-nav { position: sticky; top: 14px; margin: 14px 0 0; padding-inline: 16px; background: transparent; border: 0; backdrop-filter: none; }
 .orgos-site .warm-nav-inner { width: 100%; max-width: 1120px; height: 64px; padding: 0 10px 0 22px; gap: 20px; border: 1px solid rgb(231 226 239 / 90%); border-radius: 999px; background: rgb(255 255 255 / 84%); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 1px 0 #fff inset, 0 10px 30px -18px rgb(60 40 140 / 28%); transition: max-width .35s cubic-bezier(.2,.7,.2,1), box-shadow .3s, background .3s; }
 .orgos-site .warm-nav[data-scrolled] .warm-nav-inner { max-width: 940px; background: rgb(255 255 255 / 92%); box-shadow: 0 1px 0 #fff inset, 0 18px 44px -16px rgb(60 40 140 / 38%), 0 2px 8px -2px rgb(29 26 43 / 8%); }
+/* Tucked away while reading down the page, back on any scroll up or keyboard focus */
+.orgos-site .warm-nav { transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.orgos-site .warm-nav[data-tucked]:not(:focus-within) { transform: translateY(calc(-100% - 30px)); }
+@media (prefers-reduced-motion: reduce) { .orgos-site .warm-nav { transition: none; } }
 .orgos-site .warm-nav-links { gap: 4px; margin-inline: auto; }
 .orgos-site .warm-nav-links a { padding: 9px 15px; border-radius: 999px; font-size: 14.5px; text-decoration: none; transition: background .2s, color .2s; }
 .orgos-site .warm-nav-links a:hover, .orgos-site .warm-nav-links a[aria-current] { background: #f1edff; color: var(--mk-accent-strong); text-decoration: none; }

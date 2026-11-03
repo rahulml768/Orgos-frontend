@@ -37,6 +37,8 @@ type Preview = {
   sells: string
   audience: string
   goal?: string
+  why?: { marketing?: string; sales?: string }
+  focus?: string
   logo?: string
   color?: string
   checks: SiteCheck[]
@@ -83,9 +85,13 @@ export function HeroWebsiteBox() {
     return () => clearInterval(t)
   }, [loading])
 
+  const previewSite = preview?.domain
   useEffect(() => {
-    if (preview || failed) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [preview, failed])
+    if (failed) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    // Only when a site's preview first opens - re-planning for another goal stays in place.
+    if (previewSite) document.querySelector('.zx-preview-anchor .zx-preview, .zx-preview-slot .zx-preview')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [previewSite, failed])
 
   // The phone's sticky "start" bar steps aside once the real button at the bottom is on screen.
   useEffect(() => {
@@ -102,6 +108,34 @@ export function HeroWebsiteBox() {
     // the same people pick up the same work through the normal flow after onboarding.
     if (plan) saveFirstTask(planAsFirstTask(plan, postText))
     router.push(isSignedInBrowser() ? ROUTES.CHAT : ROUTES.SIGNUP)
+  }
+
+  // The same site, planned around the goal the visitor picks: the backend reuses its read of
+  // the site, so this is one model call and the card updates in place.
+  const [replanning, setReplanning] = useState<string | null>(null)
+  const [replanError, setReplanError] = useState('')
+  const replan = async (focus: string) => {
+    if (!preview) return
+    setReplanning(focus)
+    setReplanError('')
+    try {
+      const res = await fetch(`${API}/site-preview`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ website: preview.domain, focus }),
+      })
+      const body = await res.json().catch(() => null)
+      if (res.ok && body?.data) {
+        setPreview(body.data as Preview)
+        setPostText(null)
+      } else {
+        setReplanError(body?.message || 'Alex could not re-plan just now. Try again in a minute.')
+      }
+    } catch {
+      setReplanError('Alex could not re-plan just now. Try again in a minute.')
+    } finally {
+      setReplanning(null)
+    }
   }
 
   const start = async () => {
@@ -210,7 +244,8 @@ export function HeroWebsiteBox() {
         )}
 
         {preview && clean && (
-          // A div, not a section: marketing.css pads every <section> 64px on phones (!important).
+          <BesideHero>
+          {/* A div, not a section: marketing.css pads every <section> 64px on phones (!important). */}
           <div
             className={`zx-preview${preview.color ? ' has-brand' : ''}`}
             style={preview.color ? ({ '--brand': preview.color } as CSSProperties) : undefined}
@@ -226,6 +261,8 @@ export function HeroWebsiteBox() {
               </div>
             </header>
 
+            <div className="zx-preview-cols">
+            <div className="zx-preview-col">
             {preview.first_post && (
               <FirstPost
                 key={preview.first_post.text}
@@ -238,15 +275,7 @@ export function HeroWebsiteBox() {
               />
             )}
 
-            {preview.plan.length > 0 && <TeamFlow p={preview} />}
-
-            {!!preview.also?.length && (
-              <AlsoOnIt
-                people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
-                active={preview.plan.length + DIRECTORS.length}
-              />
-            )}
-
+            <div className="zx-checks-block">
             <h4>What we checked</h4>
             <ul className="zx-preview-checks">
               {checks.map(c => (
@@ -260,6 +289,21 @@ export function HeroWebsiteBox() {
                 </li>
               ))}
             </ul>
+            </div>
+            </div>
+
+            <div className="zx-preview-col">
+              {preview.plan.length > 0 && (
+                <TeamFlow p={preview} busy={replanning} error={replanError} onPick={(g) => void replan(g)} />
+              )}
+              {!!preview.also?.length && (
+                <AlsoOnIt
+                  people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
+                  active={preview.plan.length + DIRECTORS.length}
+                />
+              )}
+            </div>
+            </div>
 
             <footer ref={footer}>
               <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
@@ -282,6 +326,7 @@ export function HeroWebsiteBox() {
               </PageLevel>
             )}
           </div>
+          </BesideHero>
         )}
       </div>
     </div>
@@ -293,7 +338,12 @@ export function HeroWebsiteBox() {
  * week's work, the specialists do it, and it comes back to the founder. The thing that
  * separates this from a content generator is the chain, so the chain is what is shown.
  */
-function TeamFlow({ p }: { p: Preview }) {
+function TeamFlow({ p, busy, error, onPick }: {
+  p: Preview
+  busy: string | null
+  error: string
+  onPick: (goal: string) => void
+}) {
   const line = (slug: string) => p.also?.find(a => a.slug === slug)?.task
   const draft = p.plan.find(x => x.ready)
   const depts = DIRECTORS
@@ -301,8 +351,9 @@ function TeamFlow({ p }: { p: Preview }) {
     .filter(d => d.team.length)
 
   return (
-    <div className="zx-flow2">
+    <div className={`zx-flow2${busy ? ' is-busy' : ''}`}>
       <h4>How your AI team works on it</h4>
+      <GoalPicker current={p.focus || ''} busy={busy} error={error} onPick={onPick} />
       <div className="zx-node is-alex">
         <Image src={avatarUrl('alex')} alt="" width={40} height={40} />
         <div>
@@ -320,6 +371,9 @@ function TeamFlow({ p }: { p: Preview }) {
               <div>
                 <strong>{d.name} <span>{d.role}</span></strong>
                 <p>{line(d.slug) || d.fallback}</p>
+                {p.why?.[d.dept === 'Sales' ? 'sales' : 'marketing'] && (
+                  <p className="zx-why">Why it serves the goal: {p.why[d.dept === 'Sales' ? 'sales' : 'marketing']}</p>
+                )}
               </div>
             </div>
             <ul className="zx-preview-plan">
@@ -342,6 +396,54 @@ function TeamFlow({ p }: { p: Preview }) {
         <Check size={14} strokeWidth={2.8} aria-hidden="true" />
         {draft ? '1 draft ready for your approval' : 'Work comes back to you for approval'}
       </div>
+    </div>
+  )
+}
+
+const GOALS = ['Increase sales and conversions', 'Generate qualified leads', 'Grow organic traffic']
+
+/**
+ * The founder's say in the plan: pick what the team should focus on - or write it - and see
+ * Alex, the directors and the specialists re-plan around it.
+ */
+function GoalPicker({ current, busy, error, onPick }: {
+  current: string
+  busy: string | null
+  error: string
+  onPick: (goal: string) => void
+}) {
+  const [own, setOwn] = useState(false)
+  const [text, setText] = useState('')
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+  const custom = !!current && !GOALS.some(g => same(g, current))
+  return (
+    <div className="zx-goals">
+      <p className="zx-goals-q">What should your team focus on?</p>
+      <div className="zx-goals-chips">
+        {GOALS.map(g => (
+          <button key={g} type="button" className={same(g, current) ? 'is-on' : undefined}
+            aria-pressed={same(g, current)} disabled={!!busy} onClick={() => onPick(g)}>
+            {g}
+          </button>
+        ))}
+        <button type="button" className={own || custom ? 'is-on' : undefined} aria-expanded={own}
+          disabled={!!busy} onClick={() => setOwn(o => !o)}>
+          Set my own goal
+        </button>
+      </div>
+      {own && (
+        <form className="zx-goals-own" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onPick(text.trim()) }}>
+          <input value={text} maxLength={80} placeholder="e.g. More corporate gifting orders"
+            aria-label="Your goal" onChange={(e) => setText(e.target.value)} />
+          <button type="submit" disabled={!!busy || !text.trim()}>Re-plan</button>
+        </form>
+      )}
+      {busy && (
+        <p className="zx-goals-busy" role="status">
+          <Loader2 size={14} className="zx-spin" aria-hidden="true" /> Alex is re-planning for “{busy}”
+        </p>
+      )}
+      {error && <p className="zx-goals-error" role="alert">{error}</p>}
     </div>
   )
 }
@@ -370,11 +472,23 @@ function AlsoOnIt({ people, active }: { people: PlanItem[]; active: number }) {
   const available = Math.max(0, TEAM_SIZE - active - people.length)
   return (
     <div className="zx-also" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <ul className="zx-also-counts">
-        <li className="is-active"><i /> {active + 1} on this plan, Alex included</li>
-        <li className="is-next"><i /> {people.length} next up</li>
-        {available > 0 && <li><i /> {available} more available</li>}
+      <ul className="zx-also-counts" aria-label="Your team, in three separate groups">
+        <li className="is-active">
+          <i /> <strong>{active + 1} assigned</strong>
+          <span>working on this plan: Alex, {DIRECTORS.length} directors, {active - DIRECTORS.length} specialists</span>
+        </li>
+        <li className="is-next">
+          <i /> <strong>{people.length} up next</strong>
+          <span>join once the first week&apos;s work is out</span>
+        </li>
+        {available > 0 && (
+          <li>
+            <i /> <strong>{available} available</strong>
+            <span>more specialists you can switch on</span>
+          </li>
+        )}
       </ul>
+      <p className="zx-also-note">Three separate groups - nobody is counted twice.</p>
       <div className="zx-also-head">
         <h4>Next up</h4>
         <div className="zx-also-faces">
@@ -420,6 +534,17 @@ function PageLevel({ children }: { children: ReactNode }) {
   // Only ever rendered after a preview has loaded in the browser, so document is there.
   if (typeof document === 'undefined') return null
   return createPortal(children, document.querySelector('.orgos-site') ?? document.body)
+}
+
+/**
+ * On a wide screen the result opens in the full-width slot under the hero (see HomeClient),
+ * laid out in two columns; on a narrow one the hero is a single column already, so it stays
+ * right under the box the visitor typed in.
+ */
+function BesideHero({ children }: { children: ReactNode }) {
+  if (typeof document === 'undefined') return null
+  const slot = document.getElementById('zx-preview-slot')
+  return slot && window.matchMedia('(min-width: 1001px)').matches ? createPortal(children, slot) : <>{children}</>
 }
 
 /** Their own logo, read off their site; their initial if the picture will not load. */
