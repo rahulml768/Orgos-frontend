@@ -279,7 +279,7 @@ export function HeroWebsiteBox() {
                 how the team works on it - with the prospects inside Sales, where they belong. */}
             <div className="zx-preview-top">
             <div>
-            {preview.first_post && (
+            {preview.first_post ? (
               <FirstPost
                 key={preview.first_post.text}
                 post={preview.first_post}
@@ -290,6 +290,23 @@ export function HeroWebsiteBox() {
                 onEdit={setPostText}
                 onStart={() => goSignUp(clean, preview)}
               />
+            ) : (
+              // No post that passed every check - say why rather than leave the space empty.
+              <div className="zx-nopost">
+                <div className="zx-post-by">
+                  <Image src={avatarUrl('quinn')} alt="" width={22} height={22} />
+                  <span><strong>Quinn</strong> writes your first post after signup</span>
+                </div>
+                <p>
+                  {preview.checks.some(c => c.id === 'no_js' && !c.ok)
+                    ? `${preview.domain} loads most of its words with JavaScript, so there was too little on the page to write a post we could stand behind.`
+                    : `There was not enough on the homepage alone to write a post we could stand behind.`}
+                  {' '}After signup Quinn reads the whole site and your notes, and drafts it for your approval.
+                </p>
+                <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
+                  Start with this AI team <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </div>
             )}
             </div>
 

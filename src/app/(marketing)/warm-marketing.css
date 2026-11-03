@@ -1499,6 +1499,9 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-post-media.is-design { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 28px 24px; background: linear-gradient(135deg, var(--brand, var(--mk-accent)), color-mix(in srgb, var(--brand, var(--mk-accent)) 55%, #1d1a2b)); color: #fff; }
 .orgos-site .zx-post-media.is-design p { margin: 0; font-family: var(--font-display), sans-serif; font-size: clamp(17px, 2.2vw, 24px); font-weight: 600; line-height: 1.25; letter-spacing: -.3px; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .orgos-site .zx-post-media.is-design { padding-top: 44px; }
+/* On a design card the arrows sit in the bottom corners, clear of its headline */
+.orgos-site .zx-post-media.is-design button { top: auto; bottom: 10px; transform: none; }
+.orgos-site .zx-post-media.is-design button.is-prev { left: auto; right: 48px; }
 @media (min-width: 1001px) {
   .orgos-site .zx-modal .zx-post-media.is-design { padding: 40px 16px 16px; gap: 10px; }
   .orgos-site .zx-modal .zx-post-media.is-design p { font-size: 16px; -webkit-line-clamp: 6; }
@@ -1545,6 +1548,11 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-modal .zx-goals { max-width: 760px; }
 }
 .orgos-site .zx-checks-block > h4 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+/* When no post passed the checks: why, and what happens instead */
+.orgos-site .zx-nopost { margin-top: 18px; padding: 18px; border: 1px dashed #ddd4f0; border-radius: 16px; background: #faf8fe; }
+.orgos-site .zx-nopost p { margin: 8px 0 14px; font-size: 13.5px; line-height: 1.55; color: var(--mk-muted); }
+.orgos-site .zx-nopost .warm-button { min-height: 42px; padding: 9px 18px; gap: 8px; border-radius: 999px; }
+
 /* Alex's goal with a measurable, proposed monthly target */
 .orgos-site .zx-node.is-alex.has-target { flex-wrap: wrap; align-items: center; }
 .orgos-site .zx-node.is-alex.has-target > div:nth-child(2) { flex: 1 1 200px; }
