@@ -103,7 +103,7 @@ export default function SignupPage() {
       </h1>
       <p className="zv-sub">
         {site
-          ? <>One step left. Create your account and your team starts on <strong>{site}</strong>.</>
+          ? <>Next: a quick setup. Create your account and your team starts on <strong>{site}</strong>.</>
           : 'Start building your team today - free during early access.'}
       </p>
 

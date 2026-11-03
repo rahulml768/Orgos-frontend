@@ -104,11 +104,16 @@ export function HeroWebsiteBox() {
   }
 
   const goSignUp = (clean: string, plan?: Preview) => {
-    saveFirstWebsite(clean)
-    // "Save this plan" has to mean it: the plan becomes the first thing they ask Alex, so
-    // the same people pick up the same work through the normal flow after onboarding.
-    if (plan) saveFirstTask(planAsFirstTask(plan, postText, targetNumber))
-    router.push(isSignedInBrowser() ? ROUTES.CHAT : ROUTES.SIGNUP)
+    const signedIn = isSignedInBrowser()
+    // Someone already signed in has finished onboarding for their own company, and a plan for
+    // a site they previewed must not wait in the browser to be sent later: nothing is kept.
+    if (!signedIn) {
+      saveFirstWebsite(clean, (plan ?? preview)?.name)
+      // "Save this plan" has to mean it: the plan becomes the first thing they ask Alex, so
+      // the same people pick up the same work through the normal flow after onboarding.
+      if (plan) saveFirstTask(planAsFirstTask(plan, postText, targetNumber), clean)
+    }
+    router.push(signedIn ? ROUTES.CHAT : ROUTES.SIGNUP)
   }
 
   // The same site, planned around the goal the visitor picks: the backend reuses its read of

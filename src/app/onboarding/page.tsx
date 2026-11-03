@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import axios from 'axios'
 import { startConnect } from '@/lib/integrations/connect'
-import { hasFirstTask, peekFirstWebsite, clearFirstWebsite } from '@/lib/firstTask'
+import { armFirstTask, dropFirstTaskIfSiteDiffers, hasFirstTask, peekFirstCompany, peekFirstWebsite, clearFirstWebsite } from '@/lib/firstTask'
 import { onboardingApi } from '@/lib/api/onboarding.api'
 import { authApi } from '@/lib/api/auth.api'
 import {
@@ -231,8 +231,13 @@ export default function OnboardingPage() {
   useEffect(() => {
     const saved = peekFirstWebsite()
     if (!saved) return
-    setProfile(p => (p.website.trim() ? p : { ...p, website: saved }))
-    clearFirstWebsite()
+    const name = peekFirstCompany()
+    setProfile(p => ({
+      ...p,
+      website: p.website.trim() ? p.website : saved,
+      companyName: p.companyName.trim() ? p.companyName : name,
+    }))
+    // Kept until step 1 is saved (see handleStep1): clearing it here lost it on a refresh.
   }, [])
 
   // Invited team members skip company setup - only founders go through onboarding.
@@ -404,6 +409,10 @@ export default function OnboardingPage() {
       const company = await saveSetupProfile(token, companyId, profileToPayload(profile, industries))
       setCompanyId(company.id)
       setActiveWorkspace(company as never)
+      // Saved now, so the homepage's copy of the site has done its job. A plan made for another
+      // website than the one they entered is not theirs and goes.
+      dropFirstTaskIfSiteDiffers(profile.website)
+      clearFirstWebsite()
       setStep(2)
     } catch (e) {
       const msg = (e as { message?: string }).message ?? ''
@@ -454,6 +463,7 @@ export default function OnboardingPage() {
       setActiveWorkspace(done)
       // Finished: a later visit starts from the saved workspace, not from saved steps.
       clearOnboardingProgress()
+      armFirstTask()   // only now may the first chat send the plan carried from the homepage
       // Keep the visitor's original task for the first Alex chat after successful setup.
       if (hasFirstTask()) {
         router.push(ROUTES.CHAT)
