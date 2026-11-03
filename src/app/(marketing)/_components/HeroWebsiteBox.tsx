@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
-  AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Globe, Info, Loader2, PenLine, ShieldCheck,
+  AlertTriangle, ArrowRight, Check, ChevronLeft, ChevronRight, Copy, Globe, Info, Loader2, PenLine, ShieldCheck, X,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { isSignedInBrowser, normalizeWebsite, saveFirstTask, saveFirstWebsite } from '@/lib/firstTask'
@@ -74,10 +74,10 @@ export function HeroWebsiteBox() {
   const [preview, setPreview] = useState<Preview | null>(null)
   const [postText, setPostText] = useState<string | null>(null)
   const [failed, setFailed] = useState('')
-  const [footerSeen, setFooterSeen] = useState(false)
+  const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const result = useRef<HTMLDivElement>(null)
-  const footer = useRef<HTMLElement>(null)
+  const reopen = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     if (!loading) return
@@ -85,22 +85,15 @@ export function HeroWebsiteBox() {
     return () => clearInterval(t)
   }, [loading])
 
-  const previewSite = preview?.domain
   useEffect(() => {
     if (failed) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    // Only when a site's preview first opens - re-planning for another goal stays in place.
-    if (previewSite) document.querySelector('.zx-preview-anchor .zx-preview, .zx-preview-slot .zx-preview')
-      ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [previewSite, failed])
+  }, [failed])
 
-  // The phone's sticky "start" bar steps aside once the real button at the bottom is on screen.
-  useEffect(() => {
-    const el = footer.current
-    if (!el) return
-    const io = new IntersectionObserver(([e]) => setFooterSeen(e.isIntersecting))
-    io.observe(el)
-    return () => io.disconnect()
-  }, [preview])
+  const closePreview = () => {
+    setOpen(false)
+    // Back to where they were: the chip that reopens it.
+    setTimeout(() => reopen.current?.focus(), 0)
+  }
 
   const goSignUp = (clean: string, plan?: Preview) => {
     saveFirstWebsite(clean)
@@ -150,6 +143,7 @@ export function HeroWebsiteBox() {
 
     const domain = new URL(clean).hostname.replace(/^www\./, '')
     setPreview(null)
+    setOpen(false)
     setPostText(null)
     setFailed('')
     setStep(0)
@@ -161,8 +155,12 @@ export function HeroWebsiteBox() {
         body: JSON.stringify({ website: clean }),
       })
       const body = await res.json().catch(() => null)
-      if (res.ok && body?.data) setPreview(body.data as Preview)
-      else setFailed(body?.message || `We could not read ${domain} from here.`)
+      if (res.ok && body?.data) {
+        setPreview(body.data as Preview)
+        setOpen(true)
+      } else {
+        setFailed(body?.message || `We could not read ${domain} from here.`)
+      }
     } catch {
       setFailed(`We could not read ${domain} from here.`)
     } finally {
@@ -243,8 +241,16 @@ export function HeroWebsiteBox() {
           </div>
         )}
 
-        {preview && clean && (
-          <BesideHero>
+        {preview && clean && !open && (
+          <button ref={reopen} type="button" className="zx-reopen" onClick={() => setOpen(true)}>
+            <BrandLogo src={preview.logo} name={preview.name} />
+            <span>Your AI team preview for <strong>{preview.name}</strong> is ready</span>
+            <em>Open <ArrowRight size={14} aria-hidden="true" /></em>
+          </button>
+        )}
+
+        {preview && clean && open && (
+          <PreviewWindow name={preview.name} onClose={closePreview}>
           {/* A div, not a section: marketing.css pads every <section> 64px on phones (!important). */}
           <div
             className={`zx-preview${preview.color ? ' has-brand' : ''}`}
@@ -305,28 +311,20 @@ export function HeroWebsiteBox() {
             </div>
             </div>
 
-            <footer ref={footer}>
+            <p className="zx-preview-own">
+              Anyone can preview a public site. Your team only acts for {preview.domain} once you
+              sign up, connect its accounts and approve the work.
+            </p>
+
+            <footer>
               <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
                 Save this plan and start <ArrowRight size={17} aria-hidden="true" />
               </button>
               <span>Free during early access · No card</span>
-              <p className="zx-preview-own">
-                Anyone can preview a public site. Your team only acts for {preview.domain} once you
-                sign up, connect its accounts and approve the work.
-              </p>
             </footer>
 
-            {!footerSeen && (
-              <PageLevel>
-                <div className="zx-sticky-cta">
-                  <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
-                    Start with this AI team <ArrowRight size={17} aria-hidden="true" />
-                  </button>
-                </div>
-              </PageLevel>
-            )}
           </div>
-          </BesideHero>
+          </PreviewWindow>
         )}
       </div>
     </div>
@@ -526,25 +524,48 @@ function planAsFirstTask(p: Preview, editedPost: string | null): string {
 }
 
 /**
- * Renders at the top of the site wrapper rather than inside the card: the card animates
- * with a transform, and a transformed ancestor pins position: fixed to itself, which put the
- * phone's sticky button two screens down the page instead of at the bottom of the screen.
+ * The preview opens over the page rather than inside it, so the hero keeps its shape and the
+ * result has the whole window: two columns on a wide screen, a full-screen sheet on a phone.
+ * Closed with the cross, Escape or a click outside; the page behind does not scroll while it
+ * is open, and the "save" button stays pinned at its foot.
  */
-function PageLevel({ children }: { children: ReactNode }) {
-  // Only ever rendered after a preview has loaded in the browser, so document is there.
+function PreviewWindow({ name, onClose, children }: { name: string; onClose: () => void; children: ReactNode }) {
+  const close = useRef<HTMLButtonElement>(null)
+  // Latest handler in a ref, so the set-up below runs once per opening - re-running it on
+  // every render would pull focus back to the close button while someone edits the caption.
+  const onCloseRef = useRef(onClose)
+  useEffect(() => { onCloseRef.current = onClose }, [onClose])
+  useEffect(() => {
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    close.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCloseRef.current() }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = before
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
   if (typeof document === 'undefined') return null
-  return createPortal(children, document.querySelector('.orgos-site') ?? document.body)
+  return createPortal(
+    <div className="zx-modal" role="dialog" aria-modal="true" aria-label={`AI team preview for ${name}`}>
+      <div className="zx-modal-backdrop" onClick={onClose} />
+      <div className="zx-modal-panel">
+        <button ref={close} type="button" className="zx-modal-close" onClick={onClose} aria-label="Close the preview">
+          <X size={18} aria-hidden="true" />
+        </button>
+        <div className="zx-modal-scroll">{children}</div>
+      </div>
+    </div>,
+    document.querySelector('.orgos-site') ?? document.body,
+  )
 }
 
-/**
- * On a wide screen the result opens in the full-width slot under the hero (see HomeClient),
- * laid out in two columns; on a narrow one the hero is a single column already, so it stays
- * right under the box the visitor typed in.
- */
-function BesideHero({ children }: { children: ReactNode }) {
-  if (typeof document === 'undefined') return null
-  const slot = document.getElementById('zx-preview-slot')
-  return slot && window.matchMedia('(min-width: 1001px)').matches ? createPortal(children, slot) : <>{children}</>
+/** The post's opening line, short enough to sit on a picture - fourteen words at most. */
+function headline(text: string): string {
+  const first = text.split(/(?<=[.!?])\s|\n/)[0].trim()
+  const words = first.split(/\s+/)
+  return words.length > 14 ? `${words.slice(0, 14).join(' ').replace(/[,;:]$/, '')}…` : first
 }
 
 /** Their own logo, read off their site; their initial if the picture will not load. */
@@ -619,6 +640,15 @@ function FirstPost({ post, images, name, logo, onEdit, onStart }: {
           <div><strong>{name}</strong><span>{post.channel} · Draft</span></div>
         </div>
 
+        {/* No usable photo on their site (only logos, icons, flat graphics): a designed card in
+            their colour carrying the post's opening line, marked as a design draft. */}
+        {!current && (
+          <div className={`zx-post-media is-design ${post.channel === 'Instagram' ? 'is-square' : 'is-wide'}`}>
+            <span className="zx-post-media-tag">Design draft</span>
+            <p>{headline(post.text)}</p>
+            <BrandLogo src={logo} name={name} />
+          </div>
+        )}
         {current && (
           <div className={`zx-post-media ${post.channel === 'Instagram' ? 'is-square' : 'is-wide'}`}>
             {/* eslint-disable-next-line @next/next/no-img-element -- their own picture, on their own site */}

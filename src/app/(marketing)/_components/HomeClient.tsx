@@ -301,9 +301,6 @@ export function HomeClient() {
           </Link>
         </div>
         <ReplayLoop slides={HERO_SCENES.map((sc) => <ProductScreen key={sc.brief} scene={sc} />)} />
-        {/* Where a website preview opens on wide screens: full width under both columns, so a
-            long result does not stretch the copy column and strand the picture beside it. */}
-        <div id="zx-preview-slot" className="zx-preview-slot" />
       </section>
 
       {/* ── STATEMENT: the positioning, in type alone ── */}

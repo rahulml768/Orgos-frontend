@@ -1464,19 +1464,51 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 
 /* Desktop: picture and caption side by side, so the post is not a screen tall */
 @media (min-width: 1001px) {
-  .orgos-site .zx-preview-slot .zx-post-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "head head" "media text" "media facts"; column-gap: 16px; align-items: start; }
-  .orgos-site .zx-preview-slot .zx-post-head { grid-area: head; }
-  .orgos-site .zx-preview-slot .zx-post-media { grid-area: media; margin: 0; border-radius: 12px; }
-  .orgos-site .zx-preview-slot .zx-post-media.is-wide { aspect-ratio: 1 / 1; }
-  .orgos-site .zx-preview-slot .zx-post-text, .orgos-site .zx-preview-slot .zx-post-edit { grid-area: text; }
-  .orgos-site .zx-preview-slot .zx-facts { grid-area: facts; }
-  .orgos-site .zx-preview-slot .zx-post-media button { width: 28px; height: 28px; }
+  .orgos-site .zx-modal .zx-post-card { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-areas: "head head" "media text" "media facts"; column-gap: 16px; align-items: start; }
+  .orgos-site .zx-modal .zx-post-head { grid-area: head; }
+  .orgos-site .zx-modal .zx-post-media { grid-area: media; margin: 0; border-radius: 12px; }
+  .orgos-site .zx-modal .zx-post-media.is-wide { aspect-ratio: 1 / 1; }
+  .orgos-site .zx-modal .zx-post-text, .orgos-site .zx-modal .zx-post-edit { grid-area: text; }
+  .orgos-site .zx-modal .zx-facts { grid-area: facts; }
+  .orgos-site .zx-modal .zx-post-media button { width: 28px; height: 28px; }
 }
 
-/* The preview under the hero on wide screens: post and checks | how the team works on it */
-.orgos-site .zx-preview-slot { grid-column: 1 / -1; min-width: 0; }
-.orgos-site .zx-preview-slot:empty { display: none; }
-.orgos-site .zx-preview-slot .zx-preview { margin-top: 0; padding: 28px; }
+/* The preview opens over the page: a window on desktop, a full-screen sheet on a phone */
+.orgos-site .zx-modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.orgos-site .zx-modal-backdrop { position: absolute; inset: 0; background: rgb(20 16 34 / 55%); backdrop-filter: blur(3px); animation: zxFade .25s ease-out both; }
+@keyframes zxFade { from { opacity: 0; } }
+.orgos-site .zx-modal-panel { position: relative; display: flex; flex-direction: column; width: min(1120px, 100%); max-height: calc(100dvh - 48px); overflow: hidden; border-radius: 22px; background: var(--mk-surface); box-shadow: 0 40px 90px -30px rgb(20 16 34 / 55%); animation: zxRise .3s ease-out both; }
+.orgos-site .zx-modal-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.orgos-site .zx-modal .zx-preview { margin: 0; padding: 28px 28px 0; border: 0; border-radius: 0; box-shadow: none; animation: none; }
+.orgos-site .zx-modal .zx-preview.has-brand { border-top: 5px solid var(--brand); }
+.orgos-site .zx-modal .zx-preview-head { padding-right: 44px; }
+.orgos-site .zx-modal .zx-preview > footer { position: sticky; bottom: 0; z-index: 2; margin: 18px -28px 0; padding: 14px 28px 16px; border-top: 1px solid var(--mk-line); background: rgb(255 255 255 / 94%); backdrop-filter: blur(8px); }
+.orgos-site .zx-modal-close { position: absolute; top: 14px; right: 14px; z-index: 3; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid var(--mk-line); border-radius: 50%; background: #fff; color: var(--mk-ink); cursor: pointer; box-shadow: 0 6px 16px -8px #0004; }
+.orgos-site .zx-modal-close:hover { border-color: var(--mk-accent); color: var(--mk-accent); }
+@media (max-width: 640px) {
+  .orgos-site .zx-modal { padding: 0; align-items: stretch; }
+  .orgos-site .zx-modal-panel { max-height: 100dvh; border-radius: 0; }
+  .orgos-site .zx-modal .zx-preview { padding: 22px 18px 0; }
+  .orgos-site .zx-modal .zx-preview > footer { margin-inline: -18px; padding-inline: 18px; }
+  .orgos-site .zx-modal .zx-preview > footer .warm-button { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .orgos-site .zx-modal-backdrop, .orgos-site .zx-modal-panel { animation: none; } }
+/* After closing: a chip under the input that opens it again */
+.orgos-site .zx-post-media.is-design { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 28px 24px; background: linear-gradient(135deg, var(--brand, var(--mk-accent)), color-mix(in srgb, var(--brand, var(--mk-accent)) 55%, #1d1a2b)); color: #fff; }
+.orgos-site .zx-post-media.is-design p { margin: 0; font-family: var(--font-display), sans-serif; font-size: clamp(17px, 2.2vw, 24px); font-weight: 600; line-height: 1.25; letter-spacing: -.3px; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.orgos-site .zx-post-media.is-design { padding-top: 44px; }
+@media (min-width: 1001px) {
+  .orgos-site .zx-modal .zx-post-media.is-design { padding: 40px 16px 16px; gap: 10px; }
+  .orgos-site .zx-modal .zx-post-media.is-design p { font-size: 16px; -webkit-line-clamp: 6; }
+}
+.orgos-site .zx-post-media.is-design .zx-preview-logo { width: 34px; height: 34px; border-radius: 9px; padding: 3px; border: 0; }
+.orgos-site .zx-modal .zx-preview-own { margin: 18px 0 0; }
+.orgos-site .zx-reopen { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 14px; padding: 10px 14px; border: 1px solid #ddd4f0; border-radius: 16px; background: #faf8fe; font: inherit; text-align: left; color: var(--mk-ink); cursor: pointer; transition: border-color .2s; }
+.orgos-site .zx-reopen:hover { border-color: var(--mk-accent); }
+.orgos-site .zx-reopen .zx-preview-logo { width: 34px; height: 34px; border-radius: 9px; padding: 3px; }
+.orgos-site .zx-reopen span { flex: 1; font-size: 13.5px; color: var(--mk-muted); }
+.orgos-site .zx-reopen strong { color: var(--mk-ink); }
+.orgos-site .zx-reopen em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--mk-accent); }
 @media (min-width: 1001px) {
   .orgos-site .zx-preview-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   .orgos-site .zx-preview-cols .zx-flow2 > h4:first-child, .orgos-site .zx-preview-cols .zx-checks-block > h4:first-child { margin-top: 18px; }
@@ -1491,13 +1523,7 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-preview-cols .zx-checks-block { order: 4; }
 }
 
-/* Phones: a start button that stays in reach until the real one at the bottom shows */
-.orgos-site .zx-sticky-cta { display: none; }
-@media (max-width: 640px) {
-  .orgos-site .zx-sticky-cta { display: block; position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 40; animation: zxRise .3s ease-out both; }
-  .orgos-site .zx-sticky-cta .warm-button { width: 100%; justify-content: center; min-height: 50px; border-radius: 999px; box-shadow: 0 14px 30px -10px #5b3df599; }
-  .orgos-site .zx-post-actions button.is-start { margin-left: 0; }
-}
+
 .orgos-site .zx-also { margin-top: 12px; padding: 12px 14px; border: 1px dashed #ddd4f0; border-radius: 14px; background: #faf8fe; }
 .orgos-site .zx-also-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .orgos-site .zx-also-head h4 { margin: 0; }
