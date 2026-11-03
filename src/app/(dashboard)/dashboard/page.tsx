@@ -26,6 +26,7 @@ import { scrollPage } from '@/components/layout/responsive'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import { DashboardCharts } from '@/components/features/dashboard/DashboardCharts'
+import { ThisWeek } from '@/components/features/dashboard/ThisWeek'
 import {
   SocialCampaignApprovalCard,
   isSocialCampaignApproval,
@@ -395,54 +396,6 @@ export default function DashboardPage() {
   const spend = budget ? usd(budget.used_cost_usd) : null
 
   // Monochrome KPI tiles - colour stays reserved for status, never decoration.
-  const ICON = '#334155'
-  const STATS: { label: string; short: string; value: number | string; icon: React.ReactNode }[] = [
-    {
-      label: 'Departments', short: 'Depts', value: data?.stats.active_departments ?? 0,
-      icon: (
-        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-          <rect x="1.5" y="4" width="11" height="9" rx="1.2" stroke={ICON} strokeWidth="1.4"/>
-          <path d="M5 13V9h4v4" stroke={ICON} strokeWidth="1.3" strokeLinecap="round"/>
-          <path d="M5 4V3a2 2 0 0 1 4 0v1" stroke={ICON} strokeWidth="1.3"/>
-        </svg>
-      ),
-    },
-    {
-      label: 'AI Employees', short: 'AI team', value: data?.stats.ai_employees ?? 0,
-      icon: (
-        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-          <circle cx="7" cy="4.5" r="2.5" stroke={ICON} strokeWidth="1.4"/>
-          <path d="M1.5 12c0-2.485 2.462-4.5 5.5-4.5s5.5 2.015 5.5 4.5" stroke={ICON} strokeWidth="1.4" strokeLinecap="round"/>
-        </svg>
-      ),
-    },
-    {
-      label: 'Active Tasks', short: 'Tasks', value: data?.stats.tasks_in_progress ?? 0,
-      icon: (
-        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-          <rect x="1.5" y="1.5" width="11" height="11" rx="2" stroke={ICON} strokeWidth="1.4"/>
-          <path d="M4.5 7l2 2 3.5-3.5" stroke={ICON} strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-        </svg>
-      ),
-    },
-    {
-      label: 'Pending Approvals', short: 'Approvals', value: data?.stats.pending_approvals ?? 0,
-      icon: (
-        <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-          <path d="M7 1.5L2 3.5V7C2 10 4.5 12.5 7 13.5C9.5 12.5 12 10 12 7V3.5L7 1.5Z" stroke={ICON} strokeWidth="1.4" strokeLinejoin="round"/>
-        </svg>
-      ),
-    },
-  ]
-  if (spend) STATS.push({
-    label: 'Monthly Spend', short: 'Spend', value: spend,
-    icon: (
-      <svg width="15" height="15" viewBox="0 0 14 14" fill="none">
-        <path d="M7 1.5v11M9.5 3.8C9.5 2.8 8.4 2 7 2S4.5 2.8 4.5 3.8 5.6 5.6 7 5.9 9.5 6.9 9.5 8s-1.1 1.8-2.5 1.8S4.5 9 4.5 8" stroke={ICON} strokeWidth="1.3" strokeLinecap="round"/>
-      </svg>
-    ),
-  })
-
   return (
     <div className={scrollPage}>
       <div className="mx-auto w-full px-4 pb-4 pt-3 sm:px-6 sm:pb-5 lg:px-8">
@@ -651,34 +604,8 @@ export default function DashboardPage() {
         </div>
         )}
 
-        {/* KPI row - compact tiles */}
-        <div className={`mb-3 grid grid-cols-2 gap-2 sm:gap-2.5 ${STATS.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}>
-          {STATS.map((s, i) => {
-            const wash = [
-              'bg-[#f3f7f4]',
-              'bg-[#f6f3fc]',
-              'bg-[#f3f6fd]',
-              'bg-[#fbf6ee]',
-              'bg-[#faf6f0]',
-            ][i % 5]
-            return (
-            <div key={s.label} className={`hover-lift min-w-0 rounded-xl border border-black/[0.04] p-3 shadow-soft ${wash}`}>
-              <div className="mb-2 flex h-7 w-7 items-center justify-center rounded-lg bg-white/70 sm:h-8 sm:w-8">
-                {s.icon}
-              </div>
-              {loading ? (
-                <div className="mb-1 h-6 w-12 animate-pulse rounded-md bg-white/60" />
-              ) : (
-                <p className="mb-0.5 font-heading text-[22px] font-normal leading-none tracking-[-0.03em] text-[var(--orgos-text)] tabular-nums sm:text-[24px]">{s.value}</p>
-              )}
-              <p className="text-[10.5px] font-medium leading-tight text-[var(--orgos-text-secondary)] sm:text-[11.5px]">
-                <span className="sm:hidden">{s.short}</span>
-                <span className="hidden sm:inline">{s.label}</span>
-              </p>
-            </div>
-            )
-          })}
-        </div>
+        {/* The week: Alex's goal, results, what got done, who is on what */}
+        <ThisWeek spend={spend} />
 
         {/* Work overview + on-track */}
         {loading ? (
