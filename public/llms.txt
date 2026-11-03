@@ -1,0 +1,19 @@
+# Agentra
+
+> Agentra staffs a company with AI employees for marketing, sales and reporting. Add your website and a team of AI specialists, coordinated by Alex, plans and runs the work: content, SEO, social posts, outreach to prospects and a weekly report. Emails, campaigns and spend wait for a person's approval.
+
+Agentra is built for founders, small agencies and teams of 5 to 50 people who still run marketing, sales and reporting themselves. It is a web app at https://agentra.live and is not related to other products named Agentra.
+
+## Pages
+
+- [Home](https://agentra.live/): what Agentra does and who it is for
+- [Product](https://agentra.live/product): how the AI departments plan, do and report the work
+- [AI departments](https://agentra.live/ai-departments): Marketing, Sales and HR and the specialists in each
+- [AI team](https://agentra.live/ai-team): every AI employee and what they own
+- [Marketplace agents](https://agentra.live/marketplace-agents): specialists you can add
+- [Book a demo](https://agentra.live/demo)
+
+## Policies
+
+- [Privacy](https://agentra.live/privacy)
+- [Terms](https://agentra.live/terms)

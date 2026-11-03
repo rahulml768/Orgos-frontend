@@ -17,7 +17,7 @@ const MARKETING_PREFIXES = ['/product', '/pricing', '/ai-departments', '/marketp
   '/data-deletion']
 
 // Exact public paths (home + crawler files).
-const PUBLIC_EXACT = new Set(['/', '/robots.txt', '/sitemap.xml', '/og'])
+const PUBLIC_EXACT = new Set(['/', '/robots.txt', '/sitemap.xml', '/llms.txt', '/og'])
 
 // Generated metadata images. Next serves these with a build hash appended
 // (/opengraph-image-pwu6ef?<hash>), so this has to be a plain prefix match - an exact
