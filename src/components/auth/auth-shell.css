@@ -28,9 +28,11 @@
 .zv-logo-lg .zv-logo-text small { font-size: 12.5px; }
 
 /* ── Brand panel (left) ── */
-.zv-brand { position: relative; display: none; flex: 1; flex-direction: column; overflow: hidden; background: var(--zv-paper); border-right: 1px solid var(--zv-line); }
+.zv-brand { position: relative; display: none; flex: 1 1 50%; flex-direction: column; overflow: hidden; background: var(--zv-paper); border-right: 1px solid var(--zv-line); }
 @media (min-width: 1024px) { .zv-brand { display: flex; } }
-.zv-brand-inner { position: relative; z-index: 1; width: 100%; max-width: 600px; padding: 56px 72px 24px; }
+/* Each half holds its content in its middle, so a wide screen gets even margins on both
+   sides instead of one empty band between the copy and the form. */
+.zv-brand-inner { position: relative; z-index: 1; width: 100%; max-width: 600px; margin: auto; padding: 56px 72px 24px; }
 .zv-brand-title { margin: 44px 0 14px; font-family: var(--font-display), sans-serif; font-size: 46px; font-weight: 600; line-height: 1.06; letter-spacing: -1.3px; color: var(--zv-ink); }
 .zv-brand-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #b03ff0 60%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
 .zv-brand-copy { max-width: 470px; margin: 0 0 28px; font-size: 15.5px; line-height: 1.7; color: var(--zv-muted); }
@@ -57,7 +59,7 @@
 .zv-status.is-live { display: inline-flex; align-items: center; gap: 6px; background: #e3f6ea; color: #0b6b35; }
 .zv-status.is-live::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--zv-mint); }
 
-.zv-brand-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; margin-top: auto; padding: 22px 72px 30px; border-top: 1px solid var(--zv-line); }
+.zv-brand-foot { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; margin-top: auto; padding: 22px 72px 30px; padding-left: max(72px, calc((100% - 600px) / 2 + 72px)); border-top: 1px solid var(--zv-line); }
 .zv-brand-faces { display: flex; flex-shrink: 0; }
 .zv-brand-faces img { width: 30px; height: 30px; margin-right: -9px; border: 2px solid #fff; border-radius: 50%; background: var(--zv-soft); object-fit: cover; }
 .zv-brand-secure { display: flex; align-items: center; gap: 7px; margin: 0 0 0 10px; font-size: 13px; color: var(--zv-muted); }
@@ -65,7 +67,7 @@
 
 /* ── Form (right) ── */
 .zv-auth-form { display: flex; flex-direction: column; width: 100%; padding: 28px 24px; }
-@media (min-width: 1024px) { .zv-auth-form { width: 46%; max-width: 720px; flex-shrink: 0; padding: 40px 64px 28px; } }
+@media (min-width: 1024px) { .zv-auth-form { width: 50%; flex-shrink: 0; padding: 40px 64px 28px; } }
 .zv-auth-mobile-logo { margin-bottom: 8px; }
 @media (min-width: 1024px) { .zv-auth-mobile-logo { display: none; } }
 .zv-auth-form-inner { width: 100%; max-width: 440px; margin: auto; padding-block: 32px; animation: zv-rise .6s cubic-bezier(.2, .7, .2, 1) both; }

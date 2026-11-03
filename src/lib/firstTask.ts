@@ -8,7 +8,8 @@
  * twice.
  */
 const KEY = 'agentra_first_task'
-const MAX = 1200
+// Room for a typed task or the homepage preview's plan with its drafted post.
+const MAX = 2400
 
 export function saveFirstTask(task: string): void {
   const t = task.trim().slice(0, MAX)

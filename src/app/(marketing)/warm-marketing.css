@@ -1373,6 +1373,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site .zx-preview-checks li > svg { flex-shrink: 0; margin-top: 3px; }
 .orgos-site .zx-preview-checks li.is-ok > svg { color: #16a34a; }
 .orgos-site .zx-preview-checks li.is-fix > svg { color: #d97706; }
+.orgos-site .zx-preview-checks li.is-info > svg { color: #9a95a8; }
 .orgos-site .zx-preview-checks strong { display: block; font-weight: 600; color: var(--mk-ink); }
 .orgos-site .zx-preview-checks span { color: var(--mk-muted); overflow-wrap: anywhere; }
 .orgos-site .zx-preview-plan li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid #f1edf6; border-radius: 14px; background: #fff; animation: zxRise .35s ease-out both; }
@@ -1386,6 +1387,30 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site .zx-preview footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; }
 .orgos-site .zx-preview footer .warm-button { min-height: 46px; padding: 10px 20px; gap: 9px; border-radius: 999px; }
 .orgos-site .zx-preview footer span { font-size: 12.5px; color: var(--mk-muted); }
+/* Their logo and colour on the card, and the post Quinn already wrote */
+.orgos-site .zx-preview.has-brand { border-top: 4px solid var(--brand); }
+.orgos-site .zx-preview-head { display: flex; gap: 14px; align-items: flex-start; }
+.orgos-site .zx-preview-logo { flex-shrink: 0; width: 48px; height: 48px; border-radius: 12px; border: 1px solid var(--mk-line); background: #fff; object-fit: contain; padding: 4px; }
+.orgos-site .zx-preview-logo.is-letter { display: flex; align-items: center; justify-content: center; padding: 0; font-size: 20px; font-weight: 700; color: #fff; background: var(--brand, var(--mk-accent)); border: 0; }
+.orgos-site .zx-post { margin-top: 18px; }
+.orgos-site .zx-post-by { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 13px; color: var(--mk-muted); }
+.orgos-site .zx-post-by img { border-radius: 50%; }
+.orgos-site .zx-post-by strong { color: var(--mk-ink); }
+.orgos-site .zx-post-card { padding: 14px 16px; border: 1px solid var(--mk-line); border-radius: 14px; background: #fff; box-shadow: 0 14px 30px -24px #1d1a2b66; }
+.orgos-site .zx-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.orgos-site .zx-post-head .zx-preview-logo { width: 36px; height: 36px; border-radius: 50%; padding: 3px; }
+.orgos-site .zx-post-head .zx-preview-logo.is-letter { font-size: 15px; }
+.orgos-site .zx-post-head strong { display: block; font-size: 13.5px; color: var(--mk-ink); }
+.orgos-site .zx-post-head span { font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-post-text { margin: 0; min-height: 4.5em; font-size: 14px; line-height: 1.55; color: var(--mk-ink); white-space: pre-line; }
+.orgos-site .zx-post-caret { display: inline-block; width: 2px; height: 1.05em; margin-left: 1px; vertical-align: -2px; background: var(--brand, var(--mk-accent)); animation: zxBlink 1s steps(1) infinite; }
+@keyframes zxBlink { 50% { opacity: 0; } }
+.orgos-site .zx-post-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; opacity: .45; transition: opacity .3s; }
+.orgos-site .zx-post-actions.is-ready { opacity: 1; }
+.orgos-site .zx-post-actions button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--mk-line); border-radius: 999px; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: var(--mk-ink); cursor: pointer; transition: border-color .2s, color .2s; }
+.orgos-site .zx-post-actions button:hover:not(:disabled) { border-color: var(--mk-accent); color: var(--mk-accent); }
+.orgos-site .zx-post-actions button:disabled { cursor: default; }
+.orgos-site .zx-post-actions span { font-size: 12px; color: var(--mk-muted); }
 .orgos-site .zx-preview-loading { display: flex; gap: 12px; align-items: flex-start; }
 .orgos-site .zx-preview-loading img { border-radius: 50%; }
 .orgos-site .zx-preview-loading strong { font-size: 14.5px; color: var(--mk-ink); }

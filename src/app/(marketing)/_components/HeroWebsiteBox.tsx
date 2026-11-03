@@ -1,33 +1,36 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { AlertTriangle, ArrowRight, Check, Globe, Loader2 } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, Copy, Globe, Info, Loader2 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
-import { isSignedInBrowser, normalizeWebsite, saveFirstWebsite } from '@/lib/firstTask'
+import { isSignedInBrowser, normalizeWebsite, saveFirstTask, saveFirstWebsite } from '@/lib/firstTask'
 import { avatarUrl } from './agentRoster'
 
 /**
  * The first thing a visitor gives us: their website.
  *
  * Before asking them to sign up we show them something for it - what we read they sell, a
- * few checks on the site that are facts, and what four of the team would start on this
- * week - so the signup is to keep a plan they have already seen, not to find out what this
- * is. The address still travels through signup and fills the website field in onboarding
+ * few checks on the site that are facts, what four of the team would start on this week,
+ * and one post Quinn has already written for them, under their own logo - so the signup is
+ * to keep work they have already seen, not to find out what this is. The address still travels through signup and fills the website field in onboarding
  * (lib/firstTask), so it is never typed twice. Called from the browser, not a server action,
  * so the backend's per-visitor limit sees the visitor and not our server.
  */
 
-type SiteCheck = { id: string; label: string; ok: boolean; note: string }
+type SiteCheck = { id: string; label: string; ok: boolean; note: string; optional?: boolean }
 type PlanItem = { slug: string; name: string; role: string; task: string }
 type Preview = {
   domain: string
   name: string
   sells: string
   audience: string
+  logo?: string
+  color?: string
   checks: SiteCheck[]
   plan: PlanItem[]
+  first_post?: { channel: 'LinkedIn' | 'Instagram'; text: string } | null
 }
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '')
@@ -37,6 +40,7 @@ const STEPS = [
   () => 'Reading what you sell',
   () => 'Checking how Google and AI search see it',
   () => "Planning your team's first week",
+  () => 'Writing your first post',
 ]
 
 export function HeroWebsiteBox() {
@@ -60,8 +64,11 @@ export function HeroWebsiteBox() {
     if (preview || failed) result.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [preview, failed])
 
-  const goSignUp = (clean: string) => {
+  const goSignUp = (clean: string, plan?: Preview) => {
     saveFirstWebsite(clean)
+    // "Save this plan" has to mean it: the plan becomes the first thing they ask Alex, so
+    // the same people pick up the same work through the normal flow after onboarding.
+    if (plan) saveFirstTask(planAsFirstTask(plan))
     router.push(isSignedInBrowser() ? ROUTES.CHAT : ROUTES.SIGNUP)
   }
 
@@ -98,7 +105,10 @@ export function HeroWebsiteBox() {
 
   const valid = !!normalizeWebsite(site)
   const clean = normalizeWebsite(site)
-  const checks = preview ? [...preview.checks].sort((a, b) => Number(a.ok) - Number(b.ok)) : []
+  // Real fixes first, then what is fine, then optional extras - so a missing nice-to-have
+  // never sits among the problems.
+  const rank = (c: SiteCheck) => (c.ok ? 1 : c.optional ? 2 : 0)
+  const checks = preview ? [...preview.checks].sort((a, b) => rank(a) - rank(b)) : []
 
   return (
     <div className="zx-taskbox">
@@ -167,26 +177,29 @@ export function HeroWebsiteBox() {
         )}
 
         {preview && clean && (
-          <section className="zx-preview">
-            <header>
-              <span className="zx-preview-kicker">Alex read {preview.domain}</span>
-              <h3>{preview.name}</h3>
-              {preview.sells && (
-                <p>{preview.sells}{preview.audience ? ` For ${preview.audience}.` : ''}</p>
-              )}
+          <section
+            className={`zx-preview${preview.color ? ' has-brand' : ''}`}
+            style={preview.color ? ({ '--brand': preview.color } as CSSProperties) : undefined}
+          >
+            <header className="zx-preview-head">
+              <BrandLogo src={preview.logo} name={preview.name} />
+              <div>
+                <span className="zx-preview-kicker">Your team has started on {preview.domain}</span>
+                <h3>{preview.name}</h3>
+                {preview.sells && (
+                  <p>{preview.sells.replace(/([^.!?])$/, '$1.')}{preview.audience ? ` For ${preview.audience.replace(/[.!?]+$/, '')}.` : ''}</p>
+                )}
+              </div>
             </header>
 
-            <h4>What we checked</h4>
-            <ul className="zx-preview-checks">
-              {checks.map(c => (
-                <li key={c.id} className={c.ok ? 'is-ok' : 'is-fix'}>
-                  {c.ok
-                    ? <Check size={14} strokeWidth={2.6} aria-label="Fine" />
-                    : <AlertTriangle size={14} aria-label="Needs a fix" />}
-                  <div><strong>{c.label}</strong><span>{c.note}</span></div>
-                </li>
-              ))}
-            </ul>
+            {preview.first_post && (
+              <FirstPost
+                key={preview.first_post.text}
+                post={preview.first_post}
+                name={preview.name}
+                logo={preview.logo}
+              />
+            )}
 
             {preview.plan.length > 0 && (
               <>
@@ -205,14 +218,115 @@ export function HeroWebsiteBox() {
               </>
             )}
 
+            <h4>What we checked</h4>
+            <ul className="zx-preview-checks">
+              {checks.map(c => (
+                <li key={c.id} className={c.ok ? 'is-ok' : c.optional ? 'is-info' : 'is-fix'}>
+                  {c.ok
+                    ? <Check size={14} strokeWidth={2.6} aria-label="Fine" />
+                    : c.optional
+                      ? <Info size={14} aria-label="Optional" />
+                      : <AlertTriangle size={14} aria-label="Needs a fix" />}
+                  <div><strong>{c.label}</strong><span>{c.note}</span></div>
+                </li>
+              ))}
+            </ul>
+
             <footer>
-              <button type="button" className="warm-button" onClick={() => goSignUp(clean)}>
+              <button type="button" className="warm-button" onClick={() => goSignUp(clean, preview)}>
                 Save this plan and start <ArrowRight size={17} aria-hidden="true" />
               </button>
               <span>Free during early access · No card</span>
             </footer>
           </section>
         )}
+      </div>
+    </div>
+  )
+}
+
+/** The preview's plan, written as the founder asking Alex for it. */
+function planAsFirstTask(p: Preview): string {
+  const lines = [`Start on the first-week plan from the preview of ${p.domain}:`]
+  for (const item of p.plan) {
+    if (item.slug === 'quinn' && p.first_post) {
+      lines.push(`- ${item.name} (${item.role}): put the ${p.first_post.channel} post you drafted in my approvals:\n"${p.first_post.text}"`)
+    } else {
+      lines.push(`- ${item.name} (${item.role}): ${item.task}`)
+    }
+  }
+  lines.push('Check with me before anything is published or sent.')
+  return lines.join('\n')
+}
+
+/** Their own logo, read off their site; their initial if the picture will not load. */
+function BrandLogo({ src, name }: { src?: string; name: string }) {
+  const [broken, setBroken] = useState(false)
+  if (!src || broken) {
+    return <span className="zx-preview-logo is-letter" aria-hidden="true">{name.slice(0, 1).toUpperCase()}</span>
+  }
+  // eslint-disable-next-line @next/next/no-img-element -- their logo, on their own domain
+  return <img className="zx-preview-logo" src={src} alt="" width={48} height={48} onError={() => setBroken(true)} />
+}
+
+/**
+ * The post Quinn wrote, typed out the way it would be written, in a frame shaped like the
+ * channel it is for - and theirs to copy before they have an account.
+ */
+function FirstPost({ post, name, logo }: {
+  post: { channel: 'LinkedIn' | 'Instagram'; text: string }
+  name: string
+  logo?: string
+}) {
+  const [shown, setShown] = useState(0)
+  const [copied, setCopied] = useState(false)
+
+  useEffect(() => {
+    const still = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const step = still ? post.text.length : 3
+    const t = setInterval(() => {
+      setShown(n => {
+        const next = Math.min(n + step, post.text.length)
+        if (next >= post.text.length) clearInterval(t)
+        return next
+      })
+    }, 16)
+    return () => clearInterval(t)
+  }, [post.text])
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(post.text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2200)
+    } catch {
+      // No clipboard access (an embedded browser): the text is on screen to select.
+    }
+  }
+
+  const done = shown >= post.text.length
+  return (
+    <div className="zx-post">
+      <div className="zx-post-by">
+        <Image src={avatarUrl('quinn')} alt="" width={22} height={22} />
+        <span><strong>Quinn</strong> already wrote your first {post.channel} post</span>
+      </div>
+      <div className="zx-post-card">
+        <div className="zx-post-head">
+          <BrandLogo src={logo} name={name} />
+          <div><strong>{name}</strong><span>{post.channel} · Draft</span></div>
+        </div>
+        <p className="zx-post-text" aria-hidden="true">
+          {post.text.slice(0, shown)}
+          {!done && <span className="zx-post-caret" aria-hidden="true" />}
+        </p>
+        <span className="sr-only">{post.text}</span>
+      </div>
+      <div className={`zx-post-actions${done ? ' is-ready' : ''}`}>
+        <button type="button" onClick={() => void copy()} disabled={!done}>
+          {copied ? <><Check size={15} strokeWidth={2.6} aria-hidden="true" /> Copied</> : <><Copy size={15} aria-hidden="true" /> Copy post</>}
+        </button>
+        <span>Written from your homepage. Nothing posts until you approve it.</span>
       </div>
     </div>
   )
