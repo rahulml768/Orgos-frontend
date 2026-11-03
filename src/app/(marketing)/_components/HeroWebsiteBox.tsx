@@ -38,6 +38,7 @@ type Preview = {
   audience: string
   goal?: string
   why?: { marketing?: string; sales?: string }
+  target?: { number: number; unit: string; audience: string[] } | null
   focus?: string
   logo?: string
   color?: string
@@ -367,12 +368,27 @@ function TeamFlow({ p, busy, error, onPick, sales }: {
     <div className={`zx-flow2${busy ? ' is-busy' : ''}`}>
       <h4>How your AI team works on it</h4>
       <GoalPicker current={p.focus || ''} busy={busy} error={error} onPick={onPick} />
-      <div className="zx-node is-alex">
+      <div className={`zx-node is-alex${p.target ? ' has-target' : ''}`}>
         <Image src={avatarUrl('alex')} alt="" width={40} height={40} />
         <div>
           <strong>Alex <span>Chief of Staff</span></strong>
           <p>Goal: {p.goal || `Grow ${p.name}`}</p>
         </div>
+        {/* The goal as an outcome to measure, not just a direction - labelled as a proposal,
+            since it is the model's estimate and the founder sets the real one. */}
+        {p.target && (
+          <div className="zx-target">
+            <span className="zx-target-label">Proposed monthly target</span>
+            <div className="zx-target-num"><strong>{p.target.number.toLocaleString()}</strong> <em>{p.target.unit}</em></div>
+            {p.target.audience.length > 0 && (
+              <div className="zx-target-aud">
+                <span>From</span>
+                {p.target.audience.map(a => <i key={a}>{a}</i>)}
+              </div>
+            )}
+            <small>Illustrative target only - you confirm it before anything starts.</small>
+          </div>
+        )}
       </div>
       <div className="zx-flow2-line" aria-hidden="true" />
       <div className="zx-flow2-depts">
@@ -622,7 +638,8 @@ function AlsoOnIt({ people, active, leads }: { people: PlanItem[]; active: numbe
 
 /** The preview's plan, written as the founder asking Alex for it. */
 function planAsFirstTask(p: Preview, editedPost: string | null): string {
-  const lines = [`Start on the first-week plan from the preview of ${p.domain}${p.goal ? ` (goal: ${p.goal})` : ''}:`]
+  const target = p.target ? `; proposed target ${p.target.number} ${p.target.unit} a month${p.target.audience.length ? ` from ${p.target.audience.join(', ')}` : ''} - confirm it with me first` : ''
+  const lines = [`Start on the first-week plan from the preview of ${p.domain}${p.goal ? ` (goal: ${p.goal}${target})` : ''}:`]
   for (const item of p.plan) {
     if (item.slug === 'quinn' && p.first_post) {
       lines.push(`- ${item.name} (${item.role}): put the ${p.first_post.channel} post you drafted in my approvals:\n"${editedPost ?? p.first_post.text}"`)

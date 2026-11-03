@@ -1541,9 +1541,23 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-modal .zx-flow2 { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--mk-line); }
   .orgos-site .zx-modal .zx-flow2-depts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px; }
   .orgos-site .zx-modal .zx-flow2 .zx-node.is-alex { max-width: 560px; }
+  .orgos-site .zx-modal .zx-flow2 .zx-node.is-alex.has-target { max-width: 880px; }
   .orgos-site .zx-modal .zx-goals { max-width: 760px; }
 }
 .orgos-site .zx-checks-block > h4 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+/* Alex's goal with a measurable, proposed monthly target */
+.orgos-site .zx-node.is-alex.has-target { flex-wrap: wrap; align-items: center; }
+.orgos-site .zx-node.is-alex.has-target > div:nth-child(2) { flex: 1 1 200px; }
+.orgos-site .zx-target { flex: 0 1 300px; margin-left: auto; padding: 10px 14px; border-radius: 12px; background: #fff; border: 1px solid #e4dcf6; }
+.orgos-site .zx-target-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--mk-accent); }
+.orgos-site .zx-target-num { margin-top: 2px; }
+.orgos-site .zx-target-num strong { font-family: var(--font-display), sans-serif; font-size: 28px; line-height: 1.1; color: var(--mk-ink); }
+.orgos-site .zx-target-num em { font-style: normal; font-size: 14px; font-weight: 600; color: var(--mk-ink); }
+.orgos-site .zx-target-aud { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; }
+.orgos-site .zx-target-aud span { font-size: 11.5px; color: var(--mk-muted); margin-right: 2px; }
+.orgos-site .zx-target-aud i { padding: 2px 8px; border-radius: 999px; background: var(--mk-soft); font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--mk-accent); }
+.orgos-site .zx-target small { display: block; margin-top: 6px; font-size: 11px; color: #9a95a8; }
+
 /* Director -> lead -> specialist: the lead's decision, then the task it became */
 .orgos-site .zx-preview-plan li.zx-lead-group { display: block; padding: 10px 12px; background: #fcfbff; border-color: #ece6f8; }
 .orgos-site .zx-lead-row { display: flex; gap: 10px; align-items: flex-start; }
