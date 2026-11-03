@@ -302,6 +302,7 @@ export function HeroWebsiteBox() {
               {preview.plan.length > 0 && (
                 <TeamFlow p={preview} busy={replanning} error={replanError} onPick={(g) => void replan(g)} />
               )}
+              <Prospects key={`${preview.domain}|${preview.focus || ''}`} domain={preview.domain} focus={preview.focus || ''} />
               {!!preview.also?.length && (
                 <AlsoOnIt
                   people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
@@ -442,6 +443,66 @@ function GoalPicker({ current, busy, error, onPick }: {
         </p>
       )}
       {error && <p className="zx-goals-error" role="alert">{error}</p>}
+    </div>
+  )
+}
+
+type Prospect = { name: string; website: string; why: string; source: string }
+
+/**
+ * A few real companies that look like the visitor's buyers, found by Sam with one web search
+ * for the plan on screen - companies only, nobody's name or email. Loaded after the window
+ * opens so it never slows it down, and left out entirely when the search turns up fewer than
+ * three that are clearly buyers: weak leads would cost more trust than no section at all.
+ */
+function Prospects({ domain, focus }: { domain: string; focus: string }) {
+  const [list, setList] = useState<Prospect[] | null>(null)
+  useEffect(() => {
+    let gone = false
+    void (async () => {
+      try {
+        const res = await fetch(`${API}/site-preview/prospects`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ website: domain, focus }),
+        })
+        const body = await res.json().catch(() => null)
+        if (!gone) setList(res.ok ? (body?.data?.prospects ?? []) : [])
+      } catch {
+        if (!gone) setList([])
+      }
+    })()
+    return () => { gone = true }
+  }, [domain, focus])
+
+  if (list && !list.length) return null
+  return (
+    <div className="zx-leads">
+      <div className="zx-leads-head">
+        <Image src={avatarUrl('sales-sam')} alt="" width={26} height={26} />
+        <h4>{list ? `Sam found ${list.length} companies that look like your buyers` : 'Sam is looking for companies like your buyers'}</h4>
+      </div>
+      {!list ? (
+        <ul className="zx-leads-list is-loading" aria-hidden="true">
+          {[0, 1, 2].map(i => <li key={i}><span /><span /></li>)}
+        </ul>
+      ) : (
+        <ul className="zx-leads-list">
+          {list.map(p => (
+            <li key={p.website}>
+              <div>
+                <strong>{p.name}</strong>
+                <a href={`https://${p.website}`} target="_blank" rel="noopener noreferrer nofollow">{p.website}</a>
+              </div>
+              <p>{p.why}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="zx-leads-note">
+        From one quick web search, not contacted. After signup Sam builds the full list with the
+        right people, and Casey writes to them only once you approve.
+      </p>
     </div>
   )
 }
