@@ -1557,6 +1557,17 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-target-aud span { font-size: 11.5px; color: var(--mk-muted); margin-right: 2px; }
 .orgos-site .zx-target-aud i { padding: 2px 8px; border-radius: 999px; background: var(--mk-soft); font-style: normal; font-size: 11.5px; font-weight: 600; color: var(--mk-accent); }
 .orgos-site .zx-target small { display: block; margin-top: 6px; font-size: 11px; color: #9a95a8; }
+.orgos-site .zx-target-num { display: flex; align-items: baseline; gap: 6px; }
+.orgos-site .zx-target-num input { width: 4.2ch; min-width: 0; padding: 0 2px; border: 0; border-bottom: 2px dashed #d9cff2; background: transparent; font-family: var(--font-display), sans-serif; font-size: 28px; font-weight: 700; line-height: 1.1; color: var(--mk-ink); outline: none; -moz-appearance: textfield; }
+.orgos-site .zx-target-num input::-webkit-outer-spin-button, .orgos-site .zx-target-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.orgos-site .zx-target-num input:focus { border-bottom-color: var(--mk-accent); }
+.orgos-site .zx-target-basis { margin: 6px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--mk-muted); }
+.orgos-site .zx-leads-status { margin: 6px 0 0; font-size: 11.5px; font-weight: 600; color: #15803d; }
+.orgos-site .zx-fit { padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+.orgos-site .zx-fit.is-high { background: #dcfce7; color: #166534; }
+.orgos-site .zx-fit.is-medium { background: #fef9c3; color: #854d0e; }
+.orgos-site .zx-leads-list .zx-evidence { display: flex; gap: 5px; align-items: flex-start; margin: 4px 0 0; font-size: 11.5px; color: #4b5563; font-style: italic; }
+.orgos-site .zx-evidence svg { flex-shrink: 0; margin-top: 2px; color: #16a34a; }
 
 /* Director -> lead -> specialist: the lead's decision, then the task it became */
 .orgos-site .zx-preview-plan li.zx-lead-group { display: block; padding: 10px 12px; background: #fcfbff; border-color: #ece6f8; }

@@ -30,7 +30,7 @@ import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 type SiteCheck = { id: string; label: string; ok: boolean; note: string; optional?: boolean }
 type PlanItem = { slug: string; name: string; role: string; task: string; ready?: boolean }
 type Fact = { claim: string; quote: string; source: string }
-type Post = { channel: 'LinkedIn' | 'Instagram'; text: string; facts?: Fact[] }
+type Post = { channel: 'LinkedIn' | 'Instagram'; text: string; facts?: Fact[]; headline?: string }
 type Preview = {
   domain: string
   name: string
@@ -38,7 +38,7 @@ type Preview = {
   audience: string
   goal?: string
   why?: { marketing?: string; sales?: string }
-  target?: { number: number; unit: string; audience: string[] } | null
+  target?: { number: number; unit: string; audience: string[]; basis?: string } | null
   focus?: string
   logo?: string
   color?: string
@@ -79,6 +79,8 @@ export function HeroWebsiteBox() {
   const [step, setStep] = useState(0)
   const [preview, setPreview] = useState<Preview | null>(null)
   const [postText, setPostText] = useState<string | null>(null)
+  // The founder's own number for the target, when they change the proposed one.
+  const [targetNumber, setTargetNumber] = useState<number | null>(null)
   const [failed, setFailed] = useState('')
   const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -105,7 +107,7 @@ export function HeroWebsiteBox() {
     saveFirstWebsite(clean)
     // "Save this plan" has to mean it: the plan becomes the first thing they ask Alex, so
     // the same people pick up the same work through the normal flow after onboarding.
-    if (plan) saveFirstTask(planAsFirstTask(plan, postText))
+    if (plan) saveFirstTask(planAsFirstTask(plan, postText, targetNumber))
     router.push(isSignedInBrowser() ? ROUTES.CHAT : ROUTES.SIGNUP)
   }
 
@@ -313,14 +315,16 @@ export function HeroWebsiteBox() {
                 p={preview}
                 busy={replanning}
                 error={replanError}
-                onPick={(g) => void replan(g)}
+                onPick={(g) => { setTargetNumber(null); void replan(g) }}
+                targetNumber={targetNumber}
+                onTarget={setTargetNumber}
                 sales={<Prospects key={`${preview.domain}|${preview.focus || ''}`} domain={preview.domain} focus={preview.focus || ''} />}
               />
             )}
             {!!preview.also?.length && (
               <AlsoOnIt
-                people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
-                active={preview.plan.length + DIRECTORS.length + (preview.leads?.length ?? 0)}
+                people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug) && a.slug !== 'sales-sam')}
+                active={preview.plan.length + DIRECTORS.length + (preview.leads?.length ?? 0) + 1}
                 leads={preview.leads?.length ?? 0}
               />
             )}
@@ -350,11 +354,13 @@ export function HeroWebsiteBox() {
  * week's work, the specialists do it, and it comes back to the founder. The thing that
  * separates this from a content generator is the chain, so the chain is what is shown.
  */
-function TeamFlow({ p, busy, error, onPick, sales }: {
+function TeamFlow({ p, busy, error, onPick, sales, targetNumber, onTarget }: {
   p: Preview
   busy: string | null
   error: string
   onPick: (goal: string) => void
+  targetNumber: number | null
+  onTarget: (n: number | null) => void
   /** Shown at the foot of the Sales column: Sam's prospects. */
   sales?: ReactNode
 }) {
@@ -378,15 +384,22 @@ function TeamFlow({ p, busy, error, onPick, sales }: {
             since it is the model's estimate and the founder sets the real one. */}
         {p.target && (
           <div className="zx-target">
-            <span className="zx-target-label">Proposed monthly target</span>
-            <div className="zx-target-num"><strong>{p.target.number.toLocaleString()}</strong> <em>{p.target.unit}</em></div>
+            <span className="zx-target-label">{targetNumber ? 'Your monthly target' : 'Proposed monthly target'}</span>
+            <div className="zx-target-num">
+              {/* The founder's number wins: they can set it here, and that is what Alex gets. */}
+              <input type="number" min={1} max={100000} aria-label={`Monthly target, ${p.target.unit}`}
+                value={targetNumber ?? p.target.number}
+                onChange={(e) => { const n = Math.round(Number(e.target.value)); onTarget(n >= 1 ? Math.min(n, 100000) : null) }} />
+              <em>{p.target.unit}</em>
+            </div>
             {p.target.audience.length > 0 && (
               <div className="zx-target-aud">
                 <span>From</span>
                 {p.target.audience.map(a => <i key={a}>{a}</i>)}
               </div>
             )}
-            <small>Illustrative target only - you confirm it before anything starts.</small>
+            {p.target.basis && !targetNumber && <p className="zx-target-basis">Rough basis: {p.target.basis}</p>}
+            <small>{targetNumber ? 'Set by you - Alex plans to this number.' : 'Illustrative estimate - set your own, or confirm it before anything starts.'}</small>
           </div>
         )}
       </div>
@@ -497,7 +510,7 @@ function GoalPicker({ current, busy, error, onPick }: {
   )
 }
 
-type Prospect = { name: string; website: string; why: string; source: string }
+type Prospect = { name: string; website: string; why: string; source: string; fit?: 'high' | 'medium'; evidence?: string }
 
 /**
  * A few real companies that look like the visitor's buyers, found by Sam for the plan on
@@ -548,6 +561,7 @@ function Prospects({ domain, focus }: { domain: string; focus: string }) {
         <Image src={avatarUrl('sales-sam')} alt="" width={26} height={26} />
         <h4>{list ? `Sam found ${list.length} companies that look like your buyers` : 'Sam is looking for companies like your buyers'}</h4>
       </div>
+      {list && <p className="zx-leads-status">Initial research complete · contact enrichment pending</p>}
       {!list ? (
         <ul className="zx-leads-list is-loading" aria-hidden="true">
           {[0, 1, 2].map(i => <li key={i}><span /><span /></li>)}
@@ -559,8 +573,14 @@ function Prospects({ domain, focus }: { domain: string; focus: string }) {
               <div>
                 <strong>{p.name}</strong>
                 <a href={`https://${p.website}`} target="_blank" rel="noopener noreferrer nofollow">{p.website}</a>
+                {p.fit && <b className={`zx-fit is-${p.fit}`}>{p.fit === 'high' ? 'High fit' : 'Medium fit'}</b>}
               </div>
               <p>{p.why}</p>
+              {p.evidence && (
+                <p className="zx-evidence">
+                  <ShieldCheck size={12} aria-hidden="true" /> From their site: “{p.evidence}”
+                </p>
+              )}
             </li>
           ))}
         </ul>
@@ -637,8 +657,11 @@ function AlsoOnIt({ people, active, leads }: { people: PlanItem[]; active: numbe
 }
 
 /** The preview's plan, written as the founder asking Alex for it. */
-function planAsFirstTask(p: Preview, editedPost: string | null): string {
-  const target = p.target ? `; proposed target ${p.target.number} ${p.target.unit} a month${p.target.audience.length ? ` from ${p.target.audience.join(', ')}` : ''} - confirm it with me first` : ''
+function planAsFirstTask(p: Preview, editedPost: string | null, targetNumber: number | null): string {
+  const from = p.target?.audience.length ? ` from ${p.target.audience.join(', ')}` : ''
+  const target = !p.target ? '' : targetNumber
+    ? `; my target: ${targetNumber} ${p.target.unit} a month${from}`
+    : `; proposed target ${p.target.number} ${p.target.unit} a month${from} - confirm it with me first`
   const lines = [`Start on the first-week plan from the preview of ${p.domain}${p.goal ? ` (goal: ${p.goal}${target})` : ''}:`]
   for (const item of p.plan) {
     if (item.slug === 'quinn' && p.first_post) {
@@ -781,7 +804,7 @@ function FirstPost({ post, images, imageFits, name, logo, onEdit, onStart }: {
             // A designed card in their colour carrying the post's opening line.
             <>
               <span className="zx-post-media-tag">Design draft</span>
-              <p>{headline(post.text)}</p>
+              <p>{post.headline || headline(post.text)}</p>
               <BrandLogo src={logo} name={name} />
             </>
           ) : (
