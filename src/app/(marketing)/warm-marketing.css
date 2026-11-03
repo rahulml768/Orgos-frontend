@@ -1342,15 +1342,26 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
   .orgos-site .warm-tree-list { display: none; }
 }
 
-/* Hero: the website box - one input and one button on a row, stacked on a phone */
-.orgos-site .zx-sitebox-row { display: flex; gap: 10px; align-items: center; }
-.orgos-site .zx-sitebox-row input { flex: 1; min-width: 0; height: 48px; padding: 0 14px; border: 1px solid var(--mk-line); border-radius: 12px; background: #fff; font: inherit; font-size: 16px; color: var(--mk-ink); outline: none; }
-.orgos-site .zx-sitebox-row input:focus { border-color: var(--mk-accent); }
-.orgos-site .zx-sitebox-row input::placeholder { color: #9a95a8; }
-.orgos-site .zx-sitebox-row .warm-button { min-height: 48px; padding: 10px 18px; gap: 10px; flex-shrink: 0; }
-.orgos-site .zx-sitebox-error { margin: 0; font-size: 12.5px; font-weight: 600; color: #b91c1c; }
-@media (max-width: 640px) {
-  .orgos-site .zx-sitebox-row { flex-direction: column; align-items: stretch; }
+/* Hero: the website box - one pill holding the field and the button, the way a search bar
+   reads, with the three things people hesitate over answered right under it. */
+.orgos-site .zx-sitebox { display: flex; flex-direction: column; gap: 12px; }
+.orgos-site .zx-sitebar { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 18px; border: 1px solid var(--mk-line); border-radius: 999px; background: #fff; box-shadow: 0 22px 44px -30px #1d1a2b66, 0 2px 6px #1d1a2b0d; transition: border-color .2s, box-shadow .2s; }
+.orgos-site .zx-sitebar:focus-within { border-color: var(--mk-accent); box-shadow: 0 22px 44px -28px #5b3df566, 0 0 0 4px var(--mk-soft); }
+.orgos-site .zx-sitebar.is-error { border-color: #ef4444; box-shadow: 0 0 0 4px #fee2e2; }
+.orgos-site .zx-sitebar-icon { display: flex; flex-shrink: 0; color: #9a95a8; transition: color .2s; }
+.orgos-site .zx-sitebar.is-valid .zx-sitebar-icon { color: var(--mk-accent); }
+.orgos-site .zx-sitebar input { flex: 1; min-width: 0; height: 48px; padding: 0 10px; border: 0; background: transparent; font: inherit; font-size: 16.5px; color: var(--mk-ink); outline: none; }
+.orgos-site .zx-sitebar input::placeholder { color: #9a95a8; }
+.orgos-site .zx-sitebar .warm-button { min-height: 48px; padding: 10px 22px; gap: 9px; flex-shrink: 0; border-radius: 999px; }
+.orgos-site .zx-sitebox-error { margin: 0 0 0 18px; font-size: 12.5px; font-weight: 600; color: #b91c1c; }
+.orgos-site .zx-sitebox-proof { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 0 18px; padding: 0; list-style: none; }
+.orgos-site .zx-sitebox-proof li { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--mk-muted); }
+.orgos-site .zx-sitebox-proof svg { color: var(--mk-accent); }
+@media (max-width: 520px) {
+  .orgos-site .zx-sitebar { flex-wrap: wrap; padding: 6px 6px 6px 16px; border-radius: 20px; }
+  .orgos-site .zx-sitebar input { flex-basis: calc(100% - 40px); }
+  .orgos-site .zx-sitebar .warm-button { flex-basis: 100%; justify-content: center; border-radius: 14px; }
+  .orgos-site .zx-sitebox-error, .orgos-site .zx-sitebox-proof { margin-left: 4px; }
 }
 
 /* ---- Floating pill header ----------------------------------------------------------------

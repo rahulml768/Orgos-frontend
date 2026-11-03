@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowUpRight } from 'lucide-react'
+import { ArrowRight, Check, Globe } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { isSignedInBrowser, normalizeWebsite, saveFirstWebsite } from '@/lib/firstTask'
 
@@ -30,11 +30,16 @@ export function HeroWebsiteBox() {
     router.push(isSignedInBrowser() ? ROUTES.CHAT : ROUTES.SIGNUP)
   }
 
+  const valid = !!normalizeWebsite(site)
+
   return (
     <div className="zx-taskbox">
-      <form className="zx-taskbox-card zx-sitebox" onSubmit={(e) => { e.preventDefault(); start() }} noValidate>
-        <label htmlFor="zx-first-site" className="zx-taskbox-label">Your website</label>
-        <div className="zx-sitebox-row">
+      <form className="zx-sitebox" onSubmit={(e) => { e.preventDefault(); start() }} noValidate>
+        <label htmlFor="zx-first-site" className="sr-only">Your website</label>
+        <div className={`zx-sitebar${valid ? ' is-valid' : ''}${error ? ' is-error' : ''}`}>
+          <span className="zx-sitebar-icon" aria-hidden="true">
+            {valid ? <Check size={17} strokeWidth={2.6} /> : <Globe size={17} />}
+          </span>
           <input
             id="zx-first-site"
             ref={input}
@@ -51,13 +56,15 @@ export function HeroWebsiteBox() {
             onChange={(e) => { setSite(e.target.value); if (error) setError('') }}
           />
           <button type="submit" className="warm-button">
-            Add your website <ArrowUpRight size={18} aria-hidden="true" />
+            Build my team <ArrowRight size={17} aria-hidden="true" />
           </button>
         </div>
         {error && <p id="zx-first-site-error" className="zx-sitebox-error" role="alert">{error}</p>}
-        <div className="zx-taskbox-foot">
-          <span>Alex plans it, your team does it, you approve what matters.</span>
-        </div>
+        <ul className="zx-sitebox-proof">
+          <li><Check size={13} strokeWidth={2.6} aria-hidden="true" /> Free during early access</li>
+          <li><Check size={13} strokeWidth={2.6} aria-hidden="true" /> No card</li>
+          <li><Check size={13} strokeWidth={2.6} aria-hidden="true" /> You approve what matters</li>
+        </ul>
       </form>
     </div>
   )
