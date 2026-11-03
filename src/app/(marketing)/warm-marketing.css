@@ -1471,7 +1471,7 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-modal .zx-post-media { grid-area: media; width: 100%; max-width: 250px; min-width: 0; margin: 0; border-radius: 12px; align-self: stretch; min-height: 250px; max-height: 420px; }
   .orgos-site .zx-modal .zx-post-media.is-square, .orgos-site .zx-modal .zx-post-media.is-wide { aspect-ratio: auto; }
   .orgos-site .zx-modal .zx-post-text, .orgos-site .zx-modal .zx-post-edit { grid-area: text; }
-  .orgos-site .zx-modal .zx-facts { grid-area: facts; }
+  .orgos-site .zx-modal .zx-facts, .orgos-site .zx-modal .zx-facts-line { grid-area: facts; }
   .orgos-site .zx-modal .zx-post-media button { width: 28px; height: 28px; }
 }
 
@@ -1533,20 +1533,24 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-reopen span { flex: 1; font-size: 13.5px; color: var(--mk-muted); }
 .orgos-site .zx-reopen strong { color: var(--mk-ink); }
 .orgos-site .zx-reopen em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--mk-accent); }
+/* Wide screens: the post and what we checked side by side, then the team across the whole
+   window with Marketing and Sales next to each other. Phones keep the plain reading order. */
 @media (min-width: 1001px) {
-  .orgos-site .zx-preview-cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  .orgos-site .zx-preview-cols .zx-flow2 > h4:first-child, .orgos-site .zx-preview-cols .zx-checks-block > h4:first-child { margin-top: 18px; }
+  .orgos-site .zx-preview-top { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .orgos-site .zx-preview-top .zx-checks-block > h4:first-child { margin-top: 18px; }
+  .orgos-site .zx-modal .zx-flow2 { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--mk-line); }
+  .orgos-site .zx-modal .zx-flow2-depts { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 18px; }
+  .orgos-site .zx-modal .zx-flow2 .zx-node.is-alex { max-width: 560px; }
+  .orgos-site .zx-modal .zx-goals { max-width: 760px; }
 }
-@media (max-width: 1000px) {
-  /* One column: post, Sam's prospects, the team, what is next, then the checks */
-  .orgos-site .zx-preview-cols { display: flex; flex-direction: column; }
-  .orgos-site .zx-preview-col { display: contents; }
-  .orgos-site .zx-preview-cols .zx-post { order: 1; }
-  .orgos-site .zx-preview-cols .zx-leads { order: 2; }
-  .orgos-site .zx-preview-cols .zx-flow2 { order: 3; }
-  .orgos-site .zx-preview-cols .zx-also { order: 4; }
-  .orgos-site .zx-preview-cols .zx-checks-block { order: 5; }
-}
+.orgos-site .zx-checks-block > h4 { text-transform: none; letter-spacing: 0; font-size: 13px; }
+/* Sam's prospects, at the foot of the Sales column */
+.orgos-site .zx-flow2-dept .zx-leads { margin: 10px 0 0 18px; padding: 12px; }
+.orgos-site .zx-leads.is-empty .zx-leads-note { margin-top: 6px; }
+.orgos-site .zx-leads-head h4 span { font-weight: 500; color: var(--mk-muted); }
+.orgos-site .zx-facts-line { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 11.5px; color: var(--mk-muted); }
+.orgos-site .zx-facts-line svg { flex-shrink: 0; color: #16a34a; }
+.orgos-site .zx-facts-line a { color: #15803d; font-weight: 600; text-decoration: none; }
 
 
 .orgos-site .zx-also { margin-top: 12px; padding: 12px 14px; border: 1px dashed #ddd4f0; border-radius: 14px; background: #faf8fe; }

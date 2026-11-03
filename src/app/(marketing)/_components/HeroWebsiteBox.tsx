@@ -46,6 +46,7 @@ type Preview = {
   also?: PlanItem[]
   first_post?: Post | null
   images?: string[]
+  image_fits?: boolean
 }
 
 const API = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1').replace(/\/$/, '')
@@ -267,32 +268,26 @@ export function HeroWebsiteBox() {
               </div>
             </header>
 
-            <div className="zx-preview-cols">
-            <div className="zx-preview-col">
+            {/* The post, and beside it what we looked at on their site; under both, full width,
+                how the team works on it - with the prospects inside Sales, where they belong. */}
+            <div className="zx-preview-top">
+            <div>
             {preview.first_post && (
               <FirstPost
                 key={preview.first_post.text}
                 post={preview.first_post}
                 images={preview.images ?? []}
+                imageFits={preview.image_fits}
                 name={preview.name}
                 logo={preview.logo}
                 onEdit={setPostText}
                 onStart={() => goSignUp(clean, preview)}
               />
             )}
-
-            <Prospects
-              key={`${preview.domain}|${preview.focus || ''}`}
-              domain={preview.domain}
-              focus={preview.focus || ''}
-              targets={[
-                preview.also?.find(a => a.slug === 'sales-dana')?.task,
-                preview.plan.find(x => x.slug === 'sales-casey')?.task,
-              ].filter((x): x is string => !!x)}
-            />
+            </div>
 
             <div className="zx-checks-block">
-            <h4>What we checked</h4>
+            <h4>What we checked on {preview.domain}</h4>
             <ul className="zx-preview-checks">
               {checks.map(c => (
                 <li key={c.id} className={c.ok ? 'is-ok' : c.optional ? 'is-info' : 'is-fix'}>
@@ -308,18 +303,21 @@ export function HeroWebsiteBox() {
             </div>
             </div>
 
-            <div className="zx-preview-col">
-              {preview.plan.length > 0 && (
-                <TeamFlow p={preview} busy={replanning} error={replanError} onPick={(g) => void replan(g)} />
-              )}
-              {!!preview.also?.length && (
-                <AlsoOnIt
-                  people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
-                  active={preview.plan.length + DIRECTORS.length}
-                />
-              )}
-            </div>
-            </div>
+            {preview.plan.length > 0 && (
+              <TeamFlow
+                p={preview}
+                busy={replanning}
+                error={replanError}
+                onPick={(g) => void replan(g)}
+                sales={<Prospects key={`${preview.domain}|${preview.focus || ''}`} domain={preview.domain} focus={preview.focus || ''} />}
+              />
+            )}
+            {!!preview.also?.length && (
+              <AlsoOnIt
+                people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug))}
+                active={preview.plan.length + DIRECTORS.length}
+              />
+            )}
 
             <p className="zx-preview-own">
               Anyone can preview a public site. Your team only acts for {preview.domain} once you
@@ -346,11 +344,13 @@ export function HeroWebsiteBox() {
  * week's work, the specialists do it, and it comes back to the founder. The thing that
  * separates this from a content generator is the chain, so the chain is what is shown.
  */
-function TeamFlow({ p, busy, error, onPick }: {
+function TeamFlow({ p, busy, error, onPick, sales }: {
   p: Preview
   busy: string | null
   error: string
   onPick: (goal: string) => void
+  /** Shown at the foot of the Sales column: Sam's prospects. */
+  sales?: ReactNode
 }) {
   const line = (slug: string) => p.also?.find(a => a.slug === slug)?.task
   const draft = p.plan.find(x => x.ready)
@@ -396,6 +396,7 @@ function TeamFlow({ p, busy, error, onPick }: {
                 </li>
               ))}
             </ul>
+            {d.dept === 'Sales' && sales}
           </div>
         ))}
       </div>
@@ -459,12 +460,13 @@ function GoalPicker({ current, busy, error, onPick }: {
 type Prospect = { name: string; website: string; why: string; source: string }
 
 /**
- * A few real companies that look like the visitor's buyers, found by Sam with one web search
- * for the plan on screen - companies only, nobody's name or email. Loaded after the window
- * opens so it never slows it down, and left out entirely when the search turns up fewer than
- * three that are clearly buyers: weak leads would cost more trust than no section at all.
+ * A few real companies that look like the visitor's buyers, found by Sam for the plan on
+ * screen - companies only, nobody's name or email - shown at the foot of the Sales column,
+ * under the director and the specialist who would go after them. Loaded after the window
+ * opens so it never slows it down. Fewer than three clear buyers and it says so in a line:
+ * weak leads would cost more trust than none.
  */
-function Prospects({ domain, focus, targets }: { domain: string; focus: string; targets: string[] }) {
+function Prospects({ domain, focus }: { domain: string; focus: string }) {
   const [list, setList] = useState<Prospect[] | null>(null)
   useEffect(() => {
     let gone = false
@@ -484,21 +486,18 @@ function Prospects({ domain, focus, targets }: { domain: string; focus: string; 
     return () => { gone = true }
   }, [domain, focus])
 
-  // Fewer than three clear buyers: say who Sam goes after instead - never weaker companies.
+  // Fewer than three clear buyers: a line saying so - Dana's and Casey's targets are right
+  // above it already - and never weaker companies to fill the space.
   if (list && !list.length) {
-    if (!targets.length) return null
     return (
-      <div className="zx-leads">
+      <div className="zx-leads is-empty">
         <div className="zx-leads-head">
           <Image src={avatarUrl('sales-sam')} alt="" width={26} height={26} />
-          <h4>Who Sam will go after</h4>
+          <h4>Sam <span>Sales Analyst</span></h4>
         </div>
-        <ul className="zx-leads-targets">
-          {targets.map(t => <li key={t}><Check size={13} strokeWidth={2.6} aria-hidden="true" /> {t}</li>)}
-        </ul>
         <p className="zx-leads-note">
-          A quick search here did not turn up three clear matches, so none are shown. After
-          signup Sam builds the named list, and Casey writes to them only once you approve.
+          A quick search did not turn up three clear matches yet. After signup Sam builds the
+          named list for Dana and Casey, and nobody is contacted until you approve.
         </p>
       </div>
     )
@@ -672,9 +671,13 @@ function BrandLogo({ src, name }: { src?: string; name: string }) {
  * shown with the words on their page it came from. Theirs to copy before they have an
  * account; nothing is posted from here.
  */
-function FirstPost({ post, images, name, logo, onEdit, onStart }: {
+/** The design-card slide, ahead of their photos when none shows what the post is about. */
+const DESIGN = '__design__'
+
+function FirstPost({ post, images, imageFits, name, logo, onEdit, onStart }: {
   post: Post
   images: string[]
+  imageFits?: boolean
   name: string
   logo?: string
   onEdit: (text: string) => void
@@ -711,7 +714,11 @@ function FirstPost({ post, images, name, logo, onEdit, onStart }: {
   }
 
   const pics = images.filter(u => !broken.includes(u))
-  const current = pics.length ? pics[pic % pics.length] : null
+  // The design card leads when no photo shows what the post is about (or there is none): a
+  // photo of a different product under the post reads as a mistake. Their photos stay one
+  // arrow away.
+  const slides = pics.length && imageFits !== false ? pics : [DESIGN, ...pics]
+  const current = slides[pic % slides.length]
   const done = shown >= post.text.length
   const facts = post.facts ?? []
   const host = (u: string) => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return u } }
@@ -728,33 +735,33 @@ function FirstPost({ post, images, name, logo, onEdit, onStart }: {
           <div><strong>{name}</strong><span>{post.channel} · Draft</span></div>
         </div>
 
-        {/* No usable photo on their site (only logos, icons, flat graphics): a designed card in
-            their colour carrying the post's opening line, marked as a design draft. */}
-        {!current && (
-          <div className={`zx-post-media is-design ${post.channel === 'Instagram' ? 'is-square' : 'is-wide'}`}>
-            <span className="zx-post-media-tag">Design draft</span>
-            <p>{headline(post.text)}</p>
-            <BrandLogo src={logo} name={name} />
-          </div>
-        )}
-        {current && (
-          <div className={`zx-post-media ${post.channel === 'Instagram' ? 'is-square' : 'is-wide'}`}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- their own picture, on their own site */}
-            <img src={current} alt={`Picture from ${name}'s website`} onError={() => setBroken(b => [...b, current])} />
-            <span className="zx-post-media-tag">From your website</span>
-            {pics.length > 1 && (
-              <>
-                <button type="button" className="is-prev" onClick={() => setPic(n => (n - 1 + pics.length) % pics.length)} aria-label="Previous picture">
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-                <button type="button" className="is-next" onClick={() => setPic(n => (n + 1) % pics.length)} aria-label="Next picture">
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-                <span className="zx-post-media-count">{(pic % pics.length) + 1} / {pics.length}</span>
-              </>
-            )}
-          </div>
-        )}
+        <div className={`zx-post-media${current === DESIGN ? ' is-design' : ''} ${post.channel === 'Instagram' ? 'is-square' : 'is-wide'}`}>
+          {current === DESIGN ? (
+            // A designed card in their colour carrying the post's opening line.
+            <>
+              <span className="zx-post-media-tag">Design draft</span>
+              <p>{headline(post.text)}</p>
+              <BrandLogo src={logo} name={name} />
+            </>
+          ) : (
+            <>
+              {/* eslint-disable-next-line @next/next/no-img-element -- their own picture, on their own site */}
+              <img src={current} alt={`Picture from ${name}'s website`} onError={() => setBroken(b => [...b, current])} />
+              <span className="zx-post-media-tag">From your website</span>
+            </>
+          )}
+          {slides.length > 1 && (
+            <>
+              <button type="button" className="is-prev" onClick={() => setPic(n => (n - 1 + slides.length) % slides.length)} aria-label="Previous picture">
+                <ChevronLeft size={18} aria-hidden="true" />
+              </button>
+              <button type="button" className="is-next" onClick={() => setPic(n => (n + 1) % slides.length)} aria-label="Next picture">
+                <ChevronRight size={18} aria-hidden="true" />
+              </button>
+              <span className="zx-post-media-count">{(pic % slides.length) + 1} / {slides.length}</span>
+            </>
+          )}
+        </div>
 
         {editing ? (
           <textarea
@@ -774,17 +781,14 @@ function FirstPost({ post, images, name, logo, onEdit, onStart }: {
           </>
         )}
 
+        {/* One quiet line: every offer was matched to their page's own words (backend), and
+            the quotes themselves listed under the post read like a legal footnote. */}
         {facts.length > 0 && (
-          <ul className="zx-facts">
-            {facts.map(f => (
-              <li key={f.quote}>
-                <ShieldCheck size={13} aria-hidden="true" />
-                <span>
-                  “{f.quote}” <a href={f.source} target="_blank" rel="noopener noreferrer">verified on {host(f.source)}</a>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <p className="zx-facts-line" title={facts.map(f => `“${f.quote}”`).join('\n')}>
+            <ShieldCheck size={13} aria-hidden="true" />
+            Offers in this post are checked against{' '}
+            <a href={facts[0].source} target="_blank" rel="noopener noreferrer">{host(facts[0].source)}</a>
+          </p>
         )}
       </div>
       <div className={`zx-post-actions${done ? ' is-ready' : ''}`}>
