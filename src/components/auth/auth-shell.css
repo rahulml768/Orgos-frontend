@@ -155,3 +155,5 @@
 .zv-google:hover { border-color: var(--zv-accent); background: #faf8ff; }
 .zv-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 2px; color: #8a849a; font-size: 12.5px; }
 .zv-or::before, .zv-or::after { content: ""; flex: 1; height: 1px; background: #e7e2ef; }
+/* Onboarding's form spans the wide left column; industries fill it in as many columns as fit */
+@media (min-width: 640px) { .zv-onboard .zv-industry-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }

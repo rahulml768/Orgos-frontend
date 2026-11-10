@@ -377,3 +377,7 @@ body *::-webkit-scrollbar {
   height: 0;
   background: transparent;
 }
+/* Dashboard page skeleton (RouteLoader): a soft shimmer instead of a spinner */
+.route-skel { background: linear-gradient(90deg, #e6e0d6 0%, #f3efe8 50%, #e6e0d6 100%); background-size: 200% 100%; animation: route-skel 1.3s linear infinite; }
+@keyframes route-skel { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .route-skel { animation: none; } }

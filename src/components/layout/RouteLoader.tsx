@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { Loader2 } from 'lucide-react'
+import { createPortal } from 'react-dom'
 
 /**
- * The dashboard's spinner: route changes and page fetches inside the app.
+ * The dashboard's loading state: route changes and page fetches inside the app.
  *
  * Mounted by the dashboard layout, not the root. It used to sit in the root providers, so
  * it also covered the marketing site - an app-styled white card dropped over the hero on
@@ -97,11 +97,36 @@ export default function RouteLoader() {
   }, [pathname, searchParams])
 
   if (!visible) return null
-  return (
-    <div className="pointer-events-none fixed inset-0 z-[9999] flex items-center justify-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] shadow-soft-lg">
-        <Loader2 className="h-6 w-6 animate-spin text-[var(--orgos-accent)]" aria-label="Loading" />
+  // A page-shaped skeleton over the content area, not a spinner over everything: the
+  // sidebar and header stay put, and the wait reads as the next page arriving.
+  const host = typeof document === 'undefined' ? null : document.querySelector('.dashboard-shell-main')
+  const skeleton = (
+    <div
+      className="pointer-events-none absolute inset-0 z-[60] overflow-hidden bg-[var(--orgos-canvas)] px-4 pt-3 sm:px-6 lg:px-8"
+      role="status"
+      aria-label="Loading"
+    >
+      <div className="route-skel mb-3 h-[92px] rounded-2xl" />
+      <div className="mb-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        {[0, 1, 2, 3].map(i => <div key={i} className="route-skel h-[78px] rounded-xl" />)}
+      </div>
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+        {[0, 1].map(i => (
+          <div key={i} className="rounded-xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4">
+            <div className="route-skel mb-4 h-3.5 w-32 rounded" />
+            {[0, 1, 2, 3].map(r => (
+              <div key={r} className="mb-3 flex items-center gap-3">
+                <div className="route-skel h-8 w-8 shrink-0 rounded-full" />
+                <div className="flex-1">
+                  <div className="route-skel mb-1.5 h-3 w-3/4 rounded" />
+                  <div className="route-skel h-2.5 w-1/2 rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   )
+  return host ? createPortal(skeleton, host) : null
 }

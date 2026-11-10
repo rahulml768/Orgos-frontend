@@ -73,7 +73,7 @@ export function FactsReview() {
   const rivals = learned?.competitors ?? []
 
   return (
-    <div className="max-w-xl" data-testid="facts-review">
+    <div className="max-w-[1100px]" data-testid="facts-review">
       <div className="mb-6">
         <h1 className="zv-title">What we <em>read</em> about you</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">

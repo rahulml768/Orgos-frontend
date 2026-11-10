@@ -88,6 +88,11 @@ function AgentAvatar({
   )
 }
 
+/** Active members only - the same people the org chart draws, so the numbers agree. */
+function activeCount(dept: { employees: { is_active?: boolean }[] }): number {
+  return dept.employees.filter(e => e.is_active !== false).length
+}
+
 export default function DepartmentsPage() {
   const router = useRouter()
   const { getToken, accessToken } = useAuthToken()
@@ -392,7 +397,7 @@ export default function DepartmentsPage() {
                 </p>
                 <p className="mt-2 text-[11.5px] font-medium text-[#9aa0b3]">
                   Routing {departments.length} department{departments.length === 1 ? '' : 's'} ·{' '}
-                  {departments.reduce((n, d) => n + d.employees.length, 0)} AI employees
+                  {departments.reduce((n, d) => n + activeCount(d), 0)} AI employees in total
                 </p>
               </div>
               <button
@@ -653,7 +658,7 @@ function DeptCard({
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-bold text-[#0D0D0D]">{dept.name}</p>
             <p className="text-[11.5px] text-[#72727E]">
-              {dept.employees.length} AI employees
+              {activeCount(dept)} AI employees
               {(dept.managers ?? []).length > 0 && (
                 <span className="text-[#9CA3AF]">
                   {' · Manager: '}
@@ -786,7 +791,7 @@ function DeptCard({
               <div className="min-w-0 flex-1">
                 <h2 className="text-[16px] font-bold text-[#111318]">{dept.name}</h2>
                 <p className="mt-0.5 text-[12px] text-[#9aa0b3]">
-                  {dept.employees.length} AI specialist{dept.employees.length === 1 ? '' : 's'}
+                  {activeCount(dept)} AI specialist{activeCount(dept) === 1 ? '' : 's'}
                   {managers.length > 0 && ` · ${managers.length} ${managers.length === 1 ? 'person' : 'people'}`}
                 </p>
               </div>

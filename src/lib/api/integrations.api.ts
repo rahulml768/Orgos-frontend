@@ -124,7 +124,7 @@ export const integrationsApi = {
     const res = await client.get<ApiResponse<{ authorize_url?: string }>>(
       `/integrations/${path}/authorize`,
       // Ads binds OAuth state to an HttpOnly browser cookie on the API origin.
-      { withCredentials: path === 'google-ads' })
+      { withCredentials: path === 'google-ads' || path === 'google-site-data' })
     return res.data.data?.authorize_url ?? ''
   },
 

@@ -170,7 +170,7 @@ export function BrandReview() {
   const ready = !!brand?.has.strategy
 
   return (
-    <div className="max-w-xl" data-testid="brand-review">
+    <div className="max-w-[1100px]" data-testid="brand-review">
       <div className="mb-6">
         <h1 className="zv-title">Does this sound like <em>you</em>?</h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">

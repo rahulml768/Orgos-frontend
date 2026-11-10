@@ -105,7 +105,7 @@ export function StrategyReview({ marketingInstalled }: { marketingInstalled: boo
   const working = !!setup && (setup.status === 'queued' || setup.status === 'running')
 
   return (
-    <div className="max-w-xl" data-testid="strategy-review">
+    <div className="max-w-[1100px]" data-testid="strategy-review">
       <div className="mb-6">
         <h1 className="zv-title">Your Marketing <em>playbook</em></h1>
         <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">

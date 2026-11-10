@@ -226,7 +226,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
 
           <div className="relative flex min-h-0 min-w-0 w-full flex-1 overflow-hidden">
             <ChatHistoryDrawer open={chatPanelOpen} onClose={() => setOpen(false)} />
-            <main className="dashboard-shell-main flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden">
+            <main className="dashboard-shell-main relative flex min-h-0 min-w-0 w-full max-w-full flex-1 flex-col overflow-hidden">
               {children}
             </main>
           </div>

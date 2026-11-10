@@ -82,6 +82,20 @@ export async function startConnect(opts: {
 
   const started = await integrationsApi.getConnectToken(authToken, app, returnTo)
 
+  // The server says this one is authorised by us (Analytics and Search Console, once our own
+  // Google consent is switched on there) - decided server-side, so the same build works
+  // before and after the switch.
+  const ownStarted = (started as { backend?: string; own_path?: string })
+  if (ownStarted.backend === 'own' && ownStarted.own_path) {
+    const url = await integrationsApi.getOwnAuthorizeUrl(authToken, ownStarted.own_path)
+    if (!url) {
+      return { status: 'failed', provider, error: 'This one is not configured on the server yet.' }
+    }
+    rememberOAuthReturn(returnTo)
+    if (typeof window !== 'undefined') window.location.href = url
+    return { status: 'redirecting', provider }
+  }
+
   if (started.backend === 'composio') {
     if (!started.redirect_url || !started.connection_id) {
       return {

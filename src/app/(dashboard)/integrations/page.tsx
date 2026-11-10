@@ -119,7 +119,19 @@ export default function IntegrationsPage() {
         // remembered before the redirect covers them. Read either way, so it is cleared.
         const next = new URLSearchParams(window.location.search).get('next')
         const remembered = takeOAuthReturn()
-        const target = isSafeReturnPath(next) ? next : remembered
+        // Only a return FROM sign-in may send them on. That always arrives as a full page
+        // load of /integrations; opening Connectors from the sidebar is an in-app move whose
+        // document started elsewhere. Without this, a sign-in someone backed out of left its
+        // chat path behind, and the Connectors tab bounced them to that chat for 20 minutes.
+        const arrivedFromSignIn = (() => {
+          try {
+            const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+            return !nav || new URL(nav.name).pathname.startsWith('/integrations')
+          } catch {
+            return true
+          }
+        })()
+        const target = isSafeReturnPath(next) ? next : arrivedFromSignIn ? remembered : null
         if (target) {
           router.replace(target)
         }

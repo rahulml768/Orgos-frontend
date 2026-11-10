@@ -512,7 +512,7 @@ export default function OnboardingPage() {
     <div className="zv-onboard flex h-[100dvh] w-full overflow-hidden bg-[#FDF3EC]">
 
       {/* ── LEFT ── */}
-      <div className="flex w-full flex-col bg-[#FDF3EC] lg:w-[52%] xl:w-[50%]">
+      <div className="flex w-full flex-col bg-[#FDF3EC] lg:w-[60%] xl:w-[62%]">
 
         {/* Logo + step label */}
         <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
@@ -624,7 +624,7 @@ export default function OnboardingPage() {
 
 function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
   return (
-    <div className="mb-6 max-w-xl">
+    <div className="mb-6 max-w-[1100px]">
       <h1 className="zv-title">{title}</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">{subtitle}</p>
     </div>
@@ -643,7 +643,7 @@ interface Step1Props {
 
 function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: Step1Props) {
   return (
-    <div className="max-w-xl">
+    <div className="max-w-[1100px]">
       <StepHeader
         title="Tell us about your company"
         subtitle="Add your website and we read the rest from it - your audience, competitors and brand. Anything we cannot find, we ask you in step 4."
@@ -707,7 +707,7 @@ function Step2({
   const hasRecommended = aiRecommended.size > 0
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-[1100px]">
       <StepHeader
         title="Choose your AI departments"
         subtitle="These are the teams Agentra ships fully staffed - each one arrives with trained agents and its tool integrations."
@@ -962,7 +962,7 @@ function Step3Integrations({ selectedTemplates, connectedProviders, setConnected
   )
 
   return (
-    <div className="max-w-xl">
+    <div className="max-w-[1100px]">
       <StepHeader
         title="Connect your tools"
         subtitle="Link the apps your AI teams need. Everything here is optional - you can connect more later."

@@ -183,7 +183,7 @@ export function CompanyProfileFields({
             Industry{markRequired && <Required />}
           </label>
           <div
-            className={`grid grid-cols-2 gap-2.5 ${
+            className={`zv-industry-grid grid grid-cols-2 gap-2.5 ${
               err('industry') ? 'rounded-[12px] p-2 ring-[1.5px] ring-[#EF4444]/45' : ''
             }`}
           >

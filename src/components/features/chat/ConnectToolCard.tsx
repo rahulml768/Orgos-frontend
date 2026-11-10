@@ -56,7 +56,14 @@ export function ConnectToolCard({
       // 'redirecting' - the browser is leaving for the hosted sign-in page; there is no
       // "done" state to show because this card will not be here when they come back.
     } catch (e) {
-      setError((e as { message?: string }).message ?? 'Could not connect')
+      // The server's own reason, not axios's "Request failed with status code 503". A tool
+      // with no connector set up on our side is ours to fix, and says so in plain words.
+      const res = (e as { response?: { data?: { code?: string; message?: string } } }).response?.data
+      if (res?.code === 'COMPOSIO_TOOLKIT_NOT_CONFIGURED' || res?.code === 'PIPEDREAM_NOT_CONFIGURED') {
+        setError(`${providerLabel} can't be connected yet - we're still setting it up on our side. Your team will work without it for now.`)
+      } else {
+        setError(res?.message || (e as { message?: string }).message || 'Could not connect')
+      }
     } finally {
       setConnecting(false)
     }
