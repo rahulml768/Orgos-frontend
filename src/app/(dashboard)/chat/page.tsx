@@ -1392,13 +1392,9 @@ function ChatPageInner() {
         )}
         <div className="flex-1 overflow-y-auto">
           {sessionsLoading ? (
-            <div className="flex h-full items-center justify-center">
-              <PageLoader />
-            </div>
+            <PageLoader />
           ) : sessionId && (messagesLoading || (activeSession && !activeSession.loaded)) ? (
-              <div className="flex h-full items-center justify-center">
-                <PageLoader />
-              </div>
+              <PageLoader />
             ) : showWelcome ? (
               isEmployeeChat ? (
                 <EmployeeWelcomeScreen
@@ -3869,9 +3865,32 @@ function ActionChip({ action }: { action: import('@/lib/api/chat.api').ActionTak
 // ─── Page loader (full-screen centering) ─────────────────────────────────────
 
 function PageLoader() {
+  // The shape of a conversation (Alex on the left, you on the right) instead of a spinner,
+  // so the page does not look empty while the thread loads.
   return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#E8E8EC] border-t-[#0D0D0D]" />
+    <div className="mx-auto flex h-full w-full max-w-[760px] flex-col gap-6 px-6 pt-10" role="status" aria-label="Loading conversation">
+      <div className="ml-auto w-[46%] space-y-2 rounded-2xl p-4">
+        <div className="route-skel h-3 w-full rounded" />
+        <div className="route-skel h-3 w-[70%] rounded" />
+      </div>
+      <div className="flex gap-3">
+        <div className="route-skel h-8 w-8 shrink-0 rounded-full" />
+        <div className="w-[78%] space-y-2.5 pt-1">
+          <div className="route-skel h-3 w-full rounded" />
+          <div className="route-skel h-3 w-[92%] rounded" />
+          <div className="route-skel h-3 w-[64%] rounded" />
+        </div>
+      </div>
+      <div className="ml-auto w-[34%] space-y-2 rounded-2xl p-4">
+        <div className="route-skel h-3 w-full rounded" />
+      </div>
+      <div className="flex gap-3">
+        <div className="route-skel h-8 w-8 shrink-0 rounded-full" />
+        <div className="w-[70%] space-y-2.5 pt-1">
+          <div className="route-skel h-3 w-full rounded" />
+          <div className="route-skel h-3 w-[55%] rounded" />
+        </div>
+      </div>
     </div>
   )
 }
