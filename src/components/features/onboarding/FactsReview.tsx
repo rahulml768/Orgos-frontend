@@ -142,7 +142,7 @@ export function FactsReview() {
               </div>
               <p className="mt-2 text-[11.5px] leading-relaxed text-[#9CA3AF]">
                 Found by searching the web, so treat them as proposals. Your playbook&apos;s competitor
-                document is written from these, and you can edit it in step 6.
+                document is written from these, and you can edit it in the playbook below.
               </p>
             </>
           )}

@@ -40,11 +40,12 @@ test('progress is kept per company', () => {
   assert.equal(progress.loadOnboardingProgress('co-1'), null)
 })
 
-test('resume never lands on step 1 or on Launch', () => {
+test('resume never lands on step 1, and never past the last step', () => {
   assert.equal(progress.resumeStep(null, 6), 2)
   assert.equal(progress.resumeStep({ step: 1 }, 6), 2)
   assert.equal(progress.resumeStep({ step: 4 }, 6), 4)
-  assert.equal(progress.resumeStep({ step: 6 }, 6), 5)
+  assert.equal(progress.resumeStep({ step: 6 }, 3), 3)
+  assert.equal(progress.resumeStep({ step: 7 }, 3), 3)
 })
 
 test('a corrupt saved value is ignored', () => {

@@ -58,5 +58,6 @@ export function clearOnboardingProgress(): void {
  */
 export function resumeStep(saved: OnboardingProgress | null, totalSteps: number): number {
   const step = saved?.step ?? 2
-  return Math.min(Math.max(step, 2), totalSteps - 1)
+  // Progress saved when onboarding had seven steps can name one that no longer exists.
+  return Math.min(Math.max(step, 2), totalSteps)
 }

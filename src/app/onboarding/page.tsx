@@ -5,11 +5,9 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import { useRouter } from 'next/navigation'
 import {
   Bot, Users, Headphones, Building2,
-  ChevronRight, Check, Search, Briefcase, TrendingUp, Link2, Loader2,
+  ChevronRight, Check, Search, Briefcase, TrendingUp, Loader2,
   Megaphone, Wallet, Sparkles, MessageSquare, AlertCircle, type LucideIcon,
 } from 'lucide-react'
-import axios from 'axios'
-import { startConnect } from '@/lib/integrations/connect'
 import { armFirstTask, dropFirstTaskIfSiteDiffers, hasFirstTask, peekFirstCompany, peekFirstWebsite, clearFirstWebsite } from '@/lib/firstTask'
 import { onboardingApi } from '@/lib/api/onboarding.api'
 import { authApi } from '@/lib/api/auth.api'
@@ -22,18 +20,12 @@ import {
   type ProfileFieldErrors,
 } from '@/components/features/company/CompanyProfileFields'
 import { restoreSetup, saveSetupProfile, installSetupDepartments, finishSetup } from '@/lib/onboarding/setup'
-import { integrationsApi } from '@/lib/api/integrations.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
 // One definition of the portrait URL, version stamp included. Copying the `?v=` by hand
 // is how a re-rendered portrait keeps serving the old picture from cache.
 import { ALL_ROSTERS, avatarUrl } from '@/app/(marketing)/_components/agentRoster'
 import { AuthLogo } from '@/components/auth/AuthShell'
-import { FactsReview } from '@/components/features/onboarding/FactsReview'
-import { BrandReview } from '@/components/features/onboarding/BrandReview'
-import { StrategyReview } from '@/components/features/onboarding/StrategyReview'
-import { ConnectorIcon } from '@/components/integrations/ConnectorIcon'
-import { resolveCompanyId } from '@/lib/integrations/resolve-company'
 import {
   clearOnboardingProgress,
   loadOnboardingProgress,
@@ -41,26 +33,15 @@ import {
   saveOnboardingProgress,
 } from '@/lib/onboarding/progress'
 import type { DepartmentTemplate } from '@/types'
+import { LearnStream } from '@/components/features/onboarding/LearnStream'
 import { ModulePicker } from '@/components/features/departments/ModulePicker'
 import { DEFAULT_MARKETING_MODULES } from '@/components/features/departments/MarketingModules'
 
-const TOTAL_STEPS = 7
+// Three steps: who you are, which teams, and Alex learning the business as it happens.
+// Connecting tools is a card in Alex's chat now, when there is something to publish.
+const TOTAL_STEPS = 3
 
-const STEP_LABELS = ['Company', 'Departments', 'Integrations', 'Your facts', 'Your brand', 'Your playbook', 'Launch']
-
-const PROVIDER_META: Record<string, { slug: string; color: string }> = {
-  gmail: { slug: 'gmail', color: '#EA4335' },
-  slack: { slug: 'slack', color: '#4A154B' },
-  hubspot: { slug: 'hubspot', color: '#FF7A59' },
-  salesforce: { slug: 'salesforce', color: '#00A1E0' },
-  linkedin: { slug: 'linkedin', color: '#0A66C2' },
-  apollo: { slug: 'apollographql', color: '#311C87' },
-  zendesk: { slug: 'zendesk', color: '#03363D' },
-  stripe: { slug: 'stripe', color: '#635BFF' },
-  intercom: { slug: 'intercom', color: '#286EFA' },
-  meta_ads: { slug: 'meta', color: '#0081FB' },
-  google_ads: { slug: 'googleads', color: '#4285F4' },
-}
+const STEP_LABELS = ['Company', 'Your team', 'Alex learns']
 
 // ─── Step 1 options ───────────────────────────────────────────────────────────
 
@@ -217,7 +198,6 @@ export default function OnboardingPage() {
   const [loadingTemplates, setLoadingTemplates] = useState(false)
 
   // Step 3 - track which integrations the user clicked "Connect" on (local only)
-  const [connectedProviders, setConnectedProviders] = useState<Set<string>>(new Set())
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -445,14 +425,6 @@ export default function OnboardingPage() {
     }
   }
 
-  // Steps 4 and 5 save as the founder works through them (each gap, upload and brand edit
-  // has its own button), so Continue only moves on. Both are optional: a founder who
-  // skips them gets the same workspace as before, with the gaps still listed later.
-  const handleReviewStep = () => {
-    setError('')
-    setStep(s => s + 1)
-  }
-
   const handleComplete = async () => {
     setError('')
     setLoading(true)
@@ -484,7 +456,6 @@ export default function OnboardingPage() {
     t.description.toLowerCase().includes(templateSearch.toLowerCase())
   )
 
-  const selectedTemplates = templates.filter(t => selectedIds.includes(t.id))
   // The playbook step has something to show only when Marketing is installed.
   // Past the install step, a team that was picked is installed (step 3 is only reachable after
   // it), which holds after a refresh too, before the installed list has been read back.
@@ -494,7 +465,6 @@ export default function OnboardingPage() {
   const stepHandler =
     step === 1 ? handleStep1
     : step === 2 ? handleStep2
-    : step < TOTAL_STEPS ? handleReviewStep
     : handleComplete
 
   if (!guardReady) {
@@ -551,20 +521,7 @@ export default function OnboardingPage() {
             />
           )}
 
-          {step === 3 && (
-            <Step3Integrations
-              selectedTemplates={selectedTemplates}
-              connectedProviders={connectedProviders}
-              setConnectedProviders={setConnectedProviders}
-            />
-          )}
-
-          {step === 4 && <FactsReview />}
-
-          {step === 5 && <BrandReview />}
-          {step === 6 && <StrategyReview marketingInstalled={marketingInstalled} />}
-
-          {step === TOTAL_STEPS && <Step4Complete companyName={profile.companyName} />}
+          {step === 3 && <LearnStream site={profile.website} marketingInstalled={marketingInstalled} />}
 
           {/* Server/network failures only - missing fields are flagged on the field itself. */}
           {error && (
@@ -578,7 +535,7 @@ export default function OnboardingPage() {
         {/* Bottom nav */}
         <div className="flex items-center justify-between border-t border-[#E7E2EF] bg-[#FDF3EC]/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
           <div className="flex items-center gap-4">
-            {step > 1 && step < TOTAL_STEPS ? (
+            {step > 1 ? (
               <button
                 type="button"
                 disabled={loading}
@@ -603,7 +560,7 @@ export default function OnboardingPage() {
             {loading
               ? (step === TOTAL_STEPS ? 'Launching…' : 'Saving…')
               : step === TOTAL_STEPS
-              ? 'Launch dashboard'
+              ? 'Launch my team'
               : 'Continue'}
             {!loading && <ChevronRight size={15} />}
           </button>
@@ -646,7 +603,7 @@ function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: S
     <div className="max-w-[1100px]">
       <StepHeader
         title="Tell us about your company"
-        subtitle="Add your website and we read the rest from it - your audience, competitors and brand. Anything we cannot find, we ask you in step 4."
+        subtitle="Add your website and we read the rest from it - your audience, competitors and brand. Anything we cannot find, we ask you in the last step."
       />
       <CompanyProfileFields
         section="essentials"
@@ -871,234 +828,6 @@ function Step2({
   )
 }
 
-// ─── Step 3: Integration Tools ────────────────────────────────────────────────
-
-interface Step3Props {
-  selectedTemplates: DepartmentTemplate[]
-  connectedProviders: Set<string>
-  setConnectedProviders: (s: Set<string>) => void
-}
-
-function Step3Integrations({ selectedTemplates, connectedProviders, setConnectedProviders }: Step3Props) {
-  const { getToken } = useAuthToken()
-  const [connecting, setConnecting] = useState<string | null>(null)
-  const [errors, setErrors] = useState<Record<string, string>>({})
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const authToken = await getToken()
-        if (!authToken) return
-        const integrations = await integrationsApi.getIntegrations(authToken)
-        const connected = new Set(
-          integrations.filter(i => i.status === 'connected').map(i => i.provider),
-        )
-        if (connected.size > 0) setConnectedProviders(connected)
-      } catch {
-        // keep local state
-      }
-    }
-    load()
-  }, [getToken, setConnectedProviders])
-
-  const handleConnect = async (provider: string) => {
-    if (connecting) return
-    setConnecting(provider)
-    setErrors(prev => ({ ...prev, [provider]: '' }))
-    try {
-      const authToken = await getToken()
-      if (!authToken) throw new Error('Not authenticated')
-
-      const companyId = await resolveCompanyId(authToken)
-
-      const outcome = await startConnect({ authToken, provider, companyId })
-
-      if (outcome.status === 'connected') {
-        const next = new Set(connectedProviders)
-        next.add(provider)
-        setConnectedProviders(next)
-      } else if (outcome.status === 'failed') {
-        setErrors(prev => ({ ...prev, [provider]: outcome.error }))
-      }
-      // 'redirecting' - onboarding is being left for the sign-in page. The way back is
-      // /integrations, which sends them on here (lib/integrations/oauth-return), and the
-      // guard above resumes this step from the saved progress.
-    } catch (e) {
-      let msg = 'Could not connect'
-      if (axios.isAxiosError(e)) {
-        msg = (e.response?.data as { message?: string })?.message ?? e.message
-      } else if (e instanceof Error) {
-        msg = e.message
-      }
-      setErrors(prev => ({ ...prev, [provider]: msg }))
-    } finally {
-      setConnecting(null)
-    }
-  }
-
-  const handleDisconnect = async (provider: string) => {
-    try {
-      const authToken = await getToken()
-      if (authToken) await integrationsApi.disconnect(authToken, provider)
-    } catch {
-      // still update UI
-    }
-    const next = new Set(connectedProviders)
-    next.delete(provider)
-    setConnectedProviders(next)
-  }
-
-  const deptIntegrations = selectedTemplates
-    .map(t => ({
-      dept: t,
-      integrations: t.department_template_integrations ?? [],
-    }))
-    .filter(d => d.integrations.length > 0)
-
-  const totalTools = deptIntegrations.reduce((n, d) => n + d.integrations.length, 0)
-  const connectedCount = deptIntegrations.reduce(
-    (n, d) => n + d.integrations.filter(i => connectedProviders.has(i.provider)).length,
-    0,
-  )
-
-  return (
-    <div className="max-w-[1100px]">
-      <StepHeader
-        title="Connect your tools"
-        subtitle="Link the apps your AI teams need. Everything here is optional - you can connect more later."
-      />
-
-      {totalTools > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-[#F7F4FC] px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-white">
-            <Link2 size={16} className="text-[#1D1A2B]" />
-          </span>
-          <div>
-            <p className="text-[13.5px] font-bold text-[#1D1A2B]">
-              {connectedCount} of {totalTools} connected
-            </p>
-            <p className="text-[12px] text-[#5F5A6E]">Skip any tool - you can connect it later from Integrations</p>
-          </div>
-        </div>
-      )}
-
-      {totalTools === 0 ? (
-        <div className="rounded-[14px] border-[1.5px] border-dashed border-[#E7E2EF] bg-[#F7F4FC] px-6 py-10 text-center">
-          <p className="text-[13px] text-[#5F5A6E]">No integrations needed for the teams you picked.</p>
-          <p className="mt-1 text-[12px] text-[#A1A1AA]">You can add tools anytime from the Integrations page.</p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {deptIntegrations.map(({ dept, integrations }) => (
-            <div key={dept.id} className="overflow-hidden rounded-[14px] border-[1.5px] border-[#E7E2EF] bg-white">
-              <div className="flex items-center gap-2.5 border-b border-[#EFEAF8] bg-[#F7F4FC] px-4 py-3">
-                <DeptTile name={dept.name} size="sm" />
-                <p className="text-[13.5px] font-bold tracking-[-0.2px] text-[#1D1A2B]">{dept.name}</p>
-              </div>
-
-              <div className="divide-y divide-[#EFEAF8]">
-                {integrations.map(intg => {
-                  const label = providerLabel(intg.provider)
-                  const meta = PROVIDER_META[intg.provider] ?? { slug: intg.provider, color: '#374151' }
-                  const connected = connectedProviders.has(intg.provider)
-                  const isConnecting = connecting === intg.provider
-                  const errMsg = errors[intg.provider]
-
-                  return (
-                    <div key={intg.id} className="flex items-center gap-3 px-4 py-3.5">
-                      <ConnectorIcon
-                        iconSlug={meta.slug}
-                        brandColor={meta.color}
-                        brandLabel={label.slice(0, 2)}
-                      />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium text-gray-900">{label}</span>
-                          {intg.is_required && (
-                            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">
-                              Required
-                            </span>
-                          )}
-                        </div>
-                        {errMsg ? (
-                          <p className="mt-0.5 truncate text-xs text-red-500">{errMsg}</p>
-                        ) : (
-                          <p className="mt-0.5 text-xs text-gray-400">
-                            {connected ? 'Ready for your AI team' : 'Not connected yet'}
-                          </p>
-                        )}
-                      </div>
-                      {connected ? (
-                        <button
-                          type="button"
-                          onClick={() => handleDisconnect(intg.provider)}
-                          className="group/btn shrink-0 rounded-[8px] bg-[#F0FDF4] px-3 py-1.5 text-[11.5px] font-bold text-[#15803D] ring-1 ring-[#BBF7D0] transition hover:bg-[#FEF2F2] hover:text-[#B91C1C] hover:ring-[#FECACA]"
-                        >
-                          <span className="group-hover/btn:hidden">Connected</span>
-                          <span className="hidden group-hover/btn:inline">Disconnect</span>
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleConnect(intg.provider)}
-                          disabled={isConnecting}
-                          className="flex shrink-0 items-center gap-1.5 rounded-[8px] bg-[#5B3DF5] px-3.5 py-1.5 text-[11.5px] font-bold text-white transition hover:bg-[#4527D6] disabled:opacity-60"
-                        >
-                          {isConnecting && <Loader2 size={12} className="animate-spin" />}
-                          {isConnecting ? 'Connecting…' : 'Connect'}
-                        </button>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-// ─── Step 4: Complete ─────────────────────────────────────────────────────────
-
-function Step4Complete({ companyName }: { companyName: string }) {
-  return (
-    <div className="mx-auto flex max-w-md flex-col items-center py-10 text-center">
-      <div className="relative">
-        <div className="absolute inset-0 rounded-3xl bg-[#5B3DF5]/25 blur-2xl" />
-        <div className="relative flex h-20 w-20 items-center justify-center rounded-[20px] bg-gradient-to-br from-[#5B3DF5] to-[#B03FF0]">
-          <Check size={32} className="text-white" strokeWidth={2.5} />
-        </div>
-      </div>
-      <h1 className="zv-title mt-6">You&apos;re all <em>set</em></h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">
-        <span className="font-bold text-[#1D1A2B]">{companyName || 'Your company'}</span> is ready -
-        your AI teams are coming online now.
-      </p>
-
-      <div className="mt-8 w-full space-y-2 text-left">
-        {[
-          'Workspace created',
-          'Departments installed',
-          'AI agents configured',
-        ].map(item => (
-          <div key={item} className="flex items-center gap-3 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-white px-4 py-3">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#22C55E]">
-              <Check size={11} className="text-white" strokeWidth={3} />
-            </span>
-            <span className="text-[13px] font-semibold text-[#3F3F46]">{item}</span>
-          </div>
-        ))}
-      </div>
-
-      <p className="mt-6 text-[12.5px] leading-relaxed text-[#A1A1AA]">
-        Need another team later? Ask Alex and he&apos;ll build it for you.
-      </p>
-    </div>
-  )
-}
-
 // ─── Progress Dots ────────────────────────────────────────────────────────────
 
 function ProgressDots({ total, current }: { total: number; current: number }) {
@@ -1130,49 +859,17 @@ const PANEL_COPY = [
     sub: 'Name, site, industry - so every agent writes and acts as your company, not a generic AI.',
   },
   {
-    eyebrow: '02 · Departments',
+    eyebrow: '02 · Your team',
     title: 'Staff the teams',
     em: 'you need first.',
     sub: 'Each department arrives with agents who already know their craft.',
   },
   {
-    eyebrow: '03 · Integrations',
-    title: 'Plug into tools',
-    em: 'you already run.',
-    sub: 'Drafts work without them. Publishing, CRM sync and ads need the real connections.',
+    eyebrow: '03 · Alex learns',
+    title: 'Watch Alex read',
+    em: 'your business.',
+    sub: 'Facts, brand, rivals and a playbook - written from your site as it is read, ready for you to correct.',
   },
-  {
-    eyebrow: '04 · Your facts',
-    title: 'Fill the gaps',
-    em: 'your site left.',
-    sub: 'Pricing, plans, who it is for - answered once, quoted correctly by every agent after.',
-  },
-  {
-    eyebrow: '05 · Your brand',
-    title: 'Check how',
-    em: 'you will sound.',
-    sub: 'Positioning, colours and voice read off your site. Fix anything that is off before your team starts writing.',
-  },
-  {
-    eyebrow: '06 · Your playbook',
-    title: 'Read what your',
-    em: 'team works from.',
-    sub: 'Product, audience, rivals, voice and content plan - written from your site, ready to correct.',
-  },
-  {
-    eyebrow: '07 · Launch',
-    title: 'Your AI org',
-    em: 'is ready.',
-    sub: 'Open the dashboard. Alex and your teams pick up from what you just told them.',
-  },
-] as const
-
-const PANEL_TOOLS = [
-  { label: 'Gmail', slug: 'gmail', color: '#EA4335' },
-  { label: 'Slack', slug: 'slack', color: '#4A154B' },
-  { label: 'LinkedIn', slug: 'linkedin', color: '#0A66C2' },
-  { label: 'HubSpot', slug: 'hubspot', color: '#FF7A59' },
-  { label: 'Stripe', slug: 'stripe', color: '#635BFF' },
 ] as const
 
 /** What the founder has typed so far on step 1, so the side card can show it instead of bars. */
@@ -1210,11 +907,7 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
         <div key={`scene-${step}`} className="onboard-enter relative" style={{ animationDelay: '160ms' }}>
           {step === 1 && <SceneCompany company={company} />}
           {step === 2 && <SceneDepartments />}
-          {step === 3 && <SceneIntegrations />}
-          {step === 4 && <SceneFacts />}
-          {step === 5 && <SceneBrand />}
-          {step === 6 && <ScenePlaybook />}
-          {step === TOTAL_STEPS && <SceneLaunch />}
+          {step === 3 && <SceneFacts />}
         </div>
       </div>
 
@@ -1345,35 +1038,6 @@ function SceneDepartments() {
   )
 }
 
-function SceneIntegrations() {
-  return (
-    <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Tool rail</p>
-      <p className="mt-1 text-[13px] font-semibold text-[#1D1A2B]">Dock what you already use</p>
-      <div className="mt-5 flex flex-wrap gap-2.5">
-        {PANEL_TOOLS.map((tool, i) => (
-          <div
-            key={tool.slug}
-            className="onboard-row flex items-center gap-2.5 rounded-[12px] border border-[#E7E2EF] bg-white py-1.5 pl-1.5 pr-3"
-            style={{ animationDelay: `${120 + i * 60}ms` }}
-          >
-            <ConnectorIcon
-              iconSlug={tool.slug}
-              brandColor={tool.color}
-              brandLabel={tool.label}
-              className="!h-7 !w-7 !rounded-[8px] !p-1"
-            />
-            <span className="text-[12px] font-semibold text-[#1D1A2B]">{tool.label}</span>
-          </div>
-        ))}
-      </div>
-      <p className="mt-5 border-t border-[#EFEAF8] pt-3 text-[11.5px] text-[#5F5A6E]">
-        Connect now or later - your team starts drafting either way.
-      </p>
-    </SceneFrame>
-  )
-}
-
 function SceneFacts() {
   return (
     <SceneFrame>
@@ -1402,70 +1066,3 @@ function SceneFacts() {
   )
 }
 
-function SceneBrand() {
-  return (
-    <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Brand kit</p>
-      <div className="mt-4 flex gap-2">
-        {['#5B3DF5', '#FF6A3D', '#1D1A2B', '#F7F4FC'].map((hex, i) => (
-          <div
-            key={hex}
-            className="onboard-row h-12 flex-1 rounded-[10px] border border-[#EFEAF8]"
-            style={{ background: hex, animationDelay: `${120 + i * 70}ms` }}
-          />
-        ))}
-      </div>
-      <div className="mt-4 rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3">
-        <p className="text-[11px] font-semibold uppercase tracking-[1px] text-[#5F5A6E]">Voice</p>
-        <p className="mt-1 text-[12.5px] text-[#1D1A2B]">Plain, specific, no buzzwords.</p>
-      </div>
-    </SceneFrame>
-  )
-}
-
-function ScenePlaybook() {
-  const docs = ['Product', 'Strategy', 'Rivals', 'Voice', 'Content plan']
-  return (
-    <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Marketing playbook</p>
-      <div className="mt-4 space-y-2">
-        {docs.map((d, i) => (
-          <div
-            key={d}
-            className="onboard-row flex items-center gap-3 rounded-[10px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-2.5"
-            style={{ animationDelay: `${120 + i * 70}ms` }}
-          >
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5B3DF5]">
-              <Check size={11} className="text-white" strokeWidth={3} />
-            </span>
-            <span className="text-[12.5px] font-semibold text-[#1D1A2B]">{d}</span>
-          </div>
-        ))}
-      </div>
-    </SceneFrame>
-  )
-}
-
-function SceneLaunch() {
-  return (
-    <SceneFrame>
-      <div className="flex items-center gap-4">
-        <div className="relative flex h-14 w-14 items-center justify-center rounded-[16px] bg-gradient-to-br from-[#5B3DF5] to-[#B03FF0]">
-          <Check size={26} className="text-white" strokeWidth={2.75} />
-          <span className="onboard-ring absolute inset-0 rounded-[16px] border border-[#5B3DF5]/50" />
-        </div>
-        <div>
-          <p className="text-[16px] font-extrabold tracking-[-0.3px] text-[#1D1A2B]">Org is live</p>
-          <p className="mt-0.5 text-[12px] text-[#5F5A6E]">Alex is online · teams standing by</p>
-        </div>
-      </div>
-      <div className="mt-5 grid grid-cols-3 gap-2">
-        {['Chat', 'Work', 'Approvals'].map(label => (
-          <div key={label} className="rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3 py-3 text-center">
-            <p className="text-[12px] font-semibold text-[#1D1A2B]">{label}</p>
-          </div>
-        ))}
-      </div>
-    </SceneFrame>
-  )
-}
