@@ -1,19 +1,41 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+/**
+ * Documents: everything the AI team has made, laid out like a file manager - a fixed header
+ * with the toolbar, folders (which can hold folders), and the files in a grid or a list,
+ * grouped by day.
+ */
+
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { documentsApi, type CompanyDocument, type DocumentFolder } from '@/lib/api/documents.api'
 import {
-  FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen, Folder, ExternalLink, Presentation, ChevronLeft,
-  FolderPlus, MoreHorizontal, Pencil, Trash2, X,
+  FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen, Folder, ExternalLink, Presentation,
+  FolderPlus, MoreHorizontal, Pencil, Trash2, X, Plus, ChevronDown, ChevronRight, Search, LayoutGrid, List,
 } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
-import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
+const VIEW_KEY = 'agentra_documents_view'
+type View = 'grid' | 'list'
+
+// The chosen view lives in localStorage, read as an external store so the server render and
+// first paint agree (grid) and the saved choice applies straight after.
+const viewListeners = new Set<() => void>()
+function readView(): View {
+  try { return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid' } catch { return 'grid' }
+}
+function subscribeView(cb: () => void) {
+  viewListeners.add(cb)
+  return () => { viewListeners.delete(cb) }
+}
+function saveView(next: View) {
+  try { localStorage.setItem(VIEW_KEY, next) } catch { /* not remembered */ }
+  viewListeners.forEach(cb => cb())
+}
 
 function FileIcon({ type, size }: { type: string; size: number }) {
   const t = (type || '').toLowerCase()
@@ -38,6 +60,11 @@ function formatDate(iso: string) {
   }
 }
 
+function apiErr(e: unknown, fallback: string) {
+  const data = (e as { response?: { data?: { message?: string } } })?.response?.data
+  return data?.message || fallback
+}
+
 /** One piece of work, however many files it came as. */
 interface Deliverable {
   key: string
@@ -54,7 +81,7 @@ function titleOf(name: string): string {
 
 /**
  * The same deliverable arrives as a spreadsheet and a web page, and is sometimes saved more
- * than once. One card per piece of work, one button per format, newest copy of each.
+ * than once. One entry per piece of work, one button per format, newest copy of each.
  */
 function groupDeliverables(docs: CompanyDocument[]): Deliverable[] {
   const byKey = new Map<string, Deliverable>()
@@ -83,9 +110,41 @@ function dayGroup(iso: string): string {
   return day.getFullYear() === now.getFullYear() ? month : `${month} ${day.getFullYear()}`
 }
 
-function apiErr(e: unknown, fallback: string) {
-  const data = (e as { response?: { data?: { message?: string } } })?.response?.data
-  return data?.message || fallback
+type Sort = 'new' | 'old' | 'name'
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'new', label: 'Newest first' },
+  { value: 'old', label: 'Oldest first' },
+  { value: 'name', label: 'Name A-Z' },
+]
+
+const TYPE_LABEL: Record<string, string> = { html: 'Web page', xlsx: 'Spreadsheet', csv: 'Spreadsheet', pdf: 'PDF', md: 'Document', json: 'Data', presentation: 'Slides', slides: 'Slides' }
+
+/** A small dropdown that looks like the toolbar's other buttons. */
+function Menu({ label, children, bold }: { label: string; children: (close: () => void) => React.ReactNode; bold?: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative">
+      <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)} onBlur={() => setTimeout(() => setOpen(false), 150)}
+        className={`inline-flex h-[34px] items-center gap-1 rounded-lg px-2.5 text-[13px] text-[#0F172A] transition hover:bg-black/5 ${bold ? 'font-bold' : 'font-medium'}`}>
+        {label} <ChevronDown size={15} className="text-[#64748B]" />
+      </button>
+      {open && (
+        <div role="menu" className="absolute left-0 top-[calc(100%+4px)] z-30 min-w-[180px] rounded-[10px] border border-[#E5E7EB] bg-white p-1 shadow-[0_8px_28px_rgba(15,23,42,0.14)]">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MenuItem({ children, selected, onPick }: { children: React.ReactNode; selected?: boolean; onPick: () => void }) {
+  return (
+    <button type="button" role="menuitem" onMouseDown={e => { e.preventDefault(); onPick() }}
+      className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-[#0F172A] hover:bg-[#F1F5F9] ${
+        selected ? 'bg-[#F1F5F9] font-semibold' : 'font-medium'}`}>
+      {children}
+    </button>
+  )
 }
 
 function FormatButton({ doc }: { doc: CompanyDocument }) {
@@ -128,7 +187,7 @@ function FormatButton({ doc }: { doc: CompanyDocument }) {
       onClick={() => void open()}
       disabled={busy}
       title={`${isExternal ? 'Open' : 'Download'} ${type}${doc.file_size ? ` (${formatSize(doc.file_size)})` : ''}`}
-      className="inline-flex items-center gap-1 rounded-lg border border-[#E7E2EF] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#3F3F46] transition hover:border-[#5B3DF5] hover:text-[#5B3DF5] disabled:opacity-60"
+      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1 text-[11.5px] font-semibold text-[#334155] transition hover:border-[#6366F1] hover:text-[#4F46E5] disabled:opacity-60"
     >
       {busy ? <Loader2 size={11} className="animate-spin" /> : isExternal ? <ExternalLink size={11} /> : <Download size={11} />}
       {type}
@@ -136,41 +195,69 @@ function FormatButton({ doc }: { doc: CompanyDocument }) {
   )
 }
 
-function DeliverableCard({ item, folders, onMove }: {
-  item: Deliverable
-  folders: DocumentFolder[]
-  onMove: (item: Deliverable, folderId: string | null) => void
-}) {
+/** "Brand / Logos": a folder named by where it sits, for the move menu. */
+function pathLabel(folder: DocumentFolder, byId: Map<string, DocumentFolder>): string {
+  const names: string[] = []
+  for (let f: DocumentFolder | undefined = folder, i = 0; f && i < 8; f = f.parent_id ? byId.get(f.parent_id) : undefined, i++) names.unshift(f.name)
+  return names.join(' / ')
+}
+
+type MoveOption = { id: string; label: string }
+type Mover = (item: Deliverable, folderId: string | null) => void
+
+function MoveSelect({ item, options, onMove }: { item: Deliverable; options: MoveOption[]; onMove: Mover }) {
+  if (options.length === 0) return null
+  return (
+    <select
+      aria-label={`Move ${item.title} to a folder`}
+      value={item.folder_id ?? ''}
+      onChange={e => onMove(item, e.target.value || null)}
+      className="max-w-[130px] rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-[11.5px] font-semibold text-[#64748B] outline-none hover:border-[#E2E8F0] focus:border-[#6366F1]"
+    >
+      <option value="">All files</option>
+      {options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+    </select>
+  )
+}
+
+function FileCard({ item, options, onMove }: { item: Deliverable; options: MoveOption[]; onMove: Mover }) {
   const summary = item.files.find(f => f.summary)?.summary
   return (
-    <article className="flex flex-col rounded-2xl border border-[#E7E2EF] bg-white p-4 transition hover:border-[#D4CCEE] hover:shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F1EDFF] text-[#5B3DF5]">
-          <FileIcon type={item.files[0]?.file_type} size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h3 className="line-clamp-2 text-[13.5px] font-bold leading-snug text-[#1D1A2B]">{item.title}</h3>
-          <p className="mt-0.5 truncate text-[11.5px] text-[#72727E]">
-            {formatDate(item.latest)}
-          </p>
+    <article className="flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition hover:border-[#CBD5E1] hover:shadow-sm">
+      <div className="flex h-[110px] items-center justify-center bg-[#F1F5F9] text-[#6366F1]">
+        <FileIcon type={item.files[0]?.file_type} size={34} />
+      </div>
+      <div className="flex flex-1 flex-col p-3.5">
+        <h3 className="line-clamp-2 text-[13.5px] font-bold leading-snug text-[#0F172A]">{item.title}</h3>
+        <p className="mt-0.5 text-[11.5px] text-[#64748B]">{formatDate(item.latest)}</p>
+        {summary && <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-[#64748B]">{summary}</p>}
+        <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+          {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
+          <span className="ml-auto"><MoveSelect item={item} options={options} onMove={onMove} /></span>
         </div>
       </div>
-      {summary && <p className="mt-2 line-clamp-2 text-[12px] leading-relaxed text-[#5F5A6E]">{summary}</p>}
-      <div className="mt-3 flex flex-wrap gap-1.5 pt-1">
-        {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
-        {folders.length > 0 && (
-          <select
-            aria-label={`Move ${item.title} to a folder`}
-            value={item.folder_id ?? ''}
-            onChange={e => onMove(item, e.target.value || null)}
-            className="ml-auto max-w-[120px] rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-[11.5px] font-semibold text-[#72727E] outline-none hover:border-[#E7E2EF] focus:border-[#5B3DF5]"
-          >
-            <option value="">No folder</option>
-            {folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        )}
-      </div>
     </article>
+  )
+}
+
+function FileRow({ item, options, onMove }: { item: Deliverable; options: MoveOption[]; onMove: Mover }) {
+  const types = [...new Set(item.files.map(f => TYPE_LABEL[(f.file_type || '').toLowerCase()] ?? (f.file_type || 'File')))]
+  const size = item.files.reduce((n, f) => n + (f.file_size ?? 0), 0)
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#F1F5F9] px-5 py-3 last:border-b-0 hover:bg-[#FAFAFC]">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EEF2FF] text-[#6366F1]">
+        <FileIcon type={item.files[0]?.file_type} size={17} />
+      </span>
+      <div className="min-w-0 flex-1 basis-[220px]">
+        <p className="truncate text-[13.5px] font-semibold text-[#0F172A]">{item.title}</p>
+        <p className="truncate text-[11.5px] text-[#64748B]">{types.join(' · ')}{size ? ` · ${formatSize(size)}` : ''}</p>
+      </div>
+      <span className="hidden w-[110px] shrink-0 text-[12.5px] text-[#64748B] sm:block">{formatDate(item.latest)}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
+        <MoveSelect item={item} options={options} onMove={onMove} />
+      </div>
+    </div>
   )
 }
 
@@ -194,7 +281,7 @@ function FolderDialog({ title, initial, onSave, onClose }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]" onClick={onClose}>
       <form onSubmit={e => void submit(e)} onClick={e => e.stopPropagation()}
-        className="w-full max-w-[380px] rounded-2xl border border-[#E7E2EF] bg-white p-5 shadow-xl">
+        className="w-full max-w-[380px] rounded-2xl border border-[#E5E7EB] bg-white p-5 shadow-xl">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-[15px] font-semibold text-[#0D0D0D]">{title}</h2>
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1 text-[#9CA3AF] hover:bg-[#F4F4F5]"><X size={16} /></button>
@@ -205,13 +292,13 @@ function FolderDialog({ title, initial, onSave, onClose }: {
           value={name}
           onChange={e => setName(e.target.value)}
           placeholder="Folder name"
-          className="w-full rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] outline-none focus:border-[#0D0D0D]"
+          className="w-full rounded-[10px] border border-[#D0D5DD] px-3 py-2.5 text-[13px] outline-none focus:border-[#6366F1]"
         />
         {err && <p className="mt-2 text-[12px] text-red-600" role="alert">{err}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-[10px] px-3.5 py-2 text-[13px] font-semibold text-[#52525B] hover:bg-[#F4F4F5]">Cancel</button>
           <button type="submit" disabled={busy || !name.trim()}
-            className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50">
+            className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#4F46E5] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50">
             {busy && <Loader2 size={13} className="animate-spin" />} Save
           </button>
         </div>
@@ -220,31 +307,33 @@ function FolderDialog({ title, initial, onSave, onClose }: {
   )
 }
 
-function FolderCard({ folder, onOpen, onRename, onDelete }: {
+function FolderCard({ folder, subfolders, onOpen, onRename, onDelete }: {
   folder: DocumentFolder
+  subfolders: number
   onOpen: () => void
   onRename: () => void
   onDelete: () => void
 }) {
   const [menu, setMenu] = useState(false)
+  const parts = [`${folder.count} ${folder.count === 1 ? 'file' : 'files'}`, subfolders ? `${subfolders} ${subfolders === 1 ? 'folder' : 'folders'}` : ''].filter(Boolean)
   return (
     <div className="relative">
       <button type="button" onClick={onOpen}
-        className="flex w-full items-center gap-3 rounded-2xl border border-[#E7E2EF] bg-white p-3.5 pr-10 text-left transition hover:border-[#D4CCEE] hover:shadow-sm">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#FEF3C7] text-[#B45309]"><Folder size={17} /></span>
+        className="flex w-full items-center gap-3 rounded-xl border border-[#E5E7EB] bg-white p-3.5 pr-10 text-left transition hover:border-[#CBD5E1] hover:shadow-sm">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#B45309]"><Folder size={17} /></span>
         <span className="min-w-0">
-          <span className="block truncate text-[13px] font-bold text-[#1D1A2B]">{folder.name}</span>
-          <span className="block text-[11.5px] text-[#72727E]">{folder.count} {folder.count === 1 ? 'file' : 'files'}</span>
+          <span className="block truncate text-[13px] font-bold text-[#0F172A]">{folder.name}</span>
+          <span className="block text-[11.5px] text-[#64748B]">{parts.join(' · ')}</span>
         </span>
       </button>
       <button type="button" aria-label={`Folder options for ${folder.name}`} aria-expanded={menu}
         onClick={() => setMenu(m => !m)} onBlur={() => setTimeout(() => setMenu(false), 120)}
-        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5] hover:text-[#0D0D0D]">
+        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#0F172A]">
         <MoreHorizontal size={16} />
       </button>
       {menu && (
-        <div className="absolute right-2 top-[calc(50%+18px)] z-10 w-36 rounded-xl border border-[#E7E2EF] bg-white p-1 shadow-lg">
-          <button type="button" onMouseDown={onRename} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#3F3F46] hover:bg-[#F4F4F5]"><Pencil size={13} /> Rename</button>
+        <div className="absolute right-2 top-[calc(50%+18px)] z-10 w-40 rounded-xl border border-[#E5E7EB] bg-white p-1 shadow-lg">
+          <button type="button" onMouseDown={onRename} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-[#334155] hover:bg-[#F1F5F9]"><Pencil size={13} /> Rename</button>
           <button type="button" onMouseDown={onDelete} className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium text-red-600 hover:bg-red-50"><Trash2 size={13} /> Delete folder</button>
         </div>
       )}
@@ -262,16 +351,28 @@ export default function DocumentsPage() {
   const [loading, setLoading] = useState(!cached)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [sort, setSort] = useState<Sort>('new')
+  const view = useSyncExternalStore(subscribeView, readView, () => 'grid' as View)
   const [openId, setOpenId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ mode: 'new' } | { mode: 'rename'; folder: DocumentFolder } | null>(null)
   const [notice, setNotice] = useState('')
 
+  const changeView = saveView
+
+  const byId = useMemo(() => new Map(folders.map(f => [f.id, f])), [folders])
+  const path = useMemo(() => {
+    const out: DocumentFolder[] = []
+    for (let f = openId ? byId.get(openId) : undefined, i = 0; f && i < 10; f = f.parent_id ? byId.get(f.parent_id) : undefined, i++) out.unshift(f)
+    return out
+  }, [openId, byId])
+  const moveOptions = useMemo(
+    () => folders.map(f => ({ id: f.id, label: pathLabel(f, byId) })).sort((a, b) => a.label.localeCompare(b.label)),
+    [folders, byId],
+  )
+
   const typeOptions = useMemo(() => {
     const types = [...new Set(docs.map(d => (d.file_type || 'other').toLowerCase()))].sort()
-    return [
-      { value: 'all', label: 'All types' },
-      ...types.map(t => ({ value: t, label: t.toUpperCase() })),
-    ]
+    return [{ value: 'all', label: 'All files' }, ...types.map(t => ({ value: t, label: TYPE_LABEL[t] ?? t.toUpperCase() }))]
   }, [docs])
 
   const items = useMemo(() => {
@@ -279,13 +380,18 @@ export default function DocumentsPage() {
       if (typeFilter !== 'all' && (doc.file_type || 'other').toLowerCase() !== typeFilter) return false
       return matchSearch(search, doc.name, doc.summary, doc.category, doc.file_type)
     })
-    return groupDeliverables(matching).sort((a, b) => b.latest.localeCompare(a.latest))
-  }, [docs, search, typeFilter])
+    const list = groupDeliverables(matching)
+    if (sort === 'name') return list.sort((a, b) => a.title.localeCompare(b.title))
+    return list.sort((a, b) => (sort === 'new' ? b.latest.localeCompare(a.latest) : a.latest.localeCompare(b.latest)))
+  }, [docs, search, typeFilter, sort])
 
-  // At the top level: files that are in no folder. Inside a folder: that folder's files.
-  const here = items.filter(i => (openId ? i.folder_id === openId : !i.folder_id))
+  // Search looks in every folder; otherwise you see the folder you are in.
+  const searching = search.trim().length > 0
+  const here = searching ? items : items.filter(i => (openId ? i.folder_id === openId : !i.folder_id))
+  const childFolders = searching ? [] : folders.filter(f => (f.parent_id ?? null) === openId)
   const sections = (() => {
-    const out: { name: string; rows: Deliverable[] }[] = []
+    if (sort === 'name') return [{ name: null as string | null, rows: here }]
+    const out: { name: string | null; rows: Deliverable[] }[] = []
     for (const row of here) {
       const name = dayGroup(row.latest)
       const last = out[out.length - 1]
@@ -294,9 +400,6 @@ export default function DocumentsPage() {
     }
     return out
   })()
-  const openFolder = folders.find(f => f.id === openId) ?? null
-  // Search looks inside every folder, so it also lists what a folder holds.
-  const searching = search.trim().length > 0
 
   const load = async () => {
     const token = await getToken()
@@ -339,24 +442,24 @@ export default function DocumentsPage() {
   const saveFolder = async (name: string) => {
     const token = await getToken()
     if (!token || !dialog) return
-    if (dialog.mode === 'new') await documentsApi.createFolder(token, name)
+    if (dialog.mode === 'new') await documentsApi.createFolder(token, name, openId)
     else await documentsApi.renameFolder(token, dialog.folder.id, name)
     setDialog(null)
     await load()
   }
 
   const removeFolder = async (folder: DocumentFolder) => {
-    if (!window.confirm(`Delete the folder "${folder.name}"? Its files are kept and move back to Documents.`)) return
+    if (!window.confirm(`Delete the folder "${folder.name}"? Everything inside it is kept and moves up one level.`)) return
     try {
       const token = await getToken()
       if (!token) return
       await documentsApi.deleteFolder(token, folder.id)
-      if (openId === folder.id) setOpenId(null)
+      if (openId === folder.id) setOpenId(folder.parent_id ?? null)
       await load()
     } catch (e) { setNotice(apiErr(e, 'Could not delete the folder.')) }
   }
 
-  const moveItem = async (item: Deliverable, folderId: string | null) => {
+  const moveItem: Mover = async (item, folderId) => {
     setNotice('')
     try {
       const token = await getToken()
@@ -366,119 +469,147 @@ export default function DocumentsPage() {
     } catch (e) { setNotice(apiErr(e, 'Could not move that file.')) }
   }
 
+  const nothingAtAll = !loading && docs.length === 0 && folders.length === 0
+  const empty = !loading && !nothingAtAll && here.length === 0 && childFolders.length === 0
+
   return (
     <div className={scrollPage}>
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Documents</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Everything your AI team has made - copy, tables, reports and Google Slides decks.
-          </p>
+      {/* HEADER + TOOLBAR: stays at the top while the files scroll. */}
+      <div className="sticky top-0 z-20 border-b border-[#E9EDF3] bg-[var(--orgos-canvas)] px-4 pb-3 pt-5 sm:px-6 lg:px-8">
+        <h1 className="text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-[#0F172A] sm:text-[30px]">Documents</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          <Menu label="New" bold>
+            {close => (
+              <MenuItem onPick={() => { close(); setDialog({ mode: 'new' }) }}><FolderPlus size={15} /> Make a new folder</MenuItem>
+            )}
+          </Menu>
+          <Menu label={typeOptions.find(t => t.value === typeFilter)?.label ?? 'All files'} bold>
+            {close => typeOptions.map(t => (
+              <MenuItem key={t.value} selected={typeFilter === t.value} onPick={() => { setTypeFilter(t.value); close() }}>{t.label}</MenuItem>
+            ))}
+          </Menu>
+          <Menu label={SORTS.find(s => s.value === sort)?.label ?? 'Sort'}>
+            {close => SORTS.map(s => (
+              <MenuItem key={s.value} selected={sort === s.value} onPick={() => { setSort(s.value); close() }}>{s.label}</MenuItem>
+            ))}
+          </Menu>
+          <label className="flex h-[34px] min-w-[140px] max-w-[260px] flex-1 items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-2.5 focus-within:border-[#6366F1] focus-within:shadow-[0_0_0_3px_#6366F11F]">
+            <Search size={15} className="shrink-0 text-[#94A3B8]" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter…" aria-label="Filter documents"
+              className="w-full bg-transparent text-[13px] outline-none placeholder:text-[#94A3B8]" />
+          </label>
+          <div className="flex h-[34px] overflow-hidden rounded-lg border border-[#D0D5DD] bg-white" role="group" aria-label="View">
+            {([['grid', LayoutGrid, 'Grid'], ['list', List, 'List']] as const).map(([mode, Icon, label], i) => (
+              <button key={mode} type="button" title={`${label} view`} aria-pressed={view === mode} onClick={() => changeView(mode)}
+                className={`flex w-9 items-center justify-center ${i > 0 ? 'border-l border-[#D0D5DD]' : ''} ${
+                  view === mode ? 'bg-[#E2E8F0] text-[#0F172A]' : 'text-[#64748B] hover:bg-[#F8FAFC]'}`}>
+                <Icon size={17} />
+              </button>
+            ))}
+          </div>
         </div>
-        <button type="button" onClick={() => setDialog({ mode: 'new' })}
-          className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3.5 py-2 text-[13px] font-semibold text-white transition hover:bg-[#262626]">
-          <FolderPlus size={15} /> New folder
-        </button>
       </div>
 
-      {docs.length > 0 && (
-        <PageListToolbar
-          className="mb-6"
-          search={search}
-          onSearchChange={setSearch}
-          searchPlaceholder="Search documents…"
-          filterValue={typeFilter}
-          onFilterChange={setTypeFilter}
-          filterOptions={typeOptions}
-          filterAriaLabel="Filter by type"
-        />
-      )}
-      {notice && <p className="mb-4 text-[12.5px] font-semibold text-red-600" role="alert">{notice}</p>}
+      <div className="px-4 py-5 sm:px-6 lg:px-8">
+        {/* BREADCRUMB */}
+        {(path.length > 0 || searching) && (
+          <nav className="mb-4 flex flex-wrap items-center gap-0.5 text-[13px]" aria-label="Folder path">
+            <button type="button" onClick={() => { setOpenId(null); setSearch('') }} className="rounded px-1 font-semibold text-[#4F46E5] hover:bg-[#EEF2FF]">All files</button>
+            {path.map((f, i) => (
+              <span key={f.id} className="inline-flex items-center gap-0.5">
+                <ChevronRight size={15} className="text-[#CBD5E1]" />
+                {i === path.length - 1 && !searching
+                  ? <span className="px-1 font-bold text-[#0F172A]">{f.name}</span>
+                  : <button type="button" onClick={() => { setOpenId(f.id); setSearch('') }} className="rounded px-1 font-semibold text-[#4F46E5] hover:bg-[#EEF2FF]">{f.name}</button>}
+              </span>
+            ))}
+            {searching && <span className="ml-2 text-[#64748B]">Searching every folder</span>}
+          </nav>
+        )}
+        {notice && <p className="mb-4 text-[12.5px] font-semibold text-red-600" role="alert">{notice}</p>}
 
-      {loading ? (
-        <div className="flex items-center gap-2 py-16 text-sm text-gray-400">
-          <Loader2 size={16} className="animate-spin" />
-          Loading documents…
-        </div>
-      ) : docs.length === 0 && folders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 py-20 text-center">
-          <FolderOpen size={28} className="text-gray-300" />
-          <p className="mt-3 text-sm font-medium text-gray-600">No documents yet</p>
-          <p className="mt-1 max-w-sm text-xs text-gray-400">
-            Ask Alex to write a blog, create a presentation, or build a table - files
-            and slide links are saved here automatically.
-          </p>
-        </div>
-      ) : (
-        <>
-          {openFolder ? (
-            <div className="mb-5 flex items-center gap-2">
-              <button type="button" onClick={() => setOpenId(null)}
-                className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-[12.5px] font-semibold text-[#5B3DF5] hover:bg-[#F1EDFF]">
-                <ChevronLeft size={14} /> Documents
-              </button>
-              <span className="text-[13px] font-bold text-[#1D1A2B]">/ {openFolder.name}</span>
-            </div>
-          ) : folders.length > 0 && !searching && (
-            <section className="mb-8" aria-label="Folders">
-              <h2 className="mb-3 text-[13px] font-bold text-[#334155]">Folders</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {folders.map(f => (
-                  <FolderCard key={f.id} folder={f} onOpen={() => setOpenId(f.id)}
-                    onRename={() => setDialog({ mode: 'rename', folder: f })} onDelete={() => void removeFolder(f)} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          {searching ? (
-            items.length === 0 ? (
-              <p className="py-10 text-center text-sm text-gray-400">No matches. Try a different search or filter.</p>
-            ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {items.map(item => <DeliverableCard key={item.key} item={item} folders={folders} onMove={(i, f) => void moveItem(i, f)} />)}
-              </div>
-            )
-          ) : sections.length === 0 ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 py-14 text-center">
-              <FolderOpen size={24} className="text-gray-300" />
-              <p className="mt-3 text-sm font-medium text-gray-600">{openFolder ? 'This folder is empty' : 'No files here'}</p>
-              <p className="mt-1 text-xs text-gray-400">
-                {openFolder ? 'Pick this folder on a file to move it in.' : 'Files you have not put in a folder show up here.'}
+        {loading ? (
+          <div className="flex items-center gap-2 py-16 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading documents…</div>
+        ) : nothingAtAll ? (
+          <div className="mx-auto mt-6 flex max-w-[480px] items-start gap-4 rounded-[10px] border-2 border-dashed border-[#F5D76E] bg-[#FFFDF5] px-6 py-6">
+            <FolderOpen size={30} className="mt-0.5 shrink-0 text-[#CBD5E1]" />
+            <div>
+              <p className="text-[15px] font-bold text-[#475569]">Nothing here yet</p>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#64748B]">
+                Ask Alex to write a blog, create a presentation or build a table - the files are saved here automatically. Organise them in folders.
               </p>
+              <button type="button" onClick={() => setDialog({ mode: 'new' })}
+                className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-[#D0D5DD] bg-white px-3 py-1.5 text-[13px] font-semibold text-[#0F172A] hover:bg-[#F8FAFC]">
+                <Plus size={14} /> New folder
+              </button>
             </div>
-          ) : (
-            <>
-              {!openFolder && <h2 className="mb-4 text-[13px] font-bold text-[#334155]">Files</h2>}
-              {sections.map(section => (
-                <section key={section.name} className="mb-8" aria-label={section.name}>
-                  <div className="mb-3 flex items-center gap-2.5 px-0.5">
-                    <h3 className="whitespace-nowrap text-[12.5px] font-bold text-[#334155]">{section.name}</h3>
-                    <span className="text-[12px] text-[#94A3B8]">{section.rows.length}</span>
-                    <span className="h-px flex-1 bg-[#E9EDF3]" />
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {section.rows.map(item => (
-                      <DeliverableCard key={item.key} item={item} folders={folders} onMove={(i, f) => void moveItem(i, f)} />
-                    ))}
+          </div>
+        ) : (
+          <>
+            {childFolders.length > 0 && (
+              <section className="mb-6" aria-label="Folders">
+                <h2 className="mb-2.5 px-0.5 text-[12px] font-bold tracking-[0.6px] text-[#94A3B8]">FOLDERS</h2>
+                <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
+                  {childFolders.map(f => (
+                    <FolderCard key={f.id} folder={f} subfolders={folders.filter(c => c.parent_id === f.id).length}
+                      onOpen={() => setOpenId(f.id)} onRename={() => setDialog({ mode: 'rename', folder: f })} onDelete={() => void removeFolder(f)} />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {empty ? (
+              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#D0D5DD] py-14 text-center">
+                <FolderOpen size={24} className="text-[#CBD5E1]" />
+                <p className="mt-3 text-sm font-semibold text-[#475569]">{searching ? 'No files match' : openId ? 'This folder is empty' : 'No files outside folders'}</p>
+                <p className="mt-1 text-xs text-[#94A3B8]">{searching ? 'Try another name, or clear the filter.' : 'Use "All files" on a file to move it into a folder.'}</p>
+              </div>
+            ) : view === 'grid' ? (
+              sections.map(section => (
+                <section key={section.name ?? 'all'} className="mb-7" aria-label={section.name ?? 'Files'}>
+                  {section.name && (
+                    <div className="mb-2.5 flex items-center gap-2.5 px-0.5">
+                      <h3 className="whitespace-nowrap text-[13px] font-bold text-[#334155]">{section.name}</h3>
+                      <span className="text-[12px] text-[#94A3B8]">{section.rows.length}</span>
+                      <span className="h-px flex-1 bg-[#E9EDF3]" />
+                    </div>
+                  )}
+                  <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
+                    {section.rows.map(item => <FileCard key={item.key} item={item} options={moveOptions} onMove={moveItem} />)}
                   </div>
                 </section>
-              ))}
-            </>
-          )}
-        </>
-      )}
+              ))
+            ) : (
+              <div className="mb-6 overflow-hidden rounded-[20px] border border-[#E5E7EB] bg-white">
+                <div className="flex items-center gap-2 border-b border-[#F1F5F9] bg-[#FAFAFA] px-5 py-2.5">
+                  <span className="flex-1 text-[12px] font-bold tracking-[0.6px] text-[#94A3B8]">FILES</span>
+                  <span className="text-[12.5px] text-[#94A3B8]">{here.length} {here.length === 1 ? 'file' : 'files'}</span>
+                </div>
+                {sections.map(section => (
+                  <div key={section.name ?? 'all'}>
+                    {section.name && (
+                      <div className="flex items-center gap-2 border-b border-[#F1F5F9] bg-[#F8FAFC] px-5 py-1.5">
+                        <span className="text-[12.5px] font-bold text-[#334155]">{section.name}</span>
+                        <span className="text-[12px] text-[#94A3B8]">{section.rows.length}</span>
+                      </div>
+                    )}
+                    {section.rows.map(item => <FileRow key={item.key} item={item} options={moveOptions} onMove={moveItem} />)}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+      </div>
 
       {dialog && (
         <FolderDialog
-          title={dialog.mode === 'new' ? 'New folder' : 'Rename folder'}
+          title={dialog.mode === 'new' ? (openId ? `New folder in ${byId.get(openId)?.name ?? 'this folder'}` : 'New folder') : 'Rename folder'}
           initial={dialog.mode === 'rename' ? dialog.folder.name : ''}
           onSave={saveFolder}
           onClose={() => setDialog(null)}
         />
       )}
-    </div>
     </div>
   )
 }

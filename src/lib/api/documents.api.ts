@@ -19,6 +19,9 @@ export interface CompanyDocument {
 export interface DocumentFolder {
   id: string
   name: string
+  /** The folder this one sits in; null at the top level. */
+  parent_id?: string | null
+  /** Files directly inside it. */
   count: number
   created_at?: string
 }
@@ -36,8 +39,8 @@ export const documentsApi = {
     const res = await createApiClient(token).get<ApiResponse<DocumentFolder[]>>('/documents/folders')
     return res.data.data
   },
-  createFolder: async (token: string, name: string): Promise<DocumentFolder> => {
-    const res = await createApiClient(token).post<ApiResponse<DocumentFolder>>('/documents/folders', { name })
+  createFolder: async (token: string, name: string, parentId?: string | null): Promise<DocumentFolder> => {
+    const res = await createApiClient(token).post<ApiResponse<DocumentFolder>>('/documents/folders', { name, parent_id: parentId ?? null })
     return res.data.data
   },
   renameFolder: async (token: string, id: string, name: string): Promise<DocumentFolder> => {

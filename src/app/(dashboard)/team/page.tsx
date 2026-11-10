@@ -78,36 +78,34 @@ function humanizeRole(role: string): string {
   return role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
-/** Standing in the workspace, said the way the team says it. */
-const ROLE_CHOICES = [
-  { value: 'admin', label: 'Admin', hint: 'Full access, including approvals' },
-  { value: 'manager', label: 'PM', hint: 'Runs a department and approves its work' },
-  { value: 'member', label: 'Executive', hint: 'Does the work; does not approve' },
-] as const
-type RoleChoice = (typeof ROLE_CHOICES)[number]['value']
+const MANAGER_OPTION = '__manager__'
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
+/** What the workspace calls someone, from how they were invited. */
 function roleLabel(roleName?: string, authority?: string): string {
   if (roleName === 'owner') return 'Owner'
   if (roleName === 'admin') return 'Admin'
-  if (roleName === 'manager') return 'PM'
-  if (roleName === 'member') return 'Executive'
-  return authority === 'head' ? 'PM' : 'Executive'
+  if (roleName === 'manager') return 'Manager'
+  if (roleName === 'member') return 'Member'
+  return authority === 'head' ? 'Manager' : 'Member'
 }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteModalProps) {
   const [emails, setEmails] = useState<string[]>([])
   const [draft, setDraft] = useState('')
-  const [role, setRole] = useState<RoleChoice>('member')
   const [dept, setDept] = useState('')
-  const [deptRole, setDeptRole] = useState('')
+  // The job they take in the department: MANAGER_OPTION runs it and approves its work,
+  // anything else is one of the roles that department really has.
+  const [role, setRole] = useState(MANAGER_OPTION)
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
   const [links, setLinks] = useState<string[]>([])
 
-  const deptRoles = depts.find(d => d.id === dept)?.roles ?? []
+  const current = depts.find(d => d.id === dept)
+  const deptRoles = current?.roles ?? []
+  const isManager = role === MANAGER_OPTION
 
   const addDraft = (): string[] => {
     const parts = draft.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
@@ -136,9 +134,9 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
         const res = await invitationsApi.create(token, {
           email,
           department_id: dept,
-          role_name: role,
-          authority_type: role === 'member' ? 'member' : 'head',
-          department_role: role === 'member' && deptRole ? deptRole : null,
+          role_name: isManager ? 'manager' : 'member',
+          authority_type: isManager ? 'head' : 'member',
+          department_role: isManager ? null : role,
         })
         if (res.invite_url && !res.email_sent) urls.push(res.invite_url)
         sent += 1
@@ -158,9 +156,13 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
     try { await navigator.clipboard.writeText(url); setDone('Link copied!') } catch { setDone(url) }
   }
 
+  const chip = (active: boolean) =>
+    `rounded-[10px] border px-3.5 py-1.5 text-[13px] font-semibold transition ${
+      active ? 'border-[#5B3DF5] bg-[#F1EDFF] text-[#5B3DF5]' : 'border-[#E4E4E8] text-[#52525B] hover:border-[#CBBFF0]'}`
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]" onClick={onClose}>
-      <div className="w-full max-w-[460px] overflow-hidden rounded-[18px] border border-[#EBEBED] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
+      <div className="max-h-[92vh] w-full max-w-[460px] overflow-y-auto rounded-[18px] border border-[#EBEBED] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between bg-[#FBF8FF] px-6 pb-4 pt-5">
           <div>
             <h2 className="text-[17px] font-bold text-[#0D0D0D]">Send Invitation</h2>
@@ -192,58 +194,40 @@ function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteM
             <p className="mt-1 text-[11px] text-[#9CA3AF]">Press Enter after each email to add multiple.</p>
           </div>
 
-          <div>
-            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Role">
-              {ROLE_CHOICES.map(r => (
-                <button
-                  key={r.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={role === r.value}
-                  title={r.hint}
-                  onClick={() => setRole(r.value)}
-                  className={`rounded-[10px] border px-4 py-1.5 text-[13px] font-semibold transition ${
-                    role === r.value ? 'border-[#5B3DF5] bg-[#F1EDFF] text-[#5B3DF5]' : 'border-[#E4E4E8] text-[#52525B] hover:border-[#CBBFF0]'}`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
-            <p className="mt-1.5 text-[11.5px] text-[#9CA3AF]">{ROLE_CHOICES.find(r => r.value === role)?.hint}</p>
-          </div>
-
           <div className="relative">
             <select
               aria-label="Department"
               value={dept}
-              onChange={e => { setDept(e.target.value); setDeptRole('') }}
+              onChange={e => { setDept(e.target.value); setRole(MANAGER_OPTION) }}
               disabled={deptsLoading}
               className="w-full appearance-none rounded-[12px] border border-[#E4E4E8] px-3.5 py-3 text-[13px] outline-none focus:border-[#5B3DF5] disabled:text-[#9CA3AF]"
             >
-              <option value="">{deptsLoading ? 'Loading departments…' : 'Departments'}</option>
+              <option value="">{deptsLoading ? 'Loading departments…' : 'Select department'}</option>
               {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
             <ChevronDown size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
           </div>
 
-          {role === 'member' && deptRoles.length > 0 && (
-            <div className="relative">
-              <select
-                aria-label="Job in the department"
-                value={deptRole}
-                onChange={e => setDeptRole(e.target.value)}
-                className="w-full appearance-none rounded-[12px] border border-[#E4E4E8] px-3.5 py-3 text-[13px] outline-none focus:border-[#5B3DF5]"
-              >
-                <option value="">Job in the department (optional)</option>
-                {deptRoles.map(r => <option key={r} value={r}>{humanizeRole(r)}</option>)}
-              </select>
-              <ChevronDown size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+          {dept && (
+            <div>
+              <p className="mb-1.5 text-[12px] font-semibold text-[#3F3F46]">Role in {current?.name}</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Role">
+                <button type="button" role="radio" aria-checked={isManager} onClick={() => setRole(MANAGER_OPTION)} className={chip(isManager)}>
+                  Department Manager
+                </button>
+                {deptRoles.map(r => (
+                  <button key={r} type="button" role="radio" aria-checked={role === r} onClick={() => setRole(r)} className={chip(role === r)}>
+                    {humanizeRole(r)}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
           <p className="rounded-[10px] bg-[#FFF9E6] px-3.5 py-2.5 text-[12px] text-[#B45309]">
             {dept
-              ? `They will see only ${depts.find(d => d.id === dept)?.name ?? 'this department'}. Invited as: ${ROLE_CHOICES.find(r => r.value === role)?.label}.`
+              ? `They will see only ${current?.name ?? 'this department'} and can give work only to its team. ` +
+                (isManager ? 'As manager they also approve its work.' : `They join as ${humanizeRole(role)} and do not approve.`)
               : 'Pick the department they will work in - it is the only one they will see.'}
           </p>
 
