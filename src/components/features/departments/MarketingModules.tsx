@@ -100,7 +100,7 @@ export function MarketingModulesPanel({ onChanged }: { onChanged?: () => void })
           onClick={() => void add()}
           className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#262626] disabled:opacity-40"
         >
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <><Plus size={14} /> Add selected</>}
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <><Plus size={14} /> {picked.length === 0 ? 'Add selected' : `Add ${picked.length} ${picked.length === 1 ? 'part' : 'parts'}`}</>}
         </button>
       )}
     </div>

@@ -8,7 +8,6 @@ import { departmentsApi, type DepartmentOverview, type DepartmentManager, type C
 import { onboardingApi } from '@/lib/api/onboarding.api'
 import type { DepartmentTemplate } from '@/types'
 import { employeesApi, type EmployeeReport, type EmployeeStatus, type TeamStandup } from '@/lib/api/employees.api'
-import { forecastsApi, type DepartmentForecast } from '@/lib/api/forecasts.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex, isDepartmentScoped } from '@/lib/auth/permissions'
 import { useOpenEmployeeChat } from '@/hooks/useOpenEmployeeChat'
@@ -24,7 +23,6 @@ import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
 import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
 import { MarketingInstallPanel, MarketingModulesPanel } from '@/components/features/departments/MarketingModules'
-import { OrgTree } from '@/components/features/departments/OrgTree'
 
 type ModalKind = 'status' | 'report' | 'standup' | 'team' | null
 
@@ -107,7 +105,6 @@ export default function DepartmentsPage() {
   const cached = getPageCache<{ departments: DepartmentOverview[]; templates: DepartmentTemplate[] }>(CK)
   const [departments, setDepartments] = useState<DepartmentOverview[]>(cached?.departments ?? [])
   const [templates, setTemplates] = useState<DepartmentTemplate[]>(cached?.templates ?? [])
-  const [forecasts, setForecasts] = useState<Record<string, DepartmentForecast>>({})
   const [loading, setLoading] = useState(!cached)
   const [loadError, setLoadError] = useState('')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
@@ -155,14 +152,6 @@ export default function DepartmentsPage() {
       setDepartments(depts)
       setTemplates(tmpls)
       setPageCache(CK, { departments: depts, templates: tmpls })
-      // Load forecasts in background - non-blocking
-      void Promise.allSettled(
-        depts.map(d =>
-          forecastsApi.department(token, d.id)
-            .then(f => setForecasts(prev => ({ ...prev, [d.id]: f })))
-            .catch(() => undefined)
-        )
-      )
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : 'Failed to load departments')
     } finally {
@@ -414,7 +403,6 @@ export default function DepartmentsPage() {
           </div>
         )}
 
-        {!loading && alexAllowed && !scoped && <OrgTree departments={departments} />}
 
         {!scoped && (departments.length > 0 || templates.length > 0) && (
           <PageListToolbar
@@ -454,7 +442,6 @@ export default function DepartmentsPage() {
               <DeptCard
                 key={dept.id}
                 dept={dept}
-                forecast={forecasts[dept.id] ?? null}
                 colorCls={DEPT_COLORS[(origIdx >= 0 ? origIdx : dIdx) % DEPT_COLORS.length]}
                 actionLoading={actionLoading}
                 onMessage={handleMessage}
@@ -610,23 +597,10 @@ export default function DepartmentsPage() {
 
 // ─── Department card ──────────────────────────────────────────────────────────
 
-function trendIcon(trend: DepartmentForecast['trend']) {
-  if (trend === 'improving') return '↑'
-  if (trend === 'declining') return '↓'
-  return '→'
-}
-
-function healthColor(score: number) {
-  if (score >= 7) return 'bg-[#DCFCE7] text-[#16A34A]'
-  if (score >= 4) return 'bg-[#FEF9C3] text-[#854D0E]'
-  return 'bg-[#FEE2E2] text-[#991B1B]'
-}
-
 function DeptCard({
-  dept, forecast, colorCls, actionLoading, onMessage, onStatus, onReport, onStandup,
+  dept, colorCls, actionLoading, onMessage, onStatus, onReport, onStandup,
 }: {
   dept: DepartmentOverview
-  forecast: DepartmentForecast | null
   colorCls: string
   actionLoading: string | null
   onMessage: (id: string) => void
@@ -669,41 +643,10 @@ function DeptCard({
               )}
             </p>
           </div>
-          {forecast ? (
-            <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${healthColor(forecast.health_score)}`}>
-              {trendIcon(forecast.trend)} {forecast.health_score.toFixed(1)}
-            </span>
-          ) : (
-            <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
-              Active
-            </span>
-          )}
+          <span className="shrink-0 rounded-full bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-bold text-[#16A34A]">
+            Active
+          </span>
         </div>
-        {/* Forecast mini-stats */}
-        {forecast && (
-          <div className="mt-3 flex gap-3 border-t border-[#F4F4F5] pt-2.5">
-            <div className="flex-1 text-center">
-              <p className="text-[11px] font-semibold text-[#0D0D0D]">{Math.round(forecast.success_rate * 100)}%</p>
-              <p className="text-[10px] text-[#9CA3AF]">success</p>
-            </div>
-            <div className="flex-1 text-center">
-              <p className="text-[11px] font-semibold text-[#0D0D0D]">{forecast.weekly_throughput}</p>
-              <p className="text-[10px] text-[#9CA3AF]">tasks/wk</p>
-            </div>
-            <div className="flex-1 text-center">
-              <p className="text-[11px] font-semibold text-[#0D0D0D]">
-                {forecast.avg_completion_minutes != null ? `${Math.round(forecast.avg_completion_minutes)}m` : '-'}
-              </p>
-              <p className="text-[10px] text-[#9CA3AF]">avg time</p>
-            </div>
-            {forecast.pending_approvals > 0 && (
-              <div className="flex-1 text-center">
-                <p className="text-[11px] font-semibold text-amber-600">{forecast.pending_approvals}</p>
-                <p className="text-[10px] text-[#9CA3AF]">pending</p>
-              </div>
-            )}
-          </div>
-        )}
       </div>
 
       <div className="border-t border-[#F4F4F5]" />
