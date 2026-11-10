@@ -23,6 +23,17 @@ import {
 import { apiErrorMessage } from '@/lib/api/onboarding.api'
 
 const POLL_MS = 5000
+/** The five documents, in the order they are shown. Each has a card from the start, so the
+ *  founder sees what is being written, and a card turns into its document as it lands. */
+const DOC_SLOTS = [
+  { key: 'product_information', title: 'Product information' },
+  { key: 'marketing_strategy', title: 'Marketing strategy' },
+  { key: 'competitor_analysis', title: 'Competitor analysis' },
+  { key: 'brand_voice', title: 'Brand writing guide' },
+  { key: 'content_strategy', title: 'Content strategy' },
+] as const
+/** Documents arrive together from the server; they are shown one after another. */
+const REVEAL_MS = 700
 
 /** What the setup is doing, in the order it does it. `stage` is the backend's own word for it. */
 const STAGES = [
@@ -50,6 +61,7 @@ export function StrategyReview({ marketingInstalled }: { marketingInstalled: boo
   const [open, setOpen] = useState<string | null>(null)
   const [retrying, setRetrying] = useState(false)
   const alive = useRef(true)
+  const [shown, setShown] = useState(0)
 
   const read = useCallback(async () => {
     const token = await getToken()
@@ -102,7 +114,60 @@ export function StrategyReview({ marketingInstalled }: { marketingInstalled: boo
 
   const setup = data?.setup
   const documents = data?.documents ?? []
+  const arrived = DOC_SLOTS.filter(s => documents.some(d => d.document_key === s.key))
+  const slots = DOC_SLOTS.map(s => ({
+    ...s,
+    doc: documents.find(d => d.document_key === s.key),
+    rank: arrived.findIndex(a => a.key === s.key),
+  }))
+  const extras = documents.filter(d => !DOC_SLOTS.some(s => s.key === d.document_key))
+  useEffect(() => {
+    if (shown >= arrived.length) return
+    const timer = setTimeout(() => setShown(n => n + 1), REVEAL_MS)
+    return () => clearTimeout(timer)
+  }, [shown, arrived.length])
   const working = !!setup && (setup.status === 'queued' || setup.status === 'running')
+
+  const renderDoc = (doc: MarketingFoundation['documents'][number]) => {
+              const isOpen = open === doc.document_key
+              return (
+                <article key={doc.document_key} className="onboard-enter rounded-[14px] border-[1.5px] border-[#E7E2EF] bg-white" data-testid={`doc-${doc.document_key}`}>
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : doc.document_key)}
+                    className="flex w-full items-start gap-3 px-4 py-3.5 text-left"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="text-[14px] font-bold tracking-[-0.2px] text-[#1D1A2B]">{doc.title}</span>
+                        <span className="rounded-full bg-[#F1EDFF] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.4px] text-[#5B3DF5]">
+                          {doc.status === 'reviewed' ? 'Reviewed' : 'Draft'}
+                        </span>
+                      </span>
+                      {!isOpen && (
+                        <span className="mt-1 line-clamp-3 block text-[12.5px] leading-relaxed text-[#5F5A6E]">
+                          {preview(doc.content)}
+                        </span>
+                      )}
+                    </span>
+                    <ChevronDown size={16} className={`mt-1 shrink-0 text-[#A1A1AA] transition ${isOpen ? 'rotate-180' : ''}`} />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-[#EFEAF8] px-4 py-3.5">
+                      <MarkdownText content={doc.content || 'Nothing recorded yet.'} />
+                      {doc.sources.length > 0 && (
+                        <p className="mt-3 text-[11px] text-[#72727E]">
+                          Built from {doc.sources.length} source{doc.sources.length === 1 ? '' : 's'}:{' '}
+                          {doc.sources.slice(0, 3).map(s => s.label).join(' · ')}
+                          {doc.sources.length > 3 ? ' · …' : ''}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </article>
+              )
+  }
 
   return (
     <div className="max-w-[1100px]" data-testid="strategy-review">
@@ -190,46 +255,14 @@ export function StrategyReview({ marketingInstalled }: { marketingInstalled: boo
           )}
 
           <div className="space-y-2.5">
-            {documents.map(doc => {
-              const isOpen = open === doc.document_key
-              return (
-                <article key={doc.document_key} className="rounded-[14px] border-[1.5px] border-[#E7E2EF] bg-white" data-testid={`doc-${doc.document_key}`}>
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpen(isOpen ? null : doc.document_key)}
-                    className="flex w-full items-start gap-3 px-4 py-3.5 text-left"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-center gap-2">
-                        <span className="text-[14px] font-bold tracking-[-0.2px] text-[#1D1A2B]">{doc.title}</span>
-                        <span className="rounded-full bg-[#F1EDFF] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.4px] text-[#5B3DF5]">
-                          {doc.status === 'reviewed' ? 'Reviewed' : 'Draft'}
-                        </span>
-                      </span>
-                      {!isOpen && (
-                        <span className="mt-1 line-clamp-3 block text-[12.5px] leading-relaxed text-[#5F5A6E]">
-                          {preview(doc.content)}
-                        </span>
-                      )}
-                    </span>
-                    <ChevronDown size={16} className={`mt-1 shrink-0 text-[#A1A1AA] transition ${isOpen ? 'rotate-180' : ''}`} />
-                  </button>
-                  {isOpen && (
-                    <div className="border-t border-[#EFEAF8] px-4 py-3.5">
-                      <MarkdownText content={doc.content || 'Nothing recorded yet.'} />
-                      {doc.sources.length > 0 && (
-                        <p className="mt-3 text-[11px] text-[#72727E]">
-                          Built from {doc.sources.length} source{doc.sources.length === 1 ? '' : 's'}:{' '}
-                          {doc.sources.slice(0, 3).map(s => s.label).join(' · ')}
-                          {doc.sources.length > 3 ? ' · …' : ''}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </article>
-              )
+            {slots.map(slot => {
+              const doc = slot.doc
+              if (!doc || slot.rank >= shown) {
+                return <PendingCard key={slot.key} title={slot.title} writing={working || !data} />
+              }
+              return renderDoc(doc)
             })}
+            {extras.map(renderDoc)}
           </div>
 
           {documents.length > 0 && (
@@ -253,4 +286,25 @@ function preview(markdown: string): string {
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 260) || 'Nothing recorded yet.'
+}
+
+/** A document that is still being written: its name is known, its text is not. */
+function PendingCard({ title, writing }: { title: string; writing: boolean }) {
+  return (
+    <article className="rounded-[14px] border-[1.5px] border-dashed border-[#E7E2EF] bg-[#FBFAFE] px-4 py-3.5" data-testid="doc-pending">
+      <span className="flex items-center gap-2">
+        <span className="text-[14px] font-bold tracking-[-0.2px] text-[#1D1A2B]">{title}</span>
+        <span className="flex items-center gap-1 rounded-full bg-[#F1EDFF] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.4px] text-[#5B3DF5]">
+          {writing && <Loader2 size={9} className="animate-spin" aria-hidden="true" />}
+          {writing ? 'Writing' : 'Waiting'}
+        </span>
+      </span>
+      {writing && (
+        <span className="mt-2.5 block space-y-1.5" aria-hidden="true">
+          <span className="route-skel block h-2.5 w-[92%] rounded" />
+          <span className="route-skel block h-2.5 w-[78%] rounded" />
+        </span>
+      )}
+    </article>
+  )
 }
