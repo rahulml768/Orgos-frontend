@@ -74,173 +74,211 @@ interface InviteModalProps {
   token: string
 }
 
-const MANAGER_OPTION = '__manager__'
-
 function humanizeRole(role: string): string {
   return role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
 }
 
+/** Standing in the workspace, said the way the team says it. */
+const ROLE_CHOICES = [
+  { value: 'admin', label: 'Admin', hint: 'Full access, including approvals' },
+  { value: 'manager', label: 'PM', hint: 'Runs a department and approves its work' },
+  { value: 'member', label: 'Executive', hint: 'Does the work; does not approve' },
+] as const
+type RoleChoice = (typeof ROLE_CHOICES)[number]['value']
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+function roleLabel(roleName?: string, authority?: string): string {
+  if (roleName === 'owner') return 'Owner'
+  if (roleName === 'admin') return 'Admin'
+  if (roleName === 'manager') return 'PM'
+  if (roleName === 'member') return 'Executive'
+  return authority === 'head' ? 'PM' : 'Executive'
+}
+
 function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteModalProps) {
-  const [email, setEmail] = useState('')
+  const [emails, setEmails] = useState<string[]>([])
+  const [draft, setDraft] = useState('')
+  const [role, setRole] = useState<RoleChoice>('member')
   const [dept, setDept] = useState('')
-  const [role, setRole] = useState(MANAGER_OPTION)
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
+  const [deptRole, setDeptRole] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [err, setErr] = useState('')
   const [done, setDone] = useState('')
-  const [lastUrl, setLastUrl] = useState('')
+  const [links, setLinks] = useState<string[]>([])
 
   const deptRoles = depts.find(d => d.id === dept)?.roles ?? []
 
-  const handle = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email.trim() || !dept) return
-    setSubmitting(true)
+  const addDraft = (): string[] => {
+    const parts = draft.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
+    if (parts.length === 0) return emails
+    const bad = parts.find(p => !EMAIL_RE.test(p))
+    if (bad) { setErr(`"${bad}" is not an email address.`); return emails }
     setErr('')
-    try {
-      const isManager = role === MANAGER_OPTION
-      const res = await invitationsApi.create(token, {
-        email: email.trim(),
-        department_id: dept,
-        first_name: firstName,
-        last_name: lastName,
-        authority_type: isManager ? 'head' : 'member',
-        department_role: isManager ? null : role,
-      })
-      if (res.invite_url) setLastUrl(res.invite_url)
-      setDone(res.email_sent
-        ? `Invitation sent to ${res.email}.`
-        : 'Invite created - email not configured. Copy the link below.')
-      onSuccess()
-      setEmail(''); setFirstName(''); setLastName(''); setDept(''); setRole(MANAGER_OPTION)
-    } catch (ex) {
-      setErr(apiErr(ex, 'Could not send invitation.'))
-    } finally {
-      setSubmitting(false)
-    }
+    const next = [...new Set([...emails, ...parts])]
+    setEmails(next)
+    setDraft('')
+    return next
   }
 
-  const copyLink = async (url: string) => {
-    try { await navigator.clipboard.writeText(url); setDone('Link copied!') }
-    catch { setDone(url) }
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const list = addDraft()
+    if (list.length === 0 || !dept) return
+    setSubmitting(true)
+    setErr('')
+    setDone('')
+    const failed: string[] = []
+    const urls: string[] = []
+    let sent = 0
+    for (const email of list) {
+      try {
+        const res = await invitationsApi.create(token, {
+          email,
+          department_id: dept,
+          role_name: role,
+          authority_type: role === 'member' ? 'member' : 'head',
+          department_role: role === 'member' && deptRole ? deptRole : null,
+        })
+        if (res.invite_url && !res.email_sent) urls.push(res.invite_url)
+        sent += 1
+      } catch (ex) {
+        failed.push(`${email}: ${apiErr(ex, 'could not be invited')}`)
+      }
+    }
+    if (sent > 0) onSuccess()
+    setLinks(urls)
+    setEmails(list.filter(m => failed.some(f => f.startsWith(`${m}:`))))
+    setDone(sent > 0 ? `${sent} ${sent === 1 ? 'invitation' : 'invitations'} sent.` : '')
+    setErr(failed.join('\n'))
+    setSubmitting(false)
+  }
+
+  const copy = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); setDone('Link copied!') } catch { setDone(url) }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-[2px]" onClick={onClose}>
-      <div
-        className="w-full max-w-[420px] rounded-[16px] border border-[#EBEBED] bg-white p-6 shadow-xl"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="mb-5 flex items-start justify-between">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]" onClick={onClose}>
+      <div className="w-full max-w-[460px] overflow-hidden rounded-[18px] border border-[#EBEBED] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-start justify-between bg-[#FBF8FF] px-6 pb-4 pt-5">
           <div>
-            <h2 className="text-[15px] font-semibold text-[#0D0D0D]">Invite a human</h2>
-            <p className="mt-0.5 text-[12px] text-[#9CA3AF]">Pick a department and the role they&apos;ll take on the team.</p>
+            <h2 className="text-[17px] font-bold text-[#0D0D0D]">Send Invitation</h2>
+            <p className="mt-0.5 text-[12.5px] text-[#72727E]">Invite one or more teammates to join your workspace.</p>
           </div>
-          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-[#F4F4F5]">
-            <X size={16} />
-          </button>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white"><X size={16} /></button>
         </div>
 
-        <form onSubmit={e => { e.preventDefault(); void handle(e) }} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <input
-              className="rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none placeholder:text-[#C4C4CC] focus:border-[#0D0D0D]"
-              placeholder="First name"
-              value={firstName}
-              onChange={e => setFirstName(e.target.value)}
-            />
-            <input
-              className="rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none placeholder:text-[#C4C4CC] focus:border-[#0D0D0D]"
-              placeholder="Last name"
-              value={lastName}
-              onChange={e => setLastName(e.target.value)}
-            />
-          </div>
-          <input
-            type="email"
-            required
-            className="w-full rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none placeholder:text-[#C4C4CC] focus:border-[#0D0D0D]"
-            placeholder="Email address"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
-          />
-          <div className="relative">
-            <select
-              required
-              aria-label="Select department"
-              value={dept}
-              onChange={e => { setDept(e.target.value); setRole(MANAGER_OPTION) }}
-              className="w-full appearance-none rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none focus:border-[#0D0D0D] disabled:text-[#9CA3AF]"
-              disabled={deptsLoading}
-            >
-              <option value="">{deptsLoading ? 'Loading departments…' : 'Select department'}</option>
-              {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-            <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+        <form onSubmit={e => void send(e)} className="space-y-4 px-6 pb-6 pt-4">
+          <div>
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]" htmlFor="invite-emails">Email addresses</label>
+            <div className="flex flex-wrap gap-1.5 rounded-[12px] border border-[#E4E4E8] bg-[#FAFAFF] px-2.5 py-2 focus-within:border-[#5B3DF5]">
+              {emails.map(m => (
+                <span key={m} className="inline-flex items-center gap-1 rounded-full bg-[#F1EDFF] px-2.5 py-0.5 text-[12px] font-medium text-[#5B3DF5]">
+                  {m}
+                  <button type="button" aria-label={`Remove ${m}`} onClick={() => setEmails(emails.filter(x => x !== m))}><X size={11} /></button>
+                </span>
+              ))}
+              <input
+                id="invite-emails"
+                value={draft}
+                onChange={e => setDraft(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addDraft() } }}
+                onBlur={() => { if (draft.trim()) addDraft() }}
+                placeholder={emails.length === 0 ? 'contact@company.com' : ''}
+                className="min-w-[160px] flex-1 bg-transparent px-1 py-1 text-[13px] outline-none placeholder:text-[#C4C4CC]"
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-[#9CA3AF]">Press Enter after each email to add multiple.</p>
           </div>
 
-          {dept && (
+          <div>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Role">
+              {ROLE_CHOICES.map(r => (
+                <button
+                  key={r.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={role === r.value}
+                  title={r.hint}
+                  onClick={() => setRole(r.value)}
+                  className={`rounded-[10px] border px-4 py-1.5 text-[13px] font-semibold transition ${
+                    role === r.value ? 'border-[#5B3DF5] bg-[#F1EDFF] text-[#5B3DF5]' : 'border-[#E4E4E8] text-[#52525B] hover:border-[#CBBFF0]'}`}
+                >
+                  {r.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11.5px] text-[#9CA3AF]">{ROLE_CHOICES.find(r => r.value === role)?.hint}</p>
+          </div>
+
+          <div className="relative">
+            <select
+              aria-label="Department"
+              value={dept}
+              onChange={e => { setDept(e.target.value); setDeptRole('') }}
+              disabled={deptsLoading}
+              className="w-full appearance-none rounded-[12px] border border-[#E4E4E8] px-3.5 py-3 text-[13px] outline-none focus:border-[#5B3DF5] disabled:text-[#9CA3AF]"
+            >
+              <option value="">{deptsLoading ? 'Loading departments…' : 'Departments'}</option>
+              {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <ChevronDown size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+          </div>
+
+          {role === 'member' && deptRoles.length > 0 && (
             <div className="relative">
               <select
-                aria-label="Select role"
-                value={role}
-                onChange={e => setRole(e.target.value)}
-                className="w-full appearance-none rounded-[10px] border border-[#E4E4E8] px-3 py-2.5 text-[13px] text-[#0D0D0D] outline-none focus:border-[#0D0D0D]"
+                aria-label="Job in the department"
+                value={deptRole}
+                onChange={e => setDeptRole(e.target.value)}
+                className="w-full appearance-none rounded-[12px] border border-[#E4E4E8] px-3.5 py-3 text-[13px] outline-none focus:border-[#5B3DF5]"
               >
-                <option value={MANAGER_OPTION}>Department Manager (approver)</option>
-                {deptRoles.map(r => (
-                  <option key={r} value={r}>{humanizeRole(r)}</option>
-                ))}
+                <option value="">Job in the department (optional)</option>
+                {deptRoles.map(r => <option key={r} value={r}>{humanizeRole(r)}</option>)}
               </select>
-              <ChevronDown size={14} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+              <ChevronDown size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
             </div>
           )}
-          {/* What they will actually get, said before the invite goes out: one department,
-              briefed through its own team, and approvals only if they manage it. */}
-          <p className="-mt-1 text-[11px] leading-snug text-[#9CA3AF]">
+
+          <p className="rounded-[10px] bg-[#FFF9E6] px-3.5 py-2.5 text-[12px] text-[#B45309]">
             {dept
-              ? `They will see only ${depts.find(d => d.id === dept)?.name ?? 'this department'} and can give work only to its team. ` +
-                (role === MANAGER_OPTION
-                  ? 'As manager they also approve its work.'
-                  : `They join as ${humanizeRole(role)} and do not approve.`)
+              ? `They will see only ${depts.find(d => d.id === dept)?.name ?? 'this department'}. Invited as: ${ROLE_CHOICES.find(r => r.value === role)?.label}.`
               : 'Pick the department they will work in - it is the only one they will see.'}
           </p>
 
           {err && (
-            <div className="flex items-center gap-2 rounded-[9px] border border-red-100 bg-red-50 px-3 py-2 text-[12px] text-red-600">
-              <AlertCircle size={13} /> {err}
+            <div className="flex items-start gap-2 whitespace-pre-line rounded-[9px] border border-red-100 bg-red-50 px-3 py-2 text-[12px] text-red-600" role="alert">
+              <AlertCircle size={13} className="mt-0.5 shrink-0" /> {err}
+            </div>
+          )}
+          {done && (
+            <div className="flex items-start gap-2 rounded-[9px] border border-green-100 bg-green-50 px-3 py-2.5 text-[12px] text-green-700">
+              <Check size={13} className="mt-0.5 shrink-0" /> {done}
+            </div>
+          )}
+          {links.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11.5px] text-[#72727E]">Email is not set up. Share these links yourself:</p>
+              {links.map(u => (
+                <div key={u} className="flex items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-[#FAFAFA] px-3 py-2">
+                  <code className="flex-1 truncate text-[11px] text-[#6B7280]">{u}</code>
+                  <button type="button" onClick={() => void copy(u)} className="shrink-0 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-[11px] font-semibold text-white">Copy</button>
+                </div>
+              ))}
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={submitting || !email.trim() || !dept}
-            className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-[#0D0D0D] text-[13px] font-semibold text-white transition hover:bg-[#1a1a1a] disabled:opacity-50"
-          >
-            {submitting ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
-            {submitting ? 'Sending…' : 'Send invitation'}
-          </button>
-        </form>
-
-        {done && (
-          <div className="mt-3 flex items-start gap-2 rounded-[9px] border border-green-100 bg-green-50 px-3 py-2.5 text-[12px] text-green-700">
-            <Check size={13} className="mt-0.5 shrink-0" /> {done}
-          </div>
-        )}
-
-        {lastUrl && (
-          <div className="mt-3 flex items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-[#FAFAFA] px-3 py-2">
-            <code className="flex-1 truncate text-[11px] text-[#6B7280]">{lastUrl}</code>
-            <button
-              type="button"
-              onClick={() => void copyLink(lastUrl)}
-              className="shrink-0 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-[11px] font-semibold text-white"
-            >
-              Copy
+          <div className="flex gap-3 pt-1">
+            <button type="button" onClick={onClose}
+              className="flex-1 rounded-[12px] border border-[#E4E4E8] py-3 text-[13px] font-semibold text-[#52525B] hover:bg-[#F4F4F5]">Cancel</button>
+            <button type="submit" disabled={submitting || (emails.length === 0 && !draft.trim()) || !dept}
+              className="flex flex-[1.4] items-center justify-center gap-2 rounded-[12px] bg-[#5B3DF5] py-3 text-[13px] font-semibold text-white transition hover:bg-[#4B30D8] disabled:opacity-50">
+              {submitting ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+              {submitting ? 'Sending…' : 'Send Invitation'}
             </button>
           </div>
-        )}
+        </form>
       </div>
     </div>
   )
@@ -460,11 +498,12 @@ export default function TeamPage() {
                       <td className="px-5 py-3.5 text-[13px] font-medium text-[#0D0D0D]">{inv.email}</td>
                       <td className="px-5 py-3.5 text-[12.5px] text-[#6B7280]">{inv.department_name || '-'}</td>
                       <td className="px-5 py-3.5">
-                        <span className="rounded-full bg-[#F4F4F5] px-2.5 py-0.5 text-[11px] font-semibold capitalize text-[#374151]">
-                          {inv.department_role
-                            ? humanizeRole(inv.department_role)
-                            : (inv.authority_type === 'head' ? 'Manager' : inv.role_name || '-')}
+                        <span className="rounded-full bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-semibold text-[#027A48]">
+                          {roleLabel(inv.role_name, inv.authority_type)}
                         </span>
+                        {inv.department_role && (
+                          <span className="ml-1.5 text-[11.5px] text-[#72727E]">{humanizeRole(inv.department_role)}</span>
+                        )}
                       </td>
                       <td className="px-5 py-3.5">
                         <StatusPill status={ds} />

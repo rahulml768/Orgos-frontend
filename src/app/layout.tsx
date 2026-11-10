@@ -1,4 +1,4 @@
-import type { Viewport } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { DM_Sans, Inter_Tight, Outfit } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
@@ -31,6 +31,9 @@ const display = Outfit({
   variable: '--font-display',
   display: 'swap',
 })
+
+// The app's tabs read "Agentra", not the address. The public site sets its own title in its layout.
+export const metadata: Metadata = { title: 'Agentra' }
 
 export const viewport: Viewport = {
   width: 'device-width',

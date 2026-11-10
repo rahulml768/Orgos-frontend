@@ -34,6 +34,9 @@ export const NAV_PERMISSIONS: Record<string, string | null> = {
   integrations: 'integrations.manage',
   settings: 'settings.company',
   team: 'team.invite',
+  members: 'team.invite',
+  // The whole-workspace timeline: shown to anyone not scoped to a single department.
+  activity: null,
   orchestrator: 'workflows.manage',
   workflows: 'workflows.manage',
   planner: 'workflows.manage',

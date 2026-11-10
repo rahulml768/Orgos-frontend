@@ -14,6 +14,8 @@ export const ROUTES = {
   INTEGRATIONS: '/integrations',
   SETTINGS: '/settings',
   TEAM: '/team',
+  MEMBERS: '/members',
+  ACTIVITY: '/activity',
   CHAT: '/chat',
   WORKFLOW_EDITOR: '/workflows/editor',
   ORCHESTRATOR: '/orchestrator',

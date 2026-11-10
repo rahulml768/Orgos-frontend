@@ -7,7 +7,7 @@ import { clearAuthSession } from '@/lib/auth/session'
 import { useAuthStore } from '@/stores/auth.store'
 import { clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
-import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Settings, UserRound, X } from 'lucide-react'
+import { ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Settings, UserRound, X } from 'lucide-react'
 import { UserAvatar, userInitials } from '@/components/ui/UserAvatar'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
 import { AgentraMark } from '@/components/brand/AgentraMark'
@@ -118,6 +118,23 @@ function IconTeam({ active }: { active: boolean }) {
       <circle cx="10" cy="4.5" r="1.5" stroke="currentColor" strokeWidth="1.2"/>
       <path d="M1 12c0-2.2 1.8-4 4-4s4 1.8 4 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
       <path d="M10 8.5c1.4.2 2.5 1.4 2.5 2.9" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"/>
+    </svg>
+  )
+}
+
+function IconInvite({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <rect x="1.5" y="3" width="11" height="8" rx="1.6" stroke="currentColor" strokeWidth="1.3"/>
+      <path d="M2 4l5 3.6L12 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
+function IconActivity({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <path d="M1.5 7.5h2.2l1.6-4.5 3 8 1.7-3.5h2.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"/>
     </svg>
   )
 }
@@ -528,6 +545,8 @@ export default function Sidebar({
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
   const isIntegrations = pathname === ROUTES.INTEGRATIONS || pathname.startsWith(ROUTES.INTEGRATIONS + '/')
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
+  const isMembers = pathname === ROUTES.MEMBERS || pathname.startsWith(ROUTES.MEMBERS + '/')
+  const isActivity = pathname === ROUTES.ACTIVITY || pathname.startsWith(ROUTES.ACTIVITY + '/')
   const isHiring = pathname === ROUTES.HIRING || pathname.startsWith(ROUTES.HIRING + '/')
   const isMarketplace = pathname === ROUTES.MARKETPLACE || pathname.startsWith(ROUTES.MARKETPLACE + '/')
   const isPlanner = pathname.startsWith(ROUTES.PLANNER)
@@ -545,7 +564,7 @@ export default function Sidebar({
   const departmentsLabel = (scopedDepts.length === 1 && scopedDepts[0]) || 'Departments'
 
   const hasWorkspaceGroup = showNav('departments') || showNav('work') || showNav('approvals') || showNav('documents')
-  const hasPeopleGroup = showNav('team') || showNav('hiring')
+  const hasPeopleGroup = showNav('hiring')
   const hasSetupGroup = showNav('integrations')
   // hasAiOps / hasComms / hasConfigure lived here, gating the three collapsible sections
   // that are no longer rendered. Their routes are untouched; only the nav entries are gone.
@@ -563,21 +582,33 @@ export default function Sidebar({
       )}
     <aside
       className={[
-        'scrollbar-none flex h-full flex-col overflow-hidden border-r border-[var(--sidebar-border)] bg-[var(--sidebar)]',
+        'scrollbar-none flex h-full flex-col border-r border-[var(--sidebar-border)] bg-[var(--sidebar)]',
         mobileOpen
           ? 'fixed inset-y-0 left-0 z-50 h-[100dvh] w-[min(280px,92vw)] shadow-xl'
           : isRail ? 'relative h-full w-16 shrink-0' : 'relative h-full w-[260px] shrink-0',
       ].join(' ')}
     >
 
-      {/* Logo + collapse toggle */}
+      {!mobileOpen && (
+        <button
+          type="button"
+          onClick={toggleCollapsed}
+          title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
+          className="absolute -right-3 top-[22px] z-50 hidden h-6 w-6 items-center justify-center rounded-full border border-[#E7E2EF] bg-white text-[#1D1A2B] shadow-[0_1px_4px_rgba(0,0,0,0.25)] transition hover:scale-110 md:flex"
+        >
+          {isRail ? <ChevronsRight size={14} strokeWidth={2.4} /> : <ChevronsLeft size={14} strokeWidth={2.4} />}
+        </button>
+      )}
+
+      {/* Logo */}
       <div className={`flex items-center gap-2 pb-3.5 pt-5 ${isRail ? 'flex-col px-2' : 'justify-between px-4'}`}>
         {isRail ? (
           <AgentraMark size={34} />
         ) : (
           <OrgOsLogo light />
         )}
-        {mobileOpen ? (
+        {mobileOpen && (
           <button
             type="button"
             onClick={onClose}
@@ -585,16 +616,6 @@ export default function Sidebar({
             aria-label="Close menu"
           >
             <X size={16} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            title={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white/40 transition hover:bg-white/[0.08] hover:text-white md:flex"
-          >
-            {isRail ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
           </button>
         )}
       </div>
@@ -626,10 +647,18 @@ export default function Sidebar({
             <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} onNavigate={onClose} />
           )}
 
-          {hasPeopleGroup && <NavGroupHeader label="People" />}
-          {showNav('team') && (
-            <NavItem href={ROUTES.TEAM} label="Invitations" icon={<IconTeam active={isTeam} />} onNavigate={onClose} />
+          {/* Team, Invitations and Activity sit with the workspace, not under People. */}
+          {showNav('activity') && (
+            <NavItem href={ROUTES.ACTIVITY} label="Activity" icon={<IconActivity active={isActivity} />} onNavigate={onClose} />
           )}
+          {showNav('members') && (
+            <NavItem href={ROUTES.MEMBERS} label="Team" icon={<IconTeam active={isMembers} />} onNavigate={onClose} />
+          )}
+          {showNav('team') && (
+            <NavItem href={ROUTES.TEAM} label="Invitations" icon={<IconInvite active={isTeam} />} onNavigate={onClose} />
+          )}
+
+          {hasPeopleGroup && <NavGroupHeader label="People" />}
           {showNav('hiring') && (
             <NavItem href={ROUTES.HIRING} label="Hiring" icon={<IconHiring active={isHiring} />} onNavigate={onClose} />
           )}

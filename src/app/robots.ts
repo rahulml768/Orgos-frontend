@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       disallow: [
         '/dashboard', '/departments', '/marketplace$', '/marketplace/', '/tasks',
-        '/approvals', '/documents', '/integrations', '/settings', '/team', '/chat',
+        '/approvals', '/documents', '/integrations', '/settings', '/team', '/members', '/activity', '/chat',
         '/orchestrator', '/planner', '/discussions', '/agent-chat', '/ai-models',
         '/metrics', '/hiring', '/work', '/workflows', '/onboarding', '/invite',
         '/login', '/signup', '/verify-email', '/sso-callback',

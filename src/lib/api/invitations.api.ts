@@ -74,6 +74,7 @@ export const invitationsApi = {
       last_name?: string
       authority_type?: string
       department_role?: string | null
+      role_name?: 'admin' | 'manager' | 'member'
     },
   ) => {
     const client = createApiClient(token)
