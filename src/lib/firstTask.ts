@@ -75,6 +75,12 @@ export function hasFirstTask(): boolean {
   return !!read()?.armed
 }
 
+// A message for Alex typed elsewhere in the app; the next new chat sends it.
+export function queueForAlex(task: string): void {
+  const t = task.trim().slice(0, MAX)
+  if (t) write({ task: t, site: '', at: Date.now(), armed: true })
+}
+
 export function takeFirstTask(): string {
   const v = read()
   if (!v?.armed) return ''

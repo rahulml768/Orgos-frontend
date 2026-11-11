@@ -11,6 +11,7 @@ import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { DigestView } from '@/components/features/alex/DigestView'
 import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
+import { StarterPrompts } from '@/components/features/alex/StarterPrompts'
 import { avatarUrl } from '@/app/(marketing)/_components/agentRoster'
 import { AgentraMark } from '@/components/brand/AgentraMark'
 import { chatApi, opensAsWebPage, type ActionTaken, type ConnectSuggestion, type ExtendedChatMessage, type GeneratedAsset, type DeliverableFile, type WorkflowPhase, type WorkflowStarted } from '@/lib/api/chat.api'
@@ -1404,7 +1405,7 @@ function ChatPageInner() {
                   department={activeSession?.departmentName}
                 />
               ) : (
-                <WelcomeScreen />
+                <WelcomeScreen onPick={t => { void send(t) }} />
               )
             ) : activeSession && activeSession.messages.length > 0 ? (
               // max-w-4xl, not 3xl: 768px left a canyon of dead space either side on a
@@ -1691,7 +1692,7 @@ function ChatHistoryToggle() {
   )
 }
 
-function WelcomeScreen() {
+function WelcomeScreen({ onPick }: { onPick?: (prompt: string) => void }) {
   const { userProfile } = useAuthStore()
   const firstName = greetingName(userProfile)
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long' })
@@ -1709,6 +1710,8 @@ function WelcomeScreen() {
         Happy {day}, {firstName}
       </h1>
       <p className="mt-2 text-[15px] text-[#9CA3AF]">What&apos;s on your mind?</p>
+      {/* Somewhere to start instead of a blank box. */}
+      {onPick && <div className="mt-7 flex w-full justify-center px-4"><StarterPrompts onPick={onPick} /></div>}
     </div>
   )
 }

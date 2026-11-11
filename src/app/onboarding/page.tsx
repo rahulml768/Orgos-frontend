@@ -26,6 +26,7 @@ import { integrationsApi } from '@/lib/api/integrations.api'
 import { normalizeProvider } from '@/lib/integrations/providers'
 import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { GoogleAnalyticsMark, SearchConsoleMark } from '@/components/brand/logos'
+import { Favicon } from '@/components/ui/Favicon'
 import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
 // One definition of the portrait URL, version stamp included. Copying the `?v=` by hand
@@ -659,27 +660,14 @@ function StepHeader({ title, subtitle, reading }: { title: string; subtitle: str
   )
 }
 
-/** "Alex is reading agentra.live while you answer" - true from step 2: saving step 1 started it. */
+// "Alex is reading agentra.live while you answer" - true from step 2: saving step 1 started it.
 function ReadingChip({ domain }: { domain: string }) {
-  const [icon, setIcon] = useState(true)
   return (
     <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#DDD4FB] bg-white px-3 py-1.5 text-[12.5px] text-[#5F5A6E]">
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#12A150]" aria-hidden="true" />
       Alex is reading
       <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EFEAF8] bg-[#F7F4FC] px-1.5 py-0.5 font-semibold text-[#1D1A2B]">
-        {icon && (
-          // eslint-disable-next-line @next/next/no-img-element -- their site's own icon
-          <img
-            src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`}
-            alt=""
-            width={14}
-            height={14}
-            referrerPolicy="no-referrer"
-            className="rounded-[3px]"
-            onLoad={e => { if (e.currentTarget.naturalWidth <= 16) setIcon(false) }}
-            onError={() => setIcon(false)}
-          />
-        )}
+        <Favicon key={domain} domain={domain} size={14} />
         {domain}
       </span>
       while you answer
