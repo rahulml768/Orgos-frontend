@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { clearAuthSession } from '@/lib/auth/session'
+import { greetingName } from '@/lib/auth/display-name'
 import { useAuthStore } from '@/stores/auth.store'
 import { clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
@@ -534,12 +535,14 @@ export default function Sidebar({
     router.push(ROUTES.LOGIN)
   }
 
-  const firstName = userProfile?.first_name || userProfile?.email?.split('@')[0] || 'User'
+  const firstName = greetingName(userProfile, 'User')
   const lastName = userProfile?.last_name || ''
   const initials = userInitials(userProfile?.first_name, lastName, userProfile?.email)
 
   const isDashboard = pathname === ROUTES.DASHBOARD
+  // Alex's chat lives at /chat, so being in a conversation with him is being on Alex.
   const isAlex = pathname === ROUTES.ALEX || pathname.startsWith(ROUTES.ALEX + '/')
+    || pathname === ROUTES.CHAT || pathname.startsWith(ROUTES.CHAT + '/')
   const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
   const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')

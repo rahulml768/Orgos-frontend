@@ -3,6 +3,7 @@
 import { Suspense, useState, useRef, useEffect, useId, useCallback } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { hasFirstTask, takeFirstTask } from '@/lib/firstTask'
+import { greetingName } from '@/lib/auth/display-name'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
@@ -1692,7 +1693,7 @@ function ChatHistoryToggle() {
 
 function WelcomeScreen() {
   const { userProfile } = useAuthStore()
-  const firstName = userProfile?.first_name || userProfile?.email?.split('@')[0] || 'there'
+  const firstName = greetingName(userProfile)
   const day = new Date().toLocaleDateString('en-US', { weekday: 'long' })
 
   // WHAT SIGNUP READ OFF THE SITE USED TO RENDER HERE, and this screen runs on every

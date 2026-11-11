@@ -43,7 +43,7 @@ export const teamApi = {
     token: string,
     params: { before?: string; kind?: string; department_id?: string; limit?: number } = {},
   ): Promise<ActivityPage> => {
-    const res = await createApiClient(token).get<ApiResponse<ActivityPage>>('/activity', { params })
+    const res = await createApiClient(token).get<ApiResponse<ActivityPage>>('/activity', { params, timeout: 20000 })
     return res.data.data
   },
 }

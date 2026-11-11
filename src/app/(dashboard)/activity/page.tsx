@@ -109,6 +109,7 @@ export default function ActivityPage() {
   const [kind, setKind] = useState('')
   const [error, setError] = useState('')
   const [loadingMore, setLoadingMore] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const alive = useRef(true)
 
   const fetchPage = useCallback(async (before?: string) => {
@@ -127,11 +128,11 @@ export default function ActivityPage() {
         setNext(page.next_before)
         setError('')
       } catch {
-        if (alive.current) setError('Could not load activity. You may not have access to it.')
+        if (alive.current) setError('Activity is not loading right now. Check your connection and try again.')
       }
     })()
     return () => { alive.current = false }
-  }, [accessToken, fetchPage])
+  }, [accessToken, fetchPage, attempt])
 
   const more = async () => {
     if (!next || loadingMore) return
@@ -186,7 +187,10 @@ export default function ActivityPage() {
         </div>
 
         {error ? (
-          <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-center text-[13px] text-red-600" role="alert">{error}</p>
+          <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-center text-[13px] text-red-600" role="alert">
+            {error}{' '}
+            <button type="button" className="font-semibold underline" onClick={() => { setError(''); setEvents(null); setAttempt(n => n + 1) }}>Try again</button>
+          </div>
         ) : events === null ? (
           <div className="flex items-center justify-center gap-2 py-20 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading activity…</div>
         ) : events.length === 0 ? (
