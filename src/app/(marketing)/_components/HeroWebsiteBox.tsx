@@ -9,7 +9,7 @@ import {
 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { isSignedInBrowser, normalizeWebsite, saveFirstTask, saveFirstWebsite } from '@/lib/firstTask'
-import { ALL_ROSTERS, avatarUrl } from './agentRoster'
+import { avatarUrl } from './agentRoster'
 
 /**
  * The first thing a visitor gives us: their website.
@@ -45,7 +45,6 @@ type Preview = {
   checks: SiteCheck[]
   plan: PlanItem[]
   also?: PlanItem[]
-  leads?: PlanItem[]
   first_post?: Post | null
   images?: string[]
   image_fits?: boolean
@@ -67,10 +66,6 @@ const DIRECTORS = [
   { dept: 'Sales', slug: 'sales-dana', name: 'Dana', role: 'Sales Director', fallback: 'Picks which buyers sales goes after first' },
 ]
 const DIRECTOR_SLUGS = new Set(DIRECTORS.map(d => d.slug))
-
-/** Who each specialist's work comes down through. Marketing has no team leads now - Taylor
- *  hands work to the specialists directly - so nobody stands between them. */
-const LEAD_OF: Record<string, string> = {}
 
 export function HeroWebsiteBox() {
   const router = useRouter()
@@ -347,8 +342,6 @@ export function HeroWebsiteBox() {
             {!!preview.also?.length && (
               <AlsoOnIt
                 people={preview.also.filter(a => !DIRECTOR_SLUGS.has(a.slug) && a.slug !== 'sales-sam')}
-                active={preview.plan.length + DIRECTORS.length + (preview.leads?.length ?? 0) + 1}
-                leads={preview.leads?.length ?? 0}
               />
             )}
 
@@ -442,35 +435,17 @@ function TeamFlow({ p, busy, error, onPick, sales, targetNumber, onTarget }: {
               </div>
             </div>
             <ul className="zx-preview-plan">
-              {d.team.map(x => {
-                const lead = p.leads?.find(l => l.slug === LEAD_OF[x.slug])
-                const card = (
-                  <>
-                    <Image src={avatarUrl(x.slug)} alt="" width={32} height={32} />
-                    <div>
-                      <strong>{x.name} <span>{x.role}</span></strong>
-                      <p>{x.task}</p>
-                      {x.ready && <span className="zx-plan-ready"><Check size={12} strokeWidth={2.8} aria-hidden="true" /> Draft ready</span>}
-                    </div>
-                  </>
-                )
-                // Marketing runs director -> lead -> specialist: the lead's decision sits above
-                // the task it turned into, the way the work actually gets handed down.
-                return lead ? (
-                  <li key={x.slug} className="zx-lead-group">
-                    <div className="zx-lead-row">
-                      <Image src={avatarUrl(lead.slug)} alt="" width={28} height={28} />
-                      <div>
-                        <strong>{lead.name} <span>{lead.role}</span></strong>
-                        <p>{lead.task}</p>
-                      </div>
-                    </div>
-                    <div className="zx-lead-hands">{card}</div>
-                  </li>
-                ) : (
-                  <li key={x.slug}>{card}</li>
-                )
-              })}
+              {/* The director hands the work straight to the specialist - nobody in between. */}
+              {d.team.map(x => (
+                <li key={x.slug}>
+                  <Image src={avatarUrl(x.slug)} alt="" width={32} height={32} />
+                  <div>
+                    <strong>{x.name} <span>{x.role}</span></strong>
+                    <p>{x.task}</p>
+                    {x.ready && <span className="zx-plan-ready"><Check size={12} strokeWidth={2.8} aria-hidden="true" /> Draft ready</span>}
+                  </div>
+                </li>
+              ))}
             </ul>
             {d.dept === 'Sales' && sales}
           </div>
@@ -616,15 +591,8 @@ function Prospects({ domain, focus }: { domain: string; focus: string }) {
   )
 }
 
-/** Everyone in the live departments - what "available" is counted against. */
-const TEAM_SIZE = ALL_ROSTERS.filter(r => r.live).reduce((n, r) => n + r.agents.length, 0)
-
-/**
- * The next people in line, one at a time, with a line each for this business; above them,
- * how many are on this plan, how many are next and how many more can be switched on - so
- * "available" is never mistaken for "working".
- */
-function AlsoOnIt({ people, active, leads }: { people: PlanItem[]; active: number; leads: number }) {
+/** The next people in line, one at a time, with a line each for this business. */
+function AlsoOnIt({ people }: { people: PlanItem[] }) {
   const [i, setI] = useState(0)
   const [paused, setPaused] = useState(false)
 
@@ -637,26 +605,8 @@ function AlsoOnIt({ people, active, leads }: { people: PlanItem[]; active: numbe
 
   if (!people.length) return null
   const p = people[i % people.length]
-  const available = Math.max(0, TEAM_SIZE - active - people.length)
   return (
     <div className="zx-also" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-      <ul className="zx-also-counts" aria-label="Your team, in three separate groups">
-        <li className="is-active">
-          <i /> <strong>{active + 1} assigned</strong>
-          <span>working on this plan: Alex, {DIRECTORS.length} directors, {leads ? `${leads} leads, ` : ''}{active - DIRECTORS.length - leads} specialists</span>
-        </li>
-        <li className="is-next">
-          <i /> <strong>{people.length} up next</strong>
-          <span>join once the first week&apos;s work is out</span>
-        </li>
-        {available > 0 && (
-          <li>
-            <i /> <strong>{available} available</strong>
-            <span>more specialists you can switch on</span>
-          </li>
-        )}
-      </ul>
-      <p className="zx-also-note">Three separate groups - nobody is counted twice.</p>
       <div className="zx-also-head">
         <h4>Next up</h4>
         <div className="zx-also-faces">

@@ -20,28 +20,15 @@ import { GmailMark, SlackMark, WhatsAppMark } from '@/components/brand/logos'
 import { AgentraMark } from '@/components/brand/AgentraMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
-import { PlanCard } from './PlanCard'
-import { AppMarquee, ChatbotCompare, FeatureGrid } from './Showcase'
+import { AppMarquee, ChatbotCompare } from './Showcase'
 import { ReplayLoop } from './ReplayLoop'
 import { HeroWebsiteBox } from './HeroWebsiteBox'
+import { HowItWorks } from './HowItWorks'
 import { INTEGRATIONS } from './integrationsData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
 const beat = (i: number) => ({ '--i': i }) as CSSProperties
 
-
-// The signature moment: one instruction becomes an organisation's work and comes back as
-// a result - in the order the product really runs it. Alex routes and remembers; the
-// department directors make the plan; their specialists do the work. A different job from
-// the hero on purpose.
-const WORKFLOW: { who: string; slugs: string[]; what: string; memory?: boolean }[] = [
-  { who: 'You', slugs: ['human-founder'], what: '“Win back customers who went quiet.”' },
-  { who: 'Alex', slugs: ['alex'], what: 'Recalls 34 accounts quiet for 60+ days, briefs the directors', memory: true },
-  { who: 'Directors', slugs: ['taylor', 'sales-dana'], what: 'Taylor and Dana make the plan' },
-  { who: 'Marketing', slugs: ['blake'], what: 'Blake writes a win-back email per segment' },
-  { who: 'Sales', slugs: ['sales-jordan'], what: 'Jordan calls the top 10 accounts' },
-  { who: 'Alex', slugs: ['alex'], what: 'Reports 9 replies, 3 renewals - and saves it to memory' },
-]
 
 // Illustrative, and labelled as such - the real check-in is built from a customer's own
 // data, none of which belongs on a public page.
@@ -317,28 +304,9 @@ export function HomeClient() {
         </div>
       </section>
 
-      {/* ── SIGNATURE: one instruction, the whole organization, one result ── */}
-      <section className="zx-workflow warm-container">
-        <div className="zx-head">
-          <span className="warm-eyebrow">HOW WORK FLOWS</span>
-          <h2>One instruction. <em>A whole organization moves.</em></h2>
-          <p className="zx-head-sub">And it remembers. Every decision, customer and result goes into your organization&apos;s memory, so the next piece of work starts smarter than the last.</p>
-        </div>
-        <ol className="zx-flow">
-          {WORKFLOW.map((s, i) => (
-            <li key={`${s.who}-${i}`} style={beat(i)} className={s.memory ? 'is-memory' : undefined}>
-              <div className="zx-flow-faces">
-                {s.slugs.map((slug) => (
-                  <Image key={slug} src={avatarUrl(slug)} alt="" width={52} height={52} />
-                ))}
-                {s.memory && <span className="zx-flow-brain" title="Organization memory"><Brain size={13} aria-hidden="true" /></span>}
-              </div>
-              <strong>{s.who}</strong>
-              <span>{s.what}</span>
-            </li>
-          ))}
-        </ol>
-      </section>
+      {/* ── HOW IT WORKS: research, execution, publish - what the team delivers, not how
+          it is arranged ── */}
+      <HowItWorks />
 
       {/* ── BEFORE / AFTER: the benefit is not more agents - the founder stops coordinating ── */}
       <section className="zx-cos warm-container">
@@ -355,26 +323,6 @@ export function HomeClient() {
         <Link className="warm-text-link zx-center-link" href={ROUTES.SIGNUP}>
           Stop coordinating. Start approving <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
-      </section>
-
-      <FeatureGrid />
-
-      {/* ── INSIDE A PLAN: Alex routes, the director plans ── */}
-      <section className="zx-alex warm-container">
-        <div className="zx-alex-copy">
-          <span className="warm-eyebrow">INSIDE A PLAN</span>
-          <h2>Directors don&apos;t just assign. <em>They plan.</em></h2>
-          <p>
-            Alex routes your brief to the right director - and the director breaks it into a
-            real plan, the way a head of department would.
-          </p>
-          <ul className="zx-points">
-            <li><Check size={16} aria-hidden="true" /> One owner for every task; what can run at once, does</li>
-            <li><Check size={16} aria-hidden="true" /> Decisions every specialist shares, so the pieces match</li>
-            <li><Check size={16} aria-hidden="true" /> What no one can do is flagged, never faked</li>
-          </ul>
-        </div>
-        <PlanCard />
       </section>
 
       {/* ── WHATSAPP + EMAIL: Alex where you already are ── */}

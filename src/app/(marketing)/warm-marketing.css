@@ -1306,42 +1306,6 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site .warm-menu-toggle { border-radius: 999px; border-color: transparent; background: var(--mk-soft); }
 .orgos-site .zx-hero-demo { display: inline-flex; margin-top: 18px; }
 
-/* Org chart on the team page: a drawn chart on wide screens, an indented list on phones. */
-.orgos-site .warm-tree { margin: 8px 0 40px; padding: 28px 24px; border: 1px solid #e7e2ef; border-radius: 20px; background: #fff; }
-.orgos-site .warm-tree h2 { margin: 0 0 6px; font-size: 22px; }
-.orgos-site .warm-tree > p { margin: 0 0 20px; color: #5f5a6e; font-size: 14.5px; max-width: 60ch; }
-.orgos-site .warm-tree ul { list-style: none; margin: 0; padding: 0; }
-.orgos-site .warm-tree-face { flex: none; border-radius: 30%; object-fit: cover; }
-.orgos-site .warm-tree-initial { display: inline-flex; align-items: center; justify-content: center; background: #ede9fe; color: #6d28d9; font-weight: 700; }
-
-.orgos-site .warm-org-chart { display: none; }
-.orgos-site .warm-org-top { display: flex; flex-direction: column; align-items: center; }
-.orgos-site .warm-org-stem { width: 1.5px; height: 22px; background: #cfc7e3; }
-.orgos-site .warm-org-cols { display: flex; justify-content: center; }
-.orgos-site .warm-org-col { position: relative; flex: 1 1 0; min-width: 190px; max-width: 240px; padding: 22px 8px 0; display: flex; flex-direction: column; align-items: center; }
-.orgos-site .warm-org-count { margin-top: 10px; padding: 3px 10px; border-radius: 99px; background: #f3effc; color: #6b5fa0; font-size: 12px; font-weight: 500; }
-/* The bar across the top of the row, and the drop from the bar to each column. */
-.orgos-site .warm-org-col::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 1.5px; background: #cfc7e3; }
-.orgos-site .warm-org-col:first-child::before { left: 50%; }
-.orgos-site .warm-org-col:last-child::before { right: 50%; }
-.orgos-site .warm-org-col:only-child::before { display: none; }
-.orgos-site .warm-org-col::after { content: ""; position: absolute; top: 0; left: 50%; width: 1.5px; height: 22px; background: #cfc7e3; }
-.orgos-site .warm-org-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; width: 100%; padding: 10px 8px; border: 1px solid #e7e2ef; border-radius: 14px; background: #faf8ff; }
-.orgos-site .warm-org-card.is-lead { background: #f1edff; border-color: #d9d0f5; }
-.orgos-site .warm-org-card strong { font-size: 14px; margin-top: 4px; }
-.orgos-site .warm-org-card small { color: #72727e; font-size: 11.5px; line-height: 1.3; }
-.orgos-site .warm-org-top .warm-org-card { width: 190px; }
-
-.orgos-site .warm-tree-list ul { margin-left: 20px; padding-left: 18px; border-left: 1.5px solid #e7e2ef; }
-.orgos-site .warm-tree-person { display: flex; align-items: center; gap: 12px; padding: 7px 0; }
-.orgos-site .warm-tree-person strong { display: block; font-size: 15px; }
-.orgos-site .warm-tree-person small { display: block; color: #72727e; font-size: 12.5px; }
-
-@media (min-width: 900px) {
-  .orgos-site .warm-org-chart { display: block; }
-  .orgos-site .warm-tree-list { display: none; }
-}
-
 /* Hero: the website box - one pill holding the field and the button, the way a search bar
    reads, with the three things people hesitate over answered right under it. */
 .orgos-site .zx-sitebox { display: flex; flex-direction: column; gap: 12px; }
@@ -1432,12 +1396,6 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-flow2-end { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #ecfdf3; color: #15803d; font-size: 13px; font-weight: 600; }
 
 /* The rest of the team, cycling under the plan */
-.orgos-site .zx-also-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 10px; padding: 0; list-style: none; }
-.orgos-site .zx-also-counts li { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--mk-muted); }
-.orgos-site .zx-also-counts i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #b3aec0; }
-.orgos-site .zx-also-counts .is-active { color: var(--mk-ink); font-weight: 600; }
-.orgos-site .zx-also-counts .is-active i { border: 0; background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; }
-.orgos-site .zx-also-counts .is-next i { border-color: var(--mk-accent); background: var(--mk-soft); }
 
 /* Goal picker, and why each department's work serves the goal */
 .orgos-site .zx-goals { margin: 0 0 12px; padding: 12px; border-radius: 14px; background: #faf8fe; border: 1px solid #efeaf9; }
@@ -1456,11 +1414,6 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-goals-error { margin: 8px 0 0; font-size: 12.5px; color: #b91c1c; }
 .orgos-site .zx-flow2.is-busy .zx-node, .orgos-site .zx-flow2.is-busy .zx-flow2-dept { opacity: .45; transition: opacity .3s; }
 .orgos-site .zx-node p.zx-why { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--mk-line); font-size: 12.5px; font-weight: 400; color: var(--mk-muted); }
-.orgos-site .zx-also-counts { flex-direction: column; gap: 6px; }
-.orgos-site .zx-also-counts li { flex-wrap: wrap; gap: 4px 8px; }
-.orgos-site .zx-also-counts li strong { color: var(--mk-ink); font-weight: 600; }
-.orgos-site .zx-also-counts li span { color: var(--mk-muted); font-weight: 400; }
-.orgos-site .zx-also-note { margin: 0 0 10px; font-size: 11.5px; color: #9a95a8; }
 
 /* Desktop: picture and caption side by side, so the post is not a screen tall */
 @media (min-width: 1001px) {
@@ -1577,19 +1530,6 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-leads-list .zx-evidence { display: flex; gap: 5px; align-items: flex-start; margin: 4px 0 0; font-size: 11.5px; color: #4b5563; font-style: italic; }
 .orgos-site .zx-evidence svg { flex-shrink: 0; margin-top: 2px; color: #16a34a; }
 
-/* Director -> lead -> specialist: the lead's decision, then the task it became */
-.orgos-site .zx-preview-plan li.zx-lead-group { display: block; padding: 10px 12px; background: #fcfbff; border-color: #ece6f8; }
-.orgos-site .zx-lead-row { display: flex; gap: 10px; align-items: flex-start; }
-.orgos-site .zx-lead-row img { flex-shrink: 0; border-radius: 50%; }
-.orgos-site .zx-lead-row strong { font-size: 13px; color: var(--mk-ink); }
-.orgos-site .zx-lead-row strong span { font-weight: 500; color: var(--mk-muted); }
-.orgos-site .zx-lead-row p { margin: 1px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--mk-muted); }
-.orgos-site .zx-lead-hands { position: relative; display: flex; gap: 12px; align-items: flex-start; margin: 8px 0 0 13px; padding: 10px 12px; border: 1px solid #f1edf6; border-radius: 12px; background: #fff; }
-.orgos-site .zx-lead-hands::before { content: ''; position: absolute; left: -14px; top: -8px; width: 12px; height: 26px; border-left: 2px solid #e4dcf6; border-bottom: 2px solid #e4dcf6; border-bottom-left-radius: 8px; }
-.orgos-site .zx-lead-hands img { flex-shrink: 0; border-radius: 50%; }
-.orgos-site .zx-lead-hands strong { font-size: 13.5px; color: var(--mk-ink); }
-.orgos-site .zx-lead-hands strong span { font-weight: 500; color: var(--mk-muted); }
-.orgos-site .zx-lead-hands p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--mk-ink); }
 
 /* Sam's prospects, at the foot of the Sales column */
 .orgos-site .zx-flow2-dept .zx-leads { margin: 10px 0 0 18px; padding: 12px; }
@@ -1695,3 +1635,85 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 /* The hero's line above the headline is a sentence now (the problem), so it is set in caps here
    rather than typed in caps, and it may wrap on a phone. */
 .orgos-site .zx-hero-copy > .warm-eyebrow { text-transform: uppercase; display: block; max-width: 34em; }
+
+/* How it works: Research -> Execution -> Publish. Each step is copy on one side and an example
+   of the product on the other; the documents in step 1 fill in once the section is in view. */
+.orgos-site .zx-steps { padding-block: 120px; border-top: 1px solid var(--mk-line); }
+.orgos-site .zx-steps .zx-head { margin-bottom: 40px; }
+.orgos-site .zx-step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; padding-block: 44px; border-top: 1px solid var(--mk-line); }
+.orgos-site .zx-step:first-of-type { border-top: 0; }
+.orgos-site .zx-step-wide { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+.orgos-site .zx-step-wide .zx-step-copy { max-width: 640px; }
+.orgos-site .zx-step-num { display: inline-block; padding: 5px 11px; border-radius: 999px; background: var(--mk-soft); color: var(--mk-accent-strong); font-size: 12px; font-weight: 600; letter-spacing: .2px; }
+.orgos-site .zx-step h3 { margin: 16px 0 12px; font-family: var(--font-display), sans-serif; font-size: clamp(22px, 2.2vw, 28px); line-height: 1.2; font-weight: 500; letter-spacing: -.4px; color: var(--mk-ink); }
+.orgos-site .zx-step-copy p { margin: 0; font-size: 16px; color: var(--mk-muted); }
+.orgos-site .zx-step-cta { display: inline-flex; margin-top: 26px; }
+
+/* Step 1: the five documents */
+.orgos-site .zx-docs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.orgos-site .zx-docs li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--mk-line); border-radius: 14px; background: var(--mk-surface); box-shadow: 0 10px 24px -20px #1d1a2b40; }
+.orgos-site .zx-docs li > svg { flex-shrink: 0; color: var(--mk-accent); }
+.orgos-site .zx-docs li > div { min-width: 0; flex: 1; }
+.orgos-site .zx-docs strong { display: block; font-size: 14.5px; color: var(--mk-ink); }
+.orgos-site .zx-docs li > div span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--mk-muted); }
+/* "Writing" and "Written" share one cell; the first fades out as the second fades in. */
+.orgos-site .zx-docs em { display: grid; flex-shrink: 0; font-family: inherit; font-style: normal; font-size: 11.5px; font-weight: 600; }
+.orgos-site .zx-docs em > span { grid-area: 1 / 1; justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 7px; white-space: nowrap; }
+.orgos-site .zx-doc-wait { background: #f1eff4; color: var(--mk-muted); }
+.orgos-site .zx-doc-done { opacity: 0; background: var(--mk-mint-soft); color: #0b6b35; }
+.orgos-site .zx-steps.is-in .zx-doc-wait { animation: zx-doc-out .25s calc(.6s + var(--i) * .9s) forwards; }
+.orgos-site .zx-steps.is-in .zx-doc-done { animation: zx-doc-in .35s calc(.6s + var(--i) * .9s) forwards; }
+.orgos-site .zx-steps.is-in .zx-docs li { animation: zx-doc-glow .9s calc(.6s + var(--i) * .9s) ease-out; }
+@keyframes zx-doc-out { to { opacity: 0; } }
+@keyframes zx-doc-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes zx-doc-glow { 0% { border-color: var(--mk-line); } 30% { border-color: var(--mk-accent); } 100% { border-color: var(--mk-line); } }
+
+/* Step 2: the example drafts */
+.orgos-site .zx-step-panels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.orgos-site .zx-step-panel { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--mk-line); border-radius: 16px; background: var(--mk-surface); box-shadow: 0 18px 36px -30px #1d1a2b55; }
+.orgos-site .zx-step-panel header { display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px; }
+.orgos-site .zx-step-panel header img { flex-shrink: 0; border-radius: 50%; }
+.orgos-site .zx-step-panel header div { min-width: 0; flex: 1; }
+.orgos-site .zx-step-panel header strong { display: block; font-size: 13.5px; color: var(--mk-ink); }
+.orgos-site .zx-step-panel header div span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--mk-muted); }
+.orgos-site .zx-step-panel header em { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; font-family: inherit; font-style: normal; font-size: 11.5px; color: var(--mk-muted); }
+.orgos-site .zx-step-panel-body { flex: 1; padding: 0 14px 12px; }
+.orgos-site .warm-home .zx-step-panel-body p { margin: 0 0 8px; font-size: 13px; line-height: 1.55; color: var(--mk-ink); }
+.orgos-site .warm-home .zx-step-panel-body .zx-step-fix-label { font-weight: 600; }
+.orgos-site .warm-home .zx-step-panel-body .zx-step-before { padding: 7px 9px; border-radius: 9px; background: #fff1f0; color: #9f2a1c; text-decoration: line-through; text-decoration-color: #e0786b; }
+.orgos-site .warm-home .zx-step-panel-body .zx-step-after { padding: 7px 9px; border-radius: 9px; background: var(--mk-mint-soft); color: #0b6b35; }
+.orgos-site .zx-step-chip { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 999px; background: var(--mk-pop-soft); color: #b8431c; font-size: 11.5px; font-weight: 600; }
+.orgos-site .zx-step-panel footer { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 14px 14px; border-top: 1px solid #f1eef6; }
+.orgos-site .zx-step-panel footer b { padding: 6px 11px; border: 1px solid var(--mk-line); border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--mk-ink); }
+.orgos-site .zx-step-panel footer b.is-go { border-color: var(--mk-accent); background: var(--mk-accent); color: #fff; }
+.orgos-site .warm-home .zx-step-note { margin: 0; font-size: 12.5px; color: var(--mk-muted); }
+
+/* Step 3: in, approved, out */
+.orgos-site .zx-publish { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: center; padding: 26px; border: 1px solid var(--mk-line); border-radius: 20px; background: var(--mk-surface); }
+.orgos-site .zx-publish-col { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.orgos-site .zx-publish-col li { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--mk-line); border-radius: 11px; background: var(--mk-paper); font-size: 13px; color: var(--mk-ink); }
+.orgos-site .zx-publish-col li.zx-publish-label { padding: 0 2px; border: 0; background: none; font-size: 10.5px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mk-muted); }
+.orgos-site .zx-publish-dot { width: 16px; height: 16px; flex-shrink: 0; border-radius: 5px; background: linear-gradient(135deg, #c9bdfb, var(--mk-accent)); }
+.orgos-site .zx-publish-x { display: inline-grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px; background: #0d0d0d; }
+.orgos-site .zx-publish-mid { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.orgos-site .zx-publish-brand { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border-radius: 12px; background: var(--mk-ink); color: #fff; font-size: 13.5px; font-weight: 600; }
+.orgos-site .zx-publish-line { width: 2px; height: 22px; background: var(--mk-line); }
+.orgos-site .zx-publish-ok { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: var(--mk-mint-soft); color: #0b6b35; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+
+@media (max-width: 1100px) {
+  .orgos-site .zx-step-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .orgos-site .zx-step { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .orgos-site .warm-home > .zx-steps { padding-block: 72px; }
+}
+@media (max-width: 640px) {
+  .orgos-site .zx-step-panels { grid-template-columns: minmax(0, 1fr); }
+  .orgos-site .zx-publish { grid-template-columns: minmax(0, 1fr); padding: 18px; }
+  .orgos-site .zx-publish-line { height: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .zx-doc-wait { opacity: 0; }
+  .orgos-site .zx-doc-done { opacity: 1; }
+  .orgos-site .zx-steps.is-in .zx-doc-wait, .orgos-site .zx-steps.is-in .zx-doc-done, .orgos-site .zx-steps.is-in .zx-docs li { animation: none; }
+}

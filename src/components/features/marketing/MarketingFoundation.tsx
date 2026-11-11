@@ -12,12 +12,17 @@ function message(error: unknown): string {
   return e.response?.data?.detail || e.response?.data?.message || 'Could not load or save the Marketing documents. Please try again.'
 }
 
-export default function MarketingFoundation() {
+/**
+ * The five documents the Marketing team works from - what Alex read from the site, with the
+ * sources for each, ready to correct. Shown inside the app rather than during onboarding.
+ * `quiet` shows nothing until there is something to show (no Marketing, nothing written yet).
+ */
+export default function MarketingFoundation({ quiet = false }: { quiet?: boolean }) {
   const workspaceId = useAuthStore(s => s.activeWorkspace?.id)
-  return <FoundationPanel key={workspaceId || 'no-workspace'} workspaceId={workspaceId} />
+  return <FoundationPanel key={workspaceId || 'no-workspace'} workspaceId={workspaceId} quiet={quiet} />
 }
 
-function FoundationPanel({ workspaceId }: { workspaceId?: string }) {
+function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: boolean }) {
   const { getToken } = useAuthToken()
   const [data, setData] = useState<Foundation | null>(null)
   const [selected, setSelected] = useState(0)
@@ -85,10 +90,12 @@ function FoundationPanel({ workspaceId }: { workspaceId?: string }) {
     finally { if (epoch.current === request) setBusy(false) }
   }
 
-  return <section className="mb-6 rounded-2xl border border-[#eceef2] bg-white p-5 sm:p-6" aria-label="Marketing foundation">
+  if (quiet && (!data || (data.documents.length === 0 && !data.setup))) return null
+
+  return <section className="mb-6 rounded-2xl border border-[#eceef2] bg-white p-5 sm:p-6" aria-label="Your playbook">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="text-[16px] font-semibold text-[#111318]">Marketing foundation</h2>
-        <p className="mt-1 text-[13px] text-[#676879]">Five shared documents that guide your Marketing team. Review drafts and correct what the team should know.</p></div>
+      <div><h2 className="text-[16px] font-semibold text-[#111318]">Your playbook</h2>
+        <p className="mt-1 text-[13px] text-[#676879]">The five documents your Marketing team works from, written from what Alex read on your site. Each one lists its sources - correct anything that is wrong.</p></div>
       <button disabled={busy || edit !== null} onClick={() => void perform('reload')} className="text-sm text-violet-700 disabled:opacity-50">Reload</button>
     </div>
     {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}

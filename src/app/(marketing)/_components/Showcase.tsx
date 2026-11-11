@@ -1,89 +1,16 @@
 import type { ReactElement } from 'react'
 import Image from 'next/image'
-import { Check, Copy, MessageSquare, Repeat, X } from 'lucide-react'
+import { Check, Copy, X } from 'lucide-react'
 import { AgentraMark } from '@/components/brand/AgentraMark'
-import { GmailMark, LinkedInMark } from '@/components/brand/logos'
+import { LinkedInMark } from '@/components/brand/logos'
 import { avatarUrl } from './agentRoster'
 import { INTEGRATIONS } from './integrationsData'
 
 /**
- * Three homepage sections drawn entirely in markup - no screenshots to go stale:
- * the four things the organization does (FeatureGrid), the tools it works in (AppMarquee),
- * and what changes against a chatbot (ChatbotCompare). Every claim here is one the
- * product already makes elsewhere on the page.
+ * Two homepage sections drawn entirely in markup - no screenshots to go stale: the tools
+ * it works in (AppMarquee) and what changes against a chatbot (ChatbotCompare). Every claim
+ * here is one the product already makes elsewhere on the page.
  */
-
-const FEATURES = [
-  {
-    title: 'Memory that compounds',
-    body: 'Every decision, customer and result goes into your organization’s memory, so the next piece of work starts with full context.',
-    art: (
-      <div className="sx-folders" aria-hidden="true">
-        {Array.from({ length: 7 }, (_, i) => <span key={i} style={{ '--i': i } as React.CSSProperties} />)}
-        <span className="sx-folder-front"><AgentraMark size={46} /></span>
-      </div>
-    ),
-  },
-  {
-    title: 'Finished work, not suggestions',
-    body: 'Blog posts, social posts, graphics and decks come back done, in your voice and ready for your sign-off.',
-    art: (
-      <div className="sx-fan" aria-hidden="true">
-        <div className="sx-fan-card is-deck"><small>Q3 LAUNCH</small><strong>The future is <em>organized.</em></strong></div>
-        <div className="sx-fan-card is-post">
-          <div className="sx-fan-head"><LinkedInMark size={16} /> <span>Your company · 1h</span></div>
-          <p>We shipped the feature you asked for most. Here is what changed, and why.</p>
-          <span className="sx-fan-img" />
-        </div>
-        <div className="sx-fan-card is-blog"><small>BLOG</small><strong>How to cut onboarding time in half</strong><span /><span /><span /></div>
-      </div>
-    ),
-  },
-  {
-    title: 'Works while you sleep',
-    body: 'Set it once and the work repeats on schedule: a weekly review, a daily check-in, follow-ups that never slip.',
-    art: (
-      <div className="sx-flow" aria-hidden="true">
-        <div className="sx-flow-card"><small>When</small><div><Repeat size={16} /> Every <b>Monday 8:00</b></div></div>
-        <span className="sx-flow-line" />
-        <div className="sx-flow-card is-then">
-          <small>Then</small>
-          <div><Image src={avatarUrl('noa')} alt="" width={22} height={22} /> Noa sends your weekly review <GmailMark size={15} /><Check size={15} className="sx-ok" /></div>
-        </div>
-      </div>
-    ),
-  },
-  {
-    title: 'You set the rules',
-    body: 'Campaigns, emails and spend wait for your approval. Social posts wait the first time on each channel.',
-    art: (
-      <div className="sx-approve" aria-hidden="true">
-        <div className="sx-approve-card">
-          <div className="sx-approve-who"><Image src={avatarUrl('sales-casey')} alt="" width={30} height={30} /><div><b>Casey</b><span>Sales · Outreach</span></div></div>
-          <p>Wants to email <b>250 prospects</b> the launch announcement.</p>
-          <div className="sx-approve-actions"><span>Edit</span><span className="is-go">Approve</span></div>
-        </div>
-      </div>
-    ),
-  },
-]
-
-export function FeatureGrid() {
-  return (
-    <section className="sx-features warm-container">
-      <h2 className="sx-title">Everything a team does, <em>in one place</em></h2>
-      <div className="sx-feature-grid">
-        {FEATURES.map((f) => (
-          <article key={f.title} className="sx-feature">
-            <div className="sx-feature-art">{f.art}</div>
-            <h3>{f.title}</h3>
-            <p>{f.body}</p>
-          </article>
-        ))}
-      </div>
-    </section>
-  )
-}
 
 /**
  * One row of named app tiles drifting past, faded at both edges. One row, not several:

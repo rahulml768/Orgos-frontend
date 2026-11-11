@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { matchSearch } from '@/lib/listSearch'
+import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
 const VIEW_KEY = 'agentra_documents_view'
@@ -727,6 +728,9 @@ export default function DocumentsPage() {
           </nav>
         )}
         {notice && <p className="mb-4 text-[12.5px] font-semibold text-red-600" role="alert">{notice}</p>}
+
+        {/* The playbook Alex wrote from the site, at the top level - not during onboarding. */}
+        {!openId && !searching && <MarketingFoundation quiet />}
 
         {loading ? (
           <div className="flex items-center gap-2 py-16 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading documents…</div>

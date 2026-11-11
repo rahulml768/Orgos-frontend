@@ -4,8 +4,8 @@ import { useState, useEffect, type ReactNode } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useRouter } from 'next/navigation'
 import {
-  Bot, Users, Headphones, Building2,
-  ChevronRight, Check, Search, Briefcase, TrendingUp, Loader2,
+  Users, Headphones,
+  ChevronRight, Check, Search, TrendingUp, Loader2,
   Megaphone, Wallet, Sparkles, MessageSquare, AlertCircle, type LucideIcon,
 } from 'lucide-react'
 import { armFirstTask, dropFirstTaskIfSiteDiffers, hasFirstTask, peekFirstCompany, peekFirstWebsite, clearFirstWebsite } from '@/lib/firstTask'
@@ -33,26 +33,14 @@ import {
   saveOnboardingProgress,
 } from '@/lib/onboarding/progress'
 import type { DepartmentTemplate } from '@/types'
-import { LearnStream } from '@/components/features/onboarding/LearnStream'
 
-// Three steps: who you are, which teams, and Alex learning the business as it happens.
-// Connecting tools is a card in Alex's chat now, when there is something to publish.
-const TOTAL_STEPS = 3
+// Two steps: who you are (name, website, team size) and which teams. Everything Alex reads
+// from the site - the facts, rivals, brand and the five playbook documents - is shown inside
+// the app, where it can be checked and edited, not on a screen to wait through before it.
+// Connecting tools is a card in Alex's chat, when there is something to publish.
+const TOTAL_STEPS = 2
 
-const STEP_LABELS = ['Company', 'Your team', 'Alex learns']
-
-// ─── Step 1 options ───────────────────────────────────────────────────────────
-
-const INDUSTRIES = [
-  { id: 'marketing',  label: 'Marketing & Advertising', icon: <Megaphone size={14} />,  color: 'bg-[#FDF2F8] text-[#DB2777]' },
-  { id: 'sales',      label: 'Sales & Revenue',          icon: <TrendingUp size={14} />, color: 'bg-[#ECFDF5] text-[#059669]' },
-  { id: 'technology', label: 'Technology',               icon: <Bot size={14} />,        color: 'bg-[#EFF6FF] text-[#2563EB]' },
-  { id: 'ecommerce',  label: 'E-commerce & Retail',      icon: <Building2 size={14} />,  color: 'bg-[#FFF7ED] text-[#EA580C]' },
-  { id: 'operations', label: 'Operations',               icon: <Briefcase size={14} />,  color: 'bg-[#F1EDFF] text-[#3F3F46]' },
-  { id: 'support',    label: 'Customer Support',         icon: <Headphones size={14} />, color: 'bg-[#ECFEFF] text-[#0891B2]' },
-  { id: 'finance',    label: 'Financial Services',       icon: <Wallet size={14} />,     color: 'bg-[#FFFBEB] text-[#D97706]' },
-  { id: 'other',      label: 'Other',                    icon: <Sparkles size={14} />,   color: 'bg-[#F5F3FF] text-[#7C3AED]' },
-]
+const STEP_LABELS = ['Company', 'Your team']
 
 const PROVIDER_LABEL: Record<string, string> = {
   hubspot:    'HubSpot',
@@ -194,8 +182,6 @@ export default function OnboardingPage() {
   const [templateSearch, setTemplateSearch] = useState('')
   const [loadingTemplates, setLoadingTemplates] = useState(false)
 
-  // Step 3 - track which integrations the user clicked "Connect" on (local only)
-
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   // Per-field validation shown inline (red border + message) instead of one
@@ -277,7 +263,8 @@ export default function OnboardingPage() {
           setTemplates(saved.templates)
           setSelectedIds(saved.installedIds)
           setInstalledIds(saved.installedIds)
-          setStep(saved.step)
+          // Teams already installed still land on the teams step: launching is one click there.
+          setStep(Math.min(saved.step, TOTAL_STEPS))
         }
         if (!cancelled) setGuardReady(true)
       } catch (e) {
@@ -287,27 +274,14 @@ export default function OnboardingPage() {
     return () => { cancelled = true }
   }, [isLoaded, isSignedIn, getToken, router, setActiveWorkspace, guardRetry])
 
-  // Kept on every move past step 1, so a refresh or an OAuth round trip resumes here.
+  // Kept on every move past step 1, so a refresh or an OAuth round trip resumes here with
+  // the same teams picked.
   useEffect(() => {
-    if (step < 2 || step >= TOTAL_STEPS || !activeCompanyId) return
+    if (step < 2 || !activeCompanyId) return
     saveOnboardingProgress({
       companyId: activeCompanyId, step, selectedIds, companyName: profile.companyName,
     })
   }, [step, selectedIds, activeCompanyId, profile.companyName])
-
-  // Resumed past step 2, the catalogue was never loaded - and step 3 lists the tools for
-  // the teams picked, which it reads from it.
-  useEffect(() => {
-    if (step < 3 || templates.length > 0) return
-    void (async () => {
-      try {
-        const token = await getToken()
-        if (token) setTemplates(await onboardingApi.getTemplates(token))
-      } catch {
-        /* step 3 then shows no tools; connecting from Integrations still works */
-      }
-    })()
-  }, [step, templates.length, getToken])
 
   useEffect(() => {
     if (step !== 2) return
@@ -344,13 +318,6 @@ export default function OnboardingPage() {
     load()
   }, [step, getToken, profile.companyName, industries, profile.companySize])
 
-  const toggleIndustry = (id: string) => {
-    setFieldErrors(prev => ({ ...prev, industry: undefined }))
-    setIndustries(prev =>
-      prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]
-    )
-  }
-
   /** Editing a flagged field clears its error immediately - no need to re-submit to see it go. */
   const updateProfile = <K extends keyof CompanyProfileFormValues>(
     key: K, value: CompanyProfileFormValues[K],
@@ -363,7 +330,6 @@ export default function OnboardingPage() {
     const errs: ProfileFieldErrors = {}
     if (!profile.companyName.trim()) errs.companyName = 'Company name is required'
     if (!profile.website.trim()) errs.website = 'Website is required'
-    if (industries.length === 0) errs.industry = 'Pick at least one industry'
     return errs
   }
 
@@ -399,7 +365,8 @@ export default function OnboardingPage() {
     }
   }
 
-  const handleStep2 = async () => {
+  /** The last step: install the teams picked, then finish - one click, straight into the app. */
+  const handleLaunch = async () => {
     if (selectedIds.length === 0) {
       setDeptError('Pick at least one team to get started')
       setError('')
@@ -415,20 +382,6 @@ export default function OnboardingPage() {
       const marketing = templates.find(t => selectedIds.includes(t.id) && t.name === 'Marketing' && t.modules?.length)
       await installSetupDepartments(token, selectedIds, templates, marketing ? (marketing.modules ?? []).map(m => m.key) : undefined)
       setInstalledIds(selectedIds)
-      setStep(3)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not install departments. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleComplete = async () => {
-    setError('')
-    setLoading(true)
-    try {
-      const token = await getToken()
-      if (!token) throw new Error('Please sign in again to finish setup.')
       const done = await finishSetup(token)
       setActiveWorkspace(done)
       // Finished: a later visit starts from the saved workspace, not from saved steps.
@@ -454,16 +407,7 @@ export default function OnboardingPage() {
     t.description.toLowerCase().includes(templateSearch.toLowerCase())
   )
 
-  // The playbook step has something to show only when Marketing is installed.
-  // Past the install step, a team that was picked is installed (step 3 is only reachable after
-  // it), which holds after a refresh too, before the installed list has been read back.
-  const marketingInstalled = templates.some(
-    t => t.name === 'Marketing' && (installedIds.includes(t.id) || (step >= 3 && selectedIds.includes(t.id))))
-
-  const stepHandler =
-    step === 1 ? handleStep1
-    : step === 2 ? handleStep2
-    : handleComplete
+  const stepHandler = step === 1 ? handleStep1 : handleLaunch
 
   if (!guardReady) {
     return (
@@ -497,8 +441,6 @@ export default function OnboardingPage() {
             <Step1
               profile={profile}
               updateProfile={updateProfile}
-              industries={industries}
-              toggleIndustry={toggleIndustry}
               errors={fieldErrors}
             />
           )}
@@ -516,8 +458,6 @@ export default function OnboardingPage() {
               deptError={deptError}
             />
           )}
-
-          {step === 3 && <LearnStream site={profile.website} marketingInstalled={marketingInstalled} />}
 
           {/* Server/network failures only - missing fields are flagged on the field itself. */}
           {error && (
@@ -567,7 +507,7 @@ export default function OnboardingPage() {
       <RightPanel step={step} company={{
         name: profile.companyName,
         website: profile.website,
-        industries: industries.map(id => INDUSTRIES.find(i => i.id === id)?.label ?? id),
+        size: profile.companySize,
       }} />
     </div>
   )
@@ -589,40 +529,25 @@ function StepHeader({ title, subtitle }: { title: string; subtitle: string }) {
 interface Step1Props {
   profile: CompanyProfileFormValues
   updateProfile: <K extends keyof CompanyProfileFormValues>(key: K, value: CompanyProfileFormValues[K]) => void
-  industries: string[]
-  toggleIndustry: (id: string) => void
   errors: ProfileFieldErrors
 }
 
-function Step1({ profile, updateProfile, industries, toggleIndustry, errors }: Step1Props) {
+/** Name, website and team size - nothing else. The rest is read from the site, and shown
+ *  inside the app for the founder to check. */
+function Step1({ profile, updateProfile, errors }: Step1Props) {
   return (
     <div className="max-w-[1100px]">
       <StepHeader
         title="Tell us about your company"
-        subtitle="Add your website and we read the rest from it - your audience, competitors and brand. Anything we cannot find, we ask you in the last step."
+        subtitle="Three things, and we read the rest from your website. You will see what we found inside the app, and can change any of it."
       />
       <CompanyProfileFields
         section="essentials"
         values={profile}
         onChange={updateProfile}
-        industries={industries}
-        onToggleIndustry={toggleIndustry}
-        industryOptions={INDUSTRIES}
         errors={errors}
         markRequired
       />
-      {/* Closed by default: none of this is needed to continue, and a site often says it already. */}
-      <details className="group mt-6 rounded-[12px] border-[1.5px] border-[#E7E2EF] bg-white/60 px-4 py-3" data-testid="onboarding-extras">
-        <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] font-semibold text-[#1D1A2B]">
-          <span>
-            Add context your site may not say <span className="font-normal text-[#5F5A6E]">- optional</span>
-          </span>
-          <span className="text-[#5B3DF5] transition group-open:rotate-45" aria-hidden="true">+</span>
-        </summary>
-        <div className="mt-4">
-          <CompanyProfileFields section="extras" values={profile} onChange={updateProfile} />
-        </div>
-      </details>
     </div>
   )
 }
@@ -843,7 +768,7 @@ const PANEL_COPY = [
     eyebrow: '01 · Company',
     title: 'Ground the org',
     em: 'in your business.',
-    sub: 'Name, site, industry - so every agent writes and acts as your company, not a generic AI.',
+    sub: 'Name, site and team size - Alex reads the rest from your website.',
   },
   {
     eyebrow: '02 · Your team',
@@ -851,16 +776,10 @@ const PANEL_COPY = [
     em: 'you need first.',
     sub: 'Each department arrives with agents who already know their craft.',
   },
-  {
-    eyebrow: '03 · Alex learns',
-    title: 'Watch Alex read',
-    em: 'your business.',
-    sub: 'Facts, brand, rivals and a playbook - written from your site as it is read, ready for you to correct.',
-  },
 ] as const
 
 /** What the founder has typed so far on step 1, so the side card can show it instead of bars. */
-type PanelCompany = { name: string; website: string; industries: string[] }
+type PanelCompany = { name: string; website: string; size: string }
 
 function RightPanel({ step, company }: { step: number; company: PanelCompany }) {
   const copy = PANEL_COPY[Math.min(Math.max(step, 1), TOTAL_STEPS) - 1]
@@ -894,7 +813,6 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
         <div key={`scene-${step}`} className="onboard-enter relative" style={{ animationDelay: '160ms' }}>
           {step === 1 && <SceneCompany company={company} />}
           {step === 2 && <SceneDepartments />}
-          {step === 3 && <SceneFacts />}
         </div>
       </div>
 
@@ -941,7 +859,7 @@ function SceneCompany({ company }: { company: PanelCompany }) {
   const rows = [
     { label: 'Name', value: company.name.trim(), hint: 'Your company name' },
     { label: 'Site', value: siteHost(company.website), hint: 'yourcompany.com' },
-    { label: 'Market', value: company.industries.join(' · '), hint: 'Pick your industry' },
+    { label: 'Team', value: company.size.trim(), hint: 'Your team size' },
   ]
   const filled = rows.filter(r => r.value).length
   return (
@@ -1024,32 +942,3 @@ function SceneDepartments() {
     </SceneFrame>
   )
 }
-
-function SceneFacts() {
-  return (
-    <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Fact sheet</p>
-      <div className="mt-4 space-y-2">
-        {[
-          { label: 'Product', value: 'Read from your site', ok: true },
-          { label: 'Pricing', value: 'You tell us', ok: false },
-          { label: 'Plans', value: 'From your pricing sheet', ok: true },
-        ].map((row, i) => (
-          <div
-            key={row.label}
-            className="onboard-row flex items-center gap-3 rounded-[12px] border border-[#EFEAF8] bg-white px-3 py-2.5"
-            style={{ animationDelay: `${140 + i * 90}ms` }}
-          >
-            <span className={`h-2 w-2 rounded-full ${row.ok ? 'bg-[#12A150]' : 'bg-[#F5B83D]'}`} />
-            <p className="w-20 text-[12px] font-bold text-[#1D1A2B]">{row.label}</p>
-            <p className="text-[12px] text-[#5F5A6E]">{row.value}</p>
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5F5A6E]">
-        Replies to customers are only written from facts you or your site actually state.
-      </p>
-    </SceneFrame>
-  )
-}
-
