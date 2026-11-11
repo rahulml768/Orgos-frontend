@@ -119,7 +119,7 @@ export default function OrchestratorPage() {
 
   return (
     <div className={scrollPage}>
-      <div className="mx-auto w-full max-w-[1100px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
+      <div className="w-full px-4 py-5 sm:px-6 lg:px-8 lg:py-7">
 
         {/* Header */}
         <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

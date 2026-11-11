@@ -162,7 +162,7 @@ export default function ActivityPage() {
 
   return (
     <div className={scrollPage}>
-      <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
+      <div className="w-full px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-6 text-center">
           <h1 className="text-[26px] font-bold tracking-tight text-[#1A1A2E]">Latest Activity</h1>
           <p className="mt-1 text-[13px] text-[#8B8B9A]">Everything happening across your agents, teammates and tasks.</p>

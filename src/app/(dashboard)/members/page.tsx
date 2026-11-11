@@ -5,15 +5,14 @@
  * department - in one table. The header and the column titles stay put while the rows scroll.
  */
 
-import { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Loader2, Search, UserPlus, UsersRound } from 'lucide-react'
 
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { teamApi, type TeamMember } from '@/lib/api/team.api'
 import { departmentsApi } from '@/lib/api/departments.api'
+import { InviteModal, deptOptions, type DeptOption } from '@/components/features/team/InviteModal'
 import { agentAvatar, avatarFromSlug } from '@/lib/agentAvatars'
-import { ROUTES } from '@/lib/constants'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 
 const ROLE_STYLE: Record<string, string> = {
@@ -68,39 +67,43 @@ export default function MembersPage() {
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('all')
   const [dept, setDept] = useState('all')
+  const [invite, setInvite] = useState(false)
+  const [options, setOptions] = useState<DeptOption[]>([])
+
+  const load = useCallback(async () => {
+    try {
+      const token = await getToken()
+      if (!token) return
+      const [people, departments] = await Promise.all([
+        teamApi.members(token),
+        departmentsApi.list(token).catch(() => []),
+      ])
+      const agents: Row[] = departments.flatMap(d =>
+        (d.employees ?? []).filter(e => e.is_active).map(e => ({
+          id: `agent-${e.id}`,
+          name: e.name,
+          email: null,
+          roleLabel: 'AI Agent',
+          job: humanize(e.role),
+          face: avatarFromSlug(e.avatar) ?? agentAvatar(e.name, e.role),
+          departments: [{ id: d.id, name: d.name, title: humanize(e.role) }],
+          joined: null,
+          active: true,
+          isYou: false,
+          ai: true,
+        })))
+      setRows([...people.map(fromPerson), ...agents])
+      setOptions(deptOptions(departments))
+      setError('')
+    } catch {
+      setError('Could not load your team. You may not have access to it.')
+    }
+  }, [getToken])
 
   useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const token = await getToken()
-        if (!token) return
-        const [people, departments] = await Promise.all([
-          teamApi.members(token),
-          departmentsApi.list(token).catch(() => []),
-        ])
-        const agents: Row[] = departments.flatMap(d =>
-          (d.employees ?? []).filter(e => e.is_active).map(e => ({
-            id: `agent-${e.id}`,
-            name: e.name,
-            email: null,
-            roleLabel: 'AI Agent',
-            job: humanize(e.role),
-            face: avatarFromSlug(e.avatar) ?? agentAvatar(e.name, e.role),
-            departments: [{ id: d.id, name: d.name, title: humanize(e.role) }],
-            joined: null,
-            active: true,
-            isYou: false,
-            ai: true,
-          })))
-        if (!cancelled) { setRows([...people.map(fromPerson), ...agents]); setError('') }
-      } catch {
-        if (!cancelled) setError('Could not load your team. You may not have access to it.')
-      }
-    })()
-    return () => { cancelled = true }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accessToken])
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a fetch on mount and on sign-in
+    void load()
+  }, [load, accessToken])
 
   const departmentNames = useMemo(
     () => [...new Set((rows ?? []).flatMap(m => m.departments.map(d => d.name)))].sort(),
@@ -122,7 +125,7 @@ export default function MembersPage() {
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--orgos-canvas)]">
       {/* Fixed: title, search, filters. */}
       <div className="shrink-0 border-b border-[#E9EDF3] px-4 pb-4 pt-5 sm:px-6 lg:px-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center gap-3">
           <h1 className="mr-2 text-2xl font-semibold text-gray-900">Team</h1>
           <label className="flex min-w-[220px] items-center gap-2 rounded-xl border border-[#E7E2EF] bg-white px-3 py-2">
             <Search size={14} className="text-[#9CA3AF]" />
@@ -143,17 +146,17 @@ export default function MembersPage() {
               <option value="all">All Departments</option>
               {departmentNames.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
-            <Link href={ROUTES.TEAM}
+            <button type="button" onClick={() => setInvite(true)}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B3DF5] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#4B30D8]">
               Invite Team Members <UserPlus size={14} />
-            </Link>
+            </button>
           </div>
         </div>
       </div>
 
       {/* Only the rows scroll; the column titles stay at the top of this box. */}
       <div className="scrollbar-none min-h-0 flex-1 overflow-auto px-4 pb-5 sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-6xl pt-5">
+        <div className="w-full pt-5">
           {error ? (
             <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600" role="alert">{error}</p>
           ) : rows === null ? (
@@ -219,6 +222,16 @@ export default function MembersPage() {
           )}
         </div>
       </div>
+
+      {invite && accessToken && (
+        <InviteModal
+          depts={options}
+          deptsLoading={false}
+          token={accessToken}
+          onClose={() => setInvite(false)}
+          onSuccess={() => void load()}
+        />
+      )}
     </div>
   )
 }

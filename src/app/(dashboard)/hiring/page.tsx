@@ -681,7 +681,7 @@ export default function HiringPage() {
         }
       />
 
-      <div className="mx-auto flex w-full min-h-0 max-w-[1480px] flex-1 flex-col px-4 py-3 sm:px-6 lg:px-8">
+      <div className="flex w-full min-h-0 flex-1 flex-col px-4 py-3 sm:px-6 lg:px-8">
 
         {flash && (
           <div className="mb-3 flex shrink-0 items-center gap-2 rounded-[10px] border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-[12.5px] text-emerald-800">

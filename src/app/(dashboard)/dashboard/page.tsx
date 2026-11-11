@@ -398,7 +398,7 @@ export default function DashboardPage() {
   // Monochrome KPI tiles - colour stays reserved for status, never decoration.
   return (
     <div className={scrollPage}>
-      <div className="mx-auto w-full px-4 pb-4 pt-3 sm:px-6 sm:pb-5 lg:px-8">
+      <div className="w-full px-4 pb-4 pt-3 sm:px-6 sm:pb-5 lg:px-8">
 
         {/* Soft colorful header */}
         <div className="mb-3 overflow-hidden rounded-2xl border border-[#ddd4f0] bg-gradient-to-br from-[#f6f3fc] via-[#faf6f0] to-[#eef5f1] px-4 py-4 shadow-soft sm:px-5 sm:py-4">

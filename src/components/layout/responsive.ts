@@ -2,7 +2,7 @@
 
 export const pagePad = 'px-4 py-4 sm:px-6 lg:px-8'
 export const pagePadY = 'py-4 sm:py-5 lg:py-6'
-export const pageContainer = 'mx-auto w-full max-w-[1100px]'
+export const pageContainer = 'w-full'
 export const pageHeader = 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'
 
 /** Typography */

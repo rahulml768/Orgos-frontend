@@ -104,7 +104,7 @@ export default function AiModelsPage() {
 
   return (
     <div className={scrollPage}>
-      <div className="mx-auto w-full max-w-[900px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Header */}
         <div className="mb-8">
           <h1 className="text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">AI Models</h1>

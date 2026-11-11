@@ -1,0 +1,233 @@
+'use client'
+
+/** The invite popup, shared by the Team page and the Invitations page. */
+
+import { useState } from 'react'
+import { Mail, X, Check, AlertCircle, Loader2, ChevronDown } from 'lucide-react'
+import { invitationsApi } from '@/lib/api/invitations.api'
+import type { DepartmentOverview } from '@/lib/api/departments.api'
+
+function apiErr(e: unknown, fallback: string) {
+  const data = (e as { response?: { data?: { message?: string } } })?.response?.data
+  return data?.message || fallback
+}
+
+/** The departments the popup offers, each with the jobs it really has. */
+export function deptOptions(list: DepartmentOverview[]): DeptOption[] {
+  return list.map(d => ({
+    id: d.id,
+    name: d.name,
+    // The director is the AI head of the department - a human can't take that role (the
+    // "Department Manager" option covers the human-in-charge case).
+    roles: Array.from(new Set(
+      (d.employees ?? []).map(e => e.role).filter(r => r && !r.endsWith('_director')),
+    )),
+  }))
+}
+
+// ── Invite modal ──────────────────────────────────────────────────────────────
+
+export interface DeptOption { id: string; name: string; roles: string[] }
+
+interface InviteModalProps {
+  depts: DeptOption[]
+  deptsLoading: boolean
+  onClose: () => void
+  onSuccess: () => void
+  token: string
+}
+
+export function humanizeRole(role: string): string {
+  return role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+const MANAGER_OPTION = '__manager__'
+
+/** What the workspace calls someone, from how they were invited. */
+export function roleLabel(roleName?: string, authority?: string): string {
+  if (roleName === 'owner') return 'Owner'
+  if (roleName === 'admin') return 'Admin'
+  if (roleName === 'manager') return 'Manager'
+  if (roleName === 'member') return 'Member'
+  return authority === 'head' ? 'Manager' : 'Member'
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: InviteModalProps) {
+  const [emails, setEmails] = useState<string[]>([])
+  const [draft, setDraft] = useState('')
+  const [dept, setDept] = useState('')
+  // The job they take in the department: MANAGER_OPTION runs it and approves its work,
+  // anything else is one of the roles that department really has.
+  const [role, setRole] = useState(MANAGER_OPTION)
+  const [submitting, setSubmitting] = useState(false)
+  const [err, setErr] = useState('')
+  const [done, setDone] = useState('')
+  const [links, setLinks] = useState<string[]>([])
+
+  const current = depts.find(d => d.id === dept)
+  const deptRoles = current?.roles ?? []
+  const isManager = role === MANAGER_OPTION
+
+  const addDraft = (): string[] => {
+    const parts = draft.split(/[\s,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
+    if (parts.length === 0) return emails
+    const bad = parts.find(p => !EMAIL_RE.test(p))
+    if (bad) { setErr(`"${bad}" is not an email address.`); return emails }
+    setErr('')
+    const next = [...new Set([...emails, ...parts])]
+    setEmails(next)
+    setDraft('')
+    return next
+  }
+
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const list = addDraft()
+    if (list.length === 0 || !dept) return
+    setSubmitting(true)
+    setErr('')
+    setDone('')
+    const failed: string[] = []
+    const urls: string[] = []
+    let sent = 0
+    for (const email of list) {
+      try {
+        const res = await invitationsApi.create(token, {
+          email,
+          department_id: dept,
+          role_name: isManager ? 'manager' : 'member',
+          authority_type: isManager ? 'head' : 'member',
+          department_role: isManager ? null : role,
+        })
+        if (res.invite_url && !res.email_sent) urls.push(res.invite_url)
+        sent += 1
+      } catch (ex) {
+        failed.push(`${email}: ${apiErr(ex, 'could not be invited')}`)
+      }
+    }
+    if (sent > 0) onSuccess()
+    setLinks(urls)
+    setEmails(list.filter(m => failed.some(f => f.startsWith(`${m}:`))))
+    setDone(sent > 0 ? `${sent} ${sent === 1 ? 'invitation' : 'invitations'} sent.` : '')
+    setErr(failed.join('\n'))
+    setSubmitting(false)
+  }
+
+  const copy = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); setDone('Link copied!') } catch { setDone(url) }
+  }
+
+  const chip = (active: boolean) =>
+    `rounded-[10px] border px-3.5 py-1.5 text-[13px] font-semibold transition ${
+      active ? 'border-[#5B3DF5] bg-[#F1EDFF] text-[#5B3DF5]' : 'border-[#E4E4E8] text-[#52525B] hover:border-[#CBBFF0]'}`
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]" onClick={onClose}>
+      <div className="max-h-[92vh] w-full max-w-[460px] overflow-y-auto rounded-[18px] border border-[#EBEBED] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
+        <div className="flex items-start justify-between bg-[#FBF8FF] px-6 pb-4 pt-5">
+          <div>
+            <h2 className="text-[17px] font-bold text-[#0D0D0D]">Send Invitation</h2>
+            <p className="mt-0.5 text-[12.5px] text-[#72727E]">Invite one or more teammates to join your workspace.</p>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-[#9CA3AF] hover:bg-white"><X size={16} /></button>
+        </div>
+
+        <form onSubmit={e => void send(e)} className="space-y-4 px-6 pb-6 pt-4">
+          <div>
+            <label className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]" htmlFor="invite-emails">Email addresses</label>
+            <div className="flex flex-wrap gap-1.5 rounded-[12px] border border-[#E4E4E8] bg-[#FAFAFF] px-2.5 py-2 focus-within:border-[#5B3DF5]">
+              {emails.map(m => (
+                <span key={m} className="inline-flex items-center gap-1 rounded-full bg-[#F1EDFF] px-2.5 py-0.5 text-[12px] font-medium text-[#5B3DF5]">
+                  {m}
+                  <button type="button" aria-label={`Remove ${m}`} onClick={() => setEmails(emails.filter(x => x !== m))}><X size={11} /></button>
+                </span>
+              ))}
+              <input
+                id="invite-emails"
+                value={draft}
+                onChange={e => setDraft(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addDraft() } }}
+                onBlur={() => { if (draft.trim()) addDraft() }}
+                placeholder={emails.length === 0 ? 'contact@company.com' : ''}
+                className="min-w-[160px] flex-1 bg-transparent px-1 py-1 text-[13px] outline-none placeholder:text-[#C4C4CC]"
+              />
+            </div>
+            <p className="mt-1 text-[11px] text-[#9CA3AF]">Press Enter after each email to add multiple.</p>
+          </div>
+
+          <div className="relative">
+            <select
+              aria-label="Department"
+              value={dept}
+              onChange={e => { setDept(e.target.value); setRole(MANAGER_OPTION) }}
+              disabled={deptsLoading}
+              className="w-full appearance-none rounded-[12px] border border-[#E4E4E8] px-3.5 py-3 text-[13px] outline-none focus:border-[#5B3DF5] disabled:text-[#9CA3AF]"
+            >
+              <option value="">{deptsLoading ? 'Loading departments…' : 'Select department'}</option>
+              {depts.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+            <ChevronDown size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
+          </div>
+
+          {dept && (
+            <div>
+              <p className="mb-1.5 text-[12px] font-semibold text-[#3F3F46]">Role in {current?.name}</p>
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Role">
+                <button type="button" role="radio" aria-checked={isManager} onClick={() => setRole(MANAGER_OPTION)} className={chip(isManager)}>
+                  Department Manager
+                </button>
+                {deptRoles.map(r => (
+                  <button key={r} type="button" role="radio" aria-checked={role === r} onClick={() => setRole(r)} className={chip(role === r)}>
+                    {humanizeRole(r)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <p className="rounded-[10px] bg-[#FFF9E6] px-3.5 py-2.5 text-[12px] text-[#B45309]">
+            {dept
+              ? `They will see only ${current?.name ?? 'this department'} and can give work only to its team. ` +
+                (isManager ? 'As manager they also approve its work.' : `They join as ${humanizeRole(role)} and do not approve.`)
+              : 'Pick the department they will work in - it is the only one they will see.'}
+          </p>
+
+          {err && (
+            <div className="flex items-start gap-2 whitespace-pre-line rounded-[9px] border border-red-100 bg-red-50 px-3 py-2 text-[12px] text-red-600" role="alert">
+              <AlertCircle size={13} className="mt-0.5 shrink-0" /> {err}
+            </div>
+          )}
+          {done && (
+            <div className="flex items-start gap-2 rounded-[9px] border border-green-100 bg-green-50 px-3 py-2.5 text-[12px] text-green-700">
+              <Check size={13} className="mt-0.5 shrink-0" /> {done}
+            </div>
+          )}
+          {links.length > 0 && (
+            <div className="space-y-1.5">
+              <p className="text-[11.5px] text-[#72727E]">Email is not set up. Share these links yourself:</p>
+              {links.map(u => (
+                <div key={u} className="flex items-center gap-2 rounded-[9px] border border-[#E4E4E8] bg-[#FAFAFA] px-3 py-2">
+                  <code className="flex-1 truncate text-[11px] text-[#6B7280]">{u}</code>
+                  <button type="button" onClick={() => void copy(u)} className="shrink-0 rounded-lg bg-[#0D0D0D] px-3 py-1.5 text-[11px] font-semibold text-white">Copy</button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-3 pt-1">
+            <button type="button" onClick={onClose}
+              className="flex-1 rounded-[12px] border border-[#E4E4E8] py-3 text-[13px] font-semibold text-[#52525B] hover:bg-[#F4F4F5]">Cancel</button>
+            <button type="submit" disabled={submitting || (emails.length === 0 && !draft.trim()) || !dept}
+              className="flex flex-[1.4] items-center justify-center gap-2 rounded-[12px] bg-[#5B3DF5] py-3 text-[13px] font-semibold text-white transition hover:bg-[#4B30D8] disabled:opacity-50">
+              {submitting ? <Loader2 size={14} className="animate-spin" /> : <Mail size={14} />}
+              {submitting ? 'Sending…' : 'Send Invitation'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+

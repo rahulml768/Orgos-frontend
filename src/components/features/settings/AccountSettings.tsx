@@ -117,7 +117,7 @@ export function AccountSettings() {
   }
 
   return (
-    <form onSubmit={save} className="max-w-[760px] overflow-hidden rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] shadow-soft">
+    <form onSubmit={save} className="w-full overflow-hidden rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] shadow-soft">
       <div className="flex flex-col gap-5 border-b border-[var(--orgos-border)] bg-[var(--orgos-surface-subtle)] px-5 py-5 sm:flex-row sm:items-center sm:px-6">
         <button
           type="button"
