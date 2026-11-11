@@ -2,10 +2,14 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import Image from 'next/image'
-import { ArrowRight, Check, FileText, Globe, Image as ImageIcon, PenLine, Search, Sparkles } from 'lucide-react'
+import Link from 'next/link'
 import {
-  GmailMark, GoogleAnalyticsMark, LinkedInMark, MetaMark, RedditMark, SearchConsoleMark, XMark,
+  ArrowRight, Check, FileText, Globe, Handshake, Inbox, PenLine, Search, Send, Sparkles, TrendingUp, UsersRound,
+} from 'lucide-react'
+import {
+  GoogleAnalyticsMark, LinkedInMark, MetaMark, RedditMark, SearchConsoleMark,
 } from '@/components/brand/logos'
+import { ROUTES } from '@/lib/constants'
 import { avatarUrl } from './agentRoster'
 
 /**
@@ -150,9 +154,9 @@ export function HowItWorks() {
               you connected - and nowhere else.
             </p>
           </div>
-          <a className="warm-button zx-step-cta" href="#zx-first-site">
+          <Link className="warm-button zx-step-cta" href={ROUTES.SIGNUP}>
             Start with your website <ArrowRight size={17} aria-hidden="true" />
-          </a>
+          </Link>
         </div>
         <PublishMap />
       </div>
@@ -161,24 +165,30 @@ export function HowItWorks() {
 }
 
 /** What the team reads, and what comes back once approved - only things it really makes, each
- *  with the person who makes it. */
+ *  with the person who makes it. Sales rows follow the standing Sales work: finding companies
+ *  and who to write to, first emails and follow-ups, call prep and a proposal draft around a
+ *  booked meeting, and the Monday pipeline count with its forecast. */
 const MAP_IN: { label: string; icon: ReactNode }[] = [
   { label: 'Your website', icon: <Globe size={17} color="#5B3DF5" aria-hidden="true" /> },
   { label: 'Google Search Console', icon: <SearchConsoleMark size={18} /> },
   { label: 'Google Analytics', icon: <GoogleAnalyticsMark size={17} /> },
+  { label: 'Replies from prospects', icon: <Inbox size={17} color="#0891B2" aria-hidden="true" /> },
 ]
-const MAP_OUT: { label: string; icon: ReactNode; by: string; name: string }[] = [
-  { label: 'GEO fixes', icon: <Sparkles size={17} color="#2563EB" aria-hidden="true" />, by: 'gia', name: 'Gia' },
-  { label: 'SEO fixes', icon: <Search size={17} color="#7C3AED" aria-hidden="true" />, by: 'reese', name: 'Reese' },
-  { label: 'Articles', icon: <PenLine size={17} color="#9333EA" aria-hidden="true" />, by: 'blake', name: 'Blake' },
-  { label: 'Images and decks', icon: <ImageIcon size={17} color="#EA580C" aria-hidden="true" />, by: 'jordan', name: 'Jordan' },
-  { label: 'X posts', icon: <span className="zx-map-x"><XMark size={11} /></span>, by: 'quinn', name: 'Quinn' },
-  { label: 'LinkedIn posts', icon: <LinkedInMark size={17} />, by: 'quinn', name: 'Quinn' },
-  { label: 'Reddit reply drafts', icon: <RedditMark size={17} />, by: 'riley', name: 'Riley' },
-  { label: 'Emails', icon: <GmailMark size={17} />, by: 'elliot', name: 'Elliot' },
-  { label: 'Meta and Google ads', icon: <MetaMark size={17} />, by: 'parker', name: 'Parker' },
+const MAP_DEPTS = ['Marketing', 'Sales'] as const
+const MAP_OUT: { dept: (typeof MAP_DEPTS)[number]; label: string; icon: ReactNode; by: string; name: string }[] = [
+  { dept: 'Marketing', label: 'SEO fixes', icon: <Search size={17} color="#7C3AED" aria-hidden="true" />, by: 'reese', name: 'Reese' },
+  { dept: 'Marketing', label: 'GEO fixes', icon: <Sparkles size={17} color="#2563EB" aria-hidden="true" />, by: 'gia', name: 'Gia' },
+  { dept: 'Marketing', label: 'Articles', icon: <PenLine size={17} color="#9333EA" aria-hidden="true" />, by: 'blake', name: 'Blake' },
+  { dept: 'Marketing', label: 'LinkedIn and X posts', icon: <LinkedInMark size={17} />, by: 'quinn', name: 'Quinn' },
+  { dept: 'Marketing', label: 'Reddit reply drafts', icon: <RedditMark size={17} />, by: 'riley', name: 'Riley' },
+  { dept: 'Marketing', label: 'Meta and Google ads', icon: <MetaMark size={17} />, by: 'parker', name: 'Parker' },
+  { dept: 'Sales', label: 'Leads, and who to write to', icon: <UsersRound size={17} color="#0891B2" aria-hidden="true" />, by: 'sales-jordan', name: 'Jordan' },
+  { dept: 'Sales', label: 'Cold emails and follow-ups', icon: <Send size={16} color="#E11D48" aria-hidden="true" />, by: 'sales-casey', name: 'Casey' },
+  { dept: 'Sales', label: 'Call prep and proposals', icon: <Handshake size={17} color="#D97706" aria-hidden="true" />, by: 'sales-morgan', name: 'Morgan' },
+  { dept: 'Sales', label: 'Weekly pipeline forecast', icon: <TrendingUp size={17} color="#16A34A" aria-hidden="true" />, by: 'sales-sam', name: 'Sam' },
 ]
-const TEAM_FACES = ['taylor', 'blake', 'reese', 'gia', 'quinn', 'jordan']
+/** 12 in Marketing and 5 in Sales: six faces shown, the rest counted. */
+const TEAM_FACES = ['taylor', 'reese', 'quinn', 'sales-dana', 'sales-casey', 'sales-morgan']
 
 type Line = { d: string; delay: number; out: boolean }
 
@@ -263,9 +273,9 @@ function PublishMap() {
           </div>
           <div className="zx-map-faces" aria-hidden="true">
             {TEAM_FACES.map(slug => <Image key={slug} src={avatarUrl(slug)} alt="" width={26} height={26} />)}
-            <span>+6</span>
+            <span>+11</span>
           </div>
-          <small className="zx-map-team-note">12 specialists, one plan</small>
+          <small className="zx-map-team-note">Marketing and Sales, one plan</small>
         </div>
         <span className="zx-map-drop" aria-hidden="true" />
         <div ref={gate} className="zx-map-gate">
@@ -273,20 +283,25 @@ function PublishMap() {
             <Image src={avatarUrl('human-founder')} alt="" width={30} height={30} />
             <i><Check size={10} strokeWidth={3.4} aria-hidden="true" /></i>
           </span>
-          <div><strong>You approve</strong><small>every post, email and ad</small></div>
+          <div><strong>You approve</strong><small>each piece, or the rules it goes by</small></div>
         </div>
       </div>
 
       <div className="zx-map-col">
         <span className="zx-map-label">What comes back</span>
-        <ul>
-          {MAP_OUT.map((item, i) => (
-            <li key={item.label} ref={el => { outs.current[i] = el }} className="zx-map-chip">
-              {item.icon} <span className="zx-map-chip-text">{item.label}</span>
-              <Image className="zx-map-by" src={avatarUrl(item.by)} alt={`by ${item.name}`} title={`by ${item.name}`} width={22} height={22} />
-            </li>
-          ))}
-        </ul>
+        {MAP_DEPTS.map(dept => (
+          <div key={dept} className="zx-map-group">
+            <span className="zx-map-dept">{dept}</span>
+            <ul>
+              {MAP_OUT.map((item, i) => item.dept === dept && (
+                <li key={item.label} ref={el => { outs.current[i] = el }} className="zx-map-chip">
+                  {item.icon} <span className="zx-map-chip-text">{item.label}</span>
+                  <Image className="zx-map-by" src={avatarUrl(item.by)} alt={`by ${item.name}`} title={`by ${item.name}`} width={22} height={22} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </div>
     </div>
   )
