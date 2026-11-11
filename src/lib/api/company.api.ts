@@ -14,6 +14,11 @@ export interface CompanyProfile {
   knowledge?: string
   timezone?: string
   logo_url?: string | null
+  /** Where the company already posts, and two signup answers (migration 145). */
+  linkedin_url?: string | null
+  x_handle?: string | null
+  heard_about?: string | null
+  marketing_tools?: string[]
   onboarding_completed?: boolean
   created_at?: string
   target_audience: string[]
@@ -32,6 +37,11 @@ export type CompanyProfileInput = {
   timezone?: string
   /** A small image data URL; an empty string removes the logo. */
   logo_url?: string
+  /** An empty string clears one. */
+  linkedin_url?: string
+  x_handle?: string
+  heard_about?: string
+  marketing_tools?: string[]
   target_audience?: string[]
   target_markets?: string[]
   competitors?: string[]

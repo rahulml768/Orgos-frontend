@@ -1,6 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { LinkedInMark, XMark } from '@/components/brand/logos'
+import { checkLinkedIn, checkXHandle } from '@/lib/onboarding/presence'
 
 /** Comma- or newline-separated text → trimmed string array */
 export function parseTagInput(value: string): string[] {
@@ -62,6 +64,9 @@ export interface CompanyProfileFormValues {
   knowledge: string
   /** IANA zone. Decides when everything scheduled arrives - see the Alex tab. */
   timezone: string
+  /** Optional: the company's LinkedIn page and X handle, as typed. */
+  linkedinUrl: string
+  xHandle: string
 }
 
 interface CompanyProfileFieldsProps {
@@ -159,6 +164,51 @@ export function CompanyProfileFields({
           />
           <FieldError message={err('companySize')} />
         </div>
+      </div>
+      )}
+
+      {showEssentials && (
+      <div className="space-y-2">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <label htmlFor="company-linkedin" className={labelClass}>LinkedIn page</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"><LinkedInMark size={16} /></span>
+              <input
+                id="company-linkedin"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="linkedin.com/company/acme"
+                value={values.linkedinUrl}
+                onChange={e => onChange('linkedinUrl', e.target.value)}
+                aria-invalid={err('linkedinUrl') ? 'true' : 'false'}
+                className={`${fieldInput(!!err('linkedinUrl'))} pl-10`}
+              />
+            </div>
+            <FieldError message={err('linkedinUrl')} />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="company-x" className={labelClass}>X account</label>
+            <div className="relative">
+              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[#0D0D0D]"><XMark size={14} /></span>
+              <input
+                id="company-x"
+                type="text"
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder="@acme"
+                value={values.xHandle}
+                onChange={e => onChange('xHandle', e.target.value)}
+                aria-invalid={err('xHandle') ? 'true' : 'false'}
+                className={`${fieldInput(!!err('xHandle'))} pl-10`}
+              />
+            </div>
+            <FieldError message={err('xHandle')} />
+          </div>
+        </div>
+        <p className={hintClass}>Optional. Alex keeps these on file, so the team knows where you already post.</p>
       </div>
       )}
 
@@ -298,6 +348,9 @@ export function profileToPayload(values: CompanyProfileFormValues, industries?: 
     company_size: values.companySize.trim() || undefined,
     knowledge: values.knowledge.trim() || undefined,
     timezone: values.timezone.trim() || undefined,
+    // Sent even when empty: an empty value clears what was saved before.
+    linkedin_url: checkLinkedIn(values.linkedinUrl).value,
+    x_handle: checkXHandle(values.xHandle).value,
     target_audience: parseTagInput(values.targetAudience),
     target_markets: parseTagInput(values.targetMarkets),
     competitors: parseTagInput(values.competitors),
@@ -314,6 +367,8 @@ export function profileFromApi(
     company_size?: string
     knowledge?: string
     timezone?: string
+    linkedin_url?: string | null
+    x_handle?: string | null
     target_audience?: string[]
     target_markets?: string[]
     competitors?: string[]
@@ -331,5 +386,7 @@ export function profileFromApi(
     goals: formatTagInput(profile.goals),
     knowledge: profile.knowledge ?? '',
     timezone: profile.timezone ?? '',
+    linkedinUrl: profile.linkedin_url ?? '',
+    xHandle: profile.x_handle ? `@${profile.x_handle}` : '',
   }
 }

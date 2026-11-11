@@ -53,9 +53,9 @@ test('refresh after company creation restores profile and resumes department sel
   assert.deepEqual(saved.installedIds, [])
 })
 
-test('OAuth return after team installation restores those teams and resumes integrations', async () => {
+test('OAuth return after team installation restores those teams and resumes at connect Google', async () => {
   const saved = await setup({ departments: { list: async () => [{ id: 'dept-one', name: ' Marketing ' }, { id: 'dept-two', name: 'Sales' }] } }).restoreSetup('token', profile.id)
-  assert.equal(saved.step, 3)
+  assert.equal(saved.step, 4)
   assert.deepEqual(saved.installedIds, ['marketing', 'sales'])
 })
 

@@ -10,6 +10,8 @@ export interface CreateCompanyPayload {
   knowledge?: string
   /** IANA zone. Filled in from the browser by createCompany - see below. */
   timezone?: string
+  linkedin_url?: string
+  x_handle?: string
   target_audience?: string[]
   target_markets?: string[]
   competitors?: string[]

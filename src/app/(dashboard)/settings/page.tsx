@@ -31,6 +31,8 @@ const EMPTY: CompanyProfileFormValues = {
   goals: '',
   knowledge: '',
   timezone: '',
+  linkedinUrl: '',
+  xHandle: '',
 }
 
 /**

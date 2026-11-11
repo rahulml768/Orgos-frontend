@@ -17,7 +17,8 @@ export async function restoreSetup(token: string, companyId: string) {
   const installedIds = templates
     .filter(t => installedNames.has(t.name.trim().toLowerCase()))
     .map(t => t.id)
-  return { profile, templates, installedIds, step: installedIds.length > 0 ? 3 : 2 }
+  // Teams installed means the founder was on the last step (connect Google, then launch).
+  return { profile, templates, installedIds, step: installedIds.length > 0 ? 4 : 2 }
 }
 
 /** Going Back changes the saved workspace; it must never create another company. */
