@@ -632,6 +632,18 @@ export default function Sidebar({
         )}
       </div>
 
+      {/* No logo yet (none on the website, none uploaded): Agentra's stays, with a faint pointer
+          for whoever can change it. */}
+      {!companyLogo && !isRail && workspaceAccess?.is_full_access && (
+        <Link
+          href={`${ROUTES.SETTINGS}?tab=company`}
+          onClick={onClose}
+          className="-mt-2 mb-1 block px-4 text-[11px] text-white/35 transition hover:text-white/70"
+        >
+          You can upload your logo from Settings
+        </Link>
+      )}
+
       {/* Nav */}
       <div className="scrollbar-none min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
         <nav className="px-2.5 py-1.5">

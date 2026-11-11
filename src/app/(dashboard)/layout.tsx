@@ -7,6 +7,7 @@ import { Loader2, Menu, Pin, PinOff, Plus, X } from 'lucide-react'
 import RouteLoader, { beginRouteLoad } from '@/components/layout/RouteLoader'
 import Sidebar from '@/components/layout/Sidebar'
 import { useAuthSync } from '@/hooks/useAuthSync'
+import { useAutoLogo } from '@/hooks/useAutoLogo'
 import { useChatInit } from '@/hooks/useChatInit'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useChatStore, groupSessionsByDate } from '@/stores/chat.store'
@@ -175,6 +176,7 @@ function ChatHistoryDrawer({ open, onClose }: { open: boolean; onClose: () => vo
 
 function DashboardContent({ children }: { children: React.ReactNode }) {
   useAuthSync()
+  useAutoLogo()
   useChatInit()
   const pathname = usePathname()
   const [mobileNavOpen, setMobileNavOpen] = useState(false)

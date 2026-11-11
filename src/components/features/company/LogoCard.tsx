@@ -6,7 +6,7 @@
  */
 
 import { useRef, useState } from 'react'
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
+import { Globe, ImagePlus, Loader2, Trash2 } from 'lucide-react'
 
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
@@ -66,6 +66,21 @@ export function LogoCard() {
     }
   }
 
+  const fromWebsite = async () => {
+    if (!accessToken || !workspace) return
+    setBusy(true)
+    setError('')
+    try {
+      const out = await companyApi.logoFromWebsite(accessToken, true)
+      if (!out.found) setError('We could not find a logo on your website. You can upload one instead.')
+      else setWorkspace({ ...workspace, logo_url: out.logo_url })
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not read your website just now.'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const pick = async (file: File | undefined) => {
     if (!file) return
     if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
@@ -96,6 +111,12 @@ export function LogoCard() {
           {busy ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
           {logo ? 'Change logo' : 'Upload logo'}
         </button>
+        {workspace?.website && (
+          <button type="button" disabled={busy} onClick={() => void fromWebsite()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--orgos-border)] px-3.5 py-2 text-[13px] font-semibold text-[var(--orgos-text)] hover:bg-black/5 disabled:opacity-60">
+            <Globe size={14} /> Use my website&apos;s logo
+          </button>
+        )}
         {logo && (
           <button type="button" disabled={busy} onClick={() => void save('')}
             className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-[13px] font-semibold text-[#B91C1C] hover:bg-red-50 disabled:opacity-60">

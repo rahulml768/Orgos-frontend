@@ -61,6 +61,14 @@ export const companyApi = {
     return res.data.data
   },
 
+  /** Take the logo from the company's own website. An uploaded logo is kept unless `replace`. */
+  logoFromWebsite: async (token: string, replace = false): Promise<{ logo_url: string | null; found: boolean; kept?: boolean }> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<{ logo_url: string | null; found: boolean; kept?: boolean }>>(
+      '/company/logo/from-website', null, { params: { replace }, timeout: 60000 })
+    return res.data.data
+  },
+
   updateProfile: async (token: string, data: CompanyProfileInput): Promise<CompanyProfile> => {
     const client = createApiClient(token)
     const res = await client.patch<ApiResponse<CompanyProfile>>('/company/profile', data)
