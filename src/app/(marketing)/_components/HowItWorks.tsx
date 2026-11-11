@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import {
@@ -22,7 +22,6 @@ import { avatarUrl } from './agentRoster'
  * posts, and only the accounts a company connects publish anything.
  */
 
-const beat = (i: number) => ({ '--i': i }) as CSSProperties
 
 const DOCS = [
   { title: 'Product information', about: 'What you sell and who it is for' },
@@ -54,23 +53,42 @@ function Panel({ slug, name, role, where, children, actions }: {
   )
 }
 
+/** One beat of the documents loop, and how many beats all five stay written before it starts over. */
+const DOC_BEAT_MS = 1000
+const DOC_HOLD_BEATS = 3
+
+/** Beat 0 is all queued, beat k writes document k-1, then all five hold as written. */
+function docState(i: number, beat: number): 'queued' | 'writing' | 'done' {
+  if (i < beat - 1) return 'done'
+  return i === beat - 1 ? 'writing' : 'queued'
+}
+
 export function HowItWorks() {
   const root = useRef<HTMLElement>(null)
-  const [seen, setSeen] = useState(false)
+  const [visible, setVisible] = useState(false)
+  const [beat, setBeat] = useState(0)
 
-  // The documents fill in when the section comes into view, not while it is off screen.
+  // The documents write themselves one after another, hold, and start over - only while the
+  // section is on screen. Reduced motion skips the loop; the CSS shows them all written.
   useEffect(() => {
     const el = root.current
     if (!el) return
-    const io = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) { setSeen(true); io.disconnect() }
-    }, { threshold: 0.2 })
+    const io = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.2 })
     io.observe(el)
     return () => io.disconnect()
   }, [])
 
+  useEffect(() => {
+    if (!visible || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const id = window.setInterval(
+      () => setBeat(b => (b + 1) % (DOCS.length + DOC_HOLD_BEATS + 1)),
+      DOC_BEAT_MS,
+    )
+    return () => window.clearInterval(id)
+  }, [visible])
+
   return (
-    <section ref={root} className={`zx-steps warm-container${seen ? ' is-in' : ''}`} aria-labelledby="zx-steps-title">
+    <section ref={root} className="zx-steps warm-container" aria-labelledby="zx-steps-title">
       <div className="zx-head">
         <span className="warm-eyebrow">HOW IT WORKS</span>
         <h2 id="zx-steps-title">From your website to work you approve, <em>in three steps.</em></h2>
@@ -89,11 +107,12 @@ export function HowItWorks() {
         </div>
         <ol className="zx-docs" aria-label="The five documents your team writes first">
           {DOCS.map((d, i) => (
-            <li key={d.title} style={beat(i)}>
+            <li key={d.title} data-state={docState(i, beat)}>
               <FileText size={18} aria-hidden="true" />
               <div><strong>{d.title}</strong><span>{d.about}</span></div>
-              <em>
-                <span className="zx-doc-wait">Writing</span>
+              <em aria-hidden="true">
+                <span className="zx-doc-queued">Queued</span>
+                <span className="zx-doc-writing">Writing</span>
                 <span className="zx-doc-done"><Check size={12} strokeWidth={3} aria-hidden="true" /> Written</span>
               </em>
             </li>

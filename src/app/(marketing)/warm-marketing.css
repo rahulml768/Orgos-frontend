@@ -1651,22 +1651,28 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 
 /* Step 1: the five documents */
 .orgos-site .zx-docs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.orgos-site .zx-docs li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--mk-line); border-radius: 14px; background: var(--mk-surface); box-shadow: 0 10px 24px -20px #1d1a2b40; }
+.orgos-site .zx-docs li { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--mk-line); border-radius: 14px; background: var(--mk-surface); box-shadow: 0 10px 24px -20px #1d1a2b40; transition: border-color .3s ease, box-shadow .3s ease; }
+.orgos-site .zx-docs li[data-state="writing"] { border-color: #cfc3f7; box-shadow: 0 14px 28px -20px #5b3df566; }
+/* A thin bar fills along the bottom while a document is being written, then fades. */
+.orgos-site .zx-docs li::after { content: ''; position: absolute; left: 0; bottom: 0; width: 100%; height: 2px; background: var(--mk-accent); transform: scaleX(0); transform-origin: left; opacity: 0; }
+.orgos-site .zx-docs li[data-state="writing"]::after { transform: scaleX(1); opacity: 1; transition: transform .95s linear; }
+.orgos-site .zx-docs li[data-state="done"]::after { transform: scaleX(1); opacity: 0; transition: opacity .3s ease; }
 .orgos-site .zx-docs li > svg { flex-shrink: 0; color: var(--mk-accent); }
 .orgos-site .zx-docs li > div { min-width: 0; flex: 1; }
 .orgos-site .zx-docs strong { display: block; font-size: 14.5px; color: var(--mk-ink); }
 .orgos-site .zx-docs li > div span { display: block; font-size: 12.5px; line-height: 1.45; color: var(--mk-muted); }
-/* "Writing" and "Written" share one cell; the first fades out as the second fades in. */
+/* "Queued", "Writing" and "Written" share one cell; the one matching the row's state shows.
+   The loop that moves the state lives in HowItWorks. */
 .orgos-site .zx-docs em { display: grid; flex-shrink: 0; font-family: inherit; font-style: normal; font-size: 11.5px; font-weight: 600; }
-.orgos-site .zx-docs em > span { grid-area: 1 / 1; justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 7px; white-space: nowrap; }
-.orgos-site .zx-doc-wait { background: #f1eff4; color: var(--mk-muted); }
-.orgos-site .zx-doc-done { opacity: 0; background: var(--mk-mint-soft); color: #0b6b35; }
-.orgos-site .zx-steps.is-in .zx-doc-wait { animation: zx-doc-out .25s calc(.6s + var(--i) * .9s) forwards; }
-.orgos-site .zx-steps.is-in .zx-doc-done { animation: zx-doc-in .35s calc(.6s + var(--i) * .9s) forwards; }
-.orgos-site .zx-steps.is-in .zx-docs li { animation: zx-doc-glow .9s calc(.6s + var(--i) * .9s) ease-out; }
-@keyframes zx-doc-out { to { opacity: 0; } }
-@keyframes zx-doc-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-@keyframes zx-doc-glow { 0% { border-color: var(--mk-line); } 30% { border-color: var(--mk-accent); } 100% { border-color: var(--mk-line); } }
+.orgos-site .zx-docs em > span { grid-area: 1 / 1; justify-self: end; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 7px; white-space: nowrap; opacity: 0; transform: translateY(3px); transition: opacity .25s ease, transform .25s ease; }
+.orgos-site .zx-docs li[data-state="queued"] .zx-doc-queued,
+.orgos-site .zx-docs li[data-state="writing"] .zx-doc-writing,
+.orgos-site .zx-docs li[data-state="done"] .zx-doc-done { opacity: 1; transform: none; }
+.orgos-site .zx-doc-queued { background: #f1eff4; color: var(--mk-muted); }
+.orgos-site .zx-doc-writing { background: var(--mk-soft); color: var(--mk-accent-strong); }
+.orgos-site .zx-doc-writing::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mk-accent); animation: zx-doc-pulse .8s ease-in-out infinite alternate; }
+.orgos-site .zx-doc-done { background: var(--mk-mint-soft); color: #0b6b35; }
+@keyframes zx-doc-pulse { from { opacity: .3; transform: scale(.75); } to { opacity: 1; transform: scale(1); } }
 
 /* Step 2: the example drafts */
 .orgos-site .zx-step-panels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -1747,8 +1753,9 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-map-team { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orgos-site .zx-doc-wait { opacity: 0; }
-  .orgos-site .zx-doc-done { opacity: 1; }
-  .orgos-site .zx-steps.is-in .zx-doc-wait, .orgos-site .zx-steps.is-in .zx-doc-done, .orgos-site .zx-steps.is-in .zx-docs li { animation: none; }
+  /* No loop: every document simply shows as written. */
+  .orgos-site .zx-docs li[data-state] em > span:not(.zx-doc-done) { opacity: 0; }
+  .orgos-site .zx-docs li[data-state] em > .zx-doc-done { opacity: 1; transform: none; }
+  .orgos-site .zx-docs li::after { display: none; }
   .orgos-site .zx-map-flow { display: none; }
 }
