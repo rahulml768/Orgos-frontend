@@ -1688,17 +1688,26 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-step-panel footer b.is-go { border-color: var(--mk-accent); background: var(--mk-accent); color: #fff; }
 .orgos-site .warm-home .zx-step-note { margin: 0; font-size: 12.5px; color: var(--mk-muted); }
 
-/* Step 3: in, approved, out */
-.orgos-site .zx-publish { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 20px; align-items: center; padding: 26px; border: 1px solid var(--mk-line); border-radius: 20px; background: var(--mk-surface); }
-.orgos-site .zx-publish-col { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.orgos-site .zx-publish-col li { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border: 1px solid var(--mk-line); border-radius: 11px; background: var(--mk-paper); font-size: 13px; color: var(--mk-ink); }
-.orgos-site .zx-publish-col li.zx-publish-label { padding: 0 2px; border: 0; background: none; font-size: 10.5px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: var(--mk-muted); }
-.orgos-site .zx-publish-dot { width: 16px; height: 16px; flex-shrink: 0; border-radius: 5px; background: linear-gradient(135deg, #c9bdfb, var(--mk-accent)); }
-.orgos-site .zx-publish-x { display: inline-grid; place-items: center; width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px; background: #0d0d0d; }
-.orgos-site .zx-publish-mid { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.orgos-site .zx-publish-brand { display: inline-flex; align-items: center; gap: 7px; padding: 10px 14px; border-radius: 12px; background: var(--mk-ink); color: #fff; font-size: 13.5px; font-weight: 600; }
-.orgos-site .zx-publish-line { width: 2px; height: 22px; background: var(--mk-line); }
-.orgos-site .zx-publish-ok { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 999px; background: var(--mk-mint-soft); color: #0b6b35; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+/* Step 3: data in, Agentra and your approval in the middle, the work out - joined by curves
+   drawn from where the boxes sit (PublishMap), with a dash running along each. */
+.orgos-site .zx-step-wide .zx-step-copy-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; max-width: none; }
+.orgos-site .zx-step-copy-row > div { max-width: 640px; }
+.orgos-site .zx-step-copy-row .zx-step-cta { margin-top: 0; }
+.orgos-site .zx-map { --zx-map-lines: on; position: relative; display: grid; grid-template-columns: minmax(170px, 250px) minmax(140px, 1fr) minmax(210px, 300px); align-items: center; padding: 56px clamp(20px, 4vw, 56px); border-radius: 24px; background: #141218; color: #ece9f2; overflow: hidden; }
+.orgos-site .zx-map-lines { position: absolute; inset: 0; pointer-events: none; }
+.orgos-site .zx-map-line { fill: none; stroke: #3b3843; stroke-width: 1; }
+.orgos-site .zx-map-flow { fill: none; stroke: #f4f1fb; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1.6 98.4; stroke-dashoffset: 100; animation: zx-map-run 3.6s linear infinite; }
+@keyframes zx-map-run { to { stroke-dashoffset: 0; } }
+.orgos-site .zx-map-col { position: relative; z-index: 1; min-width: 0; }
+.orgos-site .zx-map-col ul { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.orgos-site .zx-map-label { display: block; margin: 0 0 12px 2px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #8d8899; }
+.orgos-site .zx-map-chip { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 8px 12px; border: 1px solid #2f2c37; border-radius: 10px; background: #1e1c24; font-size: 13.5px; font-weight: 500; line-height: 1.3; color: #ece9f2; }
+.orgos-site .zx-map-chip svg { flex-shrink: 0; }
+.orgos-site .zx-map-ico-plain { color: #e4e1ea; }
+.orgos-site .zx-map-hub { position: relative; z-index: 1; justify-self: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.orgos-site .zx-map-tile { display: grid; place-items: center; width: 88px; height: 88px; margin-bottom: 14px; border-radius: 20px; background: #f3f0ea; box-shadow: 0 20px 40px -18px #000; }
+.orgos-site .zx-map-hub span { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; color: #8d8899; }
+.orgos-site .zx-map-hub span + span { color: #7ee2a8; }
 
 @media (max-width: 1100px) {
   .orgos-site .zx-step-panels { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1709,11 +1718,13 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 }
 @media (max-width: 640px) {
   .orgos-site .zx-step-panels { grid-template-columns: minmax(0, 1fr); }
-  .orgos-site .zx-publish { grid-template-columns: minmax(0, 1fr); padding: 18px; }
-  .orgos-site .zx-publish-line { height: 14px; }
+  .orgos-site .zx-map { --zx-map-lines: off; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 28px 18px; }
+  .orgos-site .zx-map-hub { flex-direction: row; gap: 12px; justify-self: start; }
+  .orgos-site .zx-map-tile { width: 56px; height: 56px; margin: 0 4px 0 0; border-radius: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .orgos-site .zx-doc-wait { opacity: 0; }
   .orgos-site .zx-doc-done { opacity: 1; }
   .orgos-site .zx-steps.is-in .zx-doc-wait, .orgos-site .zx-steps.is-in .zx-doc-done, .orgos-site .zx-steps.is-in .zx-docs li { animation: none; }
+  .orgos-site .zx-map-flow { display: none; }
 }
