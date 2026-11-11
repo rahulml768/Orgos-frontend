@@ -21,7 +21,6 @@ import { beginRouteLoad, endRouteLoad } from '@/components/layout/RouteLoader'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { PageListToolbar } from '@/components/layout/PageListToolbar'
 import { matchSearch } from '@/lib/listSearch'
-import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
 import { MarketingInstallPanel, MarketingModulesPanel } from '@/components/features/departments/MarketingModules'
 
 type ModalKind = 'status' | 'report' | 'standup' | 'team' | null
@@ -320,8 +319,6 @@ export default function DepartmentsPage() {
         border
       />
       <div className={`${pageContainer} ${pagePad}`}>
-        {!loading && departments.some(d => d.name.toLowerCase() === 'marketing') && <MarketingFoundation />}
-
         {/* Someone who cannot brief Alex briefs their department's lead, who hands the work
             to the right specialist - the same job Alex does, inside one department. */}
         {!loading && !alexAllowed && departments.map(dept => {

@@ -564,7 +564,10 @@ export default function Sidebar({
   const departmentsLabel = (scopedDepts.length === 1 && scopedDepts[0]) || 'Departments'
 
   const hasWorkspaceGroup = showNav('departments') || showNav('work') || showNav('approvals') || showNav('documents')
-  const hasPeopleGroup = showNav('hiring')
+  // The People group (Hiring, Marketplace) is hidden for now, not removed: flip this to
+  // bring it back. Every route still works from a direct link.
+  const SHOW_PEOPLE_GROUP = false
+  const hasPeopleGroup = SHOW_PEOPLE_GROUP && showNav('hiring')
   const hasSetupGroup = showNav('integrations')
   // hasAiOps / hasComms / hasConfigure lived here, gating the three collapsible sections
   // that are no longer rendered. Their routes are untouched; only the nav entries are gone.
@@ -659,10 +662,10 @@ export default function Sidebar({
           )}
 
           {hasPeopleGroup && <NavGroupHeader label="People" />}
-          {showNav('hiring') && (
+          {hasPeopleGroup && (
             <NavItem href={ROUTES.HIRING} label="Hiring" icon={<IconHiring active={isHiring} />} onNavigate={onClose} />
           )}
-          {showNav('hiring') && (
+          {hasPeopleGroup && (
             <NavItem href={ROUTES.MARKETPLACE} label="Marketplace" icon={<IconMarketplace active={isMarketplace} />} onNavigate={onClose} />
           )}
 

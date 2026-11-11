@@ -1,13 +1,19 @@
 'use client'
 
+/**
+ * Team: everyone who works in the workspace - the people, and the AI employees of every
+ * department - in one table. The header and the column titles stay put while the rows scroll.
+ */
+
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Loader2, Search, UserPlus, UsersRound } from 'lucide-react'
 
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { teamApi, type TeamMember } from '@/lib/api/team.api'
+import { departmentsApi } from '@/lib/api/departments.api'
+import { agentAvatar, avatarFromSlug } from '@/lib/agentAvatars'
 import { ROUTES } from '@/lib/constants'
-import { scrollPage } from '@/components/layout/responsive'
 import { UserAvatar } from '@/components/ui/UserAvatar'
 
 const ROLE_STYLE: Record<string, string> = {
@@ -15,6 +21,23 @@ const ROLE_STYLE: Record<string, string> = {
   Admin: 'bg-[#ECFDF3] text-[#027A48]',
   PM: 'bg-[#EEF2FF] text-[#4338CA]',
   Executive: 'bg-[#F4F4F5] text-[#3F3F46]',
+  'AI Agent': 'bg-[#F1EDFF] text-[#5B3DF5]',
+}
+
+/** One row of the table: a person or an AI employee. */
+interface Row {
+  id: string
+  name: string
+  email: string | null
+  roleLabel: string
+  /** The AI employee's job, e.g. "Content Writer". */
+  job?: string
+  face?: string | null
+  departments: { id: string | null; name: string; title: string }[]
+  joined: string | null
+  active: boolean
+  isYou: boolean
+  ai: boolean
 }
 
 function initialsOf(name: string): string {
@@ -22,14 +45,25 @@ function initialsOf(name: string): string {
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || 'U'
 }
 
-function joined(iso: string | null) {
+function joinedOn(iso: string | null) {
   if (!iso) return '-'
   return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+function humanize(role: string) {
+  return role.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+function fromPerson(m: TeamMember): Row {
+  return {
+    id: m.id, name: m.name, email: m.email, roleLabel: m.role_label, departments: m.departments,
+    joined: m.joined_at, active: m.status === 'active', isYou: m.is_you, ai: false,
+  }
+}
+
 export default function MembersPage() {
   const { getToken, accessToken } = useAuthToken()
-  const [members, setMembers] = useState<TeamMember[] | null>(null)
+  const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
   const [role, setRole] = useState('all')
@@ -41,8 +75,25 @@ export default function MembersPage() {
       try {
         const token = await getToken()
         if (!token) return
-        const rows = await teamApi.members(token)
-        if (!cancelled) { setMembers(rows); setError('') }
+        const [people, departments] = await Promise.all([
+          teamApi.members(token),
+          departmentsApi.list(token).catch(() => []),
+        ])
+        const agents: Row[] = departments.flatMap(d =>
+          (d.employees ?? []).filter(e => e.is_active).map(e => ({
+            id: `agent-${e.id}`,
+            name: e.name,
+            email: null,
+            roleLabel: 'AI Agent',
+            job: humanize(e.role),
+            face: avatarFromSlug(e.avatar) ?? agentAvatar(e.name, e.role),
+            departments: [{ id: d.id, name: d.name, title: humanize(e.role) }],
+            joined: null,
+            active: true,
+            isYou: false,
+            ai: true,
+          })))
+        if (!cancelled) { setRows([...people.map(fromPerson), ...agents]); setError('') }
       } catch {
         if (!cancelled) setError('Could not load your team. You may not have access to it.')
       }
@@ -51,26 +102,27 @@ export default function MembersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accessToken])
 
-  const departments = useMemo(
-    () => [...new Set((members ?? []).flatMap(m => m.departments.map(d => d.name)))].sort(),
-    [members],
+  const departmentNames = useMemo(
+    () => [...new Set((rows ?? []).flatMap(m => m.departments.map(d => d.name)))].sort(),
+    [rows],
   )
-  const roles = useMemo(() => [...new Set((members ?? []).map(m => m.role_label))], [members])
+  const roles = useMemo(() => [...new Set((rows ?? []).map(m => m.roleLabel))], [rows])
 
-  const rows = useMemo(() => {
+  const shown = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return (members ?? []).filter(m =>
-      (role === 'all' || m.role_label === role) &&
+    return (rows ?? []).filter(m =>
+      (role === 'all' || m.roleLabel === role) &&
       (dept === 'all' || m.departments.some(d => d.name === dept)) &&
-      (!q || `${m.name} ${m.email ?? ''}`.toLowerCase().includes(q)))
-  }, [members, search, role, dept])
+      (!q || `${m.name} ${m.email ?? ''} ${m.job ?? ''}`.toLowerCase().includes(q)))
+  }, [rows, search, role, dept])
 
   const select = 'rounded-xl border border-[#E7E2EF] bg-white px-3 py-2 text-[12.5px] font-medium text-[#3F3F46] outline-none focus:border-[#5B3DF5]'
 
   return (
-    <div className={scrollPage}>
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div className="mb-5 flex flex-wrap items-center gap-3">
+    <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--orgos-canvas)]">
+      {/* Fixed: title, search, filters. */}
+      <div className="shrink-0 border-b border-[#E9EDF3] px-4 pb-4 pt-5 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3">
           <h1 className="mr-2 text-2xl font-semibold text-gray-900">Team</h1>
           <label className="flex min-w-[220px] items-center gap-2 rounded-xl border border-[#E7E2EF] bg-white px-3 py-2">
             <Search size={14} className="text-[#9CA3AF]" />
@@ -89,7 +141,7 @@ export default function MembersPage() {
             </select>
             <select aria-label="Filter by department" value={dept} onChange={e => setDept(e.target.value)} className={select}>
               <option value="all">All Departments</option>
-              {departments.map(d => <option key={d} value={d}>{d}</option>)}
+              {departmentNames.map(d => <option key={d} value={d}>{d}</option>)}
             </select>
             <Link href={ROUTES.TEAM}
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#5B3DF5] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#4B30D8]">
@@ -97,66 +149,75 @@ export default function MembersPage() {
             </Link>
           </div>
         </div>
+      </div>
 
-        {error ? (
-          <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600" role="alert">{error}</p>
-        ) : members === null ? (
-          <div className="flex items-center gap-2 py-16 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading team…</div>
-        ) : rows.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#DDDDE2] bg-white py-16 text-center">
-            <UsersRound size={26} className="text-[#C4C4CC]" />
-            <p className="mt-3 text-[13.5px] font-semibold text-[#72727E]">{members.length === 0 ? 'No team members yet' : 'No one matches your filters'}</p>
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-2xl border border-[#E7E2EF] bg-white">
-            <table className="w-full min-w-[760px]">
-              <thead>
-                <tr className="bg-[#EEF3FF]">
-                  {['Full Name', 'Email', 'Role', 'Departments', 'Joined', 'Status'].map(h => (
-                    <th key={h} className="px-5 py-3.5 text-left text-[12.5px] font-bold text-[#1D1A2B]">{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(m => (
-                  <tr key={m.id} className="border-t border-[#F1EEF7] hover:bg-[#FAF8FF]">
-                    <td className="px-5 py-3.5">
-                      <span className="flex items-center gap-3">
-                        <UserAvatar initials={initialsOf(m.name)} size={30} />
-                        <span className="text-[13px] font-semibold text-[#1D1A2B]">
-                          {m.name}{m.is_you && <span className="ml-1.5 text-[11px] font-medium text-[#9CA3AF]">(you)</span>}
-                        </span>
-                      </span>
-                    </td>
-                    <td className="px-5 py-3.5 text-[13px] text-[#52525B]">{m.email || '-'}</td>
-                    <td className="px-5 py-3.5">
-                      <span className={`rounded-md px-2.5 py-1 text-[11.5px] font-bold ${ROLE_STYLE[m.role_label] ?? ROLE_STYLE.Executive}`}>{m.role_label}</span>
-                    </td>
-                    <td className="px-5 py-3.5">
-                      {m.departments.length === 0 ? (
-                        <span className="text-[12.5px] text-[#9CA3AF]">{m.role_label === 'Executive' || m.role_label === 'PM' ? '-' : 'All departments'}</span>
-                      ) : (
-                        <span className="flex flex-wrap gap-1.5">
-                          {m.departments.map(d => (
-                            <span key={`${d.id}`} className="rounded-md bg-[#EEF2FF] px-2.5 py-1 text-[11.5px] font-semibold text-[#4338CA]" title={d.title}>
-                              {d.name}{d.title ? ` · ${d.title}` : ''}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-5 py-3.5 text-[13px] text-[#52525B]">{joined(m.joined_at)}</td>
-                    <td className="px-5 py-3.5">
-                      <span className={`rounded-md px-2.5 py-1 text-[11.5px] font-bold ${m.status === 'active' ? 'bg-[#ECFDF3] text-[#027A48]' : 'bg-[#FFF9E6] text-[#B45309]'}`}>
-                        {m.status === 'active' ? 'Active' : 'Invited'}
-                      </span>
-                    </td>
+      {/* Only the rows scroll; the column titles stay at the top of this box. */}
+      <div className="scrollbar-none min-h-0 flex-1 overflow-auto px-4 pb-5 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-6xl pt-5">
+          {error ? (
+            <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600" role="alert">{error}</p>
+          ) : rows === null ? (
+            <div className="flex items-center gap-2 py-16 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading team…</div>
+          ) : shown.length === 0 ? (
+            <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#DDDDE2] bg-white py-16 text-center">
+              <UsersRound size={26} className="text-[#C4C4CC]" />
+              <p className="mt-3 text-[13.5px] font-semibold text-[#72727E]">{rows.length === 0 ? 'No team members yet' : 'No one matches your filters'}</p>
+            </div>
+          ) : (
+            <div className="overflow-clip rounded-2xl border border-[#E7E2EF] bg-white">
+              <table className="w-full min-w-[760px] border-separate border-spacing-0">
+                <thead>
+                  <tr>
+                    {['Full Name', 'Email', 'Role', 'Departments', 'Joined', 'Status'].map(h => (
+                      <th key={h} className="sticky top-0 z-10 bg-[#EEF3FF] px-5 py-3.5 text-left text-[12.5px] font-bold text-[#1D1A2B]">{h}</th>
+                    ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                </thead>
+                <tbody>
+                  {shown.map(m => (
+                    <tr key={m.id} className="hover:bg-[#FAF8FF]">
+                      <td className="border-t border-[#F1EEF7] px-5 py-3.5">
+                        <span className="flex items-center gap-3">
+                          {m.face
+                            // eslint-disable-next-line @next/next/no-img-element -- small fixed avatar
+                            ? <img src={m.face} alt="" className="h-[30px] w-[30px] shrink-0 rounded-full object-cover" />
+                            : <UserAvatar initials={initialsOf(m.name)} size={30} />}
+                          <span className="text-[13px] font-semibold text-[#1D1A2B]">
+                            {m.name}{m.isYou && <span className="ml-1.5 text-[11px] font-medium text-[#9CA3AF]">(you)</span>}
+                          </span>
+                        </span>
+                      </td>
+                      <td className="border-t border-[#F1EEF7] px-5 py-3.5 text-[13px] text-[#52525B]">{m.email || '-'}</td>
+                      <td className="border-t border-[#F1EEF7] px-5 py-3.5">
+                        <span className={`rounded-md px-2.5 py-1 text-[11.5px] font-bold ${ROLE_STYLE[m.roleLabel] ?? ROLE_STYLE.Executive}`}>{m.roleLabel}</span>
+                        {m.job && <span className="ml-2 text-[12px] text-[#72727E]">{m.job}</span>}
+                      </td>
+                      <td className="border-t border-[#F1EEF7] px-5 py-3.5">
+                        {m.departments.length === 0 ? (
+                          <span className="text-[12.5px] text-[#9CA3AF]">{m.roleLabel === 'Executive' || m.roleLabel === 'PM' ? '-' : 'All departments'}</span>
+                        ) : (
+                          <span className="flex flex-wrap gap-1.5">
+                            {m.departments.map(d => (
+                              <span key={`${d.id}`} className="rounded-md bg-[#EEF2FF] px-2.5 py-1 text-[11.5px] font-semibold text-[#4338CA]" title={d.title}>
+                                {d.name}{!m.ai && d.title ? ` · ${d.title}` : ''}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </td>
+                      <td className="border-t border-[#F1EEF7] px-5 py-3.5 text-[13px] text-[#52525B]">{m.ai ? '-' : joinedOn(m.joined)}</td>
+                      <td className="border-t border-[#F1EEF7] px-5 py-3.5">
+                        <span className={`rounded-md px-2.5 py-1 text-[11.5px] font-bold ${m.active ? 'bg-[#ECFDF3] text-[#027A48]' : 'bg-[#FFF9E6] text-[#B45309]'}`}>
+                          {m.active ? 'Active' : 'Invited'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   )
