@@ -13,6 +13,7 @@ export interface CompanyProfile {
   company_size?: string
   knowledge?: string
   timezone?: string
+  logo_url?: string | null
   onboarding_completed?: boolean
   created_at?: string
   target_audience: string[]
@@ -29,6 +30,8 @@ export type CompanyProfileInput = {
   company_size?: string
   knowledge?: string
   timezone?: string
+  /** A small image data URL; an empty string removes the logo. */
+  logo_url?: string
   target_audience?: string[]
   target_markets?: string[]
   competitors?: string[]

@@ -514,6 +514,7 @@ export default function Sidebar({
   // every auth-store change. (useChatInit runs once in the dashboard layout.)
   const userProfile = useAuthStore(s => s.userProfile)
   const activeWorkspace = useAuthStore(s => s.activeWorkspace)
+  const companyLogo = activeWorkspace?.logo_url || null
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
 
   // Icon-rail collapse (desktop only), persisted per browser.
@@ -609,7 +610,12 @@ export default function Sidebar({
 
       {/* Logo */}
       <div className={`flex items-center gap-2 pb-3.5 pt-5 ${isRail ? 'flex-col px-2' : 'justify-between px-4'}`}>
-        {isRail ? (
+        {companyLogo ? (
+          // White-label: the company's own logo stands in for Agentra's mark and name.
+          // eslint-disable-next-line @next/next/no-img-element -- a stored data URL
+          <img src={companyLogo} alt={activeWorkspace?.name ?? 'Company logo'}
+            className={isRail ? 'h-9 w-9 object-contain' : 'max-h-9 max-w-[170px] object-contain'} />
+        ) : isRail ? (
           <AgentraMark size={34} />
         ) : (
           <OrgOsLogo light />

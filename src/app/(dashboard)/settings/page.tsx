@@ -18,6 +18,7 @@ import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
 import { AutoPostCard } from '@/components/features/alex/AutoPostCard'
 import { TimezoneField } from '@/components/features/company/TimezoneField'
 import { AccountSettings } from '@/components/features/settings/AccountSettings'
+import { LogoCard } from '@/components/features/company/LogoCard'
 
 const EMPTY: CompanyProfileFormValues = {
   companyName: '',
@@ -198,6 +199,8 @@ function SettingsPageInner() {
             Loading profile…
           </div>
         )}
+
+        {tab === 'company' && <div className="mb-6"><LogoCard /></div>}
 
         {tab !== 'account' && !loading && (
           <form onSubmit={handleSave} className="space-y-6">

@@ -22,6 +22,8 @@ export interface Company {
   description?: string
   company_size?: string
   knowledge?: string
+  /** The company's own logo (a small image data URL); the sidebar shows it instead of Agentra's. */
+  logo_url?: string | null
   onboarding_completed: boolean
   created_at: string
 }
