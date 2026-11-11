@@ -12,7 +12,7 @@
 .orgos-site .sx-app { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 20px; background: #fff; border: 1px solid #efebe4; box-shadow: 0 12px 22px -14px #1d1a2b40; transition: transform .2s; }
 .orgos-site .sx-app-item:hover .sx-app { transform: translateY(-4px); }
 .orgos-site .sx-app svg { width: 36px; height: 36px; }
-.orgos-site .sx-app.is-dark { background: #000; border-color: #000; }
+.orgos-site .sx-app.is-dark { background: #000; border-color: #000; color: #fff; }
 @keyframes sxDrift { to { transform: translateX(-50%); } }
 
 /* chatbots vs Agentra */

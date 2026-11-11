@@ -27,6 +27,7 @@ import { normalizeProvider } from '@/lib/integrations/providers'
 import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { GoogleAnalyticsMark, SearchConsoleMark } from '@/components/brand/logos'
 import { Favicon } from '@/components/ui/Favicon'
+import { Dropdown } from '@/components/ui/Dropdown'
 import { useAuthStore } from '@/stores/auth.store'
 import { ROUTES } from '@/lib/constants'
 // One definition of the portrait URL, version stamp included. Copying the `?v=` by hand
@@ -212,7 +213,6 @@ export default function OnboardingPage() {
   // Step 2 - both optional
   const [heardAbout, setHeardAbout] = useState('')
   const [tools, setTools] = useState<string[]>([])
-  const [toolsOther, setToolsOther] = useState('')
 
   // Step 4 - which Google sources are connected
   const [googleConnected, setGoogleConnected] = useState<Set<string>>(new Set())
@@ -430,11 +430,9 @@ export default function OnboardingPage() {
     }
   }
 
-  /** Step 2: how they heard of us and what they use today. Both optional; nothing typed, nothing sent. */
+  // Step 2: how they heard of us and what they use today; both optional, nothing picked means nothing sent.
   const handleWork = async () => {
-    // Typed ones join the tapped ones; "canva" typed next to the Canva chip is one tool.
-    const picked = [...tools, ...parseTagInput(toolsOther)]
-      .filter((t, i, all) => all.findIndex(o => o.toLowerCase() === t.toLowerCase()) === i)
+    const picked = tools.filter((t, i, all) => all.findIndex(o => o.toLowerCase() === t.toLowerCase()) === i)
     if (!heardAbout && picked.length === 0) {
       setStep(3)
       return
@@ -449,7 +447,6 @@ export default function OnboardingPage() {
         ...(picked.length ? { marketing_tools: picked } : {}),
       })
       setTools(picked)
-      setToolsOther('')
       setStep(3)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save your answers. Please try again.')
@@ -544,8 +541,9 @@ export default function OnboardingPage() {
           </span>
         </div>
 
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto px-4 pt-5 pb-6 sm:px-8 lg:px-12">
+        {/* One narrow column in the middle; the teams step needs room for its cards. */}
+        <div className="flex-1 overflow-y-auto px-4 sm:px-8">
+          <div className={`mx-auto flex min-h-full w-full flex-col justify-center py-8 ${step === 3 ? 'max-w-[760px]' : 'max-w-[560px]'}`}>
 
           {step === 1 && (
             <Step1
@@ -562,8 +560,6 @@ export default function OnboardingPage() {
               setHeardAbout={setHeardAbout}
               tools={tools}
               setTools={setTools}
-              toolsOther={toolsOther}
-              setToolsOther={setToolsOther}
             />
           )}
 
@@ -599,10 +595,9 @@ export default function OnboardingPage() {
               <p className="text-[12.5px] font-medium text-[#B91C1C]">{error}</p>
             </div>
           )}
-        </div>
 
-        {/* Bottom nav */}
-        <div className="flex items-center justify-between border-t border-[#E7E2EF] bg-[#FDF3EC]/90 px-4 py-4 backdrop-blur sm:px-8 lg:px-12">
+          {/* Right under the form, not at the bottom of the screen. */}
+          <div className="mt-8 flex items-center justify-between gap-3">
           <div className="flex items-center gap-4">
             {step > 1 ? (
               <button
@@ -633,6 +628,8 @@ export default function OnboardingPage() {
               : 'Continue'}
             {!loading && <ChevronRight size={15} />}
           </button>
+          </div>
+          </div>
         </div>
       </div>
 
@@ -652,7 +649,7 @@ export default function OnboardingPage() {
 
 function StepHeader({ title, subtitle, reading }: { title: string; subtitle: string; reading?: string }) {
   return (
-    <div className="mb-6 max-w-[1100px]">
+    <div className="mb-6">
       {reading && <ReadingChip domain={reading} />}
       <h1 className="zv-title">{title}</h1>
       <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">{subtitle}</p>
@@ -675,72 +672,40 @@ function ReadingChip({ domain }: { domain: string }) {
   )
 }
 
-const chipClass = (on: boolean) =>
-  `rounded-full border px-3.5 py-2 text-[13px] font-medium transition ${
-    on
-      ? 'border-[#5B3DF5] bg-[#F1EDFF] text-[#3F25C9]'
-      : 'border-[#E7E2EF] bg-white text-[#3F3F46] hover:border-[#C9BDF0]'
-  }`
+const fieldLabel = 'mb-2 block text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]'
 
 // ─── Step 2: How you work today ───────────────────────────────────────────────
 
-function StepWork({ reading, heardAbout, setHeardAbout, tools, setTools, toolsOther, setToolsOther }: {
+function StepWork({ reading, heardAbout, setHeardAbout, tools, setTools }: {
   reading: string
   heardAbout: string
   setHeardAbout: (v: string) => void
   tools: string[]
   setTools: (v: string[]) => void
-  toolsOther: string
-  setToolsOther: (v: string) => void
 }) {
-  const toggleTool = (tool: string) => {
-    if (tool === 'Nothing yet') return setTools(tools.includes(tool) ? [] : [tool])
-    const rest = tools.filter(t => t !== 'Nothing yet')
-    setTools(rest.includes(tool) ? rest.filter(t => t !== tool) : [...rest, tool])
+  // "Nothing yet" stands alone: picking it clears the rest, picking another clears it.
+  const pickTools = (next: string[]) => {
+    const added = next.find(t => !tools.includes(t))
+    setTools(added === 'Nothing yet' ? ['Nothing yet'] : next.filter(t => t !== 'Nothing yet'))
   }
-  // Answers saved earlier that are not one of the chips stay visible, as chips.
-  const extraTools = tools.filter(t => !TOOL_OPTIONS.includes(t))
   return (
-    <div className="max-w-[1100px]">
+    <div className="w-full">
       <StepHeader
         reading={reading}
         title="How you work today"
-        subtitle="Two quick taps, both optional. Alex plans around what you already use."
+        subtitle="Both optional. Alex plans around what you already use."
       />
-      <div className="space-y-7">
-        <fieldset>
-          <legend className="mb-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">How did you hear about us?</legend>
-          <div className="flex flex-wrap gap-2">
-            {HEARD_OPTIONS.map(option => (
-              <button key={option} type="button" aria-pressed={heardAbout === option}
-                onClick={() => setHeardAbout(heardAbout === option ? '' : option)}
-                className={chipClass(heardAbout === option)}>
-                {option}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset>
-          <legend className="mb-3 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">What do you use for marketing today?</legend>
-          <div className="flex flex-wrap gap-2">
-            {[...TOOL_OPTIONS, ...extraTools].map(tool => (
-              <button key={tool} type="button" aria-pressed={tools.includes(tool)}
-                onClick={() => toggleTool(tool)} className={chipClass(tools.includes(tool))}>
-                {tools.includes(tool) && <Check size={13} strokeWidth={2.6} className="-ml-0.5 mr-1 inline" aria-hidden="true" />}
-                {tool}
-              </button>
-            ))}
-          </div>
-          <input
-            type="text"
-            value={toolsOther}
-            onChange={e => setToolsOther(e.target.value)}
-            placeholder="Anything else? e.g. Notion, Zapier"
-            maxLength={200}
-            aria-label="Other tools you use, separated by commas"
-            className="mt-3 h-11 w-full max-w-[440px] rounded-[10px] border-[1.5px] border-[#E8E8EC] bg-white px-3.5 text-[13.5px] text-[#0D0D0D] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#0D0D0D]"
-          />
-        </fieldset>
+      <div className="space-y-5">
+        <div>
+          <span className={fieldLabel}>How did you hear about us?</span>
+          <Dropdown label="How did you hear about us?" options={HEARD_OPTIONS}
+            value={heardAbout ? [heardAbout] : []} onChange={v => setHeardAbout(v[0] ?? '')} />
+        </div>
+        <div>
+          <span className={fieldLabel}>What do you use for marketing today?</span>
+          <Dropdown label="What do you use for marketing today?" options={TOOL_OPTIONS} multiple allowCustom
+            placeholder="Pick any, or add your own" value={tools} onChange={pickTools} />
+        </div>
       </div>
     </div>
   )
@@ -756,7 +721,7 @@ function StepGoogle({ reading, connected, connecting, errors, onConnect }: {
   onConnect: (provider: string) => void
 }) {
   return (
-    <div className="max-w-[1100px]">
+    <div className="w-full">
       <StepHeader
         reading={reading}
         title="Just one last thing"
@@ -816,7 +781,7 @@ interface Step1Props {
  *  inside the app for the founder to check. */
 function Step1({ profile, updateProfile, errors }: Step1Props) {
   return (
-    <div className="max-w-[1100px]">
+    <div className="w-full">
       <StepHeader
         title="Tell us about your company"
         subtitle="Name and website are all we need - Alex reads the rest from your site. You will see what he found inside the app, and can change any of it."
@@ -863,7 +828,7 @@ function Step2({
   const hasRecommended = aiRecommended.size > 0
 
   return (
-    <div className="max-w-[1100px]">
+    <div className="w-full">
       <StepHeader
         reading={reading}
         title="Choose your AI departments"
@@ -1089,7 +1054,7 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
         </p>
         <h2
           key={`title-${step}`}
-          className="onboard-enter zv-aside-title !text-[42px]"
+          className="onboard-enter zv-aside-title !text-[36px]"
           style={{ animationDelay: '60ms' }}
         >
           {copy.title}

@@ -144,7 +144,7 @@ export function TikTokMark({ size = 18 }: Props) {
 export function XMark({ size = 18 }: Props) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path fill="#fff" d="M17.6 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.1 21H2l7.3-8.3L2 3h6.4l4.4 5.9L17.6 3zm-1.1 16.1h1.7L7.6 4.8H5.8l10.7 14.3z" />
+      <path fill="currentColor" d="M17.6 3h3.1l-6.8 7.8L22 21h-6.3l-4.9-6.4L5.1 21H2l7.3-8.3L2 3h6.4l4.4 5.9L17.6 3zm-1.1 16.1h1.7L7.6 4.8H5.8l10.7 14.3z" />
     </svg>
   )
 }

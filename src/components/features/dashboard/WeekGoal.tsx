@@ -8,7 +8,7 @@ import { Panel } from './parts'
 
 // This week's goal, how far along it is, and what it has led to - every number counted by the backend.
 export function WeekGoal({ week }: { week: WeekData | undefined }) {
-  if (!week) return <div className="h-[220px] animate-pulse rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)]" />
+  if (!week?.results) return <div className="h-[220px] animate-pulse rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)]" />
   const r = week.results
   const tiles: { label: string; value: number | null; empty?: React.ReactNode }[] = [
     { label: 'Work finished', value: r.tasks_done },
