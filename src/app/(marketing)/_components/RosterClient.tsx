@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { ArrowUpRight, Search, X } from 'lucide-react'
 import { ALEX, ALL_ROSTERS, avatarUrl, type Agent } from './agentRoster'
 import { MARKETING_ROUTES } from '@/lib/site'
-import { orgFor, teamSize } from './orgChart'
+import { orgFor } from './orgChart'
 import { RosterTree } from './RosterTree'
 
 export function RosterClient({
@@ -54,7 +54,7 @@ export function RosterClient({
           <em>One team.</em>
         </h1>
         <p>
-          Alex, directors, leads and the people under them. One org, not a pile
+          Alex, a director for each team, and one person per job. One org, not a pile
           of agents.
         </p>
       </div>
@@ -112,9 +112,7 @@ export function RosterClient({
       <p className="warm-roster-status" role="status">
         {!active.live
           ? 'Coming soon · Preview the planned team'
-          : active.dept === 'Marketing' && !query.trim()
-            ? `${agents.length} leads · ${teamSize(active)} specialists in all`
-            : `${agents.length} ${agents.length === 1 ? 'specialist' : 'specialists'} · Explore a profile to learn more`}
+          : `${agents.length} ${agents.length === 1 ? 'person' : 'people'} · Explore a profile to learn more`}
       </p>
       {active.live && !query.trim() && (() => {
         const root = orgFor(active.dept, active.agents)

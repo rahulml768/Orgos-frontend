@@ -7,21 +7,22 @@ import { onboardingApi } from '@/lib/api/onboarding.api'
 import type { TemplateModule } from '@/types'
 import { ModulePicker } from './ModulePicker'
 
-/** What a company starts with when it has made no other choice: the content team. */
-export const DEFAULT_MARKETING_MODULES = ['content']
-
-/** Install Marketing: pick the parts, then install exactly those. */
+/** Install Marketing: the whole team - twelve people, nothing to choose between. */
 export function MarketingInstallPanel({ modules, onInstall }: {
   modules: TemplateModule[]
   onInstall: (picked: string[]) => void
 }) {
-  const [picked, setPicked] = useState<string[]>(DEFAULT_MARKETING_MODULES)
+  const everyone = modules.map(m => m.key)
+  const people = modules.reduce((n, m) => n + m.people.length, 0)
   return (
     <div>
-      <ModulePicker modules={modules} value={picked} onChange={setPicked} />
+      <p className="text-[13px] leading-relaxed text-[#52525B]">
+        Installs the whole Marketing team{people ? ` - ${people} people` : ''}: strategy, writing,
+        design, SEO and GEO, LinkedIn and X, ads, landing pages and email.
+      </p>
       <button
         type="button"
-        onClick={() => onInstall(picked)}
+        onClick={() => onInstall(everyone)}
         className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#0D0D0D] px-3 py-2.5 text-[13px] font-bold text-white transition hover:bg-[#262626]"
       >
         <Plus size={14} /> Install Marketing

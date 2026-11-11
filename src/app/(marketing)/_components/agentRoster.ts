@@ -64,6 +64,11 @@ export const ALEX = {
   ],
 } as const
 
+/**
+ * Marketing: twelve people, one per job. Taylor plans; everyone else owns a whole job end to
+ * end. (Decks, ad platforms, landing pages and the voice guide are skills of the person who
+ * owns that job - see the backend's modules.ABSORBED - not people of their own.)
+ */
 export const ROSTER: Agent[] = [
   {
     slug: 'taylor', name: 'Taylor', role: 'Marketing Director', lead: true,
@@ -71,128 +76,18 @@ export const ROSTER: Agent[] = [
     owns: 'Runs the department - decides what gets worked on and who does it.',
     does: [
       'Turns a goal into assigned work across the team',
-      'Researches the market before committing a plan',
+      'Writes the strategy every agent works from',
       'Keeps every campaign tied to a measurable objective',
-    ],
-  },
-  {
-    slug: 'parker', name: 'Parker', role: 'Campaign & Growth Manager',
-    accent: '#B8D4E8',
-    owns: 'Owns the funnel, not just the campaign - from spend to signed customer.',
-    does: [
-      'Plans campaigns and splits budget with the reasoning attached',
-      'Sets safety limits that auto-pause a campaign that bleeds cash',
-      'Judges spend by cost per customer, not cost per click',
-    ],
-  },
-  {
-    slug: 'sage', name: 'Sage', role: 'Demand Generation',
-    accent: '#F5C6CB',
-    owns: 'Turns visitors into names you can contact.',
-    does: [
-      'Designs offers worth giving an email address for',
-      'Writes and publishes landing pages that capture leads',
-      'Scores every lead so sales sees the strongest first',
-    ],
-  },
-  {
-    slug: 'noa', name: 'Noa', role: 'Marketing Analyst',
-    accent: '#BFDCC9',
-    owns: 'Says what actually worked - and what cannot be measured yet.',
-    does: [
-      'Traces leads back to the post, ad or campaign that produced them',
-      'Reports the funnel from real captured leads, not estimates',
-      'Names the gaps in measurement instead of filling them with guesses',
-    ],
-  },
-  {
-    slug: 'blake', name: 'Blake', role: 'Content Writer',
-    accent: '#C7E3C0',
-    owns: 'Writes the words - and gets them live.',
-    does: [
-      'Long-form posts, landing copy, emails and ad copy',
-      'Publishes to the site once a human approves',
-      'Writes in the company voice, not generic AI prose',
-    ],
-  },
-  {
-    slug: 'reese', name: 'Reese', role: 'SEO Specialist',
-    accent: '#F3D9A4',
-    owns: 'Owns organic search - what to write about and why it will rank.',
-    does: [
-      'Keyword research with intent and difficulty, not vanity volume',
-      'Technical and on-page audits with the fixes listed',
-      'Finds the topics competitors rank for and you do not',
-    ],
-  },
-  {
-    slug: 'quinn', name: 'Quinn', role: 'Social Media Manager',
-    accent: '#F6C8A0',
-    owns: 'Runs the publishing calendar across every social channel.',
-    does: [
-      'Adapts one idea into each platform’s native format',
-      'Builds and holds the posting queue',
-      'Schedules live posts - always behind human approval',
-    ],
-  },
-  {
-    slug: 'jordan', name: 'Jordan', role: 'Creative Designer',
-    accent: '#D9C3EC',
-    owns: 'Makes the visuals - real image files, not descriptions of images.',
-    does: [
-      'Ad creatives sized for each platform',
-      'Blog headers and social share images',
-      'Variations built for A/B testing when there is traffic to test with',
-    ],
-  },
-  {
-    slug: 'skylar', name: 'Skylar', role: 'Brand Voice Specialist',
-    accent: '#E8CBD8',
-    owns: 'Keeps everything sounding like one company.',
-    does: [
-      'Writes the voice guide the whole team then works from',
-      'Reviews copy before it ships and says what is off',
-      'Sharpens positioning and messaging frameworks',
     ],
   },
   {
     slug: 'sterling', name: 'Sterling', role: 'Brand Strategist',
     accent: '#CBB8E8',
-    owns: 'Decides what the company stands for, so every writer builds on it.',
+    owns: 'Decides what the company stands for and how it sounds.',
     does: [
-      'Defines the category you own and your sharp positioning',
-      'Sets the messaging pillars every piece of content reinforces',
-      'Names how you differ from real competitors, and the homepage message',
-    ],
-  },
-  {
-    slug: 'elliot', name: 'Elliot', role: 'Email Marketing Manager',
-    accent: '#BCD9D6',
-    owns: 'Runs email programs - who gets what, and when.',
-    does: [
-      'Segments the list instead of blasting everyone',
-      'Builds automated flows: welcome, nurture, re-engagement',
-      'Audits deliverability so the mail actually lands',
-    ],
-  },
-  {
-    slug: 'kai', name: 'Kai', role: 'Meta Ads Manager',
-    accent: '#A9CBE8',
-    owns: 'Paid social on Facebook and Instagram.',
-    does: [
-      'Campaign structure, audiences and placements',
-      'Creative angles built for the feed, not repurposed banners',
-      'Scaling proposals - from real numbers or not at all',
-    ],
-  },
-  {
-    slug: 'logan', name: 'Logan', role: 'Google Ads Manager',
-    accent: '#B4C7D9',
-    owns: 'Search, Display and Performance Max.',
-    does: [
-      'Keyword plans with match types and a negatives list',
-      'Responsive search ads: 15 headlines, 4 descriptions',
-      'Search-term audits that cut wasted spend',
+      'Defines your category, positioning and messaging pillars',
+      'Writes the voice guide the whole team writes in',
+      'Checks copy against the brand before it ships',
     ],
   },
   {
@@ -200,19 +95,99 @@ export const ROSTER: Agent[] = [
     accent: '#D6CFC2',
     owns: 'Brings evidence - and refuses to invent it.',
     does: [
-      'Competitor dossiers and multi-angle research briefs',
+      'Competitor dossiers and market research briefs',
       'Fact-checks a claim before anyone publishes it',
       'Finds target companies and the people to contact there',
     ],
   },
   {
-    slug: 'avery', name: 'Avery', role: 'Account Manager',
-    accent: '#E5CBB7',
-    owns: 'Looks after the customers you already have.',
+    slug: 'noa', name: 'Noa', role: 'Marketing Analyst',
+    accent: '#BFDCC9',
+    owns: 'Says what actually worked - and what cannot be measured yet.',
     does: [
-      'Account health scoring and churn-risk reads',
-      'QBR plans and stakeholder maps',
-      'Expansion and renewal campaigns for key accounts',
+      'Reads Google Analytics and Search Console for you',
+      'Traces leads back to the post, ad or campaign that produced them',
+      'Names the gaps in measurement instead of filling them with guesses',
+    ],
+  },
+  {
+    slug: 'blake', name: 'Blake', role: 'Writer',
+    accent: '#C7E3C0',
+    owns: 'Writes the words - articles, blogs and copy - and gets them live.',
+    does: [
+      'Long-form articles, blog posts and case studies',
+      'Ad copy, email sequences, headlines and calls to action',
+      'Writes in the company voice, not generic AI prose',
+    ],
+  },
+  {
+    slug: 'jordan', name: 'Jordan', role: 'Designer',
+    accent: '#D9C3EC',
+    owns: 'Makes the visuals - real image files and finished slide decks.',
+    does: [
+      'Ad creatives, blog headers and social images, sized per platform',
+      'Slide decks as a PDF and an editable PowerPoint',
+      'Variations built for A/B testing when there is traffic to test with',
+    ],
+  },
+  {
+    slug: 'reese', name: 'Reese', role: 'SEO Specialist',
+    accent: '#F3D9A4',
+    owns: 'Owns organic search - from technical fixes to what to write next.',
+    does: [
+      'Technical and on-page audits with the fixes listed',
+      'Keyword research with intent and difficulty, not vanity volume',
+      'The brief each article is written from, and the rankings after',
+    ],
+  },
+  {
+    slug: 'gia', name: 'Gia', role: 'GEO Specialist',
+    accent: '#D5C8F0',
+    owns: 'Gets the company named when people ask ChatGPT, Perplexity or Gemini.',
+    does: [
+      'Asks the AI engines directly whether they cite you',
+      'Checks their crawlers can reach and read the site',
+      'Lists what the site needs to be the answer engines quote',
+    ],
+  },
+  {
+    slug: 'quinn', name: 'Quinn', role: 'Social Media Manager',
+    accent: '#F6C8A0',
+    owns: 'Runs your LinkedIn and X - the posts, the calendar and the replies.',
+    does: [
+      'Writes each post in the format its channel reads best',
+      'Builds and holds the posting calendar',
+      'Schedules live posts - always behind your approval',
+    ],
+  },
+  {
+    slug: 'riley', name: 'Riley', role: 'Reddit and Community',
+    accent: '#F4C2B0',
+    owns: 'Finds the threads where the company can honestly help.',
+    does: [
+      'Watches the subreddits your buyers ask questions in',
+      'Drafts a useful reply - you post it, never a bot',
+      'Skips threads where a reply would read as an ad',
+    ],
+  },
+  {
+    slug: 'parker', name: 'Parker', role: 'Ads and Growth',
+    accent: '#B8D4E8',
+    owns: 'Owns paid growth - Google and Meta ads, and the landing pages they send to.',
+    does: [
+      'Plans campaigns and splits budget with the reasoning attached',
+      'Builds the ads on Google and Meta - nothing spends without your yes',
+      'Writes and publishes the landing pages that capture leads',
+    ],
+  },
+  {
+    slug: 'elliot', name: 'Elliot', role: 'Email and Customers',
+    accent: '#BCD9D6',
+    owns: 'Runs email - and looks after the customers you already have.',
+    does: [
+      'Welcome, nurture and win-back flows',
+      'Segments the list instead of blasting everyone',
+      'Renewal and expansion emails for existing customers',
     ],
   },
 ]

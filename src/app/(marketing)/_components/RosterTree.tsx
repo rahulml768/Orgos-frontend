@@ -53,7 +53,7 @@ export function RosterTree({ dept, root }: { dept: string; root: OrgNode }) {
   return (
     <section className="warm-tree" aria-label={`How the ${dept} team is organised`}>
       <h2>How the {dept} team is organised</h2>
-      <p>You brief Alex. Alex hands the work to the director, the director to the right lead, and the lead to the specialist who owns it.</p>
+      <p>You brief Alex. Alex hands the work to the director, and the director to the person who owns that job.</p>
 
       <div className="warm-org-chart" aria-hidden="true">
         <div className="warm-org-top">
