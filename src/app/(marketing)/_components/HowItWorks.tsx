@@ -6,7 +6,6 @@ import { ArrowRight, Check, FileText, Globe, Image as ImageIcon, PenLine, Search
 import {
   GmailMark, GoogleAnalyticsMark, LinkedInMark, MetaMark, RedditMark, SearchConsoleMark, XMark,
 } from '@/components/brand/logos'
-import { AgentraMark } from '@/components/brand/AgentraMark'
 import { avatarUrl } from './agentRoster'
 
 /**
@@ -161,35 +160,38 @@ export function HowItWorks() {
   )
 }
 
-/** What the team reads, and what comes out of it once approved - only things it really makes. */
+/** What the team reads, and what comes back once approved - only things it really makes, each
+ *  with the person who makes it. */
 const MAP_IN: { label: string; icon: ReactNode }[] = [
-  { label: 'Your website', icon: <Globe size={17} className="zx-map-ico-plain" aria-hidden="true" /> },
-  { label: 'Google Search Console', icon: <SearchConsoleMark size={17} /> },
+  { label: 'Your website', icon: <Globe size={17} color="#5B3DF5" aria-hidden="true" /> },
+  { label: 'Google Search Console', icon: <SearchConsoleMark size={18} /> },
   { label: 'Google Analytics', icon: <GoogleAnalyticsMark size={17} /> },
 ]
-const MAP_OUT: { label: string; icon: ReactNode }[] = [
-  { label: 'GEO fixes', icon: <Globe size={17} color="#60A5FA" aria-hidden="true" /> },
-  { label: 'SEO fixes', icon: <Search size={17} color="#A78BFA" aria-hidden="true" /> },
-  { label: 'Articles', icon: <PenLine size={17} color="#C084FC" aria-hidden="true" /> },
-  { label: 'Images and decks', icon: <ImageIcon size={17} color="#FB923C" aria-hidden="true" /> },
-  { label: 'Ready X posts', icon: <XMark size={15} /> },
-  { label: 'Ready LinkedIn posts', icon: <LinkedInMark size={17} /> },
-  { label: 'Reddit reply drafts', icon: <RedditMark size={17} /> },
-  { label: 'Emails', icon: <GmailMark size={17} /> },
-  { label: 'Meta and Google ads', icon: <MetaMark size={17} /> },
+const MAP_OUT: { label: string; icon: ReactNode; by: string; name: string }[] = [
+  { label: 'GEO fixes', icon: <Sparkles size={17} color="#2563EB" aria-hidden="true" />, by: 'gia', name: 'Gia' },
+  { label: 'SEO fixes', icon: <Search size={17} color="#7C3AED" aria-hidden="true" />, by: 'reese', name: 'Reese' },
+  { label: 'Articles', icon: <PenLine size={17} color="#9333EA" aria-hidden="true" />, by: 'blake', name: 'Blake' },
+  { label: 'Images and decks', icon: <ImageIcon size={17} color="#EA580C" aria-hidden="true" />, by: 'jordan', name: 'Jordan' },
+  { label: 'X posts', icon: <span className="zx-map-x"><XMark size={11} /></span>, by: 'quinn', name: 'Quinn' },
+  { label: 'LinkedIn posts', icon: <LinkedInMark size={17} />, by: 'quinn', name: 'Quinn' },
+  { label: 'Reddit reply drafts', icon: <RedditMark size={17} />, by: 'riley', name: 'Riley' },
+  { label: 'Emails', icon: <GmailMark size={17} />, by: 'elliot', name: 'Elliot' },
+  { label: 'Meta and Google ads', icon: <MetaMark size={17} />, by: 'parker', name: 'Parker' },
 ]
+const TEAM_FACES = ['taylor', 'blake', 'reese', 'gia', 'quinn', 'jordan']
 
-type Line = { d: string; delay: number }
+type Line = { d: string; delay: number; out: boolean }
 
 /**
- * Data in on the left, Agentra in the middle with the founder's approval, the work out on
- * the right - joined by curves that are measured from where the boxes actually sit, so they
- * meet them at any width. A small dash runs along each one. Phones get the three groups
- * stacked, without the curves.
+ * The work's route, drawn as ours: what the team reads goes in to Alex and the team, every
+ * piece stops at the founder's approval, and only then comes back out - each output with the
+ * face of the person who makes it. Curves are measured from where the boxes sit, so they meet
+ * them at any width; a dot travels along each. Phones get the groups stacked, without curves.
  */
 function PublishMap() {
   const root = useRef<HTMLDivElement>(null)
-  const hub = useRef<HTMLDivElement>(null)
+  const team = useRef<HTMLDivElement>(null)
+  const gate = useRef<HTMLDivElement>(null)
   const ins = useRef<(HTMLLIElement | null)[]>([])
   const outs = useRef<(HTMLLIElement | null)[]>([])
   const [lines, setLines] = useState<{ w: number; h: number; paths: Line[] }>({ w: 0, h: 0, paths: [] })
@@ -199,27 +201,29 @@ function PublishMap() {
     if (!el) return
     const draw = () => {
       const box = el.getBoundingClientRect()
-      const centre = hub.current?.getBoundingClientRect()
-      if (!centre || getComputedStyle(el).getPropertyValue('--zx-map-lines').trim() === 'off') {
+      const t = team.current?.getBoundingClientRect()
+      const g = gate.current?.getBoundingClientRect()
+      if (!t || !g || getComputedStyle(el).getPropertyValue('--zx-map-lines').trim() === 'off') {
         setLines({ w: 0, h: 0, paths: [] })
         return
       }
-      const hy = centre.top + centre.height / 2 - box.top
       const curve = (x1: number, y1: number, x2: number, y2: number) => {
         const dx = (x2 - x1) * 0.55
         return `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`
       }
+      const fan = (i: number, n: number, step: number) => (i - (n - 1) / 2) * step
+      const teamY = t.top + t.height / 2 - box.top
+      const gateY = g.top + g.height / 2 - box.top
       const paths: Line[] = []
-      const fan = (i: number, n: number) => (i - (n - 1) / 2) * 3
       ins.current.forEach((chip, i) => {
         if (!chip) return
         const r = chip.getBoundingClientRect()
-        paths.push({ d: curve(r.right - box.left, r.top + r.height / 2 - box.top, centre.left - box.left, hy + fan(i, MAP_IN.length)), delay: i * -0.9 })
+        paths.push({ d: curve(r.right - box.left, r.top + r.height / 2 - box.top, t.left - box.left, teamY + fan(i, MAP_IN.length, 14)), delay: i * -1.1, out: false })
       })
       outs.current.forEach((chip, i) => {
         if (!chip) return
         const r = chip.getBoundingClientRect()
-        paths.push({ d: curve(centre.right - box.left, hy + fan(i, MAP_OUT.length), r.left - box.left, r.top + r.height / 2 - box.top), delay: i * -0.43 })
+        paths.push({ d: curve(g.right - box.left, gateY + fan(i, MAP_OUT.length, 2), r.left - box.left, r.top + r.height / 2 - box.top), delay: i * -0.47, out: true })
       })
       setLines({ w: box.width, h: box.height, paths })
     }
@@ -229,33 +233,58 @@ function PublishMap() {
   }, [])
 
   return (
-    <div ref={root} className="zx-map" aria-label="What your team reads, and what comes out once you approve it">
+    <div ref={root} className="zx-map" aria-label="What your team reads, your approval, and what comes back">
       {lines.paths.length > 0 && (
         <svg className="zx-map-lines" width={lines.w} height={lines.h} aria-hidden="true">
           {lines.paths.map((l, i) => <path key={`l${i}`} d={l.d} className="zx-map-line" />)}
           {lines.paths.map((l, i) => (
-            <path key={`f${i}`} d={l.d} pathLength={100} className="zx-map-flow" style={{ animationDelay: `${l.delay}s` }} />
+            <path key={`f${i}`} d={l.d} pathLength={100} className={`zx-map-flow${l.out ? ' is-out' : ''}`} style={{ animationDelay: `${l.delay}s` }} />
           ))}
         </svg>
       )}
-      <div className="zx-map-col is-in">
-        <span className="zx-map-label">Takes data from</span>
+
+      <div className="zx-map-col">
+        <span className="zx-map-label">What the team reads</span>
         <ul>
           {MAP_IN.map((item, i) => (
-            <li key={item.label} ref={el => { ins.current[i] = el }} className="zx-map-chip">{item.icon} {item.label}</li>
+            <li key={item.label} ref={el => { ins.current[i] = el }} className="zx-map-chip">
+              {item.icon} <span className="zx-map-chip-text">{item.label}</span>
+            </li>
           ))}
         </ul>
       </div>
-      <div className="zx-map-hub">
-        <div ref={hub} className="zx-map-tile"><AgentraMark size={44} /></div>
-        <span>Agentra</span>
-        <span>Approved by you</span>
+
+      <div className="zx-map-mid">
+        <div ref={team} className="zx-map-team">
+          <span className="zx-map-label">Your AI team</span>
+          <div className="zx-map-alex">
+            <Image src={avatarUrl('alex')} alt="" width={44} height={44} />
+            <div><strong>Alex</strong><small>Chief of Staff</small></div>
+          </div>
+          <div className="zx-map-faces" aria-hidden="true">
+            {TEAM_FACES.map(slug => <Image key={slug} src={avatarUrl(slug)} alt="" width={26} height={26} />)}
+            <span>+6</span>
+          </div>
+          <small className="zx-map-team-note">12 specialists, one plan</small>
+        </div>
+        <span className="zx-map-drop" aria-hidden="true" />
+        <div ref={gate} className="zx-map-gate">
+          <span className="zx-map-gate-face">
+            <Image src={avatarUrl('human-founder')} alt="" width={30} height={30} />
+            <i><Check size={10} strokeWidth={3.4} aria-hidden="true" /></i>
+          </span>
+          <div><strong>You approve</strong><small>every post, email and ad</small></div>
+        </div>
       </div>
-      <div className="zx-map-col is-out">
-        <span className="zx-map-label">You get</span>
+
+      <div className="zx-map-col">
+        <span className="zx-map-label">What comes back</span>
         <ul>
           {MAP_OUT.map((item, i) => (
-            <li key={item.label} ref={el => { outs.current[i] = el }} className="zx-map-chip">{item.icon} {item.label}</li>
+            <li key={item.label} ref={el => { outs.current[i] = el }} className="zx-map-chip">
+              {item.icon} <span className="zx-map-chip-text">{item.label}</span>
+              <Image className="zx-map-by" src={avatarUrl(item.by)} alt={`by ${item.name}`} title={`by ${item.name}`} width={22} height={22} />
+            </li>
           ))}
         </ul>
       </div>
