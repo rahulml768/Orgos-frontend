@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { ArrowUpRight, Search, X } from 'lucide-react'
-import { ALEX, ALL_ROSTERS, MARKETING_LEADS, avatarUrl, type Agent } from './agentRoster'
+import { ALEX, ALL_ROSTERS, avatarUrl, type Agent } from './agentRoster'
 import { MARKETING_ROUTES } from '@/lib/site'
 import { orgFor, teamSize } from './orgChart'
 import { RosterTree } from './RosterTree'
@@ -24,14 +24,8 @@ export function RosterClient({
   const dialog = useRef<HTMLDialogElement>(null)
   const active =
     ALL_ROSTERS.find((team) => team.dept === dept) ?? ALL_ROSTERS[0]
-  // Marketing's grid is its leads; the people under them are in the tree above it. A search
-  // still reaches everyone, leads included.
-  const pool =
-    active.dept === 'Marketing'
-      ? query.trim()
-        ? [...MARKETING_LEADS, ...active.agents.filter((a) => !MARKETING_LEADS.some((l) => l.slug === a.slug))]
-        : MARKETING_LEADS
-      : active.agents
+  // Everyone in the department, Marketing included - it has no team leads to stand in for them.
+  const pool = active.agents
   const agents = pool.filter((agent) =>
     `${agent.name} ${agent.role}`
       .toLowerCase()

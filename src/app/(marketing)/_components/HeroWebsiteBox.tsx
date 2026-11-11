@@ -68,8 +68,9 @@ const DIRECTORS = [
 ]
 const DIRECTOR_SLUGS = new Set(DIRECTORS.map(d => d.slug))
 
-/** Who each specialist's work comes down through (orgChart: Sienna, Cora and Sasha under Taylor). */
-const LEAD_OF: Record<string, string> = { reese: 'sienna', blake: 'cora', quinn: 'sasha' }
+/** Who each specialist's work comes down through. Marketing has no team leads now - Taylor
+ *  hands work to the specialists directly - so nobody stands between them. */
+const LEAD_OF: Record<string, string> = {}
 
 export function HeroWebsiteBox() {
   const router = useRouter()

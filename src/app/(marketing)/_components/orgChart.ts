@@ -2,7 +2,8 @@
  * Who reports to whom in each live department, for the "how the team is organised" tree.
  *
  * Marketing mirrors the structure the product actually wires (app/services/marketing_graph.py):
- * Taylor directs, four leads own a channel family, and each lead's people sit under them.
+ * Taylor directs and hands work to the specialists directly - there are no team leads between
+ * them (modules.RETIRED). Parker still runs the paid team, whose people sit under him.
  * `slug` is a portrait in /public/agents; people without one yet show their initial rather
  * than borrowing someone else's face.
  */
@@ -17,20 +18,14 @@ export type OrgNode = {
 const MARKETING: OrgNode = {
   name: 'Taylor', role: 'Marketing Director', slug: 'taylor',
   team: [
-    { name: 'Sasha', role: 'Social lead', slug: 'sasha', team: [
-      { name: 'Lena', role: 'LinkedIn', icon: 'linkedin', slug: 'lena' }, { name: 'Theo', role: 'X', icon: 'x', slug: 'theo' },
-      { name: 'Ivy', role: 'Instagram', icon: 'instagram', slug: 'ivy' }, { name: 'Riley', role: 'Reddit (drafts only)', icon: 'reddit', slug: 'riley' },
-      { name: 'Quinn', role: 'Facebook, TikTok and cross-channel', icon: 'facebook', slug: 'quinn' },
-    ] },
-    { name: 'Sienna', role: 'SEO lead', slug: 'sienna', team: [
-      { name: 'Tess', role: 'Technical SEO', icon: 'technical', slug: 'tess' }, { name: 'Kit', role: 'Keywords and content SEO', icon: 'keyword', slug: 'kit' },
-      { name: 'Gia', role: 'GEO - cited by AI search', icon: 'geo', slug: 'gia' }, { name: 'Reese', role: 'Rankings, links, local', icon: 'seo', slug: 'reese' },
-    ] },
-    { name: 'Cora', role: 'Content lead', slug: 'cora', team: [
-      { name: 'Wren', role: 'Long-form', icon: 'longform', slug: 'wren' }, { name: 'Cody', role: 'Conversion copy', icon: 'copywriter', slug: 'cody' },
-      { name: 'Blake', role: 'Content writer', icon: 'writer', slug: 'blake' }, { name: 'Skylar', role: 'Brand voice', icon: 'voice', slug: 'skylar' },
-      { name: 'Jordan', role: 'Creative designer', icon: 'designer', slug: 'jordan' },
-    ] },
+    { name: 'Lena', role: 'LinkedIn', icon: 'linkedin', slug: 'lena' }, { name: 'Theo', role: 'X', icon: 'x', slug: 'theo' },
+    { name: 'Ivy', role: 'Instagram', icon: 'instagram', slug: 'ivy' }, { name: 'Riley', role: 'Reddit (drafts only)', icon: 'reddit', slug: 'riley' },
+    { name: 'Quinn', role: 'Facebook, TikTok and cross-channel', icon: 'facebook', slug: 'quinn' },
+    { name: 'Tess', role: 'Technical SEO', icon: 'technical', slug: 'tess' }, { name: 'Kit', role: 'Keywords and content SEO', icon: 'keyword', slug: 'kit' },
+    { name: 'Gia', role: 'GEO - cited by AI search', icon: 'geo', slug: 'gia' }, { name: 'Reese', role: 'Rankings, links, local', icon: 'seo', slug: 'reese' },
+    { name: 'Wren', role: 'Long-form', icon: 'longform', slug: 'wren' }, { name: 'Cody', role: 'Conversion copy', icon: 'copywriter', slug: 'cody' },
+    { name: 'Blake', role: 'Content writer', icon: 'writer', slug: 'blake' }, { name: 'Skylar', role: 'Brand voice', icon: 'voice', slug: 'skylar' },
+    { name: 'Jordan', role: 'Creative designer', icon: 'designer', slug: 'jordan' },
     { name: 'Parker', role: 'Paid and campaigns lead', slug: 'parker', team: [
       { name: 'Kai', role: 'Meta Ads', icon: 'meta', slug: 'kai' }, { name: 'Logan', role: 'Google Ads', icon: 'google', slug: 'logan' },
       { name: 'Sage', role: 'Demand generation', icon: 'demand', slug: 'sage' }, { name: 'Elliot', role: 'Email', icon: 'email', slug: 'elliot' },
