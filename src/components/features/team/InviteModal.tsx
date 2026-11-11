@@ -119,10 +119,6 @@ export function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: 
     try { await navigator.clipboard.writeText(url); setDone('Link copied!') } catch { setDone(url) }
   }
 
-  const chip = (active: boolean) =>
-    `rounded-[10px] border px-3.5 py-1.5 text-[13px] font-semibold transition ${
-      active ? 'border-[#5B3DF5] bg-[#F1EDFF] text-[#5B3DF5]' : 'border-[#E4E4E8] text-[#52525B] hover:border-[#CBBFF0]'}`
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4 backdrop-blur-[2px]" onClick={onClose}>
       <div className="max-h-[92vh] w-full max-w-[460px] overflow-y-auto rounded-[18px] border border-[#EBEBED] bg-white shadow-xl" onClick={e => e.stopPropagation()}>
@@ -173,16 +169,18 @@ export function InviteModal({ depts, deptsLoading, onClose, onSuccess, token }: 
 
           {dept && (
             <div>
-              <p className="mb-1.5 text-[12px] font-semibold text-[#3F3F46]">Role in {current?.name}</p>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Role">
-                <button type="button" role="radio" aria-checked={isManager} onClick={() => setRole(MANAGER_OPTION)} className={chip(isManager)}>
-                  Department Manager
-                </button>
-                {deptRoles.map(r => (
-                  <button key={r} type="button" role="radio" aria-checked={role === r} onClick={() => setRole(r)} className={chip(role === r)}>
-                    {humanizeRole(r)}
-                  </button>
-                ))}
+              <label htmlFor="invite-role" className="mb-1.5 block text-[12px] font-semibold text-[#3F3F46]">Role in {current?.name}</label>
+              <div className="relative">
+                <select
+                  id="invite-role"
+                  value={role}
+                  onChange={e => setRole(e.target.value)}
+                  className="w-full appearance-none rounded-[12px] border border-[#E4E4E8] px-3.5 py-3 text-[13px] outline-none focus:border-[#5B3DF5]"
+                >
+                  <option value={MANAGER_OPTION}>Department Manager (approves its work)</option>
+                  {deptRoles.map(r => <option key={r} value={r}>{humanizeRole(r)}</option>)}
+                </select>
+                <ChevronDown size={14} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[#9CA3AF]" />
               </div>
             </div>
           )}

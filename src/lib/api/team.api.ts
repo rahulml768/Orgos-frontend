@@ -26,6 +26,10 @@ export interface ActivityEvent {
   detail: string | null
   /** For a status change: what it became. */
   to?: string
+  /** The maker's job, e.g. "content lead". */
+  role?: string | null
+  /** Where clicking the entry goes, when the thing has a page. */
+  link?: string | null
 }
 
 export interface ActivityPage {

@@ -15,6 +15,8 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import { teamApi, type ActivityEvent } from '@/lib/api/team.api'
 import { ROUTES } from '@/lib/constants'
 import { scrollPage } from '@/components/layout/responsive'
+import { agentAvatar, avatarFromSlug } from '@/lib/agentAvatars'
+import { departmentsApi } from '@/lib/api/departments.api'
 
 const KINDS = [
   { value: '', label: 'Everything' },
@@ -24,9 +26,10 @@ const KINDS = [
   { value: 'action', label: 'Actions' },
 ] as const
 
-const LINKS: Record<ActivityEvent['kind'], string | null> = {
+/** Where an entry goes when the backend did not say: the page for its kind. */
+const FALLBACK_LINKS: Record<ActivityEvent['kind'], string | null> = {
   task: ROUTES.WORK,
-  approval: ROUTES.WORK,
+  approval: ROUTES.APPROVALS,
   team: ROUTES.TEAM,
   action: null,
 }
@@ -63,29 +66,46 @@ function clock(iso: string): string {
   return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase()
 }
 
-function EventCard({ event }: { event: ActivityEvent }) {
-  const href = LINKS[event.kind]
-  const subject = event.subject && (
-    href
-      ? <Link href={href} className="font-semibold text-[#7C5CF0] underline decoration-[#C9BDF9] underline-offset-2 hover:text-[#6842E0]">{event.subject}</Link>
-      : <span className="font-semibold text-[#1A1A2E]">{event.subject}</span>
-  )
+function Avatar({ event, faces }: { event: ActivityEvent; faces: Map<string, string> }) {
+  // An AI employee has a portrait - the one the team page shows; a person (or the system)
+  // gets their initials.
+  const face = event.actor_type === 'agent'
+    ? faces.get(event.actor.toLowerCase()) ?? agentAvatar(event.actor, event.role ?? undefined)
+    : null
+  if (face) {
+    // eslint-disable-next-line @next/next/no-img-element -- small fixed portrait
+    return <img src={face} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+  }
   return (
-    <div className="rounded-[10px] border border-[#E6EAF0] bg-white px-4 py-3.5">
+    <span
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
+      style={{ background: colorFor(event.actor) }}
+      aria-hidden="true"
+    >
+      {initials(event.actor)}
+    </span>
+  )
+}
+
+function EventCard({ event, faces }: { event: ActivityEvent; faces: Map<string, string> }) {
+  const href = event.link ?? FALLBACK_LINKS[event.kind]
+  const body = (
+    <>
       <div className="flex items-start gap-3">
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white"
-          style={{ background: colorFor(event.actor) }}
-          aria-hidden="true"
-        >
-          {initials(event.actor)}
-        </span>
-        <p className="min-w-0 flex-1 text-[13.5px] leading-relaxed text-[#374151]">
-          <span className="font-bold text-[#1A1A2E]">{event.actor}</span>
-          {event.actor_type === 'agent' && <span className="ml-1.5 rounded bg-[#F1EDFF] px-1.5 py-px align-middle text-[10px] font-bold uppercase text-[#5B3DF5]">AI</span>}
-          {event.verb ? ` ${event.verb} ` : ' '}
-          {subject}
-        </p>
+        <Avatar event={event} faces={faces} />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] leading-relaxed text-[#374151]">
+            <span className="font-bold text-[#1A1A2E]">{event.actor}</span>
+            {event.actor_type === 'agent' && <span className="ml-1.5 rounded bg-[#F1EDFF] px-1.5 py-px align-middle text-[10px] font-bold uppercase text-[#5B3DF5]">AI</span>}
+            {event.verb ? ` ${event.verb} ` : ' '}
+            {event.subject && (
+              <span className={href ? 'font-semibold text-[#7C5CF0] underline decoration-[#C9BDF9] underline-offset-2 group-hover:text-[#6842E0]' : 'font-semibold text-[#1A1A2E]'}>
+                {event.subject}
+              </span>
+            )}
+          </p>
+          {event.role && <p className="text-[11.5px] capitalize text-[#8B8B9A]">{event.role}</p>}
+        </div>
         <span className="shrink-0 pt-0.5 text-[11.5px] font-semibold text-[#8B8B9A]">{clock(event.at)}</span>
       </div>
       {event.to && (
@@ -98,8 +118,13 @@ function EventCard({ event }: { event: ActivityEvent }) {
           <span className="h-1.5 w-1.5 rounded-full bg-[#7C5CF0]" /> {event.department}
         </p>
       )}
-    </div>
+    </>
   )
+  const box = 'block rounded-[10px] border border-[#E6EAF0] bg-white px-4 py-3.5'
+  // The whole card is the link: clicking it opens the thing the entry is about.
+  return href
+    ? <Link href={href} className={`group ${box} transition hover:border-[#C9BDF9] hover:shadow-sm`}>{body}</Link>
+    : <div className={box}>{body}</div>
 }
 
 export default function ActivityPage() {
@@ -110,6 +135,25 @@ export default function ActivityPage() {
   const [error, setError] = useState('')
   const [loadingMore, setLoadingMore] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [faces, setFaces] = useState<Map<string, string>>(new Map())
+
+  useEffect(() => {
+    let alive = true
+    void (async () => {
+      const token = await getToken()
+      if (!token) return
+      const depts = await departmentsApi.list(token).catch(() => [])
+      const map = new Map<string, string>()
+      for (const d of depts) {
+        for (const e of d.employees ?? []) {
+          const src = avatarFromSlug(e.avatar) ?? agentAvatar(e.name, e.role)
+          if (src && e.name) map.set(e.name.toLowerCase(), src)
+        }
+      }
+      if (alive) setFaces(map)
+    })()
+    return () => { alive = false }
+  }, [getToken])
   const alive = useRef(true)
 
   const fetchPage = useCallback(async (before?: string) => {
@@ -214,7 +258,7 @@ export default function ActivityPage() {
                       return (
                         <div key={row.id} className="relative mb-5 flex lg:items-start">
                           <div className={`w-full lg:w-[calc(50%-24px)] ${left ? '' : 'lg:ml-auto'}`}>
-                            <EventCard event={row} />
+                            <EventCard event={row} faces={faces} />
                           </div>
                           <span className="absolute left-1/2 top-6 hidden h-[9px] w-[9px] -translate-x-1/2 rounded-full border-2 border-white bg-[#6D2DF3] shadow lg:block" aria-hidden="true" />
                         </div>

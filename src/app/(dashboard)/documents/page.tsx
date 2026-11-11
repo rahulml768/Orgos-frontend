@@ -6,14 +6,14 @@
  * grouped by day.
  */
 
-import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { getPageCache, setPageCache } from '@/lib/pageCache'
 import { documentsApi, type CompanyDocument, type DocumentFolder } from '@/lib/api/documents.api'
 import {
   FileText, FileSpreadsheet, FileJson, Download, Loader2, FolderOpen, Folder, ExternalLink, Presentation,
-  FolderPlus, MoreHorizontal, Pencil, Trash2, X, Plus, ChevronDown, ChevronRight, Search, LayoutGrid, List,
+  FolderPlus, MoreHorizontal, Pencil, Trash2, X, Plus, ChevronDown, ChevronRight, Search, LayoutGrid, List, Eye,
 } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { matchSearch } from '@/lib/listSearch'
@@ -195,6 +195,195 @@ function FormatButton({ doc }: { doc: CompanyDocument }) {
   )
 }
 
+/** How a file can be shown in the browser, if at all. */
+type ViewKind = 'html' | 'text' | 'pdf' | 'image' | 'csv' | 'link' | null
+
+function viewKind(doc: CompanyDocument): ViewKind {
+  if (doc.file_url.startsWith('http')) return 'link'
+  const t = (doc.file_type || doc.file_url.split('.').pop() || '').toLowerCase()
+  if (t === 'html' || t === 'htm') return 'html'
+  if (t === 'md' || t === 'txt' || t === 'json') return 'text'
+  if (t === 'pdf') return 'pdf'
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(t)) return 'image'
+  if (t === 'csv') return 'csv'
+  return null
+}
+
+/** The file to open for a piece of work: the one a browser shows best. */
+function viewable(item: Deliverable): CompanyDocument | null {
+  const order: ViewKind[] = ['html', 'pdf', 'link', 'text', 'image', 'csv']
+  for (const kind of order) {
+    const hit = item.files.find(f => viewKind(f) === kind)
+    if (hit) return hit
+  }
+  return null
+}
+
+async function fetchBlob(doc: CompanyDocument, token: string): Promise<Blob> {
+  const rel = doc.file_url.replace(/^\/api\/v1/, '')
+  const res = await fetch(`${API_BASE}${rel}`, { headers: { Authorization: `Bearer ${token}` } })
+  if (!res.ok) throw new Error('This file could not be opened.')
+  return res.blob()
+}
+
+// One fetch per file per visit: the thumbnails and the viewer share it.
+const textCache = new Map<string, Promise<string>>()
+function fileText(doc: CompanyDocument, token: string): Promise<string> {
+  let hit = textCache.get(doc.id)
+  if (!hit) {
+    hit = fetchBlob(doc, token).then(b => b.text())
+    hit.catch(() => textCache.delete(doc.id))
+    textCache.set(doc.id, hit)
+  }
+  return hit
+}
+
+/** A small CSV reader: quoted fields, commas and newlines inside quotes. */
+function parseCsv(text: string, maxRows = 200): string[][] {
+  const rows: string[][] = []
+  let row: string[] = [], cell = '', quoted = false
+  for (let i = 0; i < text.length && rows.length < maxRows; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
+      else if (c === '"') quoted = false
+      else cell += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(cell); cell = '' }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(cell); rows.push(row); row = []; cell = ''
+    } else cell += c
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row) }
+  return rows
+}
+
+/** A web page made by the team, shown with nothing able to run: no scripts, no forms, no
+ *  access to this app. */
+function SafeHtml({ html, className, title }: { html: string; className?: string; title: string }) {
+  return <iframe title={title} srcDoc={html} sandbox="" className={className} referrerPolicy="no-referrer" />
+}
+
+/** The card's picture: the work itself, scaled down, when there is a page to show. */
+function Thumb({ item }: { item: Deliverable }) {
+  const { accessToken } = useAuthToken()
+  const box = useRef<HTMLDivElement>(null)
+  const [html, setHtml] = useState<string | null>(null)
+  const page = item.files.find(f => viewKind(f) === 'html')
+
+  useEffect(() => {
+    if (!page || !accessToken || !box.current) return
+    let alive = true
+    const seen = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return
+      seen.disconnect()
+      void fileText(page, accessToken).then(text => { if (alive) setHtml(text) }).catch(() => undefined)
+    }, { rootMargin: '200px' })
+    seen.observe(box.current)
+    return () => { alive = false; seen.disconnect() }
+  }, [page, accessToken])
+
+  return (
+    <div ref={box} className="relative h-[140px] overflow-hidden bg-[#F1F5F9]">
+      {html ? (
+        <div className="pointer-events-none absolute left-0 top-0 h-[700px] w-[1200px] origin-top-left scale-[0.25] bg-white" aria-hidden="true">
+          <SafeHtml html={html} title={item.title} className="h-full w-full border-0" />
+        </div>
+      ) : (
+        <div className="flex h-full items-center justify-center text-[#6366F1]">
+          <FileIcon type={item.files[0]?.file_type} size={34} />
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** The file open in the page, readable without downloading it. */
+function Viewer({ item, onClose }: { item: Deliverable; onClose: () => void }) {
+  const { accessToken } = useAuthToken()
+  const doc = viewable(item)
+  const kind = doc ? viewKind(doc) : null
+  const [text, setText] = useState<string | null>(null)
+  const [url, setUrl] = useState<string | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!doc || !accessToken || kind === 'link') return
+    let alive = true
+    let made = ''
+    void (async () => {
+      try {
+        if (kind === 'html' || kind === 'text' || kind === 'csv') {
+          const t = await fileText(doc, accessToken)
+          if (alive) setText(t)
+        } else {
+          made = URL.createObjectURL(await fetchBlob(doc, accessToken))
+          if (alive) setUrl(made)
+        }
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : 'This file could not be opened.')
+      }
+    })()
+    return () => { alive = false; if (made) URL.revokeObjectURL(made) }
+  }, [doc, kind, accessToken])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  const rows = kind === 'csv' && text != null ? parseCsv(text) : []
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3 sm:p-6" onClick={onClose}>
+      <div className="flex h-full max-h-[92vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E9EDF3] px-4 py-3">
+          <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0F172A]">{item.title}</h2>
+          {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
+          <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9]"><X size={18} /></button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto bg-[#F8FAFC]">
+          {!doc ? (
+            <p className="p-8 text-center text-[13.5px] text-[#64748B]">
+              This file opens in its own app - a spreadsheet in Excel or Google Sheets. Download it above.
+            </p>
+          ) : kind === 'link' ? (
+            <div className="p-8 text-center">
+              <a href={doc.file_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg bg-[#4F46E5] px-4 py-2 text-[13px] font-semibold text-white">
+                <ExternalLink size={14} /> Open in a new tab
+              </a>
+            </div>
+          ) : error ? (
+            <p className="p-8 text-center text-[13.5px] text-red-600" role="alert">{error}</p>
+          ) : kind === 'html' && text != null ? (
+            <SafeHtml html={text} title={item.title} className="h-full min-h-[70vh] w-full border-0 bg-white" />
+          ) : kind === 'text' && text != null ? (
+            <pre className="whitespace-pre-wrap break-words p-6 text-[13px] leading-relaxed text-[#1F2937]">{text}</pre>
+          ) : kind === 'csv' && text != null ? (
+            <table className="m-4 border-collapse bg-white text-[12.5px]">
+              <tbody>
+                {rows.map((r, i) => (
+                  <tr key={i} className={i === 0 ? 'bg-[#EEF2FF] font-semibold' : ''}>
+                    {r.map((c, j) => <td key={j} className="border border-[#E5E7EB] px-2.5 py-1.5 align-top">{c}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : kind === 'pdf' && url ? (
+            <iframe title={item.title} src={url} className="h-full min-h-[70vh] w-full border-0" />
+          ) : kind === 'image' && url ? (
+            // eslint-disable-next-line @next/next/no-img-element -- a local object URL
+            <img src={url} alt={item.title} className="mx-auto max-h-[80vh] p-4" />
+          ) : (
+            <div className="flex items-center justify-center gap-2 p-10 text-sm text-[#94A3B8]"><Loader2 size={16} className="animate-spin" /> Opening…</div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /** "Brand / Logos": a folder named by where it sits, for the move menu. */
 function pathLabel(folder: DocumentFolder, byId: Map<string, DocumentFolder>): string {
   const names: string[] = []
@@ -220,18 +409,24 @@ function MoveSelect({ item, options, onMove }: { item: Deliverable; options: Mov
   )
 }
 
-function FileCard({ item, options, onMove }: { item: Deliverable; options: MoveOption[]; onMove: Mover }) {
+function FileCard({ item, options, onMove, onOpen }: { item: Deliverable; options: MoveOption[]; onMove: Mover; onOpen: (i: Deliverable) => void }) {
   const summary = item.files.find(f => f.summary)?.summary
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-[#E5E7EB] bg-white transition hover:border-[#CBD5E1] hover:shadow-sm">
-      <div className="flex h-[110px] items-center justify-center bg-[#F1F5F9] text-[#6366F1]">
-        <FileIcon type={item.files[0]?.file_type} size={34} />
-      </div>
+      <button type="button" onClick={() => onOpen(item)} className="block w-full text-left" aria-label={`Open ${item.title}`}>
+        <Thumb item={item} />
+      </button>
       <div className="flex flex-1 flex-col p-3.5">
-        <h3 className="line-clamp-2 text-[13.5px] font-bold leading-snug text-[#0F172A]">{item.title}</h3>
+        <button type="button" onClick={() => onOpen(item)} className="text-left">
+          <h3 className="line-clamp-2 text-[13.5px] font-bold leading-snug text-[#0F172A] hover:text-[#4F46E5]">{item.title}</h3>
+        </button>
         <p className="mt-0.5 text-[11.5px] text-[#64748B]">{formatDate(item.latest)}</p>
         {summary && <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-[#64748B]">{summary}</p>}
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-3">
+          <button type="button" onClick={() => onOpen(item)}
+            className="inline-flex items-center gap-1 rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11.5px] font-semibold text-white transition hover:bg-[#4338CA]">
+            <Eye size={11} /> Open
+          </button>
           {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
           <span className="ml-auto"><MoveSelect item={item} options={options} onMove={onMove} /></span>
         </div>
@@ -240,7 +435,7 @@ function FileCard({ item, options, onMove }: { item: Deliverable; options: MoveO
   )
 }
 
-function FileRow({ item, options, onMove }: { item: Deliverable; options: MoveOption[]; onMove: Mover }) {
+function FileRow({ item, options, onMove, onOpen }: { item: Deliverable; options: MoveOption[]; onMove: Mover; onOpen: (i: Deliverable) => void }) {
   const types = [...new Set(item.files.map(f => TYPE_LABEL[(f.file_type || '').toLowerCase()] ?? (f.file_type || 'File')))]
   const size = item.files.reduce((n, f) => n + (f.file_size ?? 0), 0)
   return (
@@ -249,11 +444,15 @@ function FileRow({ item, options, onMove }: { item: Deliverable; options: MoveOp
         <FileIcon type={item.files[0]?.file_type} size={17} />
       </span>
       <div className="min-w-0 flex-1 basis-[220px]">
-        <p className="truncate text-[13.5px] font-semibold text-[#0F172A]">{item.title}</p>
+        <button type="button" onClick={() => onOpen(item)} className="block max-w-full truncate text-left text-[13.5px] font-semibold text-[#0F172A] hover:text-[#4F46E5]">{item.title}</button>
         <p className="truncate text-[11.5px] text-[#64748B]">{types.join(' · ')}{size ? ` · ${formatSize(size)}` : ''}</p>
       </div>
       <span className="hidden w-[110px] shrink-0 text-[12.5px] text-[#64748B] sm:block">{formatDate(item.latest)}</span>
       <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" onClick={() => onOpen(item)}
+          className="inline-flex items-center gap-1 rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11.5px] font-semibold text-white transition hover:bg-[#4338CA]">
+          <Eye size={11} /> Open
+        </button>
         {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
         <MoveSelect item={item} options={options} onMove={onMove} />
       </div>
@@ -356,6 +555,7 @@ export default function DocumentsPage() {
   const [openId, setOpenId] = useState<string | null>(null)
   const [dialog, setDialog] = useState<{ mode: 'new' } | { mode: 'rename'; folder: DocumentFolder } | null>(null)
   const [notice, setNotice] = useState('')
+  const [viewing, setViewing] = useState<Deliverable | null>(null)
 
   const changeView = saveView
 
@@ -575,7 +775,7 @@ export default function DocumentsPage() {
                     </div>
                   )}
                   <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' }}>
-                    {section.rows.map(item => <FileCard key={item.key} item={item} options={moveOptions} onMove={moveItem} />)}
+                    {section.rows.map(item => <FileCard key={item.key} item={item} options={moveOptions} onMove={moveItem} onOpen={setViewing} />)}
                   </div>
                 </section>
               ))
@@ -593,7 +793,7 @@ export default function DocumentsPage() {
                         <span className="text-[12px] text-[#94A3B8]">{section.rows.length}</span>
                       </div>
                     )}
-                    {section.rows.map(item => <FileRow key={item.key} item={item} options={moveOptions} onMove={moveItem} />)}
+                    {section.rows.map(item => <FileRow key={item.key} item={item} options={moveOptions} onMove={moveItem} onOpen={setViewing} />)}
                   </div>
                 ))}
               </div>
@@ -601,6 +801,8 @@ export default function DocumentsPage() {
           </>
         )}
       </div>
+
+      {viewing && <Viewer item={viewing} onClose={() => setViewing(null)} />}
 
       {dialog && (
         <FolderDialog
