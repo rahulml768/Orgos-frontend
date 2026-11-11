@@ -67,6 +67,48 @@ const DIRECTORS = [
 ]
 const DIRECTOR_SLUGS = new Set(DIRECTORS.map(d => d.slug))
 
+/** Google's favicon service, which fetches the icon the site itself declares. */
+const faviconUrl = (host: string) => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`
+/** Only ask once the address looks finished: a dot and a top-level part of 2+ letters. */
+const finishedHost = (host: string | null) => (host && /\.[a-z]{2,}$/i.test(host) ? host : null)
+
+/**
+ * The site's own icon in the address bar, as soon as the address is typed - so the visitor
+ * sees we found *their* site. Asked for after a short pause in typing, not on every key.
+ * When the site has no icon the service answers with a 16px stand-in globe; that is treated
+ * as no icon, and the bar keeps its own mark (a check once the address is valid).
+ */
+function SiteIcon({ host }: { host: string | null }) {
+  const want = finishedHost(host)
+  const [asked, setAsked] = useState<string | null>(null)
+  const [found, setFound] = useState<string | null>(null)
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setAsked(want), want ? 400 : 0)
+    return () => window.clearTimeout(t)
+  }, [want])
+
+  const showing = !!want && asked === want && found === want
+  return (
+    <span className="zx-sitebar-icon" aria-hidden="true">
+      {asked && (
+        // eslint-disable-next-line @next/next/no-img-element -- their site's icon, any domain
+        <img
+          key={asked}
+          className={`zx-sitebar-favicon${showing ? ' is-ready' : ''}`}
+          src={faviconUrl(asked)}
+          alt=""
+          width={18}
+          height={18}
+          referrerPolicy="no-referrer"
+          onLoad={(e) => { if (e.currentTarget.naturalWidth > 16) setFound(asked) }}
+        />
+      )}
+      {!showing && (host ? <Check size={17} strokeWidth={2.6} /> : <Globe size={17} />)}
+    </span>
+  )
+}
+
 export function HeroWebsiteBox() {
   const router = useRouter()
   const [site, setSite] = useState('')
@@ -189,9 +231,7 @@ export function HeroWebsiteBox() {
       <form className="zx-sitebox" onSubmit={(e) => { e.preventDefault(); void start() }} noValidate>
         <label htmlFor="zx-first-site" className="sr-only">Your website</label>
         <div className={`zx-sitebar${valid ? ' is-valid' : ''}${error ? ' is-error' : ''}`}>
-          <span className="zx-sitebar-icon" aria-hidden="true">
-            {valid ? <Check size={17} strokeWidth={2.6} /> : <Globe size={17} />}
-          </span>
+          <SiteIcon host={clean ? new URL(clean).hostname.replace(/^www\./, '') : null} />
           <input
             id="zx-first-site"
             ref={input}

@@ -1312,7 +1312,11 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #fcfaf7; }
 .orgos-site .zx-sitebar { display: flex; align-items: center; gap: 4px; padding: 6px 6px 6px 18px; border: 1px solid var(--mk-line); border-radius: 999px; background: #fff; box-shadow: 0 22px 44px -30px #1d1a2b66, 0 2px 6px #1d1a2b0d; transition: border-color .2s, box-shadow .2s; }
 .orgos-site .zx-sitebar:focus-within { border-color: var(--mk-accent); box-shadow: 0 22px 44px -28px #5b3df566, 0 0 0 4px var(--mk-soft); }
 .orgos-site .zx-sitebar.is-error { border-color: #ef4444; box-shadow: 0 0 0 4px #fee2e2; }
-.orgos-site .zx-sitebar-icon { display: flex; flex-shrink: 0; color: #9a95a8; transition: color .2s; }
+.orgos-site .zx-sitebar-icon { position: relative; display: flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 18px; color: #9a95a8; transition: color .2s; }
+/* The site's own icon: loads hidden, then takes the mark's place once it is a real icon. */
+.orgos-site .zx-sitebar-favicon { position: absolute; width: 18px; height: 18px; border-radius: 4px; object-fit: contain; opacity: 0; pointer-events: none; }
+.orgos-site .zx-sitebar-favicon.is-ready { position: static; opacity: 1; animation: zx-favicon-in .25s ease-out; }
+@keyframes zx-favicon-in { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
 .orgos-site .zx-sitebar.is-valid .zx-sitebar-icon { color: var(--mk-accent); }
 .orgos-site .zx-sitebar input { flex: 1; min-width: 0; height: 48px; padding: 0 10px; border: 0; background: transparent; font: inherit; font-size: 16.5px; color: var(--mk-ink); outline: none; }
 .orgos-site .zx-sitebar input::placeholder { color: #9a95a8; }
