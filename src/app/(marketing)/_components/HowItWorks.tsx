@@ -197,7 +197,7 @@ const MAP_DEPTS = ['Marketing', 'Sales'] as const
 const MAP_OUT: { dept: (typeof MAP_DEPTS)[number]; label: string; icon: ReactNode; by: string; name: string }[] = [
   { dept: 'Marketing', label: 'SEO fixes', icon: <Search size={17} color="#ff5a36" aria-hidden="true" />, by: 'reese', name: 'Reese' },
   { dept: 'Marketing', label: 'GEO fixes', icon: <Sparkles size={17} color="#2563EB" aria-hidden="true" />, by: 'gia', name: 'Gia' },
-  { dept: 'Marketing', label: 'Articles', icon: <PenLine size={17} color="#9333EA" aria-hidden="true" />, by: 'blake', name: 'Blake' },
+  { dept: 'Marketing', label: 'Articles', icon: <PenLine size={17} color="#0fa3a3" aria-hidden="true" />, by: 'blake', name: 'Blake' },
   { dept: 'Marketing', label: 'LinkedIn and X posts', icon: <LinkedInMark size={17} />, by: 'quinn', name: 'Quinn' },
   { dept: 'Marketing', label: 'Reddit reply drafts', icon: <RedditMark size={17} />, by: 'riley', name: 'Riley' },
   { dept: 'Marketing', label: 'Meta and Google ads', icon: <MetaMark size={17} />, by: 'parker', name: 'Parker' },

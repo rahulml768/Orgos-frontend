@@ -1603,7 +1603,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   letter-spacing: -.2px;
 }
 .orgos-site .mk-mail__from { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-.orgos-site .mk-mail__avatar { background: #A142F4; border-radius: 50%; }
+.orgos-site .mk-mail__avatar { background: #0fa3a3; border-radius: 50%; }
 .orgos-site .mk-app--mail .mk-app__title { flex: 1; }
 .orgos-site .mk-app--mail .mk-app__title strong { color: #5e584f; }
 .orgos-site .mk-app--mail .mk-app__title em { color: #5e584f; }
