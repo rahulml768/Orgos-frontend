@@ -292,17 +292,6 @@ export function HomeClient() {
         <OrgWall />
       </section>
 
-      {/* ── THE TEAM, IN THE ROOM: the departments as figurines on a desk ── */}
-      <section className="zx-scene warm-container">
-        <figure>
-          <Image src="/brand/team-desk.webp" width={1536} height={864} sizes="(max-width: 1300px) 100vw, 1160px"
-            alt="Small figurines of a business team standing on a desk next to a laptop" />
-          <figcaption>
-            <strong>Two departments, already staffed.</strong> Marketing and Sales, run by Alex - you hire the department, not the bots.
-          </figcaption>
-        </figure>
-      </section>
-
       {/* ── STATEMENT: the positioning, in type alone ── */}
       <section className="zx-statement warm-container">
         <h2>

@@ -663,12 +663,8 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 .orgos-site .zx-head { max-width: 720px; margin-bottom: 56px; }
 .orgos-site .zx-head-center { margin-inline: auto; text-align: center; }
 .orgos-site .warm-home h2 { font-family: var(--font-display), sans-serif; font-size: clamp(30px, 3.2vw, 44px); line-height: 1.12; font-weight: 500; letter-spacing: -.8px; margin: 14px 0 0; }
-/* The stressed words: ink on a hand-drawn tomato highlighter, not coloured text. */
-.orgos-site .warm-home h2 em, .orgos-site .warm-home h1 em {
-  font-style: normal; color: var(--mk-ink); -webkit-text-fill-color: currentColor;
-  background: linear-gradient(100deg, #ffb59f00 0%, #ffb59f 4%, #ff9b7e 96%, #ff9b7e00 100%) no-repeat 0 88% / 100% .38em;
-  -webkit-box-decoration-break: clone; box-decoration-break: clone; padding: 0 .08em;
-}
+/* The stressed words: plain ink, no colour and no marker behind them. */
+.orgos-site .warm-home h2 em, .orgos-site .warm-home h1 em { font-style: normal; color: inherit; -webkit-text-fill-color: currentColor; background: none; padding: 0; }
 .orgos-site .warm-home section p { line-height: 1.75; }
 
 /* Hero */
@@ -1811,7 +1807,7 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .warm-final { background: radial-gradient(120% 150% at 12% 0%, #ff7d57 0%, #ff5a36 48%, #e2401c 100%); border: 0; color: #fff; box-shadow: 0 40px 80px -50px #e2401c; }
 .orgos-site .warm-final .warm-eyebrow { color: #ffe1d6; }
 .orgos-site .warm-final h2 { color: #fff; }
-.orgos-site .warm-home .warm-final h2 em { color: #141414; background-image: linear-gradient(100deg, #ffffff00 0%, #fff4cf 4%, #ffe08a 96%, #ffffff00 100%); }
+.orgos-site .warm-home .warm-final h2 em { color: #fff; background: none; }
 .orgos-site .warm-final > p { color: #fff1ea; }
 .orgos-site .warm-final .warm-button { background: #141414; border-color: #141414; color: #fff; }
 .orgos-site .warm-final .warm-button:hover { background: #fff; border-color: #fff; color: #141414; }
@@ -1858,40 +1854,34 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-org-wires i:last-child { display: none; }
 }
 
-/* ══ The departments, in the room: one wide photograph ══ */
-.orgos-site .zx-scene { padding-block: 0 96px; }
-.orgos-site .zx-scene figure { position: relative; margin: 0; overflow: hidden; border-radius: 28px; box-shadow: 0 40px 70px -50px #14141499; }
-.orgos-site .zx-scene img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
-.orgos-site .zx-scene figcaption { position: absolute; left: 22px; bottom: 22px; max-width: 520px; padding: 14px 18px; border-radius: 16px; background: #ffffffe8; backdrop-filter: blur(8px); font-size: 14px; line-height: 1.5; color: var(--mk-muted); }
-.orgos-site .zx-scene figcaption strong { display: block; font-size: 16px; color: var(--mk-ink); }
-@media (max-width: 640px) {
-  .orgos-site .zx-scene { padding-bottom: 64px; }
-  .orgos-site .zx-scene figure { border-radius: 20px; }
-  .orgos-site .zx-scene figcaption { position: static; max-width: none; border-radius: 0; background: #fff; }
-}
-
-/* ══ Off your mind: the list in your head, handed to Alex, back done ══ */
+/* ══ Off your mind: the list in your head, handed to Alex, back done - on a loop ══ */
 .orgos-site .warm-home > .zx-mind { --band: #fff1ea; background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); }
 .orgos-site .zx-mind { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 64px; align-items: center; padding-block: 112px; }
 .orgos-site .zx-mind-copy > p { max-width: 460px; margin: 18px 0 0; font-size: 16px; color: var(--mk-muted); }
 .orgos-site .zx-mind-board { position: relative; }
 .orgos-site .zx-mind-todo, .orgos-site .zx-mind-done { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.orgos-site .zx-mind-todo li { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 1px solid var(--mk-line); border-radius: 14px; background: #fff; font-size: 14px; color: var(--mk-ink); transition: opacity .4s, transform .4s; transition-delay: calc(var(--i) * .15s); }
-.orgos-site .zx-mind-todo li:nth-child(odd) { transform: rotate(-.8deg); }
-.orgos-site .zx-mind-todo li:nth-child(even) { transform: rotate(.6deg) translateX(10px); }
-.orgos-site .zx-mind-box { flex-shrink: 0; width: 18px; height: 18px; border: 2px solid #cfc4b4; border-radius: 50%; }
-.orgos-site .zx-mind.is-in .zx-mind-todo li { opacity: .45; text-decoration: line-through; text-decoration-color: #ff5a3699; }
+.orgos-site .zx-mind-todo li { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border: 1px solid var(--mk-line); border-radius: 14px; background: #fff; font-size: 14px; color: var(--mk-ink); transition: opacity .45s, color .45s; animation: zx-mind-float 4.2s calc(var(--i) * -1.05s) ease-in-out infinite; }
+.orgos-site .zx-mind-todo li:nth-child(even) { margin-left: 10px; }
+.orgos-site .zx-mind-box { flex-shrink: 0; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid #cfc4b4; border-radius: 50%; color: #fff; transition: background .3s, border-color .3s; }
+.orgos-site .zx-mind-todo li[data-done="true"] { opacity: .5; color: var(--mk-muted); text-decoration: line-through; text-decoration-color: #ff5a3699; }
+.orgos-site .zx-mind-todo li[data-done="true"] .zx-mind-box { border-color: #12a150; background: #12a150; }
 .orgos-site .zx-mind-hand { position: relative; display: flex; justify-content: center; margin: 18px 0; }
 .orgos-site .zx-mind-hand::before { content: ""; position: absolute; top: 50%; left: -6%; right: -6%; height: 2px; background: linear-gradient(90deg, transparent, #14141433 20%, #14141433 80%, transparent); }
-.orgos-site .zx-mind-hand span { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 7px; border-radius: 999px; background: var(--mk-ink); color: #fff; font-size: 13px; font-weight: 600; }
+.orgos-site .zx-mind-hand span { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 7px; border-radius: 999px; background: var(--mk-ink); color: #fff; font-size: 13px; font-weight: 600; animation: zx-mind-pulse .7s ease-out; }
 .orgos-site .zx-mind-hand img { border-radius: 50%; }
-.orgos-site .zx-mind-done li { display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 14px; border: 1px solid #bfe8cf; border-radius: 14px; background: #fff; font-size: 14px; color: var(--mk-ink); opacity: 0; transform: translateY(10px); transition: opacity .45s, transform .45s; transition-delay: calc(.7s + var(--i) * .25s); }
-.orgos-site .zx-mind.is-in .zx-mind-done li { opacity: 1; transform: none; }
+.orgos-site .zx-mind-done li { display: flex; align-items: center; gap: 12px; padding: 11px 12px 11px 14px; border: 1px solid #bfe8cf; border-radius: 14px; background: #fff; font-size: 14px; color: var(--mk-ink); opacity: .18; filter: grayscale(1); transform: translateY(6px); transition: opacity .5s, transform .5s cubic-bezier(.2, .9, .3, 1.3), filter .5s; }
+.orgos-site .zx-mind-done li[data-on="true"] { opacity: 1; filter: none; transform: none; }
 .orgos-site .zx-mind-tick { flex-shrink: 0; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #12a150; color: #fff; }
 .orgos-site .zx-mind-text { flex: 1; min-width: 0; }
 .orgos-site .zx-mind-face { flex-shrink: 0; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--mk-line); }
 .orgos-site .zx-mind-note { margin: 12px 0 0; font-size: 12px; color: var(--mk-muted); text-align: right; }
+@keyframes zx-mind-float { 0%, 100% { transform: translateY(0) rotate(-.5deg); } 50% { transform: translateY(-4px) rotate(.5deg); } }
+@keyframes zx-mind-pulse { 0% { box-shadow: 0 0 0 0 #ff5a3680; transform: scale(1.06); } 100% { box-shadow: 0 0 0 14px #ff5a3600; transform: none; } }
 @media (max-width: 900px) { .orgos-site .zx-mind { grid-template-columns: 1fr; gap: 36px; padding-block: 72px; } }
+@media (prefers-reduced-motion: reduce) {
+  .orgos-site .zx-mind-todo li, .orgos-site .zx-mind-hand span { animation: none; }
+  .orgos-site .zx-mind-done li { opacity: 1; filter: none; transform: none; }
+}
 
 /* ══ Every day: one example week, alone and with the team ══ */
 .orgos-site .warm-home > .zx-week { --band: #ffffff; background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); }
@@ -1920,5 +1910,5 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 @media (prefers-reduced-motion: reduce) {
   .orgos-site .zx-org-alex, .orgos-site .zx-org-dept, .orgos-site .zx-org-dept li { animation: none; }
   .orgos-site .zx-org-dept li i { animation: none; }
-  .orgos-site .zx-mind-done li, .orgos-site .zx-week-card.is-team .zx-week-cell.is-on { opacity: 1; transform: none; transition: none; }
+  .orgos-site .zx-week-card.is-team .zx-week-cell.is-on { opacity: 1; transform: none; transition: none; }
 }
