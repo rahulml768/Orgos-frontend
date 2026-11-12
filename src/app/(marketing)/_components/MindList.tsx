@@ -50,7 +50,7 @@ export function MindList() {
           person who does it, and it comes back done. You only approve what goes out.
         </p>
       </div>
-      <div className="zx-mind-board">
+      <div className="zx-mind-board" data-nosnippet>
         <ol className="zx-mind-todo" aria-label="On your mind">
           {ITEMS.map((it, i) => (
             <li key={it.todo} style={beat(i)} data-done={i < step}>

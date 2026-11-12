@@ -198,7 +198,7 @@ export function ProductScreen({ scene = HERO_SCENES[0] }: { scene?: HeroScene })
   const teams = new Set(scene.rows.map((r) => r.dept)).size
   const reply = `On it - ${teams === 3 ? 'three teams are' : teams === 2 ? 'two teams are' : 'the team is'} working.`
   return (
-    <div className="zx-screen" aria-label={`Illustrative screen: ${scene.brief}`}>
+    <div className="zx-screen" data-nosnippet aria-label={`Illustrative screen: ${scene.brief}`}>
       <div className="zx-chrome" aria-hidden="true">
         <i /><i /><i />
         <span>app.agentra.live</span>

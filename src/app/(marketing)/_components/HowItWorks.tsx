@@ -130,7 +130,7 @@ export function HowItWorks() {
             page fix and the reply all sound like you and say the same thing.
           </p>
         </div>
-        <div className="zx-step-panels" aria-label="Examples of drafts from the team">
+        <div className="zx-step-panels" data-nosnippet aria-label="Examples of drafts from the team">
           <Panel slug="quinn" name="Quinn" role="Social Media Manager"
             where={<><LinkedInMark size={14} /> LinkedIn</>}
             actions={<><b>Edit</b><b className="is-go">Approve</b></>}>

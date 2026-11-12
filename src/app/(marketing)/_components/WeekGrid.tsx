@@ -64,7 +64,7 @@ export function WeekGrid() {
         <span className="warm-eyebrow">EVERY DAY, NOT EVERY OTHER WEEKEND</span>
         <h2 id="zx-week-title">One person can&apos;t show up every day. <em>A team can.</em></h2>
       </div>
-      <div className="zx-week-pair">
+      <div className="zx-week-pair" data-nosnippet>
         {week(false)}
         {week(true)}
       </div>
