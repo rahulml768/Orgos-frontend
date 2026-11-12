@@ -3,12 +3,12 @@
   --font-display: var(--font-tight);
   --zv-paper: #fbf8f4;
   --zv-surface: #ffffff;
-  --zv-soft: #f1edff;
-  --zv-line: #e7e2ef;
-  --zv-ink: #1d1a2b;
-  --zv-muted: #5f5a6e;
-  --zv-accent: #5b3df5;
-  --zv-accent-strong: #4527d6;
+  --zv-soft: #fff0ea;
+  --zv-line: #ebe3d6;
+  --zv-ink: #141414;
+  --zv-muted: #5e584f;
+  --zv-accent: #ff5a36;
+  --zv-accent-strong: #d93c1c;
   --zv-pop: #ff6a3d;
   --zv-mint: #12a150;
   color: var(--zv-ink);
@@ -34,16 +34,16 @@
    sides instead of one empty band between the copy and the form. */
 .zv-brand-inner { position: relative; z-index: 1; width: 100%; max-width: 600px; margin: auto; padding: 56px 72px 24px; }
 .zv-brand-title { margin: 44px 0 14px; font-family: var(--font-display), sans-serif; font-size: 46px; font-weight: 600; line-height: 1.06; letter-spacing: -1.3px; color: var(--zv-ink); }
-.zv-brand-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #b03ff0 60%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
+.zv-brand-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #ff8a3d 60%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
 .zv-brand-copy { max-width: 470px; margin: 0 0 28px; font-size: 15.5px; line-height: 1.7; color: var(--zv-muted); }
 .zv-brand-visual { max-width: 440px; }
 
-.zv-card { padding: 16px; border: 1px solid var(--zv-line); border-radius: 18px; background: var(--zv-surface); box-shadow: 0 30px 60px -40px #5b3df5aa; backdrop-filter: blur(6px); transform: rotate(-1deg); animation: zv-bob 7s ease-in-out infinite; }
-.zv-card-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 12px; border-bottom: 1px solid #f0ecf6; font-size: 12.5px; font-weight: 600; }
+.zv-card { padding: 16px; border: 1px solid var(--zv-line); border-radius: 18px; background: var(--zv-surface); box-shadow: 0 30px 60px -40px #ff5a36aa; backdrop-filter: blur(6px); transform: rotate(-1deg); animation: zv-bob 7s ease-in-out infinite; }
+.zv-card-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 12px; border-bottom: 1px solid #f6f0ec; font-size: 12.5px; font-weight: 600; }
 .zv-card-head span { display: flex; align-items: center; gap: 8px; }
 .zv-card-head i { width: 7px; height: 7px; border-radius: 50%; background: var(--zv-pop); animation: zv-pulse 1.8s ease-out infinite; }
 .zv-card-head small { font-size: 10.5px; font-weight: 500; color: var(--zv-muted); }
-.zv-card-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed #f0ecf6; animation: zv-rise .6s cubic-bezier(.2, .7, .2, 1) both; }
+.zv-card-row { display: flex; align-items: center; gap: 12px; padding: 11px 2px; border-bottom: 1px dashed #f6f0ec; animation: zv-rise .6s cubic-bezier(.2, .7, .2, 1) both; }
 .zv-card-row:last-child { border-bottom: 0; padding-bottom: 2px; }
 .zv-card-row > img { border-radius: 50%; background: var(--zv-soft); flex-shrink: 0; }
 .zv-card-row > div:not(.zv-card-faces) { flex: 1; min-width: 0; }
@@ -94,8 +94,8 @@
 .zv-hint:hover { text-decoration: underline; }
 .zv-input { height: 50px; width: 100%; padding: 0 14px; border: 1.5px solid var(--zv-line); border-radius: 10px; background: var(--zv-surface); color: var(--zv-ink); font: inherit; font-size: 14.5px; outline: none; transition: border-color .15s, box-shadow .15s; }
 .zv-input::placeholder { color: #a6a1b3; }
-.zv-input:hover { border-color: #d6cff0; }
-.zv-input:focus { border-color: var(--zv-accent); box-shadow: 0 0 0 4px #5b3df51f; }
+.zv-input:hover { border-color: #f0decf; }
+.zv-input:focus { border-color: var(--zv-accent); box-shadow: 0 0 0 4px #ff5a361f; }
 .zv-input.is-error { border-color: #e5484d; box-shadow: 0 0 0 4px #e5484d1a; }
 .zv-input-wrap { position: relative; }
 .zv-input-wrap .zv-input { padding-right: 44px; }
@@ -104,7 +104,7 @@
 .zv-error { margin: 0; font-size: 13px; color: #d93036; }
 .zv-error a { color: var(--zv-ink); font-weight: 600; text-decoration: underline; }
 
-.zv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; width: 100%; margin-top: 6px; border: 0; border-radius: 10px; background: linear-gradient(90deg, var(--zv-accent), #6d4dff); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 28px -14px var(--zv-accent); transition: filter .2s, transform .2s; }
+.zv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 52px; width: 100%; margin-top: 6px; border: 0; border-radius: 10px; background: linear-gradient(90deg, var(--zv-accent), #f68156); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 14px 28px -14px var(--zv-accent); transition: filter .2s, transform .2s; }
 .zv-btn:hover:not(:disabled) { filter: brightness(.94); transform: translateY(-1px); }
 .zv-btn:disabled { opacity: .6; cursor: default; }
 
@@ -114,22 +114,22 @@
 .zv-fine { margin: 14px 0 0; text-align: center; font-size: 12px; color: var(--zv-muted); }
 
 /* ── Onboarding's right panel (reuses these) ── */
-.zv-auth-aside { position: relative; display: none; flex: 1; overflow: hidden; background: linear-gradient(150deg, #efeaff 0%, #f6f1ff 45%, #fff0e8 100%); border-left: 1px solid var(--zv-line); }
+.zv-auth-aside { position: relative; display: none; flex: 1; overflow: hidden; background: linear-gradient(150deg, #faf4ef 0%, #fcf8f4 45%, #fff0e8 100%); border-left: 1px solid var(--zv-line); }
 @media (min-width: 1024px) { .zv-auth-aside { display: flex; align-items: center; } }
 .zv-auth-orb { position: absolute; border-radius: 50%; pointer-events: none; }
-.zv-auth-orb-1 { width: 520px; height: 520px; right: -160px; top: -180px; background: radial-gradient(circle, #5b3df52e, transparent 65%); animation: zv-drift 14s ease-in-out infinite; }
+.zv-auth-orb-1 { width: 520px; height: 520px; right: -160px; top: -180px; background: radial-gradient(circle, #ff5a362e, transparent 65%); animation: zv-drift 14s ease-in-out infinite; }
 .zv-auth-orb-2 { width: 460px; height: 460px; left: -160px; bottom: -200px; background: radial-gradient(circle, #ff6a3d26, transparent 65%); animation: zv-drift 18s ease-in-out infinite reverse; }
-.zv-pill { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 26px; padding: 7px 14px; border: 1px solid #ddd4fb; border-radius: 100px; background: #ffffffb3; font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--zv-accent); }
+.zv-pill { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 26px; padding: 7px 14px; border: 1px solid #eadfcf; border-radius: 100px; background: #ffffffb3; font-size: 11px; font-weight: 600; letter-spacing: .8px; text-transform: uppercase; color: var(--zv-accent); }
 .zv-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--zv-pop); animation: zv-pulse 1.8s ease-out infinite; }
 .zv-aside-title { margin: 0 0 18px; font-family: var(--font-display), sans-serif; font-size: 48px; font-weight: 500; line-height: 1.08; letter-spacing: -1px; color: var(--zv-ink); }
-.zv-aside-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #b03ff0 55%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
+.zv-aside-title em { font-style: normal; background: linear-gradient(95deg, var(--zv-accent) 10%, #ff8a3d 55%, var(--zv-pop) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .06em; }
 .zv-aside-copy { max-width: 440px; margin: 0 0 32px; font-size: 15px; line-height: 1.75; color: var(--zv-muted); }
 
 /* Onboarding's profile fields are a shared component the dashboard settings page also
    renders, so they are recoloured here, scoped, rather than edited at the source. */
 .zv-onboard .zv-title { font-size: 30px; font-weight: 500; }
-.zv-onboard input:not([type="checkbox"]):not([type="radio"]), .zv-onboard textarea, .zv-onboard select { border-color: #e7e2ef; background-color: #fff; }
-.zv-onboard input:focus, .zv-onboard textarea:focus, .zv-onboard select:focus { border-color: #5b3df5; box-shadow: 0 0 0 4px #5b3df51f; outline: none; }
+.zv-onboard input:not([type="checkbox"]):not([type="radio"]), .zv-onboard textarea, .zv-onboard select { border-color: #ebe3d6; background-color: #fff; }
+.zv-onboard input:focus, .zv-onboard textarea:focus, .zv-onboard select:focus { border-color: #ff5a36; box-shadow: 0 0 0 4px #ff5a361f; outline: none; }
 
 @keyframes zv-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes zv-bob { 0%, 100% { transform: rotate(-1deg) translateY(0); } 50% { transform: rotate(-1deg) translateY(-6px); } }
@@ -151,9 +151,9 @@
 }
 
 /* Sign in with Google, and the divider between it and the email form */
-.zv-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; width: 100%; margin-top: 18px; border: 1px solid #ddd7ea; border-radius: 10px; background: #fff; color: #1d1a2b; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .2s, background .2s; }
-.zv-google:hover { border-color: var(--zv-accent); background: #faf8ff; }
+.zv-google { display: flex; align-items: center; justify-content: center; gap: 10px; height: 50px; width: 100%; margin-top: 18px; border: 1px solid #eae0d7; border-radius: 10px; background: #fff; color: #141414; font: inherit; font-size: 15px; font-weight: 600; text-decoration: none; cursor: pointer; transition: border-color .2s, background .2s; }
+.zv-google:hover { border-color: var(--zv-accent); background: #fdfbfa; }
 .zv-or { display: flex; align-items: center; gap: 12px; margin: 18px 0 2px; color: #8a849a; font-size: 12.5px; }
-.zv-or::before, .zv-or::after { content: ""; flex: 1; height: 1px; background: #e7e2ef; }
+.zv-or::before, .zv-or::after { content: ""; flex: 1; height: 1px; background: #ebe3d6; }
 /* Onboarding's form spans the wide left column; industries fill it in as many columns as fit */
 @media (min-width: 640px) { .zv-onboard .zv-industry-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); } }

@@ -21,7 +21,9 @@ import { AgentraMark } from '@/components/brand/AgentraMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
 import { AppMarquee, ChatbotCompare } from './Showcase'
-import { TeamWall } from './TeamWall'
+import { OrgWall } from './OrgWall'
+import { MindList } from './MindList'
+import { WeekGrid } from './WeekGrid'
 import { HeroWebsiteBox } from './HeroWebsiteBox'
 import { HowItWorks } from './HowItWorks'
 import { INTEGRATIONS } from './integrationsData'
@@ -287,7 +289,18 @@ export function HomeClient() {
             See it in action <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
-        <TeamWall />
+        <OrgWall />
+      </section>
+
+      {/* ── THE TEAM, IN THE ROOM: the departments as figurines on a desk ── */}
+      <section className="zx-scene warm-container">
+        <figure>
+          <Image src="/brand/team-desk.webp" width={1536} height={864} sizes="(max-width: 1300px) 100vw, 1160px"
+            alt="Small figurines of a business team standing on a desk next to a laptop" />
+          <figcaption>
+            <strong>Two departments, already staffed.</strong> Marketing and Sales, run by Alex - you hire the department, not the bots.
+          </figcaption>
+        </figure>
       </section>
 
       {/* ── STATEMENT: the positioning, in type alone ── */}
@@ -304,9 +317,15 @@ export function HomeClient() {
         </div>
       </section>
 
+      {/* ── OFF YOUR MIND: the list you carry, handed to Alex, back done ── */}
+      <MindList />
+
       {/* ── HOW IT WORKS: research, execution, publish - what the team delivers, not how
           it is arranged ── */}
       <HowItWorks />
+
+      {/* ── EVERY DAY: one example week alone, and with the team ── */}
+      <WeekGrid />
 
       {/* ── BEFORE / AFTER: the benefit is not more agents - the founder stops coordinating ── */}
       <section className="zx-cos warm-container">

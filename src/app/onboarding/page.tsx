@@ -158,7 +158,7 @@ const DEPT_STYLES: { match: (n: string) => boolean; style: DeptStyle }[] = [
 ]
 
 const DEFAULT_DEPT_STYLE: DeptStyle = {
-  Icon: Sparkles, tile: 'bg-[#F5F3FF]', icon: 'text-[#7C3AED]', dot: 'bg-[#7C3AED]',
+  Icon: Sparkles, tile: 'bg-[#fff6f2]', icon: 'text-[#ff5a36]', dot: 'bg-[#ff5a36]',
 }
 
 function deptStyle(name: string): DeptStyle {
@@ -521,7 +521,7 @@ export default function OnboardingPage() {
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#FDF3EC] px-6">
         {guardError ? <>
           <p className="max-w-md text-center text-sm text-red-700">Could not load your setup. {guardError}</p>
-          <button type="button" onClick={() => setGuardRetry(n => n + 1)} className="rounded-lg bg-[#5B3DF5] px-4 py-2 text-sm font-semibold text-white">Retry setup</button>
+          <button type="button" onClick={() => setGuardRetry(n => n + 1)} className="rounded-lg bg-[#ff5a36] px-4 py-2 text-sm font-semibold text-white">Retry setup</button>
         </> : <Loader2 className="animate-spin text-gray-400" size={24} />}
       </div>
     )
@@ -536,7 +536,7 @@ export default function OnboardingPage() {
         {/* Logo + step label */}
         <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
           <AuthLogo />
-          <span className="rounded-full border border-[#DDD4FB] bg-[#F1EDFF] px-3 py-1 text-[11px] font-semibold text-[#5B3DF5]">
+          <span className="rounded-full border border-[#eadfcf] bg-[#fff0ea] px-3 py-1 text-[11px] font-semibold text-[#ff5a36]">
             Step {step} of {TOTAL_STEPS} · {STEP_LABELS[step - 1]}
           </span>
         </div>
@@ -604,7 +604,7 @@ export default function OnboardingPage() {
                 type="button"
                 disabled={loading}
                 onClick={() => { setStep(s => s - 1); setError('') }}
-                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#5F5A6E] transition hover:bg-[#F1EDFF] hover:text-[#1D1A2B]"
+                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#5e584f] transition hover:bg-[#fff0ea] hover:text-[#141414]"
               >
                 Back
               </button>
@@ -618,7 +618,7 @@ export default function OnboardingPage() {
             type="button"
             onClick={stepHandler}
             disabled={loading}
-            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#5B3DF5] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#4527D6] disabled:opacity-60"
+            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#ff5a36] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#d93c1c] disabled:opacity-60"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
             {loading
@@ -652,7 +652,7 @@ function StepHeader({ title, subtitle, reading }: { title: string; subtitle: str
     <div className="mb-6">
       {reading && <ReadingChip domain={reading} />}
       <h1 className="zv-title">{title}</h1>
-      <p className="mt-2 text-[14px] leading-relaxed text-[#5F5A6E]">{subtitle}</p>
+      <p className="mt-2 text-[14px] leading-relaxed text-[#5e584f]">{subtitle}</p>
     </div>
   )
 }
@@ -660,10 +660,10 @@ function StepHeader({ title, subtitle, reading }: { title: string; subtitle: str
 // "Alex is reading agentra.live while you answer" - true from step 2: saving step 1 started it.
 function ReadingChip({ domain }: { domain: string }) {
   return (
-    <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#DDD4FB] bg-white px-3 py-1.5 text-[12.5px] text-[#5F5A6E]">
+    <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#eadfcf] bg-white px-3 py-1.5 text-[12.5px] text-[#5e584f]">
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#12A150]" aria-hidden="true" />
       Alex is reading
-      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#EFEAF8] bg-[#F7F4FC] px-1.5 py-0.5 font-semibold text-[#1D1A2B]">
+      <span className="inline-flex items-center gap-1.5 rounded-md border border-[#ebe3d6] bg-[#f7f2ea] px-1.5 py-0.5 font-semibold text-[#141414]">
         <Favicon key={domain} domain={domain} size={14} />
         {domain}
       </span>
@@ -732,17 +732,17 @@ function StepGoogle({ reading, connected, connecting, errors, onConnect }: {
           const isOn = connected.has(source.provider)
           const busy = connecting === source.provider
           return (
-            <div key={source.provider} className="rounded-[16px] border border-[#E7E2EF] bg-white p-4 shadow-[0_10px_24px_-20px_rgba(29,26,43,.25)]">
+            <div key={source.provider} className="rounded-[16px] border border-[#ebe3d6] bg-white p-4 shadow-[0_10px_24px_-20px_rgba(29,26,43,.25)]">
               <div className="flex items-start gap-3.5">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border border-[#EFEAF8] bg-[#FCFBFF]">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] border border-[#ebe3d6] bg-[#fffcf8]">
                   {source.provider === 'google_analytics' ? <GoogleAnalyticsMark size={22} /> : <SearchConsoleMark size={24} />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[14.5px] font-bold text-[#1D1A2B]">{source.name}</p>
-                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5F5A6E]">{source.about}</p>
+                  <p className="text-[14.5px] font-bold text-[#141414]">{source.name}</p>
+                  <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5e584f]">{source.about}</p>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {source.reads.map(r => (
-                      <span key={r} className="rounded-md bg-[#F7F4FC] px-2 py-0.5 text-[11px] font-medium text-[#5F5A6E]">{r}</span>
+                      <span key={r} className="rounded-md bg-[#f7f2ea] px-2 py-0.5 text-[11px] font-medium text-[#5e584f]">{r}</span>
                     ))}
                   </div>
                 </div>
@@ -752,7 +752,7 @@ function StepGoogle({ reading, connected, connecting, errors, onConnect }: {
                   </span>
                 ) : (
                   <button type="button" disabled={!!connecting} onClick={() => onConnect(source.provider)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[#5B3DF5] px-3.5 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#4527D6] disabled:opacity-60">
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[#ff5a36] px-3.5 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#d93c1c] disabled:opacity-60">
                     {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : null}
                     Connect <ChevronRight size={14} aria-hidden="true" />
                   </button>
@@ -842,16 +842,16 @@ function Step2({
           placeholder="Search departments…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#E7E2EF] bg-white pl-10 pr-4 text-[13.5px] text-[#1D1A2B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#5B3DF5] focus:shadow-[0_0_0_3px_rgba(91,61,245,.14)]"
+          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#ebe3d6] bg-white pl-10 pr-4 text-[13.5px] text-[#141414] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#ff5a36] focus:shadow-[0_0_0_3px_rgba(255,90,54,.14)]"
         />
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#5B3DF5]/10 bg-[#F7F4FC] px-3.5 py-2.5">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#5B3DF5]">
+        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#ff5a36]/10 bg-[#f7f2ea] px-3.5 py-2.5">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5a36]">
             <Check size={11} className="text-white" strokeWidth={3} />
           </span>
-          <span className="text-[13px] font-semibold text-[#1D1A2B]">
+          <span className="text-[13px] font-semibold text-[#141414]">
             {selectedIds.length} team{selectedIds.length > 1 ? 's' : ''} selected
           </span>
         </div>
@@ -869,7 +869,7 @@ function Step2({
       }`}>
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 size={22} className="animate-spin text-[#1D1A2B]" />
+            <Loader2 size={22} className="animate-spin text-[#141414]" />
           </div>
         ) : templates.length === 0 ? (
           <p className="py-12 text-center text-[13px] text-[#A1A1AA]">No departments match that search.</p>
@@ -888,8 +888,8 @@ function Step2({
                 onClick={() => toggle(t.id)}
                 className={`group flex w-full flex-col rounded-[14px] border-[1.5px] text-left transition-all ${
                   selected
-                    ? 'border-[#5B3DF5] bg-white shadow-[0_0_0_3px_rgba(91,61,245,.12)]'
-                    : 'border-[#E7E2EF] bg-white hover:border-[#CBBFF0]'
+                    ? 'border-[#ff5a36] bg-white shadow-[0_0_0_3px_rgba(255,90,54,.12)]'
+                    : 'border-[#ebe3d6] bg-white hover:border-[#edd5c2]'
                 }`}
               >
                 <div className="flex items-start gap-3.5 p-4">
@@ -897,7 +897,7 @@ function Step2({
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-[14.5px] font-bold tracking-[-0.2px] text-[#1D1A2B]">
+                      <p className="text-[14.5px] font-bold tracking-[-0.2px] text-[#141414]">
                         {t.name}
                       </p>
                       {installedIds.includes(t.id) && <span className="text-[10px] font-semibold text-green-700">Installed</span>}
@@ -908,15 +908,15 @@ function Step2({
                         </span>
                       )}
                     </div>
-                    <p className="mt-1 text-[13px] leading-relaxed text-[#5F5A6E]">{t.description}</p>
+                    <p className="mt-1 text-[13px] leading-relaxed text-[#5e584f]">{t.description}</p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       {employees.length > 0 && (
-                        <span className="rounded-[6px] bg-[#F1EDFF] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
+                        <span className="rounded-[6px] bg-[#fff0ea] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {employees.length} AI agent{employees.length > 1 ? 's' : ''}
                         </span>
                       )}
                       {integrations.length > 0 && (
-                        <span className="rounded-[6px] bg-[#F1EDFF] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
+                        <span className="rounded-[6px] bg-[#fff0ea] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {integrations.length} integration{integrations.length > 1 ? 's' : ''}
                         </span>
                       )}
@@ -925,21 +925,21 @@ function Step2({
 
                   <span className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition ${
                     selected
-                      ? 'border-[#5B3DF5] bg-[#5B3DF5]'
-                      : 'border-[#D4D4D8] group-hover:border-[#5B3DF5]'
+                      ? 'border-[#ff5a36] bg-[#ff5a36]'
+                      : 'border-[#D4D4D8] group-hover:border-[#ff5a36]'
                   }`}>
                     {selected && <Check size={12} className="text-white" strokeWidth={3} />}
                   </span>
                 </div>
 
                 {selected && (employees.length > 0 || integrations.length > 0) && (
-                  <div className="border-t border-[#EFEAF8] px-4 py-3">
+                  <div className="border-t border-[#ebe3d6] px-4 py-3">
                     {employees.length > 0 && (
                       <div className="mb-2 flex flex-wrap gap-1.5">
                         {employees.map((emp, i) => (
                           <span
                             key={i}
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[#E7E2EF] bg-white px-2 py-1 text-[11px] font-medium text-[#52525B]"
+                            className="inline-flex items-center gap-1.5 rounded-full border border-[#ebe3d6] bg-white px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
                             <AgentFace name={emp.name} slug={emp.avatar} dot={dot} />
                             {prettyLabel(emp.role)}
@@ -952,7 +952,7 @@ function Step2({
                         {integrations.map(intg => (
                           <span
                             key={intg.id}
-                            className="inline-flex items-center rounded-full bg-[#F1EDFF] px-2 py-1 text-[11px] font-medium text-[#52525B]"
+                            className="inline-flex items-center rounded-full bg-[#fff0ea] px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
                             {providerLabel(intg.provider)}
                           </span>
@@ -970,13 +970,13 @@ function Step2({
 
       {/* The catalog is deliberately small - anything else is built on demand. */}
       {!loading && (
-        <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#E7E2EF] bg-[#F7F4FC] px-4 py-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#F5F3FF]">
-            <MessageSquare size={16} className="text-[#7C3AED]" strokeWidth={2.2} />
+        <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#ebe3d6] bg-[#f7f2ea] px-4 py-3.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#fff6f2]">
+            <MessageSquare size={16} className="text-[#ff5a36]" strokeWidth={2.2} />
           </span>
           <div className="min-w-0">
-            <p className="text-[13px] font-bold text-[#1D1A2B]">Need a team that isn&apos;t here?</p>
-            <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5F5A6E]">
+            <p className="text-[13px] font-bold text-[#141414]">Need a team that isn&apos;t here?</p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#5e584f]">
               Just ask Alex - &ldquo;add a legal team&rdquo; or &ldquo;I need a product designer&rdquo; - and
               he builds the department and its agents around how you actually work.
             </p>
@@ -997,10 +997,10 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
           key={i}
           className={`h-1.5 rounded-full transition-all duration-300 ${
             i + 1 === current
-              ? 'w-6 bg-[#5B3DF5]'
+              ? 'w-6 bg-[#ff5a36]'
               : i + 1 < current
-              ? 'w-1.5 bg-[#5B3DF5]/30'
-              : 'w-1.5 bg-[#E7E2EF]'
+              ? 'w-1.5 bg-[#ff5a36]/30'
+              : 'w-1.5 bg-[#ebe3d6]'
           }`}
         />
       ))}
@@ -1082,10 +1082,10 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
             key={i}
             className={`h-1.5 rounded-full transition-all duration-500 ${
               i + 1 === step
-                ? 'w-8 bg-gradient-to-r from-[#5B3DF5] to-[#FF6A3D]'
+                ? 'w-8 bg-gradient-to-r from-[#ff5a36] to-[#FF6A3D]'
                 : i + 1 < step
-                ? 'w-4 bg-[#5B3DF5]/40'
-                : 'w-4 bg-[#1D1A2B]/10'
+                ? 'w-4 bg-[#ff5a36]/40'
+                : 'w-4 bg-[#141414]/10'
             }`}
           />
         ))}
@@ -1096,7 +1096,7 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
 
 function SceneFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-[18px] border border-[#E7E2EF] bg-white/85 p-5 shadow-[0_30px_70px_-40px_rgba(91,61,245,.55)]">
+    <div className="relative overflow-hidden rounded-[18px] border border-[#ebe3d6] bg-white/85 p-5 shadow-[0_30px_70px_-40px_rgba(255,90,54,.55)]">
       {children}
     </div>
   )
@@ -1131,26 +1131,26 @@ function SceneCompany({ company }: { company: PanelCompany }) {
     <SceneFrame>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Profile</p>
-          <p className="mt-1 truncate text-[18px] font-bold tracking-[-0.4px] text-[#1D1A2B]">
+          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#ff5a36]">Profile</p>
+          <p className="mt-1 truncate text-[18px] font-bold tracking-[-0.4px] text-[#141414]">
             {rows[0].value || 'Your company'}
           </p>
-          <p className="mt-0.5 text-[12px] text-[#5F5A6E]">
+          <p className="mt-0.5 text-[12px] text-[#5e584f]">
             {filled === 0 ? 'Fill in the form and it appears here' : `${filled} of 3 details added`}
           </p>
         </div>
-        <div className={`h-2.5 w-2.5 rounded-full ${filled === 3 ? 'onboard-pulse bg-[#12A150]' : 'bg-[#DDD4FB]'}`} />
+        <div className={`h-2.5 w-2.5 rounded-full ${filled === 3 ? 'onboard-pulse bg-[#12A150]' : 'bg-[#eadfcf]'}`} />
       </div>
       <div className="mt-5 space-y-2">
         {rows.map((row, i) => (
           <div
             key={row.label}
-            className="onboard-row flex items-center justify-between gap-4 rounded-[12px] border border-[#EFEAF8] bg-[#F7F4FC] px-3.5 py-3"
+            className="onboard-row flex items-center justify-between gap-4 rounded-[12px] border border-[#ebe3d6] bg-[#f7f2ea] px-3.5 py-3"
             style={{ animationDelay: `${200 + i * 90}ms` }}
           >
-            <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[1px] text-[#5F5A6E]">{row.label}</p>
+            <p className="shrink-0 text-[11px] font-semibold uppercase tracking-[1px] text-[#5e584f]">{row.label}</p>
             <p
-              className={`min-w-0 truncate text-right text-[13.5px] ${row.value ? 'font-semibold text-[#1D1A2B]' : 'text-[#9A95A8]'}`}
+              className={`min-w-0 truncate text-right text-[13.5px] ${row.value ? 'font-semibold text-[#141414]' : 'text-[#9c958a]'}`}
               title={row.value || undefined}
             >
               {row.value || row.hint}
@@ -1158,7 +1158,7 @@ function SceneCompany({ company }: { company: PanelCompany }) {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5F5A6E]">
+      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5e584f]">
         Agents read this first - so copy, research and outreach stay on-brand for whatever you sell.
       </p>
     </SceneFrame>
@@ -1169,22 +1169,22 @@ function SceneCompany({ company }: { company: PanelCompany }) {
 function SceneGoogle() {
   return (
     <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">What the team reads</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#ff5a36]">What the team reads</p>
       <div className="mt-4 space-y-2.5">
         {GOOGLE_SOURCES.map((source, i) => (
-          <div key={source.provider} className="onboard-row flex items-center gap-3 rounded-[12px] border border-[#EFEAF8] bg-white px-3 py-2.5"
+          <div key={source.provider} className="onboard-row flex items-center gap-3 rounded-[12px] border border-[#ebe3d6] bg-white px-3 py-2.5"
             style={{ animationDelay: `${140 + i * 90}ms` }}>
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#FCFBFF]">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-[#fffcf8]">
               {source.provider === 'google_analytics' ? <GoogleAnalyticsMark size={17} /> : <SearchConsoleMark size={19} />}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-bold text-[#1D1A2B]">{source.name}</p>
-              <p className="truncate text-[11px] text-[#5F5A6E]">{source.reads.join(' · ')}</p>
+              <p className="text-[13px] font-bold text-[#141414]">{source.name}</p>
+              <p className="truncate text-[11px] text-[#5e584f]">{source.reads.join(' · ')}</p>
             </div>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5F5A6E]">
+      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5e584f]">
         Without them the plan is built from your site alone. Connect them now or later - nothing else changes.
       </p>
     </SceneFrame>
@@ -1195,13 +1195,13 @@ function SceneDepartments() {
   // Live / coming-soon comes from the roster, the one place it is decided.
   return (
     <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Org spine</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#ff5a36]">Org spine</p>
       <div className="mt-4 space-y-2.5">
         {ALL_ROSTERS.map((team, i) => (
           <div
             key={team.dept}
             className={`onboard-row flex items-center gap-3 rounded-[12px] border px-3 py-2.5 ${
-              team.live ? 'border-[#EFEAF8] bg-white' : 'border-dashed border-[#E7E2EF] bg-white/50'
+              team.live ? 'border-[#ebe3d6] bg-white' : 'border-dashed border-[#ebe3d6] bg-white/50'
             }`}
             style={{ animationDelay: `${140 + i * 90}ms` }}
           >
@@ -1214,16 +1214,16 @@ function SceneDepartments() {
                   alt=""
                   width={28}
                   height={28}
-                  className={`-mr-2 h-7 w-7 rounded-full border-2 border-white bg-[#F1EDFF] object-cover ${team.live ? '' : 'opacity-70 grayscale-[.5]'}`}
+                  className={`-mr-2 h-7 w-7 rounded-full border-2 border-white bg-[#fff0ea] object-cover ${team.live ? '' : 'opacity-70 grayscale-[.5]'}`}
                 />
               ))}
             </div>
             <div className="ml-2 min-w-0 flex-1">
-              <p className="text-[13px] font-bold text-[#1D1A2B]">{team.dept}</p>
-              <p className="truncate text-[11px] text-[#5F5A6E]">{team.agents.slice(0, 3).map(a => a.name).join(' · ')}</p>
+              <p className="text-[13px] font-bold text-[#141414]">{team.dept}</p>
+              <p className="truncate text-[11px] text-[#5e584f]">{team.agents.slice(0, 3).map(a => a.name).join(' · ')}</p>
             </div>
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              team.live ? 'bg-[#E3F6EA] text-[#0B6B35]' : 'bg-[#F1EFF4] text-[#5F5A6E]'
+              team.live ? 'bg-[#E3F6EA] text-[#0B6B35]' : 'bg-[#F1EFF4] text-[#5e584f]'
             }`}>
               {team.live ? 'Ready' : 'Soon'}
             </span>
