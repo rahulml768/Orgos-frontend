@@ -510,12 +510,8 @@ export function HomeClient() {
       {/* ── FAQ ── */}
       <section className="warm-faq warm-section warm-container">
         <div>
-          <span className="warm-eyebrow">QUESTIONS</span>
-          <h2>
-            The things people
-            <br />
-            <em>ask first.</em>
-          </h2>
+          <h2 className="zx-faq-title">Questions<span>?</span></h2>
+          <p className="zx-faq-sub">The things people ask first.</p>
           <a className="warm-text-link" href="mailto:agentra69@gmail.com">
             Ask us anything <ArrowUpRight size={17} aria-hidden="true" />
           </a>
