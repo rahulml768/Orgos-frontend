@@ -31,16 +31,16 @@ export function DataDeletionStatus() {
   return (
     <main style={{ padding: '140px 24px 120px', maxWidth: 640, margin: '0 auto' }}>
       <div className="section-label">Data deletion</div>
-      <h1 style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-1.6px', color: '#1d1a2b', margin: '0 0 20px' }}>
+      <h1 style={{ fontSize: 40, fontWeight: 800, letterSpacing: '-1.6px', color: '#141414', margin: '0 0 20px' }}>
         Your request has been processed.
       </h1>
 
-      <p style={{ fontSize: 16, color: '#5f5a6e', lineHeight: 1.8, margin: '0 0 18px' }}>
+      <p style={{ fontSize: 16, color: '#5e584f', lineHeight: 1.8, margin: '0 0 18px' }}>
         We received a deletion request for your account through Meta and removed the data
         Meta had shared with us — the comments and direct messages we had read from your
         Instagram or Facebook account, along with anything we had noted about them.
       </p>
-      <p style={{ fontSize: 16, color: '#5f5a6e', lineHeight: 1.8, margin: '0 0 32px' }}>
+      <p style={{ fontSize: 16, color: '#5e584f', lineHeight: 1.8, margin: '0 0 32px' }}>
         Nothing further is needed from you, and we no longer hold that data.
       </p>
 
@@ -49,25 +49,25 @@ export function DataDeletionStatus() {
           background: 'rgba(45, 35, 100, .03)', border: '1px solid rgba(45, 35, 100, .09)',
           borderRadius: 14, padding: '18px 20px', marginBottom: 32,
         }}>
-          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: '#5f5a6e', margin: '0 0 8px' }}>
+          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.7px', textTransform: 'uppercase', color: '#5e584f', margin: '0 0 8px' }}>
             Confirmation code
           </p>
-          <p style={{ fontSize: 18, fontWeight: 700, color: '#1d1a2b', margin: 0, fontFamily: 'ui-monospace, monospace' }}>
+          <p style={{ fontSize: 18, fontWeight: 700, color: '#141414', margin: 0, fontFamily: 'ui-monospace, monospace' }}>
             {code}
           </p>
-          <p style={{ fontSize: 13, color: '#5f5a6e', margin: '10px 0 0', lineHeight: 1.6 }}>
+          <p style={{ fontSize: 13, color: '#5e584f', margin: '10px 0 0', lineHeight: 1.6 }}>
             Quote this if you contact us about the request.
           </p>
         </div>
       )}
 
-      <p style={{ fontSize: 14, color: '#5f5a6e', lineHeight: 1.8, margin: 0 }}>
+      <p style={{ fontSize: 14, color: '#5e584f', lineHeight: 1.8, margin: 0 }}>
         Questions about what we hold and why are answered in our{' '}
-        <Link href={MARKETING_ROUTES.privacy} style={{ color: '#5f5a6e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+        <Link href={MARKETING_ROUTES.privacy} style={{ color: '#5e584f', textDecoration: 'underline', textUnderlineOffset: 3 }}>
           privacy policy
         </Link>
         . To reach a person, email{' '}
-        <a href="mailto:agentra69@gmail.com" style={{ color: '#5f5a6e', textDecoration: 'underline', textUnderlineOffset: 3 }}>
+        <a href="mailto:agentra69@gmail.com" style={{ color: '#5e584f', textDecoration: 'underline', textUnderlineOffset: 3 }}>
           agentra69@gmail.com
         </a>
         .

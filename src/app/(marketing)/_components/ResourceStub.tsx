@@ -39,7 +39,7 @@ export function ResourceStub({
             fontWeight: 800,
             letterSpacing: '-2.5px',
             lineHeight: 1.05,
-            color: '#1d1a2b',
+            color: '#141414',
             margin: '0 0 20px',
           }}
         >
@@ -48,7 +48,7 @@ export function ResourceStub({
         <p
           style={{
             fontSize: 17,
-            color: '#5f5a6e',
+            color: '#5e584f',
             lineHeight: 1.75,
             margin: '0 0 36px',
             maxWidth: 560,
@@ -61,7 +61,7 @@ export function ResourceStub({
           <Link
             href="/demo"
             style={{
-              background: '#5b3df5',
+              background: '#ff5a36',
               color: '#ffffff',
               borderRadius: 10,
               padding: '13px 26px',
@@ -76,7 +76,7 @@ export function ResourceStub({
             href={MARKETING_ROUTES.blog}
             style={{
               border: '1px solid rgba(45, 35, 100, .14)',
-              color: '#5f5a6e',
+              color: '#5e584f',
               borderRadius: 10,
               padding: '13px 22px',
               fontSize: 14,

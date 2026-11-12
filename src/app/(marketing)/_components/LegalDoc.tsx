@@ -44,16 +44,16 @@ export function LegalDoc({
             fontWeight: 800,
             letterSpacing: '-1.6px',
             lineHeight: 1.1,
-            color: '#1d1a2b',
+            color: '#141414',
             margin: '0 0 10px',
           }}
         >
           {title}
         </h1>
-        <p style={{ fontSize: 13, color: '#5f5a6e', margin: '0 0 28px' }}>
+        <p style={{ fontSize: 13, color: '#5e584f', margin: '0 0 28px' }}>
           Last updated {updated}
         </p>
-        <div style={{ fontSize: 15.5, color: '#5f5a6e', lineHeight: 1.8 }}>
+        <div style={{ fontSize: 15.5, color: '#5e584f', lineHeight: 1.8 }}>
           {intro}
         </div>
         <div style={{ marginTop: 40 }}>{children}</div>
@@ -69,7 +69,7 @@ export function Section({ heading, children }: { heading: string; children: Reac
         style={{
           fontSize: 19,
           fontWeight: 700,
-          color: '#1d1a2b',
+          color: '#141414',
           letterSpacing: '-0.3px',
           margin: '0 0 12px',
         }}
@@ -79,7 +79,7 @@ export function Section({ heading, children }: { heading: string; children: Reac
       <div
         style={{
           fontSize: 15,
-          color: '#5f5a6e',
+          color: '#5e584f',
           lineHeight: 1.8,
         }}
       >
@@ -96,7 +96,7 @@ export function Fill({ what }: { what: string }) {
     <mark
       style={{
         background: 'rgba(45, 35, 100, .15)',
-        color: '#5f5a6e',
+        color: '#5e584f',
         padding: '1px 7px',
         borderRadius: 5,
         fontSize: 13.5,

@@ -13,7 +13,7 @@
  */
 
 export const ACCENTS = {
-  purple: '#8B5CF6',
+  purple: '#ff7a59',
   green: '#22C55E',
   blue: '#3B82F6',
   amber: '#F59E0B',

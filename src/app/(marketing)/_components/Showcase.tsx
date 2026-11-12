@@ -97,7 +97,7 @@ export function ChatbotCompare() {
             <ol><li>A teaser for the week before</li><li>A behind-the-scenes story</li><li>A launch-day announcement</li></ol>
             <span className="sx-copy"><Copy size={11} /> Copy</span>
           </div>
-          <svg className="sx-cursor is-chat" viewBox="0 0 16 16" width="18" height="18"><path d="M2 1l11 6-5 1.4L5.6 14z" fill="#1d1a2b" stroke="#fff" strokeWidth="1" /></svg>
+          <svg className="sx-cursor is-chat" viewBox="0 0 16 16" width="18" height="18"><path d="M2 1l11 6-5 1.4L5.6 14z" fill="#141414" stroke="#fff" strokeWidth="1" /></svg>
         </div>
         <ul>{CHATBOT.map((t) => <li key={t}><X size={13} className="sx-x" /> {t}</li>)}</ul>
       </div>
