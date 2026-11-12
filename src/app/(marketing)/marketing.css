@@ -261,7 +261,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 
 .orgos-site .alex-band__actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
 .orgos-site .alex-band__cta {
-  display: inline-block; background: #ff5a36; color: #ffffff;
+  display: inline-block; background: #c04fa8; color: #ffffff;
   padding: 13px 24px; border-radius: 10px;
   font-size: 15px; font-weight: 600; text-decoration: none;
   transition: transform .18s ease;
@@ -400,7 +400,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   font-size: 14px; line-height: 1.6; color: #5e584f; margin: 0;
 }
 .orgos-site .chief__cta {
-  display: inline-block; background: #ff5a36; color: #ffffff;
+  display: inline-block; background: #c04fa8; color: #ffffff;
   padding: 12px 22px; border-radius: 9px;
   font-size: 15px; font-weight: 600; text-decoration: none;
 }
@@ -433,7 +433,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 }
 .orgos-site .roster__tab:hover { color: #141414; border-color: rgba(45, 35, 100, .22); }
 .orgos-site .roster__tab--on {
-  color: #ffffff; background: #ff5a36; border-color: #fff; font-weight: 600;
+  color: #ffffff; background: #c04fa8; border-color: #fff; font-weight: 600;
 }
 .orgos-site .roster__tab-count {
   font-size: 12px; opacity: .55;
@@ -552,7 +552,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
 }
 .orgos-site .agent-modal__cta {
-  display: inline-block; background: #ff5a36; color: #ffffff;
+  display: inline-block; background: #c04fa8; color: #ffffff;
   padding: 12px 20px; border-radius: 9px; font-size: 14.5px; font-weight: 600; text-decoration: none;
 }
 .orgos-site .agent-modal__close {
@@ -727,7 +727,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 .orgos-site .blog-post__cta p { margin: 0 0 20px; color: #5e584f; font-size: 15px; line-height: 1.6; }
 .orgos-site .blog-post__cta-button {
   display: inline-block;
-  background: #ff5a36; color: #ffffff;
+  background: #c04fa8; color: #ffffff;
   padding: 12px 22px; border-radius: 9px;
   font-size: 15px; font-weight: 600; text-decoration: none;
 }
@@ -773,7 +773,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   left: 0; top: 7px;
   width: 7px; height: 7px;
   border-radius: 50%;
-  background: #ff5a36;
+  background: #c04fa8;
   box-shadow: 0 0 12px rgba(45, 35, 100, .7);
 }
 
@@ -811,14 +811,14 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 .orgos-site .demo-form input:focus-visible,
 .orgos-site .demo-form textarea:focus-visible {
   outline: none;
-  border-color: #ff5a36;
+  border-color: #c04fa8;
   background: rgba(45, 35, 100, .06);
 }
 .orgos-site .demo-form textarea { resize: vertical; min-height: 84px; }
 
 .orgos-site .demo-form__submit {
   margin-top: 4px;
-  background: #ff5a36;
+  background: #c04fa8;
   color: #ffffff;
   border: 0;
   border-radius: 9px;
@@ -976,7 +976,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 .orgos-site .apply-form input:focus-visible,
 .orgos-site .apply-form textarea:focus-visible {
   outline: none;
-  border-color: #ff5a36;
+  border-color: #c04fa8;
   background: rgba(45, 35, 100, .06);
 }
 .orgos-site .apply-form textarea { resize: vertical; min-height: 110px; }
@@ -1001,7 +1001,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 .orgos-site .apply-form__submit {
   margin-top: 4px;
   justify-self: start;
-  background: #ff5a36;
+  background: #c04fa8;
   color: #ffffff;
   border: 0;
   border-radius: 9px;
@@ -1154,7 +1154,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 .orgos-site .mk-bento > * { grid-column: span var(--span, 1); }
 
 .orgos-site .mk-card {
-  --accent: #ff5a36;
+  --accent: #c04fa8;
   position: relative;
   background: rgba(45, 35, 100, .028);
   border: 1px solid rgba(45, 35, 100, .075);
@@ -1202,7 +1202,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 /* KPIs */
 .orgos-site .mk-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .orgos-site .mk-kpi {
-  --accent: #ff5a36;
+  --accent: #c04fa8;
   position: relative;
   background: rgba(45, 35, 100, .028);
   border: 1px solid rgba(45, 35, 100, .075);
@@ -1289,7 +1289,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   font-size: 11.5px; font-weight: 600; border-radius: 8px; padding: 7px 16px;
   border: 1px solid rgba(45, 35, 100, .14); color: #5e584f;
 }
-.orgos-site .mk-btn--solid { background: #ff5a36; color: #ffffff; border-color: #fff; font-weight: 700; }
+.orgos-site .mk-btn--solid { background: #c04fa8; color: #ffffff; border-color: #fff; font-weight: 700; }
 
 /* Check-in */
 .orgos-site .mk-checkin { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -1366,7 +1366,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
 }
 .orgos-site .site-nav-sheet__cta {
   display: block; margin-top: 20px; text-align: center;
-  background: #ff5a36; color: #ffffff; border-radius: 10px;
+  background: #c04fa8; color: #ffffff; border-radius: 10px;
   padding: 14px; font-size: 14px; font-weight: 700;
 }
 
@@ -1741,7 +1741,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start;
 }
 .orgos-site .mk-plan {
-  --accent: #ff5a36;
+  --accent: #c04fa8;
   position: relative;
   background:
     radial-gradient(120% 100% at 0% 0%,
@@ -1786,7 +1786,7 @@ html:has(.orgos-site), body:has(.orgos-site) { background: #faf6ef; }
   transition: background .2s, color .2s, border-color .2s;
 }
 .orgos-site .mk-plan__cta:hover { border-color: rgba(45, 35, 100, .3); color: #141414; }
-.orgos-site .mk-plan__cta--on { background: #ff5a36; color: #ffffff; border-color: #fff; }
+.orgos-site .mk-plan__cta--on { background: #c04fa8; color: #ffffff; border-color: #fff; }
 .orgos-site .mk-plan__cta--on:hover { color: #ffffff; }
 
 /* ── Which app is this? ─────────────────────────────────────────────────────────

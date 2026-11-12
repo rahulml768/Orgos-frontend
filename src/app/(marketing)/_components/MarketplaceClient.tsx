@@ -20,7 +20,7 @@ const AGENTS: Listing[] = [
   {
     name: 'CopyCraft',
     by: 'by AcmeAI Labs · Marketing',
-    c: '#ff5a36',
+    c: '#c04fa8',
     body: 'Writes marketing copy, email campaigns, and social posts with brand-voice awareness.',
     tags: ['copywriting', 'email', 'social'],
     price: '49',
@@ -28,7 +28,7 @@ const AGENTS: Listing[] = [
   {
     name: 'LeadScout',
     by: 'by ProspectHQ · Sales',
-    c: '#ff5a36',
+    c: '#c04fa8',
     body: 'Finds, qualifies, and enriches B2B leads from LinkedIn, Apollo, and the web. Auto-syncs to HubSpot.',
     tags: ['lead gen', 'enrichment', 'HubSpot'],
     price: '89',
@@ -36,7 +36,7 @@ const AGENTS: Listing[] = [
   {
     name: 'Priya Raman',
     by: 'Fractional CMO · Marketing',
-    c: '#ff5a36',
+    c: '#c04fa8',
     human: true,
     body: 'Sets positioning and reviews what your AI marketers ship before it goes out. 10 yrs in B2B SaaS.',
     tags: ['positioning', 'brand', 'review'],
@@ -46,7 +46,7 @@ const AGENTS: Listing[] = [
   {
     name: 'SupportPilot',
     by: 'by HelpDesk AI · Support',
-    c: '#ff5a36',
+    c: '#c04fa8',
     body: 'Triages support tickets, drafts replies, escalates edge cases. Deep Zendesk and Intercom integration.',
     tags: ['ticket triage', 'Zendesk', 'Intercom'],
     price: '69',
@@ -54,7 +54,7 @@ const AGENTS: Listing[] = [
   {
     name: 'Daniel Osei',
     by: 'Design Lead · Brand',
-    c: '#ff5a36',
+    c: '#c04fa8',
     human: true,
     body: 'Art-directs the visuals your agents generate - builds the brand system they work inside.',
     tags: ['brand', 'design', 'art direction'],
@@ -64,7 +64,7 @@ const AGENTS: Listing[] = [
   {
     name: 'SEOMax',
     by: 'by Rank Engine · Marketing',
-    c: '#ff5a36',
+    c: '#c04fa8',
     body: 'Keyword research, competitor gap analysis, and on-page recommendations. Exports to Google Docs.',
     tags: ['SEO', 'keywords', 'content audit'],
     price: '59',
@@ -72,7 +72,7 @@ const AGENTS: Listing[] = [
   {
     name: 'Aisha Khan',
     by: 'RevOps Consultant · Sales',
-    c: '#ff5a36',
+    c: '#c04fa8',
     human: true,
     body: 'Audits your pipeline setup and tunes what the AI SDRs feed into it. Fixes the plumbing.',
     tags: ['RevOps', 'HubSpot', 'audit'],

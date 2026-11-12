@@ -63,16 +63,16 @@ export function Dropdown({ value, onChange, options, placeholder = 'Select…', 
               const on = value.includes(o)
               return (
                 <li key={o} role="option" aria-selected={on}>
-                  <button type="button" onClick={() => pick(o)} className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-[13.5px] hover:bg-[#f7f2ea] ${on ? 'font-semibold text-[#c2381b]' : 'text-[#27272A]'}`}>
+                  <button type="button" onClick={() => pick(o)} className={`flex w-full items-center justify-between gap-3 px-3.5 py-2 text-left text-[13.5px] hover:bg-[#f7f2ea] ${on ? 'font-semibold text-[#862c76]' : 'text-[#27272A]'}`}>
                     {o}
-                    {on && <Check size={15} className="shrink-0 text-[#ff5a36]" aria-hidden="true" />}
+                    {on && <Check size={15} className="shrink-0 text-[#c04fa8]" aria-hidden="true" />}
                   </button>
                 </li>
               )
             })}
             {canAdd && (
               <li role="option" aria-selected={false}>
-                <button type="button" onClick={add} className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-[13.5px] text-[#ff5a36] hover:bg-[#f7f2ea]">
+                <button type="button" onClick={add} className="flex w-full items-center gap-2 px-3.5 py-2 text-left text-[13.5px] text-[#c04fa8] hover:bg-[#f7f2ea]">
                   <Plus size={14} aria-hidden="true" /> Add &ldquo;{query.trim()}&rdquo;
                 </button>
               </li>

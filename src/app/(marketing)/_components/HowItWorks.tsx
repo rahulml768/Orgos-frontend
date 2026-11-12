@@ -188,14 +188,14 @@ export function HowItWorks() {
  *  and who to write to, first emails and follow-ups, call prep and a proposal draft around a
  *  booked meeting, and the Monday pipeline count with its forecast. */
 const MAP_IN: { label: string; icon: ReactNode }[] = [
-  { label: 'Your website', icon: <Globe size={17} color="#ff5a36" aria-hidden="true" /> },
+  { label: 'Your website', icon: <Globe size={17} color="#c04fa8" aria-hidden="true" /> },
   { label: 'Google Search Console', icon: <SearchConsoleMark size={18} /> },
   { label: 'Google Analytics', icon: <GoogleAnalyticsMark size={17} /> },
   { label: 'Replies from prospects', icon: <Inbox size={17} color="#0891B2" aria-hidden="true" /> },
 ]
 const MAP_DEPTS = ['Marketing', 'Sales'] as const
 const MAP_OUT: { dept: (typeof MAP_DEPTS)[number]; label: string; icon: ReactNode; by: string; name: string }[] = [
-  { dept: 'Marketing', label: 'SEO fixes', icon: <Search size={17} color="#ff5a36" aria-hidden="true" />, by: 'reese', name: 'Reese' },
+  { dept: 'Marketing', label: 'SEO fixes', icon: <Search size={17} color="#c04fa8" aria-hidden="true" />, by: 'reese', name: 'Reese' },
   { dept: 'Marketing', label: 'GEO fixes', icon: <Sparkles size={17} color="#2563EB" aria-hidden="true" />, by: 'gia', name: 'Gia' },
   { dept: 'Marketing', label: 'Articles', icon: <PenLine size={17} color="#0fa3a3" aria-hidden="true" />, by: 'blake', name: 'Blake' },
   { dept: 'Marketing', label: 'LinkedIn and X posts', icon: <LinkedInMark size={17} />, by: 'quinn', name: 'Quinn' },

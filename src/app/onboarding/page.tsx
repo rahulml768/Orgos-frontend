@@ -158,7 +158,7 @@ const DEPT_STYLES: { match: (n: string) => boolean; style: DeptStyle }[] = [
 ]
 
 const DEFAULT_DEPT_STYLE: DeptStyle = {
-  Icon: Sparkles, tile: 'bg-[#fff6f2]', icon: 'text-[#ff5a36]', dot: 'bg-[#ff5a36]',
+  Icon: Sparkles, tile: 'bg-[#fdf3f9]', icon: 'text-[#c04fa8]', dot: 'bg-[#c04fa8]',
 }
 
 function deptStyle(name: string): DeptStyle {
@@ -521,7 +521,7 @@ export default function OnboardingPage() {
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-[#FDF3EC] px-6">
         {guardError ? <>
           <p className="max-w-md text-center text-sm text-red-700">Could not load your setup. {guardError}</p>
-          <button type="button" onClick={() => setGuardRetry(n => n + 1)} className="rounded-lg bg-[#ff5a36] px-4 py-2 text-sm font-semibold text-white">Retry setup</button>
+          <button type="button" onClick={() => setGuardRetry(n => n + 1)} className="rounded-lg bg-[#c04fa8] px-4 py-2 text-sm font-semibold text-white">Retry setup</button>
         </> : <Loader2 className="animate-spin text-gray-400" size={24} />}
       </div>
     )
@@ -536,7 +536,7 @@ export default function OnboardingPage() {
         {/* Logo + step label */}
         <div className="flex items-center justify-between px-4 pt-6 pb-1 sm:px-8 lg:px-12 lg:pt-7">
           <AuthLogo />
-          <span className="rounded-full border border-[#eadfcf] bg-[#fff0ea] px-3 py-1 text-[11px] font-semibold text-[#ff5a36]">
+          <span className="rounded-full border border-[#eadfcf] bg-[#fbeaf5] px-3 py-1 text-[11px] font-semibold text-[#c04fa8]">
             Step {step} of {TOTAL_STEPS} · {STEP_LABELS[step - 1]}
           </span>
         </div>
@@ -604,7 +604,7 @@ export default function OnboardingPage() {
                 type="button"
                 disabled={loading}
                 onClick={() => { setStep(s => s - 1); setError('') }}
-                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#5e584f] transition hover:bg-[#fff0ea] hover:text-[#141414]"
+                className="rounded-[10px] px-3 py-2 text-[13px] font-semibold text-[#5e584f] transition hover:bg-[#fbeaf5] hover:text-[#141414]"
               >
                 Back
               </button>
@@ -618,7 +618,7 @@ export default function OnboardingPage() {
             type="button"
             onClick={stepHandler}
             disabled={loading}
-            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#ff5a36] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#d93c1c] disabled:opacity-60"
+            className="flex h-11 items-center gap-2 rounded-[10px] bg-[#c04fa8] px-5 text-[13.5px] font-bold text-white transition hover:bg-[#9c3489] disabled:opacity-60"
           >
             {loading && <Loader2 size={14} className="animate-spin" />}
             {loading
@@ -752,7 +752,7 @@ function StepGoogle({ reading, connected, connecting, errors, onConnect }: {
                   </span>
                 ) : (
                   <button type="button" disabled={!!connecting} onClick={() => onConnect(source.provider)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[#ff5a36] px-3.5 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#d93c1c] disabled:opacity-60">
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-[10px] bg-[#c04fa8] px-3.5 py-2 text-[12.5px] font-bold text-white transition hover:bg-[#9c3489] disabled:opacity-60">
                     {busy ? <Loader2 size={13} className="animate-spin" aria-hidden="true" /> : null}
                     Connect <ChevronRight size={14} aria-hidden="true" />
                   </button>
@@ -842,13 +842,13 @@ function Step2({
           placeholder="Search departments…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#ebe3d6] bg-white pl-10 pr-4 text-[13.5px] text-[#141414] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#ff5a36] focus:shadow-[0_0_0_3px_rgba(255,90,54,.14)]"
+          className="h-11 w-full rounded-[10px] border-[1.5px] border-[#ebe3d6] bg-white pl-10 pr-4 text-[13.5px] text-[#141414] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#c04fa8] focus:shadow-[0_0_0_3px_rgba(192,79,168,.14)]"
         />
       </div>
 
       {selectedIds.length > 0 && (
-        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#ff5a36]/10 bg-[#f7f2ea] px-3.5 py-2.5">
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#ff5a36]">
+        <div className="mt-3 flex items-center gap-2 rounded-[10px] border-[1.5px] border-[#c04fa8]/10 bg-[#f7f2ea] px-3.5 py-2.5">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#c04fa8]">
             <Check size={11} className="text-white" strokeWidth={3} />
           </span>
           <span className="text-[13px] font-semibold text-[#141414]">
@@ -888,7 +888,7 @@ function Step2({
                 onClick={() => toggle(t.id)}
                 className={`group flex w-full flex-col rounded-[14px] border-[1.5px] text-left transition-all ${
                   selected
-                    ? 'border-[#ff5a36] bg-white shadow-[0_0_0_3px_rgba(255,90,54,.12)]'
+                    ? 'border-[#c04fa8] bg-white shadow-[0_0_0_3px_rgba(192,79,168,.12)]'
                     : 'border-[#ebe3d6] bg-white hover:border-[#edd5c2]'
                 }`}
               >
@@ -911,12 +911,12 @@ function Step2({
                     <p className="mt-1 text-[13px] leading-relaxed text-[#5e584f]">{t.description}</p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                       {employees.length > 0 && (
-                        <span className="rounded-[6px] bg-[#fff0ea] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
+                        <span className="rounded-[6px] bg-[#fbeaf5] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {employees.length} AI agent{employees.length > 1 ? 's' : ''}
                         </span>
                       )}
                       {integrations.length > 0 && (
-                        <span className="rounded-[6px] bg-[#fff0ea] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
+                        <span className="rounded-[6px] bg-[#fbeaf5] px-2 py-1 text-[11px] font-semibold text-[#52525B]">
                           {integrations.length} integration{integrations.length > 1 ? 's' : ''}
                         </span>
                       )}
@@ -925,8 +925,8 @@ function Step2({
 
                   <span className={`mt-0.5 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition ${
                     selected
-                      ? 'border-[#ff5a36] bg-[#ff5a36]'
-                      : 'border-[#D4D4D8] group-hover:border-[#ff5a36]'
+                      ? 'border-[#c04fa8] bg-[#c04fa8]'
+                      : 'border-[#D4D4D8] group-hover:border-[#c04fa8]'
                   }`}>
                     {selected && <Check size={12} className="text-white" strokeWidth={3} />}
                   </span>
@@ -952,7 +952,7 @@ function Step2({
                         {integrations.map(intg => (
                           <span
                             key={intg.id}
-                            className="inline-flex items-center rounded-full bg-[#fff0ea] px-2 py-1 text-[11px] font-medium text-[#52525B]"
+                            className="inline-flex items-center rounded-full bg-[#fbeaf5] px-2 py-1 text-[11px] font-medium text-[#52525B]"
                           >
                             {providerLabel(intg.provider)}
                           </span>
@@ -971,8 +971,8 @@ function Step2({
       {/* The catalog is deliberately small - anything else is built on demand. */}
       {!loading && (
         <div className="mt-3.5 flex items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-[#ebe3d6] bg-[#f7f2ea] px-4 py-3.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#fff6f2]">
-            <MessageSquare size={16} className="text-[#ff5a36]" strokeWidth={2.2} />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-[#fdf3f9]">
+            <MessageSquare size={16} className="text-[#c04fa8]" strokeWidth={2.2} />
           </span>
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-[#141414]">Need a team that isn&apos;t here?</p>
@@ -997,9 +997,9 @@ function ProgressDots({ total, current }: { total: number; current: number }) {
           key={i}
           className={`h-1.5 rounded-full transition-all duration-300 ${
             i + 1 === current
-              ? 'w-6 bg-[#ff5a36]'
+              ? 'w-6 bg-[#c04fa8]'
               : i + 1 < current
-              ? 'w-1.5 bg-[#ff5a36]/30'
+              ? 'w-1.5 bg-[#c04fa8]/30'
               : 'w-1.5 bg-[#ebe3d6]'
           }`}
         />
@@ -1082,9 +1082,9 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
             key={i}
             className={`h-1.5 rounded-full transition-all duration-500 ${
               i + 1 === step
-                ? 'w-8 bg-gradient-to-r from-[#ff5a36] to-[#FF6A3D]'
+                ? 'w-8 bg-gradient-to-r from-[#c04fa8] to-[#e58bc6]'
                 : i + 1 < step
-                ? 'w-4 bg-[#ff5a36]/40'
+                ? 'w-4 bg-[#c04fa8]/40'
                 : 'w-4 bg-[#141414]/10'
             }`}
           />
@@ -1096,7 +1096,7 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
 
 function SceneFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-[18px] border border-[#ebe3d6] bg-white/85 p-5 shadow-[0_30px_70px_-40px_rgba(255,90,54,.55)]">
+    <div className="relative overflow-hidden rounded-[18px] border border-[#ebe3d6] bg-white/85 p-5 shadow-[0_30px_70px_-40px_rgba(192,79,168,.55)]">
       {children}
     </div>
   )
@@ -1131,7 +1131,7 @@ function SceneCompany({ company }: { company: PanelCompany }) {
     <SceneFrame>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#ff5a36]">Profile</p>
+          <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#c04fa8]">Profile</p>
           <p className="mt-1 truncate text-[18px] font-bold tracking-[-0.4px] text-[#141414]">
             {rows[0].value || 'Your company'}
           </p>
@@ -1169,7 +1169,7 @@ function SceneCompany({ company }: { company: PanelCompany }) {
 function SceneGoogle() {
   return (
     <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#ff5a36]">What the team reads</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#c04fa8]">What the team reads</p>
       <div className="mt-4 space-y-2.5">
         {GOOGLE_SOURCES.map((source, i) => (
           <div key={source.provider} className="onboard-row flex items-center gap-3 rounded-[12px] border border-[#ebe3d6] bg-white px-3 py-2.5"
@@ -1195,7 +1195,7 @@ function SceneDepartments() {
   // Live / coming-soon comes from the roster, the one place it is decided.
   return (
     <SceneFrame>
-      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#ff5a36]">Org spine</p>
+      <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#c04fa8]">Org spine</p>
       <div className="mt-4 space-y-2.5">
         {ALL_ROSTERS.map((team, i) => (
           <div
@@ -1214,7 +1214,7 @@ function SceneDepartments() {
                   alt=""
                   width={28}
                   height={28}
-                  className={`-mr-2 h-7 w-7 rounded-full border-2 border-white bg-[#fff0ea] object-cover ${team.live ? '' : 'opacity-70 grayscale-[.5]'}`}
+                  className={`-mr-2 h-7 w-7 rounded-full border-2 border-white bg-[#fbeaf5] object-cover ${team.live ? '' : 'opacity-70 grayscale-[.5]'}`}
                 />
               ))}
             </div>

@@ -61,7 +61,7 @@ export function ResourceStub({
           <Link
             href="/demo"
             style={{
-              background: '#ff5a36',
+              background: '#c04fa8',
               color: '#ffffff',
               borderRadius: 10,
               padding: '13px 26px',

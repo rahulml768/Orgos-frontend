@@ -9,7 +9,7 @@ import { avatarUrl } from './agentRoster'
 const ROWS: { slug: string; name: string; work: string; color: string; icon: LucideIcon }[] = [
   { slug: 'alex', name: 'Alex', work: 'Plans', color: '#141414', icon: CalendarCheck },
   { slug: 'quinn', name: 'Quinn', work: 'Social', color: '#0FA3A3', icon: Megaphone },
-  { slug: 'blake', name: 'Blake', work: 'Articles', color: '#FF5A36', icon: PenLine },
+  { slug: 'blake', name: 'Blake', work: 'Articles', color: '#c04fa8', icon: PenLine },
   { slug: 'reese', name: 'Reese', work: 'SEO', color: '#E0A400', icon: Search },
   { slug: 'sales-casey', name: 'Casey', work: 'Emails', color: '#3B82F6', icon: Mail },
   { slug: 'sales-dana', name: 'Dana', work: 'Leads', color: '#2FA84F', icon: Target },
