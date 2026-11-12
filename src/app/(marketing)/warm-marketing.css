@@ -1766,20 +1766,6 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-map-flow { display: none; }
 }
 
-/* ══ Warm editorial: the founder's ask and Alex's reply, over the hero's org ══ */
-.orgos-site .zx-wall-ask { position: absolute; top: 0; right: 0; left: 0; z-index: 2; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
-.orgos-site .zx-wall-you { margin: 0; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--mk-ink); color: #fff; font-size: 13.5px; box-shadow: 0 14px 28px -18px #14141499; animation: zx-wall-pop .45s .2s cubic-bezier(.2, .9, .3, 1.2) both; }
-.orgos-site .zx-wall-alex { display: inline-flex; align-items: center; gap: 8px; margin: 0 26px 0 0; padding: 7px 12px 7px 7px; border: 1px solid var(--mk-line); border-radius: 16px 16px 16px 4px; background: #fff; color: var(--mk-ink); font-size: 13px; box-shadow: 0 14px 28px -20px #14141466; animation: zx-wall-pop .45s .9s cubic-bezier(.2, .9, .3, 1.2) both; }
-.orgos-site .zx-wall-alex img { border-radius: 50%; }
-.orgos-site .zx-wall-note { margin: 22px 0 0; font-size: 12px; color: var(--mk-muted); text-align: right; }
-@keyframes zx-wall-rise { from { opacity: 0; transform: translateY(18px) scale(.96); } }
-@keyframes zx-wall-pop { from { opacity: 0; transform: translateY(8px) scale(.94); } }
-@keyframes zx-wall-blink { 50% { opacity: .25; } }
-@media (max-width: 640px) {
-  .orgos-site .zx-wall-alex { margin-right: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-}
 
 /* ══ Warm editorial: the page in bands - a peach morning at the top, then white, cream and two soft
    tints in turn, ending on a tomato band. Full-bleed without wrappers: a 100vmax shadow, clipped to
@@ -1822,37 +1808,6 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .warm-home .warm-faq-list summary { padding: 20px 0; font-size: 15px; font-weight: 600; color: var(--mk-ink); }
 .orgos-site .warm-home .warm-faq-list p { margin: -6px 28px 20px 0; font-size: 14px; }
 
-/* ══ Hero: Alex over whole departments - you hire the department, not a row of bots ══ */
-.orgos-site .zx-org { position: relative; padding-top: 104px; }
-.orgos-site .zx-org-alex { display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; border-radius: 18px; background: var(--mk-ink); color: #fff; box-shadow: 0 18px 30px -20px #14141499; animation: zx-wall-pop .5s .1s cubic-bezier(.2, .9, .3, 1.2) both; }
-.orgos-site .zx-org-alex img { border-radius: 50%; box-shadow: 0 0 0 3px #ffffff26; }
-.orgos-site .zx-org-alex strong { display: block; font-size: 16px; }
-.orgos-site .zx-org-alex small { display: block; font-size: 12.5px; color: #ffffffb3; }
-.orgos-site .zx-org-wires { display: grid; grid-template-columns: 1fr 1fr; height: 22px; }
-.orgos-site .zx-org-wires i { justify-self: center; width: 0; border-left: 2px dashed #d9cbb8; }
-.orgos-site .zx-org-depts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.orgos-site .zx-org-dept { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--bg); color: #fff; box-shadow: 0 22px 36px -24px #14141480; animation: zx-org-rise .55s calc(.35s + var(--i) * .12s) cubic-bezier(.2, .9, .3, 1.1) both; }
-.orgos-site .zx-org-dept header { display: flex; flex-direction: column; }
-.orgos-site .zx-org-name { font-family: var(--font-display), sans-serif; font-size: 24px; font-weight: 700; letter-spacing: -.6px; line-height: 1.05; }
-.orgos-site .zx-org-meta { font-size: 12.5px; color: #ffffffcc; }
-.orgos-site .zx-org-faces { display: flex; align-items: center; padding-left: 6px; }
-.orgos-site .zx-org-faces img { margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg, #fff); }
-.orgos-site .zx-org-faces b { display: inline-grid; place-items: center; min-width: 30px; height: 30px; margin-left: -6px; padding: 0 6px; border-radius: 999px; background: #ffffff33; box-shadow: 0 0 0 2px var(--bg); font-size: 11px; }
-.orgos-site .zx-org-dept ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.orgos-site .zx-org-dept li { display: flex; align-items: center; gap: 8px; padding: 7px 9px 7px 7px; border-radius: 12px; background: #ffffff26; font-size: 12.5px; font-weight: 500; line-height: 1.25; animation: zx-wall-pop .45s calc(.8s + var(--i) * .15s + var(--j) * .12s) both; }
-.orgos-site .zx-org-dept li img { flex-shrink: 0; border-radius: 50%; }
-.orgos-site .zx-org-dept li span { flex: 1; min-width: 0; }
-.orgos-site .zx-org-dept li i { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: #fff; animation: zx-org-blink 1.4s calc(var(--j) * .3s) ease-in-out infinite; }
-.orgos-site .zx-org-next { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 14px; border: 1.5px dashed #d9cbb8; border-radius: 16px; font-size: 13.5px; font-weight: 600; color: var(--mk-ink); }
-.orgos-site .zx-org-next .zx-org-faces img { filter: grayscale(.4); box-shadow: 0 0 0 2px var(--mk-paper); }
-.orgos-site .zx-org-next small { margin-left: auto; font-size: 11.5px; font-weight: 500; color: var(--mk-muted); }
-@keyframes zx-org-rise { from { opacity: 0; transform: translateY(16px) scale(.97); } }
-@keyframes zx-org-blink { 50% { opacity: .3; } }
-@media (max-width: 640px) {
-  .orgos-site .zx-org-depts { grid-template-columns: 1fr; }
-  .orgos-site .zx-org-wires { grid-template-columns: 1fr; }
-  .orgos-site .zx-org-wires i:last-child { display: none; }
-}
 
 /* ══ Off your mind: the list in your head, handed to Alex, back done - on a loop ══ */
 .orgos-site .warm-home > .zx-mind { --band: #fff1ea; background: var(--band); box-shadow: 0 0 0 100vmax var(--band); clip-path: inset(0 -100vmax); }
@@ -1908,7 +1863,5 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-week-note { margin: 18px 0 0; font-size: 12.5px; color: var(--mk-muted); text-align: center; }
 @media (max-width: 900px) { .orgos-site .zx-week-pair { grid-template-columns: 1fr; } .orgos-site .zx-week { padding-block: 72px; } }
 @media (prefers-reduced-motion: reduce) {
-  .orgos-site .zx-org-alex, .orgos-site .zx-org-dept, .orgos-site .zx-org-dept li { animation: none; }
-  .orgos-site .zx-org-dept li i { animation: none; }
   .orgos-site .zx-week-card.is-team .zx-week-cell.is-on { opacity: 1; transform: none; transition: none; }
 }

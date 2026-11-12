@@ -21,7 +21,7 @@ import { AgentraMark } from '@/components/brand/AgentraMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
 import { FAQS } from './faqData'
 import { AppMarquee, ChatbotCompare } from './Showcase'
-import { OrgWall } from './OrgWall'
+import { ReplayLoop } from './ReplayLoop'
 import { MindList } from './MindList'
 import { WeekGrid } from './WeekGrid'
 import { HeroWebsiteBox } from './HeroWebsiteBox'
@@ -289,7 +289,7 @@ export function HomeClient() {
             See it in action <ArrowRight size={17} aria-hidden="true" />
           </Link>
         </div>
-        <OrgWall />
+        <ReplayLoop slides={HERO_SCENES.map((sc) => <ProductScreen key={sc.brief} scene={sc} />)} />
       </section>
 
       {/* ── STATEMENT: the positioning, in type alone ── */}
