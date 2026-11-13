@@ -43,28 +43,53 @@ export function CompanyCard({ profile }: { profile: CompanyProfile | undefined }
 }
 
 // The five playbook documents and whether each has been checked.
+const PLAYBOOK_DOCS: [string, string][] = [
+  ['product_information', 'Product information'],
+  ['marketing_strategy', 'Marketing strategy'],
+  ['competitor_analysis', 'Competitor analysis'],
+  ['brand_voice', 'Brand voice'],
+  ['content_strategy', 'Content plan'],
+]
+
+// The five documents every writer works from: each one as it is saved, and a plain line when all are.
 export function PlaybookCard({ playbook }: { playbook: MarketingFoundation | null | undefined }) {
   if (!playbook) return null
-  const writing = playbook.setup && playbook.setup.status !== 'ready' && playbook.setup.status !== 'failed'
-  if (!playbook.documents.length && !writing) return null
+  const saved = new Map(playbook.documents.map(d => [d.document_key, d]))
+  const status = playbook.setup?.status
+  const writing = !!status && status !== 'ready' && status !== 'failed'
+  const ready = status === 'ready' || saved.size >= PLAYBOOK_DOCS.length
+  if (!saved.size && !writing && status !== 'failed') return null
+  const nextKey = ready ? null : PLAYBOOK_DOCS.find(([key]) => !saved.has(key))?.[0]
   return (
     <Panel title="Playbook" action={<PanelLink href={ROUTES.DOCUMENTS}>Open</PanelLink>}>
-      {playbook.documents.length === 0 ? (
-        <p className="flex items-center gap-2 text-[12.5px] text-[var(--orgos-text-secondary)]"><CircleDashed size={14} className="animate-spin text-[#5B3DF5]" aria-hidden="true" />The team is writing your five documents.</p>
-      ) : (
-        <ul className="space-y-1">
-          {playbook.documents.map(d => (
-            <li key={d.document_key}>
+      <p className={`mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold ${ready ? 'text-[#15803D]' : 'text-[var(--orgos-text-secondary)]'}`} data-testid="playbook-state">
+        {ready
+          ? <><Check size={14} aria-hidden="true" />Your playbook is ready</>
+          : status === 'failed'
+            ? <>Paused - the team will pick it up again</>
+            : <><CircleDashed size={14} className="animate-spin text-[#5B3DF5]" aria-hidden="true" />Writing your five documents ({saved.size} of {PLAYBOOK_DOCS.length})</>}
+      </p>
+      <ul className="space-y-1">
+        {PLAYBOOK_DOCS.map(([key, label]) => {
+          const doc = saved.get(key)
+          const now = key === nextKey && status !== 'failed'
+          return (
+            <li key={key}>
               <Link href={ROUTES.DOCUMENTS} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-[var(--orgos-text)] hover:bg-[#f7f4ee]">
-                <span className="truncate">{d.title}</span>
-                {d.status === 'reviewed'
-                  ? <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#15803D]"><Check size={12} aria-hidden="true" />Checked</span>
-                  : <span className="shrink-0 rounded-md bg-[#f1edff] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#5B3DF5]">To check</span>}
+                <span className="truncate">{doc?.title || label}</span>
+                {!doc
+                  ? <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[var(--orgos-text-muted)]">
+                      {now && <CircleDashed size={11} className="animate-spin text-[#5B3DF5]" aria-hidden="true" />}
+                      {now ? 'Writing' : 'Waiting'}
+                    </span>
+                  : doc.status === 'reviewed'
+                    ? <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-[#15803D]"><Check size={12} aria-hidden="true" />Checked</span>
+                    : <span className="shrink-0 rounded-md bg-[#f1edff] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#5B3DF5]">To check</span>}
               </Link>
             </li>
-          ))}
-        </ul>
-      )}
+          )
+        })}
+      </ul>
     </Panel>
   )
 }

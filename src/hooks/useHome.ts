@@ -44,7 +44,25 @@ export const useDashboardData = () => useAuthed('dashboard', dashboardApi.get)
 export const useWeek = () => useAuthed('week', dashboardApi.week)
 export const useTeams = () => useAuthed('teams', departmentsApi.list)
 export const useCompanyProfile = () => useAuthed('profile', companyApi.getProfile)
-export const usePlaybook = (enabled: boolean) => useAuthed('playbook', marketingFoundationApi.get, enabled)
+// The playbook is being written for the first minute or two after setup, so it is re-read every few
+// seconds until it is ready (or has stopped), and left alone after that.
+export function usePlaybook(enabled: boolean) {
+  const { getToken, isSignedIn } = useAuthToken()
+  const queryKey = useHomeKey('playbook')
+  return useQuery({
+    queryKey,
+    enabled: enabled && !!isSignedIn,
+    queryFn: async () => {
+      const token = await getToken()
+      if (!token) throw new Error('Signed out')
+      return marketingFoundationApi.get(token)
+    },
+    refetchInterval: query => {
+      const status = query.state.data?.setup?.status
+      return status === 'ready' || status === 'failed' ? false : 4000
+    },
+  })
+}
 export const useBudget = (enabled: boolean) => useAuthed('budget', metricsApi.getBudget, enabled)
 export const useAlexInbox = (enabled: boolean) => useAuthed('inbox', t => alexApi.getInbox(t), enabled)
 
