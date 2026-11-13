@@ -70,6 +70,8 @@ export interface DepartmentTemplate {
   department_template_integrations: TemplateIntegration[]
   /** Present on a department that comes in parts: the owner picks which to install. */
   modules?: TemplateModule[]
+  /** Roles that arrive on install - fewer than the template lists for a department that comes in parts. */
+  install_roles?: string[]
 }
 
 export interface TemplateIntegration {

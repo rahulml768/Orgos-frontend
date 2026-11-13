@@ -550,10 +550,21 @@ function ChatPageInner() {
     }
   }
 
-  // Auto-scroll on new message / streaming
+  // Auto-scroll on new message / streaming - but only for someone who is already at the bottom.
+  // This used to pull the page to the end every time the messages were re-read (the plan thread
+  // refreshes while it is being written) or a step arrived, so anyone scrolling up to read the
+  // plan was thrown back down, and scrolling felt broken.
+  const stickToBottomRef = useRef(true)
+  const onMessagesScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget
+    stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 160
+  }
   useEffect(() => {
+    if (!stickToBottomRef.current) return
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [activeSession?.messages, showTyping, streamDraft, agentSteps])
+  // A conversation just opened starts at the bottom; one the person has since scrolled away from stays put.
+  useEffect(() => { stickToBottomRef.current = true }, [sessionId])
 
   // Side panel when switching to a chat with an active workflow
   useEffect(() => {
@@ -1392,7 +1403,7 @@ function ChatPageInner() {
             <Users size={12} className="text-[#9CA3AF] transition group-hover:text-[#0D0D0D]" />
           </button>
         )}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto" onScroll={onMessagesScroll}>
           {sessionsLoading ? (
             <PageLoader />
           ) : sessionId && (messagesLoading || (activeSession && !activeSession.loaded)) ? (

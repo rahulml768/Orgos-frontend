@@ -878,7 +878,9 @@ function Step2({
           templates.map(t => {
             const selected = selectedIds.includes(t.id)
             const recommended = hasRecommended && isRecommended(t)
-            const employees = t.department_template_employees ?? []
+            const everyone = t.department_template_employees ?? []
+            // Only the people an install actually brings; the template also holds ones it does not.
+            const employees = t.install_roles ? everyone.filter(e => t.install_roles!.includes(e.role)) : everyone
             const integrations = t.department_template_integrations ?? []
             const { tile, icon, dot } = deptStyle(t.name)
 

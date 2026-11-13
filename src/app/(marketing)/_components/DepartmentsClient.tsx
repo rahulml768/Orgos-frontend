@@ -46,7 +46,7 @@ export function DepartmentsClient() {
             <h2>{dept.dept}</h2>
             <p>{DEPT_COPY[dept.dept]?.description}</p>
             <div className="warm-dept-portraits">
-              {dept.agents.slice(0, 5).map((agent) => (
+              {dept.agents.filter((a) => !a.lead).slice(0, 5).map((agent) => (
                 <Image
                   key={agent.slug}
                   className="warm-portrait"
