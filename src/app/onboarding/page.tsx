@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { armFirstTask, dropFirstTaskIfSiteDiffers, hasFirstTask, peekFirstCompany, peekFirstWebsite, clearFirstWebsite } from '@/lib/firstTask'
 import { onboardingApi } from '@/lib/api/onboarding.api'
+import { marketingFoundationApi, type MarketingFoundation } from '@/lib/api/marketing-foundation.api'
 import { authApi } from '@/lib/api/auth.api'
 import {
   CompanyProfileFields,
@@ -1072,7 +1073,7 @@ function RightPanel({ step, company }: { step: number; company: PanelCompany }) 
         <div key={`scene-${step}`} className="onboard-enter relative" style={{ animationDelay: '160ms' }}>
           {(step === 1 || step === 2) && <SceneCompany company={company} />}
           {step === 3 && <SceneDepartments />}
-          {step === 4 && <SceneGoogle />}
+          {step === 4 && <ScenePlaybook />}
         </div>
       </div>
 
@@ -1160,6 +1161,93 @@ function SceneCompany({ company }: { company: PanelCompany }) {
       </div>
       <p className="mt-4 text-[11.5px] leading-relaxed text-[#5e584f]">
         Agents read this first - so copy, research and outreach stay on-brand for whatever you sell.
+      </p>
+    </SceneFrame>
+  )
+}
+
+const PLAYBOOK_DOCUMENTS: [string, string][] = [
+  ['product_information', 'Product information'],
+  ['marketing_strategy', 'Marketing strategy'],
+  ['competitor_analysis', 'Competitor analysis'],
+  ['brand_voice', 'Brand voice'],
+  ['content_strategy', 'Content plan'],
+]
+
+/**
+ * The five playbook documents as they are written. They start when the team is installed (step 3),
+ * so by the time someone reaches Google they are usually half done; this shows each one arriving
+ * and says plainly when the whole playbook is ready. With no Marketing team there is no playbook,
+ * and the card for what Google gives the team stands in.
+ */
+function ScenePlaybook() {
+  const { getToken } = useAuthToken()
+  const [data, setData] = useState<MarketingFoundation | null>(null)
+  const [checked, setChecked] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const tick = async () => {
+      try {
+        const token = await getToken()
+        if (!token || !alive) return
+        const result = await marketingFoundationApi.get(token)
+        if (!alive) return
+        setData(result)
+        setChecked(true)
+        const status = result.setup?.status
+        if (status !== 'ready' && status !== 'failed') timer = setTimeout(tick, 4000)
+      } catch {
+        if (alive) { setChecked(true); timer = setTimeout(tick, 8000) }
+      }
+    }
+    void tick()
+    return () => { alive = false; if (timer) clearTimeout(timer) }
+  }, [getToken])
+
+  const status = data?.setup?.status
+  if (checked && !data?.setup && (data?.documents.length ?? 0) === 0) return <SceneGoogle />
+
+  const saved = new Set((data?.documents ?? []).map(d => d.document_key))
+  const ready = status === 'ready' || saved.size >= PLAYBOOK_DOCUMENTS.length
+  const failed = status === 'failed' && !ready
+  const current = ready ? null : PLAYBOOK_DOCUMENTS.find(([key]) => !saved.has(key))?.[0]
+  return (
+    <SceneFrame>
+      <div className="flex items-center justify-between gap-3" data-testid="playbook-scene">
+        <p className="text-[10px] font-semibold uppercase tracking-[1.2px] text-[#5B3DF5]">Your marketing playbook</p>
+        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+          ready ? 'bg-[#E3F6EA] text-[#0B6B35]' : failed ? 'bg-[#FEF2F2] text-[#B91C1C]' : 'bg-[#F1EDFF] text-[#4527D6]'
+        }`}>
+          {ready ? 'Ready' : failed ? 'Paused' : 'Writing'}
+        </span>
+      </div>
+      <p className="mt-1 text-[15px] font-bold tracking-[-0.3px] text-[#1D1A2B]">
+        {ready ? 'Your playbook is ready' : failed ? 'We will pick this up again for you' : 'Writing your playbook from your site'}
+      </p>
+      <div className="mt-4 space-y-2">
+        {PLAYBOOK_DOCUMENTS.map(([key, label], i) => {
+          const done = saved.has(key)
+          const now = key === current && !failed
+          return (
+            <div key={key} className="onboard-row flex items-center gap-3 rounded-[12px] border border-[#EFEAF8] bg-white px-3 py-2.5"
+              style={{ animationDelay: `${140 + i * 70}ms` }}>
+              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
+                done ? 'bg-[#E3F6EA] text-[#0B6B35]' : 'bg-[#F1EDFF] text-[#5B3DF5]'
+              }`}>
+                {done ? <Check size={13} /> : now ? <Loader2 size={13} className="animate-spin" /> : <span className="h-1.5 w-1.5 rounded-full bg-[#CFC8E8]" />}
+              </span>
+              <p className={`text-[13px] ${done ? 'font-bold text-[#1D1A2B]' : 'font-medium text-[#5F5A6E]'}`}>{label}</p>
+              <span className="ml-auto text-[11px] text-[#9A95A8]">{done ? 'Ready' : now ? 'Writing…' : 'Waiting'}</span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="mt-4 text-[11.5px] leading-relaxed text-[#5F5A6E]">
+        {ready
+          ? 'Every writer on your team works from these. You can read and edit them any time after launch.'
+          : 'This runs while you finish setup - you do not need to wait here.'}
       </p>
     </SceneFrame>
   )
