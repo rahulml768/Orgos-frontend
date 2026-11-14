@@ -16,7 +16,8 @@ import { matchSearch } from '@/lib/listSearch'
 import {
   Briefcase, RefreshCw, ChevronRight, Presentation, ShieldAlert, LayoutList, Columns3,
 } from 'lucide-react'
-import { WorkBoard } from '@/components/features/work/WorkBoard'
+import { WorkBoard, workLane, laneReason, ago, LANE_LABEL } from '@/components/features/work/WorkBoard'
+import { AssigneeAvatar } from '@/components/features/work/AssigneeAvatar'
 import { beginRouteLoad, endRouteLoad } from '@/components/layout/RouteLoader'
 
 const TABS = [
@@ -227,9 +228,13 @@ function WorkspaceRow({ item }: { item: WorkspaceSummary }) {
         href={`${ROUTES.WORK}/${item.id}`}
         className="group flex items-center gap-3.5 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-4 py-4 shadow-soft transition hover:border-[#d6cfc4] sm:px-5"
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--orgos-surface-subtle)] text-[var(--orgos-text-secondary)]">
-          <Icon size={16} />
-        </div>
+        {item.assigned_to ? (
+          <AssigneeAvatar name={item.assigned_to} department={item.department_name} size={40} />
+        ) : (
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--orgos-surface-subtle)] text-[var(--orgos-text-secondary)]">
+            <Icon size={16} />
+          </div>
+        )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="truncate font-heading text-[18px] font-normal tracking-[-0.02em] text-[var(--orgos-text)]">
@@ -240,16 +245,20 @@ function WorkspaceRow({ item }: { item: WorkspaceSummary }) {
                 <ShieldAlert size={9} /> Approval
               </span>
             )}
-            {item.workspace_status === 'done' && (
-              <span className="rounded-full bg-[var(--orgos-surface-subtle)] px-2 py-0.5 text-[10px] font-semibold text-[var(--orgos-text-secondary)]">
-                Done
-              </span>
-            )}
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              workLane(item) === 'waiting' ? 'bg-[#f8eee2] text-[#8a5a28]'
+              : workLane(item) === 'done' ? 'bg-[#e8f3ec] text-[#2f6b45]'
+              : workLane(item) === 'pending' ? 'bg-[#eef1fb] text-[#4a5fa8]'
+              : 'bg-[#f1edff] text-[#5b3d9e]'}`}>
+              {LANE_LABEL[workLane(item)]}
+            </span>
           </div>
           <p className="mt-0.5 truncate text-[12px] text-[var(--orgos-text-muted)]">
             {[item.department_name, item.assigned_to].filter(Boolean).join(' · ')}
             {item.slide_count > 0 && ` · ${item.slide_count} slides`}
+            {(item.updated_at || item.created_at) && ` · ${ago(item.updated_at || item.created_at)}`}
           </p>
+          <p className="mt-0.5 truncate text-[11.5px] text-[var(--orgos-text-muted)]">{laneReason(item)}</p>
           {item.preview && (
             <p className="mt-1 line-clamp-1 text-[13px] text-[var(--orgos-text-secondary)]">{item.preview}</p>
           )}

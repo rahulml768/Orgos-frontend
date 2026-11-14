@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Briefcase, Presentation, ShieldAlert } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import type { WorkspaceSummary } from '@/lib/api/work.api'
+import { AssigneeAvatar } from './AssigneeAvatar'
 
 export type WorkLane = 'pending' | 'waiting' | 'progress' | 'done'
 
@@ -28,7 +29,7 @@ export function laneReason(item: WorkspaceSummary): string {
   }
 }
 
-function ago(iso?: string): string {
+export function ago(iso?: string): string {
   if (!iso) return ''
   const t = new Date(iso).getTime()
   if (Number.isNaN(t)) return ''
@@ -39,6 +40,10 @@ function ago(iso?: string): string {
   if (hours < 24) return `${hours} h ago`
   const days = Math.round(hours / 24)
   return days === 1 ? 'yesterday' : `${days} days ago`
+}
+
+export const LANE_LABEL: Record<WorkLane, string> = {
+  pending: 'Pending', waiting: 'Needs you', progress: 'In progress', done: 'Done',
 }
 
 const LANES: {
@@ -102,9 +107,12 @@ function BoardCard({ item }: { item: WorkspaceSummary }) {
         </p>
       </div>
       {(item.department_name || item.assigned_to) && (
-        <p className="truncate text-[11.5px] text-[var(--orgos-text-muted)]">
-          {[item.department_name, item.assigned_to].filter(Boolean).join(' · ')}
-        </p>
+        <div className="flex items-center gap-2">
+          <AssigneeAvatar name={item.assigned_to} department={item.department_name} size={22} />
+          <p className="truncate text-[11.5px] text-[var(--orgos-text-muted)]">
+            {[item.department_name, item.assigned_to].filter(Boolean).join(' · ')}
+          </p>
+        </div>
       )}
       {item.preview && (
         <p className="mt-1.5 line-clamp-2 text-[12px] leading-snug text-[var(--orgos-text-secondary)]">
