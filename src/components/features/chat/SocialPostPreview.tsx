@@ -472,7 +472,7 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
       <article className="overflow-hidden rounded-xl border border-[#E8E8EC] bg-white shadow-sm">
         <header className="flex items-start gap-3 px-4 pt-4 pb-2">
           <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white ${
-            platform === 'instagram' ? 'bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af]' : 'bg-[#0a66c2]'
+            platform === 'instagram' ? 'bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af]' : platform === 'twitter' ? 'bg-[#0F1419]' : 'bg-[#0a66c2]'
           }`}>
             {pack.companyName.slice(0, 2).toUpperCase()}
           </div>
@@ -546,12 +546,17 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
         )}
 
         <div className="flex items-center justify-between border-t border-gray-100 px-2 py-1 text-gray-500">
-          {[
+          {(platform === 'twitter' ? [
+            { Icon: MessageCircle, label: 'Reply' },
+            { Icon: Repeat2, label: 'Repost' },
+            { Icon: ThumbsUp, label: 'Like' },
+            { Icon: Send, label: 'Share' },
+          ] : [
             { Icon: ThumbsUp, label: 'Like' },
             { Icon: MessageCircle, label: 'Comment' },
             { Icon: Repeat2, label: 'Repost' },
             { Icon: Send, label: 'Send' },
-          ].map(({ Icon, label }) => (
+          ]).map(({ Icon, label }) => (
             <span
               key={label}
               className="flex flex-1 items-center justify-center gap-1.5 py-2.5 text-xs text-gray-400"

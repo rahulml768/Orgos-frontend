@@ -160,6 +160,18 @@ export function WorkspaceDetailView({
     workspace.output,
     activeWorkspace?.name ?? 'Agentra',
   )
+  // When the work IS a post, the post is the page: it comes first and the page is a little wider for it.
+  const postFirst = !!socialPreview
+  const originalRequest = workspace.description ? (
+    <details className="rounded-xl border border-gray-100 bg-white open:shadow-sm">
+      <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-700">
+        Original request
+      </summary>
+      <div className="border-t border-gray-100 px-4 py-3 text-sm text-gray-600">
+        {workspace.description}
+      </div>
+    </details>
+  ) : null
   const communityInbox = buildCommunityInboxFromTask(workspace.output)
   const bestTimes = buildBestTimesFromTask(workspace.output)
   const evergreen = buildEvergreenFromTask(workspace.output)
@@ -256,7 +268,7 @@ export function WorkspaceDetailView({
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className={`mx-auto w-full ${postFirst ? 'max-w-4xl' : 'max-w-3xl'} space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8`}>
         {(workspace.pending_approvals ?? []).length > 0 && (
           <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
@@ -506,25 +518,25 @@ export function WorkspaceDetailView({
           </section>
         )}
 
-        {workspace.description && (
-          <details className="rounded-xl border border-gray-100 bg-white open:shadow-sm">
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-700">
-              Original request
-            </summary>
-            <div className="border-t border-gray-100 px-4 py-3 text-sm text-gray-600">
-              {workspace.description}
-            </div>
-          </details>
-        )}
+        {workspace.description && !postFirst && originalRequest}
 
         {communityInbox && <CommunityInbox pack={communityInbox} />}
         {evergreen && <EvergreenRecycle pack={evergreen} />}
-        {bestTimes && <BestTimes pack={bestTimes} />}
+        {bestTimes && !postFirst && <BestTimes pack={bestTimes} />}
         {webinarPreview ? (
           <WebinarDeliverablePreview pack={webinarPreview} />
         ) : socialPreview ? (
           <>
             <SocialPostPreview pack={socialPreview} />
+            {bestTimes && (
+              <details className="rounded-xl border border-gray-100 bg-white open:shadow-sm">
+                <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-700">
+                  When to post
+                </summary>
+                <div className="border-t border-gray-100 p-3"><BestTimes pack={bestTimes} /></div>
+              </details>
+            )}
+            {workspace.description && originalRequest}
             <TeamNotesCollapsible
               actions={[{
                 type: 'department_delegated',
