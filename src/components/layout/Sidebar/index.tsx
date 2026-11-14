@@ -613,8 +613,16 @@ export default function Sidebar({
         {companyLogo ? (
           // White-label: the company's own logo stands in for Agentra's mark and name.
           // eslint-disable-next-line @next/next/no-img-element -- a stored data URL
-          <img src={companyLogo} alt={activeWorkspace?.name ?? 'Company logo'}
-            className={isRail ? 'h-9 w-9 object-contain' : 'max-h-9 max-w-[170px] object-contain'} />
+          <div className="flex min-w-0 items-center gap-2.5">
+            <img src={companyLogo} alt={activeWorkspace?.name ?? 'Company logo'}
+              className="h-9 w-9 shrink-0 rounded-lg object-contain" />
+            {/* The logo is a symbol and often says nothing on its own: the name sits beside it. */}
+            {!isRail && activeWorkspace?.name && (
+              <span className="min-w-0 truncate text-[15px] font-semibold tracking-[-0.01em] text-white" title={activeWorkspace.name}>
+                {activeWorkspace.name}
+              </span>
+            )}
+          </div>
         ) : isRail ? (
           <AgentraMark size={34} />
         ) : (
