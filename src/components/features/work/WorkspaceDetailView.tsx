@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import type { ActionTaken } from '@/lib/api/chat.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { WorkComments } from './WorkComments'
 import { approvalsApi } from '@/lib/api/approvals.api'
 import { workApi, type WorkspaceDetail } from '@/lib/api/work.api'
 import { tasksApi } from '@/lib/api/tasks.api'
@@ -573,6 +574,8 @@ export function WorkspaceDetailView({
             )}
           </>
         )}
+
+        <WorkComments workId={workspace.id} />
       </div>
     </div>
   )

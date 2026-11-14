@@ -32,7 +32,35 @@ export interface WorkspaceDetail extends Task {
   output?: TaskOutput | null
 }
 
+export interface WorkComment {
+  id: string
+  author_id: string
+  author_name: string
+  body: string
+  created_at: string
+  edited_at?: string | null
+  /** Written by the person looking at it - the only ones they can delete. */
+  mine: boolean
+}
+
 export const workApi = {
+  comments: async (token: string, id: string): Promise<WorkComment[]> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<WorkComment[]>>(`/workspaces/${id}/comments`)
+    return res.data.data
+  },
+
+  addComment: async (token: string, id: string, content: string): Promise<WorkComment> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<WorkComment>>(`/workspaces/${id}/comments`, { content })
+    return res.data.data
+  },
+
+  deleteComment: async (token: string, id: string, commentId: string): Promise<void> => {
+    const client = createApiClient(token)
+    await client.delete(`/workspaces/${id}/comments/${commentId}`)
+  },
+
   list: async (token: string, tab: 'active' | 'done' | 'all' = 'active'): Promise<WorkspaceSummary[]> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<WorkspaceSummary[]>>('/workspaces/', { params: { tab } })
