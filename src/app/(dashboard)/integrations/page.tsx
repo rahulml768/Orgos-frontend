@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { isOwnOAuthProvider } from '@/lib/integrations/connect'
 import { useRouter } from 'next/navigation'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import {
@@ -336,12 +337,15 @@ export default function IntegrationsPage() {
                 </div>
               )}
 
+              {/* X, Google Ads and Calendar are connected through our own OAuth, so a connector
+                  catalogue's list of actions says nothing true about them: it is not shown. */}
+              {!isOwnOAuthProvider(selected.id, selected.pipedream_app) && (<>
               <div className="border-b border-gray-100 px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h2 className="text-base font-semibold text-gray-900">Actions</h2>
                     <p className="mt-0.5 text-sm text-gray-500">
-                      Loaded from Pipedream · {actions.length} available
+                      {actions.length} available
                     </p>
                   </div>
                 </div>
@@ -381,6 +385,7 @@ export default function IntegrationsPage() {
                   ))
                 )}
               </div>
+              </>)}
             </>
           ) : (
             <div className="flex flex-1 items-center justify-center text-sm text-gray-400">

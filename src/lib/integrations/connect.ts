@@ -32,6 +32,11 @@ const OWN_OAUTH: Record<string, string> = {
   x: 'x',
 }
 
+/** Connected through our own OAuth client (X, Google Ads, Calendar), not through a connector catalogue. */
+export function isOwnOAuthProvider(...ids: Array<string | undefined | null>): boolean {
+  return ids.some(id => !!id && Object.prototype.hasOwnProperty.call(OWN_OAUTH, id))
+}
+
 export type ConnectOutcome =
   | { status: 'connected'; provider: string }
   | { status: 'redirecting'; provider: string }
