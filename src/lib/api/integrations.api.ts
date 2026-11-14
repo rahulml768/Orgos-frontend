@@ -123,8 +123,10 @@ export const integrationsApi = {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<{ authorize_url?: string }>>(
       `/integrations/${path}/authorize`,
-      // Ads binds OAuth state to an HttpOnly browser cookie on the API origin.
-      { withCredentials: path === 'google-ads' || path === 'google-site-data' })
+      // Ads, Site Data and X bind OAuth state to an HttpOnly browser cookie on the API origin.
+      // Without credentials the browser drops that cookie from this cross-origin response, and
+      // the callback then reports "request belongs to another browser" on a perfectly good consent.
+      { withCredentials: path === 'google-ads' || path === 'google-site-data' || path === 'x' })
     return res.data.data?.authorize_url ?? ''
   },
 
