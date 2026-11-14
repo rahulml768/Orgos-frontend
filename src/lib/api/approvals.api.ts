@@ -1,7 +1,22 @@
 import { createApiClient } from './client'
 import type { ApiResponse, Approval } from '@/types'
 
+export interface PublishPostResult {
+  approval_id: string
+  approval: { execution_result?: { status?: string; link?: string; message?: string } } | null
+}
+
 export const approvalsApi = {
+  /** Publish a drafted X post now. The click is recorded as the approval and the normal publisher runs. */
+  publishPost: async (
+    token: string,
+    post: { platform: string; post_copy: string; asset_id?: string; campaign?: string },
+  ): Promise<PublishPostResult> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<PublishPostResult>>('/approvals/publish-post', post)
+    return res.data.data
+  },
+
   getAll: async (token: string, status?: string): Promise<Approval[]> => {
     const client = createApiClient(token)
     const res = await client.get<ApiResponse<Approval[]>>('/approvals/', {

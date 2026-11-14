@@ -3,6 +3,8 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import type { ActionTaken, GeneratedAsset } from '@/lib/api/chat.api'
+import { approvalsApi } from '@/lib/api/approvals.api'
+import { apiErrorMessage } from '@/lib/api/onboarding.api'
 import type { TaskOutput } from '@/types'
 import {
   ChevronLeft, ChevronRight, Download, Loader2, CheckCircle2,
@@ -348,11 +350,15 @@ function CaptionText({ text }: { text: string }) {
 }
 
 export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
+  const { getToken } = useAuthToken()
   const [slide, setSlide] = useState(0)
   const [variant, setVariant] = useState(0)
   const [previewOpen, setPreviewOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
+  const [publishing, setPublishing] = useState(false)
+  const [published, setPublished] = useState<{ link?: string } | null>(null)
+  const [publishError, setPublishError] = useState('')
 
   const variants = pack.variants?.length
     ? pack.variants
@@ -374,6 +380,32 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
   const current = assets[slide] ?? assets[0]
   const { src, blob } = useAssetImage(current)
   const igNeedsVisual = platform === 'instagram' && !hasImage
+
+  // X is the one platform with a publisher of our own, so it is the one with a Publish button; the
+  // others are published from their approval cards. A public post is not undone with a click, so it
+  // asks once first.
+  const publishNow = async () => {
+    if (publishing || !caption) return
+    if (!window.confirm('Publish this post to X now? It goes live straight away.')) return
+    setPublishing(true)
+    setPublishError('')
+    try {
+      const token = await getToken()
+      if (!token) throw new Error('Please sign in again.')
+      const out = await approvalsApi.publishPost(token, {
+        platform: 'twitter', post_copy: caption, asset_id: active.asset_id,
+      })
+      const result = out.approval?.execution_result
+      if (result?.status === 'published') setPublished({ link: result.link })
+      else if (result?.status === 'not_connected')
+        setPublishError('X is not connected. Connect it in Integrations, then publish again.')
+      else setPublishError(result?.message || 'It was not published. Check Approvals for the reason.')
+    } catch (e) {
+      setPublishError(apiErrorMessage(e, 'Could not publish this post.'))
+    } finally {
+      setPublishing(false)
+    }
+  }
 
   const saveCurrent = useCallback(async () => {
     if (!src && !blob) return
@@ -553,7 +585,32 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
             {saved ? 'Saved' : isCarousel ? 'Save slide' : 'Save image'}
           </button>
           )}
+          {platform === 'twitter' && caption && (
+            published ? (
+              <span className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-green-700">
+                <CheckCircle2 size={12} />
+                Published
+                {published.link && (
+                  <a href={published.link} target="_blank" rel="noopener noreferrer" className="ml-1 underline">View on X</a>
+                )}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void publishNow()}
+                disabled={publishing}
+                data-testid="publish-to-x"
+                className="inline-flex items-center gap-1 rounded-md bg-[#0D0D0D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#262626] disabled:opacity-50"
+              >
+                {publishing ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+                {publishing ? 'Publishing…' : 'Publish to X'}
+              </button>
+            )
+          )}
         </footer>
+        {publishError && (
+          <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700" role="alert">{publishError}</p>
+        )}
       </article>
 
       {previewOpen && current && (
