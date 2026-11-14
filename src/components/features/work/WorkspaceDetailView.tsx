@@ -268,7 +268,7 @@ export function WorkspaceDetailView({
         </div>
       </div>
 
-      <div className={`mx-auto w-full ${postFirst ? 'max-w-4xl' : 'max-w-3xl'} space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8`}>
+      <div className={`mx-auto w-full ${postFirst ? 'max-w-none' : 'max-w-3xl'} space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8`}>
         {(workspace.pending_approvals ?? []).length > 0 && (
           <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-amber-900">
