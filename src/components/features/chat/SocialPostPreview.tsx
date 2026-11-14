@@ -18,7 +18,7 @@ export interface SocialPreviewPackage {
   caption: string
   assets: GeneratedAsset[]
   companyName: string
-  variants: Array<{ platform: string; caption: string; asset_id?: string }>
+  variants: Array<{ platform: string; caption: string; asset_id?: string; unsourced?: string[] }>
 }
 
 function addAsset(out: GeneratedAsset[], seen: Set<string>, asset: GeneratedAsset | undefined) {
@@ -170,8 +170,8 @@ function asPlatform(raw: string): SocialPreviewPackage['platform'] {
   return 'general'
 }
 
-function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; caption: string; asset_id?: string }> {
-  const out: Array<{ platform: string; caption: string; asset_id?: string }> = []
+function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; caption: string; asset_id?: string; unsourced?: string[] }> {
+  const out: Array<{ platform: string; caption: string; asset_id?: string; unsourced?: string[] }> = []
   const seen = new Set<string>()
   for (const a of actions ?? []) {
     for (const p of a.social_posts ?? []) {
@@ -181,7 +181,9 @@ function collectSocialPosts(actions?: ActionTaken[]): Array<{ platform: string; 
       const key = `${platform}|${caption.slice(0, 80)}`
       if (seen.has(key)) continue
       seen.add(key)
-      out.push({ platform, caption, asset_id: p.asset_id })
+      const unsourced = (p as { unsourced?: unknown }).unsourced
+      out.push({ platform, caption, asset_id: p.asset_id,
+        unsourced: Array.isArray(unsourced) ? unsourced.map(String).filter(Boolean) : undefined })
     }
   }
   return out
@@ -232,7 +234,7 @@ interface TaskOutputLike {
   deliverable?: string
   delegations?: TaskOutput['delegations']
   assets?: GeneratedAsset[]
-  social_posts?: Array<{ platform?: string; copy?: string; caption?: string; asset_id?: string }>
+  social_posts?: Array<{ platform?: string; copy?: string; caption?: string; asset_id?: string; unsourced?: string[] }>
 }
 
 /** Build the same LinkedIn-style preview from a Tasks page `output` blob. */
@@ -386,7 +388,11 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
   // asks once first.
   const publishNow = async () => {
     if (publishing || !caption) return
-    if (!window.confirm('Publish this post to X now? It goes live straight away.')) return
+    const doubtful = active.unsourced ?? []
+    const warning = doubtful.length
+      ? `\n\nNot found in your company's facts:\n- ${doubtful.join('\n- ')}\n\nPublish anyway?`
+      : ''
+    if (!window.confirm(`Publish this post to X now? It goes live straight away.${warning}`)) return
     setPublishing(true)
     setPublishError('')
     try {
@@ -613,6 +619,15 @@ export function SocialPostPreview({ pack }: { pack: SocialPreviewPackage }) {
             )
           )}
         </footer>
+        {(active.unsourced ?? []).length > 0 && !published && (
+          <div className="border-t border-amber-100 bg-amber-50 px-4 py-2.5 text-xs text-amber-900" role="note" data-testid="unsourced-warning">
+            <p className="font-semibold">Check before publishing - not found in your company&apos;s facts:</p>
+            <ul className="mt-1 list-disc pl-4">
+              {(active.unsourced ?? []).map(c => <li key={c}>{c}</li>)}
+            </ul>
+            <p className="mt-1 text-amber-800">Edit the post to remove it, or publish only if it is true.</p>
+          </div>
+        )}
         {publishError && (
           <p className="border-t border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700" role="alert">{publishError}</p>
         )}

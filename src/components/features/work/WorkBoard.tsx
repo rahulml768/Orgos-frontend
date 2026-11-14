@@ -11,8 +11,34 @@ export function workLane(item: WorkspaceSummary): WorkLane {
   const status = (item.status || '').toLowerCase()
   if (item.workspace_status === 'done' || status === 'done' || status === 'completed') return 'done'
   if (item.needs_approval) return 'waiting'
-  if (status === 'pending' && !item.has_deliverable) return 'pending'
+  // The team has handed something back and nobody has closed it: it is waiting on the founder to read,
+  // approve or publish it - not "in progress", which is for work still being made.
+  if (item.has_deliverable) return 'waiting'
+  if (status === 'pending') return 'pending'
   return 'progress'
+}
+
+/** Why a card sits where it does, in the words of the lane. */
+export function laneReason(item: WorkspaceSummary): string {
+  switch (workLane(item)) {
+    case 'done': return 'Marked complete'
+    case 'waiting': return item.needs_approval ? 'Waiting for your approval' : 'Ready - read it, then approve, publish or mark complete'
+    case 'pending': return 'Queued - nobody has started yet'
+    default: return 'The team is working on it'
+  }
+}
+
+function ago(iso?: string): string {
+  if (!iso) return ''
+  const t = new Date(iso).getTime()
+  if (Number.isNaN(t)) return ''
+  const mins = Math.max(0, Math.round((Date.now() - t) / 60000))
+  if (mins < 1) return 'just now'
+  if (mins < 60) return `${mins} min ago`
+  const hours = Math.round(mins / 60)
+  if (hours < 24) return `${hours} h ago`
+  const days = Math.round(hours / 24)
+  return days === 1 ? 'yesterday' : `${days} days ago`
 }
 
 const LANES: {
@@ -23,13 +49,18 @@ const LANES: {
   wash: string
 }[] = [
   { id: 'pending', label: 'Pending', empty: 'Nothing queued', dot: 'bg-[#6b82d4]', wash: 'bg-[#f3f6fd]' },
-  { id: 'waiting', label: 'Needs you', empty: 'No approvals waiting', dot: 'bg-[#d4a05a]', wash: 'bg-[#fbf6ee]' },
+  { id: 'waiting', label: 'Needs you', empty: 'Nothing waiting on you', dot: 'bg-[#d4a05a]', wash: 'bg-[#fbf6ee]' },
   { id: 'progress', label: 'In progress', empty: 'Nothing in motion', dot: 'bg-[#b9a3e8]', wash: 'bg-[#f6f3fc]' },
   { id: 'done', label: 'Done', empty: 'Nothing completed yet', dot: 'bg-[#6b8f74]', wash: 'bg-[#f3f7f4]' },
 ]
 
 export function WorkBoard({ items }: { items: WorkspaceSummary[] }) {
   return (
+    <>
+    <p className="mb-2 px-1 text-[12px] text-[var(--orgos-text-muted)]">
+      Pending: queued, not started. In progress: the team is making it. Needs you: ready for your approval or review.
+      Done: you marked it complete.
+    </p>
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
       {LANES.map(lane => {
         const cards = items.filter(i => workLane(i) === lane.id)
@@ -51,6 +82,7 @@ export function WorkBoard({ items }: { items: WorkspaceSummary[] }) {
         )
       })}
     </div>
+    </>
   )
 }
 
@@ -79,6 +111,10 @@ function BoardCard({ item }: { item: WorkspaceSummary }) {
           {item.preview}
         </p>
       )}
+      <p className="mt-1.5 text-[11px] text-[var(--orgos-text-muted)]">
+        {laneReason(item)}
+        {(item.updated_at || item.created_at) && ` · ${ago(item.updated_at || item.created_at)}`}
+      </p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         {item.needs_approval && (
           <span className="inline-flex items-center gap-1 rounded-full bg-[#f8eee2] px-2 py-0.5 text-[10px] font-semibold text-[#8a5a28]">
