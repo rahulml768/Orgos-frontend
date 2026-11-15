@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { LinkedInMark, XMark } from '@/components/brand/logos'
 import { checkLinkedIn, checkXHandle } from '@/lib/onboarding/presence'
 
@@ -100,6 +100,36 @@ interface CompanyProfileFieldsProps {
    */
   section?: 'identity' | 'market' | 'knowledge' | 'essentials' | 'extras'
 }
+
+/** The notes box grows with what is written in it, so nothing hides behind a scrollbar. */
+function KnowledgeField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight + 2, Math.round(window.innerHeight * 0.7))}px`
+  }, [value])
+  return (
+    <div className="space-y-2">
+      <label className={labelClass}>Company documents &amp; notes</label>
+      <p className={hintClass}>
+        What your AI team reads about the business before it works. Facts pulled from your website
+        land here too - fix anything out of date, such as an offer that has ended.
+      </p>
+      <textarea
+        ref={ref}
+        rows={14}
+        placeholder="Paste pitch deck notes, product docs, brand guidelines, or any context your AI teams should know…"
+        value={value}
+        onChange={e => onChange(e.target.value)}
+        className={`${textareaClass} min-h-[320px] overflow-y-auto`}
+      />
+      <p className={`${hintClass} text-right`}>{value.length.toLocaleString()} characters</p>
+    </div>
+  )
+}
+
 
 export function CompanyProfileFields({
   values,
@@ -321,20 +351,7 @@ export function CompanyProfileFields({
       </div>
       )}
 
-      {show('knowledge') && (
-      <div className="space-y-2">
-        <label className={labelClass}>
-          Company documents & notes
-        </label>
-        <textarea
-          rows={5}
-          placeholder="Paste pitch deck notes, product docs, brand guidelines, or any context your AI teams should know…"
-          value={values.knowledge}
-          onChange={e => onChange('knowledge', e.target.value)}
-          className={textareaClass}
-        />
-      </div>
-      )}
+      {show('knowledge') && <KnowledgeField value={values.knowledge} onChange={v => onChange('knowledge', v)} />}
     </div>
   )
 }
