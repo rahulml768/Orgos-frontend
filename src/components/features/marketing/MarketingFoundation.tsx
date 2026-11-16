@@ -126,7 +126,7 @@ function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: 
       </div>
       {edit === null ? <MarkdownText content={doc.content || 'No guidance recorded.'} /> : <div>
         <label htmlFor="marketing-document" className="sr-only">{doc.title}</label>
-        <textarea id="marketing-document" value={edit} disabled={busy} maxLength={6000} onChange={e => setEdit(e.target.value)}
+        <textarea id="marketing-document" value={edit} disabled={busy} maxLength={30000} onChange={e => setEdit(e.target.value)}
           className="min-h-72 w-full rounded-xl border border-gray-200 p-3 text-sm" />
         <div className="mt-2 flex items-center gap-3">
           <button disabled={busy} onClick={() => void perform('save')} className="rounded-lg bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50">Save reviewed document</button>
