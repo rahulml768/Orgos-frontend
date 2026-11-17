@@ -5,6 +5,7 @@ import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { marketingFoundationApi, type MarketingFoundation as Foundation } from '@/lib/api/marketing-foundation.api'
 import { MarkdownText } from '@/components/ui/MarkdownText'
+import FounderVoice from './FounderVoice'
 
 function message(error: unknown): string {
   const e = error as { response?: { status?: number; data?: { detail?: string; message?: string } } }
@@ -92,7 +93,7 @@ function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: 
 
   if (quiet && (!data || (data.documents.length === 0 && !data.setup))) return null
 
-  return <section className="mb-6 rounded-2xl border border-[#eceef2] bg-white p-5 sm:p-6" aria-label="Your playbook">
+  const playbook = <section className="mb-6 rounded-2xl border border-[#eceef2] bg-white p-5 sm:p-6" aria-label="Your playbook">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h2 className="text-[16px] font-semibold text-[#111318]">Your playbook</h2>
         <p className="mt-1 text-[13px] text-[#676879]">The five documents your Marketing team works from, written from what Alex read on your site. Each one lists its sources - correct anything that is wrong.</p></div>
@@ -131,7 +132,7 @@ function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: 
         <div className="mt-2 flex items-center gap-3">
           <button disabled={busy} onClick={() => void perform('save')} className="rounded-lg bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50">Save reviewed document</button>
           <button disabled={busy} onClick={() => setEdit(null)} className="text-sm text-gray-600">Cancel</button>
-          <span className="text-xs text-gray-500">{edit.length}/6,000</span>
+          <span className="text-xs text-gray-500">{edit.length}/30,000</span>
         </div>
       </div>}
       <div className="mt-4 border-t border-gray-100 pt-3"><p className="mb-2 text-xs font-semibold text-gray-500">Sources used to prepare this document</p>
@@ -142,4 +143,6 @@ function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: 
       </div>
     </>}
   </section>
+  // The optional founder answers sit under the playbook they sharpen.
+  return <>{playbook}{data && <FounderVoice workspaceId={workspaceId} />}</>
 }

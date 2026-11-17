@@ -37,3 +37,28 @@ export const marketingFoundationApi = {
     return res.data.data
   },
 }
+
+export interface VoiceQuestion {
+  key: string
+  question: string
+  hint: string
+  answer: string
+  updated_at?: string | null
+}
+export interface FounderVoice {
+  questions: VoiceQuestion[]
+  can_edit: boolean
+  max_chars: number
+}
+export const founderVoiceApi = {
+  get: async (token: string) => {
+    const res = await createApiClient(token).get<ApiResponse<FounderVoice>>('/marketing/foundation/voice')
+    return res.data.data
+  },
+  save: async (token: string, companyId: string, key: string, answer: string) => {
+    const res = await createApiClient(token).put<ApiResponse<VoiceQuestion>>(
+      `/marketing/foundation/voice/${key}`, { company_id: companyId, answer },
+    )
+    return res.data.data
+  },
+}
