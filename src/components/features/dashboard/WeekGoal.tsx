@@ -16,7 +16,10 @@ export function WeekGoal({ week }: { week: WeekData | undefined }) {
     { label: 'New leads', value: r.leads_new, empty: <span className="text-[12px] text-[var(--orgos-text-muted)]">Not in your view</span> },
     {
       label: 'Website visitors', value: r.traffic,
-      empty: <Link href={ROUTES.INTEGRATIONS} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#5B3DF5] hover:underline">Connect Analytics <ArrowUpRight size={12} aria-hidden="true" /></Link>,
+      // Connected but unreadable says why; only a workspace without Analytics is asked to connect it.
+      empty: r.traffic_note
+        ? <span className="text-[12px] leading-snug text-[var(--orgos-text-muted)]">{r.traffic_note}</span>
+        : <Link href={ROUTES.INTEGRATIONS} className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#5B3DF5] hover:underline">Connect Analytics <ArrowUpRight size={12} aria-hidden="true" /></Link>,
     },
   ]
   return (

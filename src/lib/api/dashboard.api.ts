@@ -9,7 +9,9 @@ export type WeekData = {
   waiting: number
   done: { kind: 'task' | 'approved'; title: string; who: string; team: string | null; at: string | null }[]
   /** null means not counted for you (leads outside your departments, traffic not connected) - never 0. */
-  results: { tasks_done: number; approved: number; leads_new: number | null; traffic: number | null }
+  results: { tasks_done: number; approved: number; leads_new: number | null; traffic: number | null
+    /** Set when Analytics is connected but could not be read - why, in a few words. */
+    traffic_note?: string }
   working: { title: string; who: string; team: string | null; since: string | null }[]
 }
 
