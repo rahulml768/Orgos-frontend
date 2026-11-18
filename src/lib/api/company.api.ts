@@ -64,6 +64,13 @@ export interface CompanyGuardrails {
   auto_publish_organic?: boolean
 }
 
+export interface CompetitorSearch {
+  status: 'idle' | 'running' | 'done' | 'failed'
+  found?: number
+  added?: string[]
+  note?: string
+}
+
 export const companyApi = {
   getProfile: async (token: string): Promise<CompanyProfile> => {
     const client = createApiClient(token)
@@ -76,6 +83,19 @@ export const companyApi = {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<{ logo_url: string | null; found: boolean; kept?: boolean }>>(
       '/company/logo/from-website', null, { params: { replace }, timeout: 60000 })
+    return res.data.data
+  },
+
+  /** Look for competitors again in the background; new ones are added to the list. */
+  searchCompetitors: async (token: string): Promise<CompetitorSearch> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<CompetitorSearch>>('/company/competitors/search')
+    return res.data.data
+  },
+
+  competitorSearchStatus: async (token: string): Promise<CompetitorSearch> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<CompetitorSearch>>('/company/competitors/search')
     return res.data.data
   },
 

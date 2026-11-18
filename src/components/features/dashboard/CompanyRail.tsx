@@ -1,7 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { Check, CircleDashed, ExternalLink, Pencil, Plus, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Check, CircleDashed, ExternalLink, Pencil, Plus, RefreshCw, Users } from 'lucide-react'
+import { useAuthToken } from '@/hooks/useAuthToken'
+import { companyApi, type CompetitorSearch } from '@/lib/api/company.api'
 import { ROUTES } from '@/lib/constants'
 import { siteDomain } from '@/lib/onboarding/presence'
 import { Favicon } from '@/components/ui/Favicon'
@@ -95,9 +98,22 @@ export function PlaybookCard({ playbook }: { playbook: MarketingFoundation | nul
 }
 
 // Who the company competes with, each by its own site's icon.
-export function CompetitorsCard({ competitors }: { competitors: string[] }) {
+export function CompetitorsCard({ competitors, onFound }: { competitors: string[]; onFound?: () => void }) {
+  const search = useCompetitorSearch(onFound)
+  const iconBtn = 'grid h-7 w-7 place-items-center rounded-lg text-[var(--orgos-text-muted)] hover:bg-[#f5f2ec] hover:text-[var(--orgos-text)] disabled:opacity-60'
   return (
-    <Panel title="Competitors" count={competitors.length || undefined} action={<Link href={ROUTES.SETTINGS} aria-label="Edit competitors" className="grid h-7 w-7 place-items-center rounded-lg text-[var(--orgos-text-muted)] hover:bg-[#f5f2ec] hover:text-[var(--orgos-text)]"><Pencil size={13} /></Link>}>
+    <Panel title="Competitors" count={competitors.length || undefined} action={
+      <span className="flex items-center gap-0.5">
+        <button type="button" onClick={search.start} disabled={search.running} aria-label="Search for competitors again"
+          title="Search for competitors again" className={iconBtn}>
+          <RefreshCw size={13} className={search.running ? 'animate-spin text-[#5B3DF5]' : ''} />
+        </button>
+        <Link href={ROUTES.SETTINGS} aria-label="Edit competitors" className={iconBtn}><Pencil size={13} /></Link>
+      </span>
+    }>
+      {search.message && (
+        <p role="status" className={`mb-2 text-[12px] leading-relaxed ${search.running ? 'text-[#5B3DF5]' : 'text-[var(--orgos-text-muted)]'}`}>{search.message}</p>
+      )}
       {competitors.length === 0 ? (
         <p className="text-[12.5px] leading-relaxed text-[var(--orgos-text-muted)]">None on file yet. The team looks for them while it writes your playbook, or tell Alex who you lose deals to.</p>
       ) : (
@@ -117,6 +133,49 @@ export function CompetitorsCard({ competitors }: { competitors: string[] }) {
       )}
     </Panel>
   )
+}
+
+/** Runs a fresh competitor search and reports it. The search takes a minute or two, so it is
+ *  started, then checked every few seconds until it finishes. */
+function useCompetitorSearch(onFound?: () => void) {
+  const { getToken } = useAuthToken()
+  const [state, setState] = useState<CompetitorSearch>({ status: 'idle' })
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+
+  const follow = useCallback(async () => {
+    const token = await getToken()
+    if (!token) return
+    try {
+      const now = await companyApi.competitorSearchStatus(token)
+      setState(now)
+      if (now.status === 'running') { timer.current = setTimeout(() => void follow(), 4000); return }
+      if (now.status === 'done' && (now.added?.length ?? 0) > 0) onFound?.()
+    } catch {
+      setState({ status: 'failed', note: 'Could not check the search. Try again in a moment.' })
+    }
+  }, [getToken, onFound])
+
+  const start = useCallback(async () => {
+    const token = await getToken()
+    if (!token) return
+    setState({ status: 'running' })
+    try {
+      const began = await companyApi.searchCompetitors(token)
+      setState(began)
+      timer.current = setTimeout(() => void follow(), 4000)
+    } catch {
+      setState({ status: 'failed', note: 'The search could not start. Try again in a moment.' })
+    }
+  }, [getToken, follow])
+
+  const added = state.added?.length ?? 0
+  const message = state.status === 'running'
+    ? 'Searching the web for companies that sell what you sell…'
+    : state.status === 'done'
+      ? added ? `Added ${added} new: ${state.added!.join(', ')}.` : (state.note || 'No new competitors turned up.')
+      : state.status === 'failed' ? (state.note || 'The search did not finish.') : ''
+  return { start: () => void start(), running: state.status === 'running', message }
 }
 
 // What got finished this week, and by whom.

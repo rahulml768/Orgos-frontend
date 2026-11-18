@@ -31,8 +31,9 @@ export default function DashboardPage() {
   const week = useWeek()
   const teams = useTeams()
   const profile = useCompanyProfile()
-  const hasMarketing = !!teams.data?.some(t => t.name === 'Marketing')
-  const playbook = usePlaybook(hasMarketing)
+  // Asked for straight away, not after the team list: chained, the playbook card arrived seconds
+  // after the rest of the page on every reload. A workspace without Marketing gets no card either way.
+  const playbook = usePlaybook(true)
   const inbox = useAlexInbox(showAlex)
   const alex = useAlexBriefing(showAlex)
   const waiting = inbox.data?.people_waiting ?? []
@@ -65,7 +66,7 @@ export default function DashboardPage() {
             <aside className="min-w-0 space-y-4">
               <CompanyCard profile={profile.data} />
               <PlaybookCard playbook={playbook.data} />
-              <CompetitorsCard competitors={profile.data?.competitors ?? []} />
+              <CompetitorsCard competitors={profile.data?.competitors ?? []} onFound={() => void profile.refetch()} />
               <DoneCard done={week.data?.done ?? []} />
             </aside>
           </div>

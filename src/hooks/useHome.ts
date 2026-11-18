@@ -57,10 +57,17 @@ export function usePlaybook(enabled: boolean) {
       if (!token) throw new Error('Signed out')
       return marketingFoundationApi.get(token)
     },
+    // Asked for on every dashboard, not only once Marketing is known to be installed - so it must
+    // stop by itself where there is nothing to watch: an error (no Marketing access), a finished or
+    // failed setup, or a workspace where no setup has started after about a minute.
     refetchInterval: query => {
+      if (query.state.status === 'error') return false
       const status = query.state.data?.setup?.status
-      return status === 'ready' || status === 'failed' ? false : 4000
+      if (status === 'ready' || status === 'failed') return false
+      if (!status && query.state.dataUpdateCount > 15) return false
+      return 4000
     },
+    retry: false,
   })
 }
 export const useBudget = (enabled: boolean) => useAuthed('budget', metricsApi.getBudget, enabled)
