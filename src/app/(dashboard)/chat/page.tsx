@@ -539,9 +539,16 @@ function ChatPageInner() {
     ? (activeSession?.employeeName ?? 'team member')
     : 'Alex'
 
-  const loadSessionMessages = async (id: string) => {
+  // `silent`: a background check for a reply that is still being written. It must not show the
+  // loading skeleton - every eight seconds that blanked the whole chat, unmounted the setup card
+  // and looked like the page reloading itself after onboarding.
+  const loadSessionMessages = async (id: string, opts?: { silent?: boolean }) => {
     const token = await getToken()
     if (!token) return
+    if (opts?.silent) {
+      await loadSessionMessagesStore(token, id)
+      return
+    }
     setMessagesLoading(true)
     try {
       await loadSessionMessagesStore(token, id)
@@ -587,7 +594,7 @@ function ChatPageInner() {
     const started = Date.now()
     const id = setInterval(() => {
       if (Date.now() - started > 10 * 60_000) { clearInterval(id); return }
-      void loadSessionMessages(sessionId)
+      void loadSessionMessages(sessionId, { silent: true })
     }, 8000)
     return () => clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadSessionMessages is stable in practice

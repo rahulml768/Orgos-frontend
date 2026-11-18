@@ -14,6 +14,38 @@ export function MarketingSetupCard({ connectedProviders, onConnected }: {
   return <Progress key={workspaceId} workspaceId={workspaceId} connectedProviders={connectedProviders} onConnected={onConnected} />
 }
 
+type StepState = 'done' | 'active' | 'waiting' | 'failed'
+
+/** What is happening to one document right now, from the stage the setup job reports. The job
+ *  saves all five together at the end, so "Pending" on every line said nothing for minutes. */
+function liveStep(key: string, stage?: string, status?: string): { state: StepState; text: string } {
+  if (status === 'failed') return { state: 'failed', text: 'Paused - will retry' }
+  const researched = key === 'product_information' || key === 'competitor_analysis'
+  if (!stage || stage === 'research') {
+    if (key === 'product_information') return { state: 'active', text: 'Reading your website…' }
+    if (key === 'competitor_analysis') return { state: 'active', text: 'Finding and reading your competitors…' }
+    return { state: 'waiting', text: 'Starts after research' }
+  }
+  if (stage === 'planning') {
+    if (researched) return { state: 'done', text: 'Research done · writing next' }
+    if (key === 'marketing_strategy') return { state: 'active', text: 'Planning your next four weeks…' }
+    return { state: 'waiting', text: 'Next' }
+  }
+  return { state: 'active', text: 'Writing…' }
+}
+
+function StepDot({ state }: { state: StepState }) {
+  if (state === 'done') return <span aria-hidden className="w-3 text-center text-emerald-600">✓</span>
+  if (state === 'failed') return <span aria-hidden className="w-3 text-center text-amber-600">!</span>
+  if (state === 'active') return (
+    <span aria-hidden className="relative flex h-3 w-3 items-center justify-center">
+      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-60" />
+      <span className="relative inline-flex h-2 w-2 rounded-full bg-violet-600" />
+    </span>
+  )
+  return <span aria-hidden className="h-3 w-3 rounded-full border border-gray-300" />
+}
+
 function Progress({ workspaceId, connectedProviders, onConnected }: {
   workspaceId?: string; connectedProviders: Set<string>; onConnected?: (provider: string) => void
 }) {
@@ -73,7 +105,12 @@ function Progress({ workspaceId, connectedProviders, onConnected }: {
     ) : (
       <ul className="my-3 space-y-2 text-sm text-gray-700">{DOCUMENTS.map(([key, label]) => {
         const saved = data?.documents.some(d => d.document_key === key)
-        return <li key={key}><span aria-hidden>{saved ? '✓' : stage === 'documents' ? '◉' : '○'}</span> {label} — {saved ? 'Saved · review available' : stage === 'documents' ? 'Preparing' : 'Pending'}</li>
+        const step = saved ? { state: 'done' as const, text: 'Saved · review available' } : liveStep(key, stage, data?.setup?.status)
+        return <li key={key} className="flex items-center gap-2">
+          <StepDot state={step.state} />
+          <span className={step.state === 'waiting' ? 'text-gray-500' : ''}>{label}</span>
+          <span className={step.state === 'active' ? 'text-violet-700' : 'text-gray-500'}>— {step.text}</span>
+        </li>
       })}</ul>
     )}
     {ready ? (
