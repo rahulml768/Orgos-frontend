@@ -2,7 +2,62 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { BookOpen, ChevronDown, ExternalLink, FileText, Link2, Loader2, Maximize2, Minimize2, PenLine, RefreshCw, TriangleAlert } from 'lucide-react'
+import { BookOpen, ChevronDown, Download, ExternalLink, FileText, Link2, Loader2, Maximize2, Minimize2, PenLine, RefreshCw, TriangleAlert } from 'lucide-react'
+
+const PRINT_CSS = `
+  @page { size: A4; margin: 18mm 16mm }
+  * { box-sizing: border-box }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1f2330;
+         font-size: 11pt; line-height: 1.55; margin: 0 }
+  header { border-bottom: 2px solid #6d4aff; padding-bottom: 10px; margin-bottom: 18px }
+  header .brand { font-size: 9pt; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #6d4aff }
+  header h1 { font-size: 21pt; margin: 4px 0 2px; color: #111318 }
+  header .meta { font-size: 9pt; color: #6b7280 }
+  h1, h2, h3, h4 { color: #111318; break-after: avoid; line-height: 1.3 }
+  h3 { font-size: 13.5pt; margin: 20px 0 6px } h4 { font-size: 11.5pt; margin: 14px 0 4px }
+  p { margin: 6px 0 } ul, ol { margin: 6px 0; padding-left: 20px } li { margin: 3px 0 }
+  table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 9.5pt; break-inside: auto }
+  th, td { border: 1px solid #e5e7eb; padding: 5px 7px; text-align: left; vertical-align: top }
+  th { background: #f5f3ff } tr { break-inside: avoid }
+  pre, code { font-family: Consolas, Menlo, monospace; font-size: 8.5pt; white-space: pre-wrap }
+  pre { background: #f8fafc; border: 1px solid #e5e7eb; padding: 8px; border-radius: 4px }
+  a { color: #4f46e5; text-decoration: none } section + section { border-top: 1px solid #eee; padding-top: 6px }
+`
+
+/** The open document as a clean, printable page, handed to the browser's print dialog, where
+ *  "Save as PDF" makes the file. Printed from the rendered document, so the PDF reads exactly as
+ *  the page does; done in a throwaway frame, so the app itself is never printed. */
+function printDocument(source: HTMLElement | null, title: string) {
+  if (!source) return
+  const frame = document.createElement('iframe')
+  frame.setAttribute('aria-hidden', 'true')
+  frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0'
+  document.body.appendChild(frame)
+  const page = frame.contentDocument
+  const win = frame.contentWindow
+  if (!page || !win) { frame.remove(); return }
+  const date = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  page.open()
+  page.write(`<!doctype html><html><head><meta charset="utf-8"><title></title><style>${PRINT_CSS}</style></head><body></body></html>`)
+  page.close()
+  page.title = title
+  const header = page.createElement('header')
+  header.innerHTML = '<div class="brand">Agentra · Playbook</div><h1></h1><div class="meta"></div>'
+  header.querySelector('h1')!.textContent = title
+  header.querySelector('.meta')!.textContent = date
+  const body = page.importNode(source.cloneNode(true), true) as HTMLElement
+  body.removeAttribute('class')
+  body.querySelectorAll<HTMLElement>('[class]').forEach(el => el.removeAttribute('class'))
+  body.querySelectorAll('[data-section]').forEach(el => {
+    const section = page.createElement('section')
+    section.append(...Array.from(el.childNodes))
+    el.replaceWith(section)
+  })
+  page.body.append(header, body)
+  const cleanup = () => setTimeout(() => frame.remove(), 1000)
+  win.addEventListener('afterprint', cleanup, { once: true })
+  setTimeout(() => { win.focus(); win.print(); setTimeout(() => frame.remove(), 60_000) }, 50)
+}
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
 import { marketingFoundationApi, type MarketingFoundation as Foundation } from '@/lib/api/marketing-foundation.api'
@@ -214,6 +269,10 @@ function FoundationPanel({ workspaceId, quiet, openKey }: { workspaceId?: string
         {edit === null && <div className="ml-auto flex items-center gap-1">
           <button type="button" onClick={() => setFull(v => !v)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] text-gray-600 hover:bg-gray-50">
             {full ? <Minimize2 size={14} /> : <Maximize2 size={14} />} {full ? 'Collapse' : 'Expand'}
+          </button>
+          <button type="button" onClick={() => printDocument(reader.current, doc.title)} title="Save as PDF or print"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] text-gray-600 hover:bg-gray-50">
+            <Download size={14} /> PDF
           </button>
           {data?.can_edit && <button type="button" disabled={busy} onClick={() => setEdit(doc.content)}
             className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[13px] text-violet-700 hover:bg-violet-50 disabled:opacity-50">
