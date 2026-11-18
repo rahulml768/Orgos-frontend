@@ -260,10 +260,21 @@ function parseCsv(text: string, maxRows = 200): string[][] {
   return rows
 }
 
-/** A web page made by the team, shown with nothing able to run: no scripts, no forms, no
- *  access to this app. */
-function SafeHtml({ html, className, title }: { html: string; className?: string; title: string }) {
-  return <iframe title={title} srcDoc={html} sandbox="" className={className} referrerPolicy="no-referrer" />
+/** A web page made by the team, shown with nothing able to run: no scripts, no forms.
+ *  `printable` lets this page print it - the page's own "Download PDF" button calls print() from a
+ *  script, which never runs here, so it was a button that did nothing. Same-origin lets the
+ *  parent call print() and hide that dead button; scripts inside stay off either way. */
+function SafeHtml({ html, className, title, frameRef }: {
+  html: string; className?: string; title: string; frameRef?: React.RefObject<HTMLIFrameElement | null>
+}) {
+  if (!frameRef) return <iframe title={title} srcDoc={html} sandbox="" className={className} referrerPolicy="no-referrer" />
+  const hideDeadButton = () => {
+    try {
+      frameRef.current?.contentDocument?.querySelectorAll<HTMLElement>('.dlbtn').forEach(b => { b.style.display = 'none' })
+    } catch { /* nothing to hide */ }
+  }
+  return <iframe ref={frameRef} title={title} srcDoc={html} sandbox="allow-same-origin allow-modals" onLoad={hideDeadButton}
+    className={className} referrerPolicy="no-referrer" />
 }
 
 /** The card's picture: the work itself, scaled down, when there is a page to show. */
@@ -308,6 +319,7 @@ function Viewer({ item, onClose }: { item: Deliverable; onClose: () => void }) {
   const [text, setText] = useState<string | null>(null)
   const [url, setUrl] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const frame = useRef<HTMLIFrameElement | null>(null)
 
   useEffect(() => {
     if (!doc || !accessToken || kind === 'link') return
@@ -341,6 +353,12 @@ function Viewer({ item, onClose }: { item: Deliverable; onClose: () => void }) {
       <div className="flex h-full max-h-[92vh] w-full max-w-[1200px] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex flex-wrap items-center gap-2 border-b border-[#E9EDF3] px-4 py-3">
           <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold text-[#0F172A]">{item.title}</h2>
+          {kind === 'html' && text != null && (
+            <button type="button" onClick={() => frame.current?.contentWindow?.print()} title="Save as PDF or print"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#4F46E5] px-2.5 py-1 text-[11.5px] font-semibold text-white hover:bg-[#4338CA]">
+              <Download size={11} /> PDF
+            </button>
+          )}
           {item.files.map(f => <FormatButton key={f.id} doc={f} />)}
           <button type="button" aria-label="Close" onClick={onClose} className="rounded-lg p-1.5 text-[#64748B] hover:bg-[#F1F5F9]"><X size={18} /></button>
         </div>
@@ -358,7 +376,7 @@ function Viewer({ item, onClose }: { item: Deliverable; onClose: () => void }) {
           ) : error ? (
             <p className="p-8 text-center text-[13.5px] text-red-600" role="alert">{error}</p>
           ) : kind === 'html' && text != null ? (
-            <SafeHtml html={text} title={item.title} className="h-full min-h-[70vh] w-full border-0 bg-white" />
+            <SafeHtml html={text} title={item.title} frameRef={frame} className="h-full min-h-[70vh] w-full border-0 bg-white" />
           ) : kind === 'text' && text != null ? (
             <pre className="whitespace-pre-wrap break-words p-6 text-[13px] leading-relaxed text-[#1F2937]">{text}</pre>
           ) : kind === 'csv' && text != null ? (
