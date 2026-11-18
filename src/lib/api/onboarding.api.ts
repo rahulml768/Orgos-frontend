@@ -142,12 +142,22 @@ export interface BrandReview {
     terms: string[]
   }
   voice: BrandVoiceRule[]
+  /** One line said three ways, to pick the one that sounds like you; empty until asked for. */
+  voice_samples?: BrandVoiceSample[]
+  voice_pick?: BrandVoiceSample | null
+}
+
+export interface BrandVoiceSample {
+  label: string
+  line: string
 }
 
 export interface BrandReviewChanges {
   strategy?: Partial<BrandStrategy>
   colors?: BrandColor[]
   voice?: BrandVoiceRule[]
+  /** null takes a pick back. */
+  voice_pick?: BrandVoiceSample | null
   confirm?: boolean
 }
 
@@ -265,6 +275,13 @@ export const onboardingApi = {
   reviewBrand: async (token: string, changes: BrandReviewChanges): Promise<BrandReview> => {
     const client = createApiClient(token)
     const res = await client.patch<ApiResponse<BrandReview>>('/onboarding/brand', changes)
+    return res.data.data
+  },
+
+  /** Writes the three sample lines once; later calls return the same three. */
+  brandVoiceSamples: async (token: string): Promise<BrandReview> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<BrandReview>>('/onboarding/brand/voice-samples')
     return res.data.data
   },
 

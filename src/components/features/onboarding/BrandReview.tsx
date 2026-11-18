@@ -21,6 +21,7 @@ import {
   type BrandReview as BrandReviewData,
   type BrandReviewChanges,
   type BrandVoiceRule,
+  type BrandVoiceSample,
 } from '@/lib/api/onboarding.api'
 import { inputClass, textareaClass } from '@/components/features/company/CompanyProfileFields'
 
@@ -275,6 +276,9 @@ export function BrandReview() {
           )}
 
           <Card title="Voice">
+            {brand.has.voice && (
+              <VoicePick brand={brand} getToken={getToken} onChange={setBrand} onError={setError} />
+            )}
             {brand.voice.length === 0 ? (
               <p className="text-[12.5px] text-[#9CA3AF]">
                 Your voice guide is written when Marketing is set up.
@@ -336,6 +340,102 @@ export function BrandReview() {
       )}
 
       {!brand && error && <ErrorLine message={error} />}
+    </div>
+  )
+}
+
+// Optional: one line in three voices; the pick becomes the guide's first rule and the rest is rewritten around it.
+function VoicePick({ brand, getToken, onChange, onError }: {
+  brand: BrandReviewData
+  getToken: () => Promise<string | null>
+  onChange: (b: BrandReviewData) => void
+  onError: (message: string) => void
+}) {
+  const [busy, setBusy] = useState<'samples' | string | null>(null)
+  const [picked, setPicked] = useState(false)
+  const samples = brand.voice_samples ?? []
+  const pick = brand.voice_pick ?? null
+
+  // The rules are rewritten in the background after a pick; read them again once that has had time.
+  useEffect(() => {
+    if (!picked) return
+    const timer = setTimeout(async () => {
+      try {
+        const token = await getToken()
+        if (token) onChange(await onboardingApi.getBrand(token))
+      } catch { /* the next visit shows them */ }
+    }, 30000)
+    return () => clearTimeout(timer)
+  }, [picked, getToken, onChange])
+
+  const run = async (key: string, call: (token: string) => Promise<BrandReviewData>, fallback: string) => {
+    if (busy) return
+    setBusy(key)
+    onError('')
+    try {
+      const token = await getToken()
+      if (!token) return
+      onChange(await call(token))
+      return true
+    } catch (e) {
+      onError(apiErrorMessage(e, fallback))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const choose = async (sample: BrandVoiceSample | null) => {
+    const ok = await run(sample?.line ?? 'clear', t => onboardingApi.reviewBrand(t, { voice_pick: sample }),
+      'Could not save your pick. Try again.')
+    if (ok) setPicked(!!sample)
+  }
+
+  if (samples.length === 0) {
+    return (
+      <div className="mb-4 rounded-[10px] bg-[#F7F5FB] px-3 py-2.5" data-testid="voice-pick-offer">
+        <p className="text-[12.5px] text-[#5F5A6E]">
+          Not sure these rules sound like you? See one line written three ways and pick yours (optional).
+        </p>
+        <button type="button" onClick={() => void run('samples', onboardingApi.brandVoiceSamples,
+          'Could not write the sample lines. Try again.')} disabled={!!busy}
+          className="mt-1.5 flex items-center gap-1.5 text-[12.5px] font-semibold text-[#5B3DF5] disabled:opacity-50">
+          {busy === 'samples' && <Loader2 size={12} className="animate-spin" />}
+          {busy === 'samples' ? 'Writing three ways to say it…' : 'Show three ways'}
+        </button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mb-4" data-testid="voice-pick">
+      <p className="mb-2 text-[12.5px] font-semibold text-[#1D1A2B]">
+        Which sounds most like you? <span className="font-normal text-[#9CA3AF]">Optional</span>
+      </p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {samples.map(s => {
+          const chosen = pick?.line === s.line
+          return (
+            <button key={s.line} type="button" onClick={() => void choose(s)} disabled={!!busy || chosen}
+              aria-pressed={chosen}
+              className={`rounded-[10px] border-[1.5px] p-3 text-left transition disabled:cursor-default ${
+                chosen ? 'border-[#5B3DF5] bg-[#F1EDFF]' : 'border-[#E7E2EF] bg-white hover:border-[#5B3DF5]'}`}>
+              <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9CA3AF]">
+                {busy === s.line ? <Loader2 size={11} className="animate-spin" /> : chosen && <Check size={11} className="text-[#5B3DF5]" />}
+                {chosen ? 'Your pick' : s.label}
+              </span>
+              <span className="mt-1 block text-[13px] leading-relaxed text-[#1D1A2B]">&ldquo;{s.line}&rdquo;</span>
+            </button>
+          )
+        })}
+      </div>
+      {pick && (
+        <p className="mt-2 text-[12px] text-[#5F5A6E]">
+          {picked ? 'Your guide now follows this line; the rules below are being rewritten around it.'
+            : 'Your guide follows this line.'}{' '}
+          <button type="button" onClick={() => void choose(null)} disabled={!!busy}
+            className="font-semibold text-[#5B3DF5] disabled:opacity-50">Take it back</button>
+        </p>
+      )}
     </div>
   )
 }
