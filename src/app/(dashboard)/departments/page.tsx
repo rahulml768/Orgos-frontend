@@ -470,10 +470,13 @@ export default function DepartmentsPage() {
                 // Installed: the people this company actually has. The template is every role
                 // the department can hold, across all its modules, one row per role - so an
                 // installed Marketing of 12 read "28 specialists", Parker counted four times.
-                const roster = isInstalled && installedDept.employees.length
+                // One person per name either way: a person can hold several roles (Parker has
+                // three), and the installed team has a row for each - 17 rows, 12 people.
+                const roster = (isInstalled && installedDept.employees.length
                   ? installedDept.employees
-                  : (tpl.department_template_employees ?? []).filter(
-                      (e, i, all) => all.findIndex(o => o.name === e.name) === i)
+                  : (tpl.department_template_employees ?? [])
+                      .filter(e => !tpl.install_roles || tpl.install_roles.includes(e.role)))
+                  .filter((e, i, all) => all.findIndex(o => o.name === e.name) === i)
                 const colorCls = DEPT_COLORS[tIdx % DEPT_COLORS.length]
                 return (
                   <div

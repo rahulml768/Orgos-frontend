@@ -880,7 +880,10 @@ function Step2({
             const recommended = hasRecommended && isRecommended(t)
             const everyone = t.department_template_employees ?? []
             // Only the people an install actually brings; the template also holds ones it does not.
-            const employees = t.install_roles ? everyone.filter(e => t.install_roles!.includes(e.role)) : everyone
+            // One person per name: the template has a row per ROLE, and one person can hold several
+            // (Parker runs campaigns, Meta ads and Google ads) - counted by role, 12 people read as 17.
+            const employees = (t.install_roles ? everyone.filter(e => t.install_roles!.includes(e.role)) : everyone)
+              .filter((e, i, all) => all.findIndex(o => o.name === e.name) === i)
             const integrations = t.department_template_integrations ?? []
             const { tile, icon, dot } = deptStyle(t.name)
 
