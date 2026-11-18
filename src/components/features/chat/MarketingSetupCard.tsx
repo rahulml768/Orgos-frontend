@@ -127,7 +127,7 @@ function Progress({ workspaceId, connectedProviders, onConnected }: {
       </>
     )}
     <div className="mt-3 flex gap-4 text-sm text-violet-700">
-      <a href="/departments">Review Marketing documents</a>
+      <a href="/playbook">Review your playbook</a>
       <button onClick={() => setRefresh(n => n + 1)}>Refresh progress</button>
     </div>
   </section>

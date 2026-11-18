@@ -38,12 +38,12 @@ function sectionsOf(content: string, title: string) {
  * sources for each, ready to correct. Shown inside the app rather than during onboarding.
  * `quiet` shows nothing until there is something to show (no Marketing, nothing written yet).
  */
-export default function MarketingFoundation({ quiet = false }: { quiet?: boolean }) {
+export default function MarketingFoundation({ quiet = false, openKey }: { quiet?: boolean; openKey?: string }) {
   const workspaceId = useAuthStore(s => s.activeWorkspace?.id)
-  return <FoundationPanel key={workspaceId || 'no-workspace'} workspaceId={workspaceId} quiet={quiet} />
+  return <FoundationPanel key={workspaceId || 'no-workspace'} workspaceId={workspaceId} quiet={quiet} openKey={openKey} />
 }
 
-function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: boolean }) {
+function FoundationPanel({ workspaceId, quiet, openKey }: { workspaceId?: string; quiet: boolean; openKey?: string }) {
   const { getToken } = useAuthToken()
   const [data, setData] = useState<Foundation | null>(null)
   const [selected, setSelected] = useState(0)
@@ -64,12 +64,17 @@ function FoundationPanel({ workspaceId, quiet }: { workspaceId?: string; quiet: 
         if (!token) throw new Error('Sign in to load Marketing documents.')
         const result = await marketingFoundationApi.get(token)
         if (result.documents.some(d => d.company_id !== workspaceId)) throw new Error('Workspace changed. Reload this page.')
-        if (epoch.current === request) setData(result)
+        if (epoch.current === request) {
+          setData(result)
+          // Opened on one document from a link (the dashboard's playbook list).
+          const at = openKey ? result.documents.findIndex(d => d.document_key === openKey) : -1
+          if (at >= 0) setSelected(at)
+        }
       } catch (e) { if (epoch.current === request) setError(message(e)) }
       finally { if (epoch.current === request) setBusy(false) }
     })()
     return () => { requests.current++ }
-  }, [getToken, workspaceId])
+  }, [getToken, workspaceId, openKey])
 
   const doc = data?.documents[selected]
   const setupStatus = data?.setup?.status

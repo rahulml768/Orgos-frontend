@@ -64,7 +64,7 @@ export function PlaybookCard({ playbook }: { playbook: MarketingFoundation | nul
   if (!saved.size && !writing && status !== 'failed') return null
   const nextKey = ready ? null : PLAYBOOK_DOCS.find(([key]) => !saved.has(key))?.[0]
   return (
-    <Panel title="Playbook" action={<PanelLink href={ROUTES.DOCUMENTS}>Open</PanelLink>}>
+    <Panel title="Playbook" action={<PanelLink href={ROUTES.PLAYBOOK}>Open</PanelLink>}>
       <p className={`mb-2 flex items-center gap-1.5 text-[12.5px] font-semibold ${ready ? 'text-[#15803D]' : 'text-[var(--orgos-text-secondary)]'}`} data-testid="playbook-state">
         {ready
           ? <><Check size={14} aria-hidden="true" />Your playbook is ready</>
@@ -78,7 +78,7 @@ export function PlaybookCard({ playbook }: { playbook: MarketingFoundation | nul
           const now = key === nextKey && status !== 'failed'
           return (
             <li key={key}>
-              <Link href={ROUTES.DOCUMENTS} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-[var(--orgos-text)] hover:bg-[#f7f4ee]">
+              <Link href={`${ROUTES.PLAYBOOK}?doc=${key}`} className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] text-[var(--orgos-text)] hover:bg-[#f7f4ee]">
                 <span className="truncate">{doc?.title || label}</span>
                 {!doc
                   ? <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[var(--orgos-text-muted)]">

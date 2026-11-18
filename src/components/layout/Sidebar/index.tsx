@@ -74,6 +74,14 @@ function IconKnowledge({ active }: { active: boolean }) {
   )
 }
 
+function IconPlaybook({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <path d="M2 2.5h3.5A1.5 1.5 0 0 1 7 4v8a1.2 1.2 0 0 0-1.2-1.2H2V2.5zM12 2.5H8.5A1.5 1.5 0 0 0 7 4v8a1.2 1.2 0 0 1 1.2-1.2H12V2.5z" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
 function IconDocs({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -547,6 +555,7 @@ export default function Sidebar({
   const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
   const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
+  const isPlaybook = pathname.startsWith(ROUTES.PLAYBOOK)
   const isIntegrations = pathname === ROUTES.INTEGRATIONS || pathname.startsWith(ROUTES.INTEGRATIONS + '/')
   const isTeam = pathname === ROUTES.TEAM || pathname.startsWith(ROUTES.TEAM + '/')
   const isMembers = pathname === ROUTES.MEMBERS || pathname.startsWith(ROUTES.MEMBERS + '/')
@@ -670,7 +679,8 @@ export default function Sidebar({
             <NavItem href={ROUTES.WORK} label="Work" icon={<IconWork active={isWork} />} onNavigate={onClose} />
           )}
           {showNav('documents') && (
-            <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} onNavigate={onClose} />
+            <><NavItem href={ROUTES.PLAYBOOK} label="Playbook" icon={<IconPlaybook active={isPlaybook} />} onNavigate={onClose} />
+            <NavItem href={ROUTES.DOCUMENTS} label="Documents" icon={<IconDocs active={isDocs} />} onNavigate={onClose} /></>
           )}
           {/* Promoted out of the old "AI Operations" section, which is gone - see the note
               below the Setup group. Calendar is the one item in there people actually use, and
