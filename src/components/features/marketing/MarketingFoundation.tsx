@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { BookOpen, ChevronDown, ExternalLink, FileText, Link2, Loader2, Maximize2, Minimize2, PenLine, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
 import { useAuthStore } from '@/stores/auth.store'
@@ -45,10 +46,17 @@ export default function MarketingFoundation({ quiet = false, openKey }: { quiet?
 
 function FoundationPanel({ workspaceId, quiet, openKey }: { workspaceId?: string; quiet: boolean; openKey?: string }) {
   const { getToken } = useAuthToken()
-  const [data, setData] = useState<Foundation | null>(null)
-  const [selected, setSelected] = useState(0)
+  // What the dashboard already read (its playbook card shares this call): the page opens on it at
+  // once and refreshes underneath, instead of a blank card for as long as the request takes.
+  const queryClient = useQueryClient()
+  const cached = queryClient.getQueryData<Foundation>(['home', workspaceId ?? 'ws', 'playbook'])
+  const [data, setData] = useState<Foundation | null>(cached ?? null)
+  const [selected, setSelected] = useState(() => {
+    const at = openKey && cached ? cached.documents.findIndex(d => d.document_key === openKey) : -1
+    return at >= 0 ? at : 0
+  })
   const [edit, setEdit] = useState<string | null>(null)
-  const [busy, setBusy] = useState(true)
+  const [busy, setBusy] = useState(!cached)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [full, setFull] = useState(false)
@@ -66,6 +74,7 @@ function FoundationPanel({ workspaceId, quiet, openKey }: { workspaceId?: string
         if (result.documents.some(d => d.company_id !== workspaceId)) throw new Error('Workspace changed. Reload this page.')
         if (epoch.current === request) {
           setData(result)
+          queryClient.setQueryData(['home', workspaceId ?? 'ws', 'playbook'], result)
           // Opened on one document from a link (the dashboard's playbook list).
           const at = openKey ? result.documents.findIndex(d => d.document_key === openKey) : -1
           if (at >= 0) setSelected(at)
