@@ -956,7 +956,9 @@ function ChatPageInner() {
         ])
       }
 
-      await refreshSessionsStore(token)
+      // The reply is already on screen; the sidebar list catches up on its own. Awaited, it kept
+      // "Thinking…" under a finished answer for as long as the session list took to load.
+      void refreshSessionsStore(token)
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not resume after connecting.'
       resetStreamUi(targetId)
@@ -1084,7 +1086,7 @@ function ChatPageInner() {
         ])
       }
 
-      await refreshSessionsStore(token)
+      void refreshSessionsStore(token)
 
     } catch (e) {
       const partial = streamAccFor(targetId).trim()
