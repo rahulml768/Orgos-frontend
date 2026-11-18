@@ -467,7 +467,13 @@ export default function DepartmentsPage() {
                 const tIdx = templates.findIndex(t => t.id === tpl.id)
                 const installedDept = installedByName.get(tpl.name.trim().toLowerCase())
                 const isInstalled = !!installedDept
-                const roster = tpl.department_template_employees ?? []
+                // Installed: the people this company actually has. The template is every role
+                // the department can hold, across all its modules, one row per role - so an
+                // installed Marketing of 12 read "28 specialists", Parker counted four times.
+                const roster = isInstalled && installedDept.employees.length
+                  ? installedDept.employees
+                  : (tpl.department_template_employees ?? []).filter(
+                      (e, i, all) => all.findIndex(o => o.name === e.name) === i)
                 const colorCls = DEPT_COLORS[tIdx % DEPT_COLORS.length]
                 return (
                   <div
