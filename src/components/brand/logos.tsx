@@ -236,3 +236,22 @@ export function ChatGPTMark({ size = 18 }: Props) {
     </svg>
   )
 }
+
+/** Gemini: the four-point spark, blue into violet. */
+export function GeminiMark({ size = 18 }: Props) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="gemini-mark" x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#1C7DFF" />
+          <stop offset=".55" stopColor="#6E8BFF" />
+          <stop offset="1" stopColor="#A66BFF" />
+        </linearGradient>
+      </defs>
+      <path
+        fill="url(#gemini-mark)"
+        d="M12 2c.5 5.3 4.7 9.5 10 10-5.3.5-9.5 4.7-10 10-.5-5.3-4.7-9.5-10-10 5.3-.5 9.5-4.7 10-10z"
+      />
+    </svg>
+  )
+}

@@ -249,10 +249,13 @@ function PublishMap() {
         const r = chip.getBoundingClientRect()
         paths.push({ d: curve(r.right - box.left, r.top + r.height / 2 - box.top, t.left - box.left, teamY + fan(i, MAP_IN.length, 14)), delay: i * -1.1, out: false })
       })
+      // Out of the card's right edge, spread over the approval row's height. Starting them all
+      // 2px apart drew a solid hatch where ten curves left one point.
+      const spread = Math.min(8, (g.height - 8) / Math.max(1, MAP_OUT.length - 1))
       outs.current.forEach((chip, i) => {
         if (!chip) return
         const r = chip.getBoundingClientRect()
-        paths.push({ d: curve(g.right - box.left, gateY + fan(i, MAP_OUT.length, 2), r.left - box.left, r.top + r.height / 2 - box.top), delay: i * -0.47, out: true })
+        paths.push({ d: curve(t.right - box.left, gateY + fan(i, MAP_OUT.length, spread), r.left - box.left, r.top + r.height / 2 - box.top), delay: i * -0.47, out: true })
       })
       setLines({ w: box.width, h: box.height, paths })
     }
@@ -294,15 +297,16 @@ function PublishMap() {
             {TEAM_FACES.map(slug => <Image key={slug} src={avatarUrl(slug)} alt="" width={26} height={26} />)}
             <span>+11</span>
           </div>
-          <small className="zx-map-team-note">Marketing and Sales, one plan</small>
-        </div>
-        <span className="zx-map-drop" aria-hidden="true" />
-        <div ref={gate} className="zx-map-gate">
-          <span className="zx-map-gate-face">
-            <Image src={avatarUrl('human-founder')} alt="" width={30} height={30} />
-            <i><Check size={10} strokeWidth={3.4} aria-hidden="true" /></i>
-          </span>
-          <div><strong>You approve</strong><small>each piece, or the rules it goes by</small></div>
+          <small className="zx-map-team-note">Marketing, Sales and more - one team</small>
+          {/* The approval is the team card's last row rather than a pill hung below it on a
+              dashed stem: the work leaves the team only through it, so it belongs inside. */}
+          <div ref={gate} className="zx-map-gate">
+            <span className="zx-map-gate-face">
+              <Image src={avatarUrl('human-founder')} alt="" width={28} height={28} />
+              <i><Check size={10} strokeWidth={3.4} aria-hidden="true" /></i>
+            </span>
+            <div><strong>You approve</strong><small>each piece, or the rules it goes by</small></div>
+          </div>
         </div>
       </div>
 

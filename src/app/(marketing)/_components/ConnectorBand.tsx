@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Image from 'next/image'
 import { Check, Copy } from 'lucide-react'
 import { SITE } from '@/lib/site'
-import { ChatGPTMark, ClaudeMark } from '@/components/brand/logos'
+import { ChatGPTMark, ClaudeMark, GeminiMark } from '@/components/brand/logos'
 import { avatarUrl } from './agentRoster'
 
 /**
@@ -33,9 +33,10 @@ export function ConnectorBand() {
         <div className="zx-connector-apps">
           <span><ClaudeMark size={18} /> Claude</span>
           <span><ChatGPTMark size={18} /> ChatGPT</span>
+          <span><GeminiMark size={18} /> Gemini</span>
         </div>
         <h2 id="zx-connector-title">
-          Work in Claude or ChatGPT? <em>Alex comes with you.</em>
+          Work in Claude, ChatGPT or Gemini? <em>Alex comes with you.</em>
         </h2>
         <p>
           Add Agentra as a connector and ask for work from the chat you already use. Alex hands it to
@@ -50,7 +51,8 @@ export function ConnectorBand() {
           </button>
         </div>
         <p className="zx-connector-how">
-          Paste it under <strong>Connectors → Add custom connector</strong>, sign in to Agentra, press Allow.
+          Add it as a <strong>custom connector</strong> (Claude, ChatGPT) or <strong>custom app</strong> (Gemini),
+          sign in to Agentra, press Allow.
         </p>
       </div>
 

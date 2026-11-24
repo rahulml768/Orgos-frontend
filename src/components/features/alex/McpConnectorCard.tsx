@@ -102,6 +102,7 @@ export function McpConnectorCard() {
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-[12.5px] leading-relaxed text-[#676879]">
         <li><strong className="text-[#323338]">Claude:</strong> Settings → Connectors → Add custom connector → paste the link.</li>
         <li><strong className="text-[#323338]">ChatGPT:</strong> Settings → Apps &amp; Connectors → Create → paste the link, choose OAuth.</li>
+        <li><strong className="text-[#323338]">Gemini:</strong> Settings → Connected apps → Custom apps → paste the link.</li>
         <li>Sign in to Agentra when asked and press Allow.</li>
       </ol>
 
