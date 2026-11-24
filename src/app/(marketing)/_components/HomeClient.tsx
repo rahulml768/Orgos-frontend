@@ -15,7 +15,7 @@ import {
   Download,
 } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
-import { MARKETING_ROUTES } from '@/lib/site'
+import { MARKETING_ROUTES, SITE } from '@/lib/site'
 import { GmailMark, SlackMark, WhatsAppMark } from '@/components/brand/logos'
 import { AgentraMark } from '@/components/brand/AgentraMark'
 import { ALL_ROSTERS, avatarUrl } from './agentRoster'
@@ -26,6 +26,7 @@ import { MindList } from './MindList'
 import { WeekGrid } from './WeekGrid'
 import { HeroWebsiteBox } from './HeroWebsiteBox'
 import { HowItWorks } from './HowItWorks'
+import { ConnectorBand } from './ConnectorBand'
 import { INTEGRATIONS } from './integrationsData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
@@ -276,9 +277,9 @@ export function HomeClient() {
         <div className="zx-hero-copy">
           <span className="warm-eyebrow">Building is easy now. Getting customers is the hard part.</span>
           <h1>
-            Add your website.
+            {SITE.hero.top}
             <br />
-            <em>Your whole growth team gets to work.</em>
+            <em>{SITE.hero.bottom}</em>
           </h1>
           <p>
             Marketing, sales and hiring, planned and run by AI employees and coordinated by Alex.
@@ -332,6 +333,9 @@ export function HomeClient() {
           Stop coordinating. Start approving <ArrowUpRight size={17} aria-hidden="true" />
         </Link>
       </section>
+
+      {/* ── CLAUDE + CHATGPT: the whole organization inside the assistant they already use ── */}
+      <ConnectorBand />
 
       {/* ── WHATSAPP + EMAIL: Alex where you already are ── */}
       <section className="zx-split zx-anywhere warm-container">

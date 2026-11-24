@@ -1865,3 +1865,48 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 @media (prefers-reduced-motion: reduce) {
   .orgos-site .zx-week-card.is-team .zx-week-cell.is-on { opacity: 1; transform: none; transition: none; }
 }
+
+/* Claude + ChatGPT connector: one dark band, the link to copy, and an example exchange */
+.orgos-site .zx-connector { padding-block: 120px; border-top: 1px solid var(--mk-line); }
+.orgos-site .zx-connector-band { display: grid; grid-template-columns: 1.05fr .95fr; gap: 64px; align-items: center; padding: 72px 64px; border-radius: 32px; background: var(--mk-ink); color: #fff; box-shadow: 0 50px 100px -60px #14141499; }
+.orgos-site .zx-connector .warm-eyebrow { color: #ebbcdf; }
+.orgos-site .warm-home .zx-connector h2 { margin: 18px 0 0; font-size: clamp(34px, 4vw, 56px); line-height: 1.06; letter-spacing: -1.5px; font-weight: 600; color: #fff; }
+.orgos-site .warm-home .zx-connector h2 em { color: #ebbcdf; }
+.orgos-site .zx-connector-copy > p { max-width: 520px; margin: 20px 0 0; font-size: 17px; line-height: 1.6; color: #ffffffb3; }
+.orgos-site .zx-connector-link { display: flex; align-items: center; gap: 8px; max-width: 520px; margin-top: 30px; padding: 8px 8px 8px 18px; border: 1px solid #ffffff2e; border-radius: 14px; background: #ffffff0f; }
+.orgos-site .zx-connector-link code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; color: #fff; }
+.orgos-site .zx-connector-link button { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; height: 40px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: var(--mk-ink); font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.orgos-site .zx-connector-link button:hover { background: var(--mk-pop-soft); }
+.orgos-site .zx-connector-steps { display: grid; gap: 10px; margin: 24px 0 0; padding: 0; list-style: none; }
+.orgos-site .zx-connector-steps li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: #ffffffd9; }
+.orgos-site .zx-connector-steps span { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; background: var(--mk-accent); color: #fff; font-size: 12.5px; font-weight: 700; }
+.orgos-site .zx-connector-points { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 26px 0 0; padding: 22px 0 0; border-top: 1px solid #ffffff1f; list-style: none; }
+.orgos-site .zx-connector-points li { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #ffffffb3; }
+.orgos-site .zx-connector-points svg { color: #ebbcdf; flex-shrink: 0; }
+.orgos-site .zx-connector-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 30px; font-size: 16px; font-weight: 600; color: #fff; text-decoration: none; border-bottom: 1px solid #ffffff66; padding-bottom: 2px; }
+.orgos-site .zx-connector-cta:hover { border-color: #fff; }
+
+.orgos-site .zx-connector-chat { border-radius: 22px; background: var(--mk-paper); color: var(--mk-ink); overflow: hidden; box-shadow: 0 40px 80px -40px #000000aa; }
+.orgos-site .zx-connector-chat-head { display: flex; align-items: center; gap: 6px; padding: 14px 18px; border-bottom: 1px solid var(--mk-line); background: #fff; }
+.orgos-site .zx-connector-chat-head .zx-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mk-line); }
+.orgos-site .warm-home .zx-connector-chat-head em { margin-left: auto; font-family: inherit; font-style: normal; font-size: 11.5px; color: var(--mk-muted); }
+.orgos-site .zx-connector-msgs { display: grid; gap: 14px; padding: 22px; }
+.orgos-site .zx-connector-msgs p { margin: 0; padding: 12px 14px; border-radius: 14px; font-size: 14.5px; line-height: 1.55; }
+.orgos-site .zx-connector-msgs .me { justify-self: end; max-width: 86%; background: var(--mk-ink); color: #fff; border-bottom-right-radius: 4px; }
+.orgos-site .zx-connector-msgs .them { max-width: 94%; background: #fff; border: 1px solid var(--mk-line); border-bottom-left-radius: 4px; }
+.orgos-site .zx-connector-tool { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 7px 12px; border-radius: 999px; background: var(--mk-pop-soft); font-size: 12.5px; font-weight: 600; }
+.orgos-site .zx-connector-tool i { font-style: normal; font-weight: 600; color: var(--mk-mint); }
+.orgos-site .zx-connector-approve { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px dashed var(--mk-accent); }
+.orgos-site .zx-connector-approve strong { display: block; font-size: 14px; }
+.orgos-site .zx-connector-approve span { font-size: 12.5px; color: var(--mk-muted); }
+.orgos-site .zx-connector-approve b { flex-shrink: 0; padding: 8px 12px; border-radius: 10px; background: var(--mk-ink); color: #fff; font-size: 12.5px; }
+
+@media (max-width: 1000px) {
+  .orgos-site .zx-connector-band { grid-template-columns: 1fr; gap: 48px; padding: 56px 40px; }
+}
+@media (max-width: 640px) {
+  .orgos-site .warm-home > .zx-connector { padding-block: 72px !important; }
+  .orgos-site .zx-connector-band { padding: 40px 20px; border-radius: 24px; }
+  .orgos-site .zx-connector-link code { font-size: 13px; }
+  .orgos-site .zx-connector-approve { flex-direction: column; align-items: flex-start; }
+}

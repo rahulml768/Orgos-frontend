@@ -13,11 +13,24 @@ export const SITE = {
   // Sits under the name wherever the full logo appears (site header, sign-in) and is
   // the Organization slogan in structured data - one line, one place.
   tagline: 'Your whole organization, in one conversation.',
+  // The homepage hero, read by the page AND the share card. Written in two places it
+  // drifted: the card still said "You own the vision" long after the hero changed, so
+  // every link shared on WhatsApp previewed a line the site no longer said.
+  hero: { top: 'Add your website.', bottom: 'Your whole growth team gets to work.' },
+  // The Claude / ChatGPT connector link, as printed on the public site. Written out rather
+  // than built from NEXT_PUBLIC_API_URL: that still names the old api.zavorik.com host in
+  // production, and a link people copy into another product should carry today's domain.
+  // The signed-in Settings card reads the live value from the API instead.
+  mcpUrl: 'https://api.agentra.live/mcp',
   twitter: '@agentra',
   // Share card. Next replaces a nested `openGraph` object wholesale rather than merging
   // it, so any page that sets its own openGraph drops the one inherited from the layout
   // - which is why every such page repeats `images: [SITE.ogImage]` explicitly.
-  ogImage: { url: '/og', width: 1200, height: 630 },
+  //
+  // `v` is bumped whenever the card's design changes. WhatsApp, LinkedIn and Slack cache a
+  // preview image by its URL, so a new card served at the same address keeps showing the
+  // old one wherever the link was shared before. Never reuse an old value.
+  ogImage: { url: '/og?v=2', width: 1200, height: 630 },
 } as const
 
 // Public marketing routes. Note: /departments and /marketplace are already used
