@@ -21,6 +21,8 @@ export interface McpConsentRequest {
   expires_at: string
   workspace: { id: string; name: string }
   account: string
+  /** The workspace let its Sales team reply to leads without a per-email approval. */
+  sales_replies_send_directly?: boolean
 }
 
 export interface McpConnection {

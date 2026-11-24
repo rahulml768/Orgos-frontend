@@ -158,7 +158,7 @@ export default function ConnectMcpPage() {
               {[
                 [true, 'Ask Alex for work - he hands it to your departments'],
                 [true, 'See your approvals, tasks and documents'],
-                [false, 'Approve anything - emails, posts and sends wait for you in Agentra'],
+                [false, 'Approve anything, or change how Agentra sends - emails, posts and sends wait for you in Agentra'],
               ].map(([can, line]) => (
                 <li key={String(line)} className="flex items-start gap-2.5 text-[13.5px] leading-snug" style={{ color: INK }}>
                   <span
@@ -171,6 +171,12 @@ export default function ConnectMcpPage() {
                 </li>
               ))}
             </ul>
+            {request.sales_replies_send_directly && (
+              <p className="mt-3 rounded-xl px-3.5 py-2.5 text-[12px] leading-relaxed" style={{ background: '#faf6ef', color: MUTED }}>
+                One exception you set yourself: your Sales team replies to leads without a per-email
+                approval. That stays as it is - connecting {appName} does not change it.
+              </p>
+            )}
 
             {kind ? (
               <p className="mt-5 flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}>
