@@ -1799,8 +1799,8 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 
 /* FAQ: one big word, and every question its own card. */
 .orgos-site .warm-home .warm-faq h2.zx-faq-title { margin: 0; font-size: clamp(64px, 8.6vw, 124px); line-height: .9; font-weight: 700; letter-spacing: -.05em; color: var(--mk-ink); }
-.orgos-site .zx-faq-title span { color: var(--mk-accent); }
-.orgos-site .zx-faq-sub { margin: 18px 0 0; font-size: 17px; color: var(--mk-muted); }
+.orgos-site .zx-faq-title span { color: var(--mk-ink); }
+.orgos-site .zx-faq-sub { margin: 18px 0 0; font-size: 17px; font-weight: 500; color: var(--mk-accent); }
 .orgos-site .warm-home .warm-faq-list { border-top: 0; display: grid; gap: 10px; }
 .orgos-site .warm-home .warm-faq-list details { border: 1px solid var(--mk-line); border-radius: 16px; background: #fff; padding: 0 22px; transition: border-color .2s, box-shadow .2s; }
 .orgos-site .warm-home .warm-faq-list details[open] { border-color: #f0c0e2; box-shadow: 0 16px 30px -24px #c04fa899; }
