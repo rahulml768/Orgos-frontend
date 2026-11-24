@@ -1732,6 +1732,7 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-map-faces img { margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px #fff; }
 .orgos-site .zx-map-faces span { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: -6px; border-radius: 50%; background: var(--mk-soft); box-shadow: 0 0 0 2px #fff; font-size: 10.5px; font-weight: 700; color: var(--mk-accent-strong); }
 
+.orgos-site .zx-map-team-note { display: block; margin-top: 10px; font-size: 12.5px; line-height: 1.45; color: var(--mk-muted); }
 .orgos-site .zx-map-gate { display: flex; align-items: center; gap: 9px; margin: 14px -6px -6px; padding: 9px 10px; border: 1px solid #cdeedb; border-radius: 12px; background: #effaf3; }
 .orgos-site .zx-map-gate-face { position: relative; flex-shrink: 0; }
 .orgos-site .zx-map-gate-face img { display: block; border-radius: 50%; }
