@@ -297,7 +297,6 @@ function PublishMap() {
             {TEAM_FACES.map(slug => <Image key={slug} src={avatarUrl(slug)} alt="" width={26} height={26} />)}
             <span>+11</span>
           </div>
-          <small className="zx-map-team-note">Marketing, Sales and more - one team</small>
           {/* The approval is the team card's last row rather than a pill hung below it on a
               dashed stem: the work leaves the team only through it, so it belongs inside. */}
           <div ref={gate} className="zx-map-gate">
@@ -305,7 +304,7 @@ function PublishMap() {
               <Image src={avatarUrl('human-founder')} alt="" width={28} height={28} />
               <i><Check size={10} strokeWidth={3.4} aria-hidden="true" /></i>
             </span>
-            <div><strong>You approve</strong><small>each piece, or the rules it goes by</small></div>
+            <strong>You approve</strong>
           </div>
         </div>
       </div>
