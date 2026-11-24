@@ -1,13 +1,16 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Check, Loader2, ShieldCheck, X } from 'lucide-react'
+import Image from 'next/image'
+import { AlertTriangle, Check, Loader2, Plug, ShieldCheck, X } from 'lucide-react'
 import { mcpApi, type McpConsentRequest } from '@/lib/api/mcp.api'
 import { useAuthToken } from '@/hooks/useAuthToken'
-import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
+import { AgentraMark } from '@/components/brand/AgentraMark'
+import { ChatGPTMark, ClaudeMark } from '@/components/brand/logos'
+import { AVATAR_VERSION } from '@/lib/avatarVersion'
 
 /**
- * "Allow Claude to use Agentra?" - the consent step of the connector's OAuth flow.
+ * "Connect Claude to Agentra?" - the consent step of the connector's OAuth flow.
  *
  * Claude or ChatGPT sends the person here from the backend's /authorize with ?request=.
  * The proxy has already made them sign in (it sends a signed-out visitor to /login and
@@ -15,10 +18,33 @@ import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
  *
  * The app's name is whatever its registrant typed, so it is never the only thing shown:
  * the page also says where the sign-in code will be sent, and warns when that is not an
- * address we know.
+ * address we know. A known client is shown by its own mark and canonical name, decided by
+ * where the code goes - never by the name it registered with.
  */
 
 type ErrorBody = { response?: { status?: number; data?: { message?: string } } }
+
+const INK = '#141414'
+const MUTED = '#5e584f'
+const LINE = '#ebe3d6'
+
+function knownClient(request: McpConsentRequest): 'claude' | 'chatgpt' | null {
+  if (!request.verified) return null
+  const hosts = request.redirect_hosts
+  if (hosts.every(h => h === 'claude.ai' || h === 'claude.com')) return 'claude'
+  if (hosts.every(h => h === 'chatgpt.com' || h === 'chat.openai.com')) return 'chatgpt'
+  return null
+}
+
+function ClientBadge({ kind }: { kind: 'claude' | 'chatgpt' | null }) {
+  return (
+    <div className="flex h-14 w-14 items-center justify-center rounded-2xl border bg-white shadow-sm" style={{ borderColor: LINE }}>
+      {kind === 'claude' ? <ClaudeMark size={30} />
+        : kind === 'chatgpt' ? <span style={{ color: INK }}><ChatGPTMark size={28} /></span>
+          : <Plug size={24} style={{ color: MUTED }} />}
+    </div>
+  )
+}
 
 export default function ConnectMcpPage() {
   const { accessToken, isLoaded } = useAuthToken()
@@ -70,80 +96,105 @@ export default function ConnectMcpPage() {
 
   if (!request && !error) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8F8FA]">
-        <Loader2 size={20} className="animate-spin text-[#9CA3AF]" />
+      <div className="flex min-h-screen items-center justify-center" style={{ background: '#faf6ef' }}>
+        <Loader2 size={20} className="animate-spin" style={{ color: MUTED }} />
       </div>
     )
   }
 
+  const kind = request ? knownClient(request) : null
+  const appName = kind === 'claude' ? 'Claude' : kind === 'chatgpt' ? 'ChatGPT' : (request?.client_name || 'This app')
   const host = request?.redirect_hosts.join(', ') || 'an unknown address'
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8F8FA] px-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#E8E8EC] bg-white p-8 shadow-sm">
-        <OrgOsLogo />
-
+    <div
+      className="flex min-h-screen items-center justify-center px-4 py-10"
+      style={{ background: 'radial-gradient(900px 500px at 50% -10%, #fbe7f3 0%, #faf6ef 60%)' }}
+    >
+      <div className="w-full max-w-[440px] rounded-[24px] border bg-white p-7 shadow-[0_30px_70px_-45px_rgba(20,20,20,.45)] sm:p-8" style={{ borderColor: LINE }}>
         {!request ? (
           <>
-            <h1 className="mt-6 text-[17px] font-bold text-[#0D0D0D]">Can&apos;t connect</h1>
-            <p className="mt-2 text-[13px] text-[#72727E]">{error}</p>
+            <AgentraMark size={30} />
+            <h1 className="mt-5 text-[19px] font-semibold" style={{ color: INK }}>Can&apos;t connect</h1>
+            <p className="mt-2 text-[13.5px] leading-relaxed" style={{ color: MUTED }}>{error}</p>
           </>
         ) : (
           <>
-            <h1 className="mt-6 text-[17px] font-bold text-[#0D0D0D]">
-              Connect {request.client_name} to Agentra?
+            {/* The two sides being connected. */}
+            <div className="flex items-center justify-center gap-3">
+              <ClientBadge kind={kind} />
+              <div className="flex items-center gap-1" aria-hidden="true">
+                <span className="h-px w-5" style={{ background: LINE }} />
+                <span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: '#e3f6ea' }}>
+                  <Check size={13} style={{ color: '#12a150' }} />
+                </span>
+                <span className="h-px w-5" style={{ background: LINE }} />
+              </div>
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border bg-white shadow-sm" style={{ borderColor: LINE }}>
+                <AgentraMark size={30} />
+              </div>
+            </div>
+
+            <h1 className="mt-6 text-center text-[21px] font-semibold tracking-[-0.3px]" style={{ color: INK }}>
+              Connect {appName} to Agentra
             </h1>
-            <p className="mt-1 text-[13px] text-[#72727E]">
-              It will work in <strong className="text-[#0D0D0D]">{request.workspace.name}</strong> as{' '}
-              <strong className="text-[#0D0D0D]">{request.account}</strong>, with the same access you have.
+            <p className="mt-1.5 text-center text-[13.5px] leading-relaxed" style={{ color: MUTED }}>
+              Ask for work from {appName}. Your team in Agentra does it.
             </p>
 
-            {request.verified ? (
-              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-[#E8E8EC] bg-[#F8F8FA] px-3.5 py-3">
-                <ShieldCheck size={16} className="mt-0.5 shrink-0 text-emerald-600" />
-                <p className="text-[12.5px] text-[#3F3F46]">
-                  Sign-in will be sent back to <strong>{host}</strong>.
-                </p>
+            {/* Who and where. */}
+            <div className="mt-6 flex items-center gap-3 rounded-2xl border px-4 py-3" style={{ borderColor: LINE, background: '#faf6ef' }}>
+              <Image src={`/agents/alex.webp?v=${AVATAR_VERSION}`} alt="" width={36} height={36} className="rounded-full" />
+              <div className="min-w-0">
+                <p className="truncate text-[13.5px] font-semibold" style={{ color: INK }}>{request.workspace.name}</p>
+                <p className="truncate text-[12.5px]" style={{ color: MUTED }}>{request.account}</p>
               </div>
+              <span className="ml-auto shrink-0 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold" style={{ color: MUTED, border: `1px solid ${LINE}` }}>
+                Your access
+              </span>
+            </div>
+
+            <ul className="mt-5 space-y-2.5">
+              {[
+                [true, 'Ask Alex for work - he hands it to your departments'],
+                [true, 'See your approvals, tasks and documents'],
+                [false, 'Approve anything - emails, posts and sends wait for you in Agentra'],
+              ].map(([can, line]) => (
+                <li key={String(line)} className="flex items-start gap-2.5 text-[13.5px] leading-snug" style={{ color: INK }}>
+                  <span
+                    className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full"
+                    style={{ background: can ? '#e3f6ea' : '#f4f1ec' }}
+                  >
+                    {can ? <Check size={11} style={{ color: '#12a150' }} /> : <X size={11} style={{ color: MUTED }} />}
+                  </span>
+                  {can ? line : <span>Can&apos;t {String(line).charAt(0).toLowerCase() + String(line).slice(1)}</span>}
+                </li>
+              ))}
+            </ul>
+
+            {kind ? (
+              <p className="mt-5 flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}>
+                <ShieldCheck size={14} style={{ color: '#12a150' }} /> Sign-in goes back to <strong style={{ color: INK }}>{host}</strong>
+              </p>
             ) : (
-              <div className="mt-5 flex items-start gap-2.5 rounded-[10px] border border-amber-200 bg-amber-50 px-3.5 py-3">
+              <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
                 <p className="text-[12.5px] text-amber-900">
-                  This is not an app we recognise. Sign-in will be sent to <strong>{host}</strong> - only
-                  continue if you started this yourself from that app.
+                  We don&apos;t recognise this app. Sign-in will be sent to <strong>{host}</strong> - only continue if
+                  you started this yourself from that app.
                 </p>
               </div>
             )}
 
-            <div className="mt-5 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">It can</p>
-              {[
-                'Ask Alex to get work done - he hands it to your departments',
-                'See the approvals waiting on you, your tasks and your documents',
-              ].map(line => (
-                <div key={line} className="flex items-start gap-2 text-[13px] text-[#0D0D0D]">
-                  <Check size={15} className="mt-0.5 shrink-0 text-emerald-600" /> {line}
-                </div>
-              ))}
-              <p className="pt-2 text-[11px] font-semibold uppercase tracking-[0.5px] text-[#3F3F46]">It can&apos;t</p>
-              {[
-                'Approve anything - emails, posts and sends still wait for you in Agentra',
-                'See more of the workspace than your own role allows',
-              ].map(line => (
-                <div key={line} className="flex items-start gap-2 text-[13px] text-[#0D0D0D]">
-                  <X size={15} className="mt-0.5 shrink-0 text-[#9CA3AF]" /> {line}
-                </div>
-              ))}
-            </div>
-
-            {error && <p className="mt-4 text-[12.5px] text-red-500">{error}</p>}
+            {error && <p className="mt-4 text-[12.5px] text-red-600">{error}</p>}
 
             <div className="mt-6 flex gap-2.5">
               <button
                 type="button"
                 disabled={!!deciding}
                 onClick={() => void decide(false)}
-                className="flex h-11 flex-1 items-center justify-center rounded-[10px] border border-[#E8E8EC] bg-white text-[13.5px] font-semibold text-[#0D0D0D] disabled:opacity-60"
+                className="flex h-11 flex-1 items-center justify-center rounded-xl border bg-white text-[13.5px] font-semibold disabled:opacity-60"
+                style={{ borderColor: LINE, color: INK }}
               >
                 {deciding === 'deny' ? <Loader2 size={16} className="animate-spin" /> : 'Cancel'}
               </button>
@@ -151,14 +202,16 @@ export default function ConnectMcpPage() {
                 type="button"
                 disabled={!!deciding}
                 onClick={() => void decide(true)}
-                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#0D0D0D] text-[13.5px] font-bold text-white disabled:opacity-60"
+                className="flex h-11 flex-[1.4] items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold text-white transition hover:opacity-90 disabled:opacity-70"
+                style={{ background: INK }}
               >
-                {deciding === 'allow' ? <Loader2 size={16} className="animate-spin" /> : 'Allow'}
+                {deciding === 'allow' ? <><Loader2 size={15} className="animate-spin" /> Connecting…</> : 'Allow'}
               </button>
             </div>
-            <p className="mt-4 text-[11.5px] text-[#9CA3AF]">
-              To connect a different workspace, switch to it in Agentra first. You can disconnect any time
-              from Settings.
+            <p className="mt-4 text-center text-[11.5px] leading-relaxed" style={{ color: '#9a9389' }}>
+              Connecting another workspace? Switch to it in Agentra first.
+              <br />
+              Disconnect any time in Settings.
             </p>
           </>
         )}
