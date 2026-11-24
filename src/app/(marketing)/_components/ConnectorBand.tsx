@@ -1,19 +1,18 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
-import { ArrowUpRight, Check, Copy, ShieldCheck, UserCheck, Unplug } from 'lucide-react'
-import { ROUTES } from '@/lib/constants'
+import Image from 'next/image'
+import { Check, Copy } from 'lucide-react'
 import { SITE } from '@/lib/site'
-import { AgentraMark } from '@/components/brand/AgentraMark'
+import { ChatGPTMark, ClaudeMark } from '@/components/brand/logos'
+import { avatarUrl } from './agentRoster'
 
 /**
- * Agentra inside Claude and ChatGPT - the homepage band for the MCP connector.
+ * Agentra inside Claude and ChatGPT - the homepage section for the MCP connector.
  *
- * Every line here is something the connector does today (backend app/mcp): ask Alex,
- * read approvals, tasks and documents; approving stays in Agentra. The example
- * conversation is labelled as one. Keep it that way: this band is the promise, and the
- * connector is what keeps it.
+ * Light and compact on purpose: it is one more place Alex can be reached, beside the
+ * WhatsApp section that follows, not a second hero. Every line is something the
+ * connector does today (backend app/mcp); the exchange is labelled as an example.
  */
 export function ConnectorBand() {
   const [copied, setCopied] = useState(false)
@@ -24,70 +23,54 @@ export function ConnectorBand() {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Clipboard blocked (http, old browser): the link is on screen to select by hand.
+      // Clipboard blocked: the link is on screen to select by hand.
     }
   }
 
   return (
     <section className="zx-connector warm-container" aria-labelledby="zx-connector-title">
-      <div className="zx-connector-band">
-        <div className="zx-connector-copy">
-          <span className="warm-eyebrow">NEW · CLAUDE &amp; CHATGPT</span>
-          <h2 id="zx-connector-title">
-            Your whole organization, <em>inside the assistant you already use.</em>
-          </h2>
-          <p>
-            Add Agentra to Claude or ChatGPT with one link. Ask for the work there - Alex hands it to
-            the right department - and anything that goes out still waits for your approval.
-          </p>
-
-          <div className="zx-connector-link">
-            <code>{SITE.mcpUrl}</code>
-            <button type="button" onClick={() => void copy()}>
-              {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-              {copied ? 'Copied' : 'Copy link'}
-            </button>
-          </div>
-
-          <ol className="zx-connector-steps">
-            <li><span>1</span>Copy the link</li>
-            <li><span>2</span>Add it as a custom connector in Claude or ChatGPT</li>
-            <li><span>3</span>Sign in to Agentra and press Allow</li>
-          </ol>
-
-          <ul className="zx-connector-points">
-            <li><ShieldCheck size={16} aria-hidden="true" /> Approvals stay with you, in Agentra</li>
-            <li><UserCheck size={16} aria-hidden="true" /> It sees only what your role can see</li>
-            <li><Unplug size={16} aria-hidden="true" /> Disconnect any time from Settings</li>
-          </ul>
-
-          <Link className="zx-connector-cta" href={ROUTES.SIGNUP}>
-            Get your workspace <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
+      <div className="zx-connector-copy">
+        <div className="zx-connector-apps">
+          <span><ClaudeMark size={18} /> Claude</span>
+          <span><ChatGPTMark size={18} /> ChatGPT</span>
         </div>
+        <h2 id="zx-connector-title">
+          Work in Claude or ChatGPT? <em>Alex comes with you.</em>
+        </h2>
+        <p>
+          Add Agentra as a connector and ask for work from the chat you already use. Alex hands it to
+          the right department. Anything that goes out still waits for your approval in Agentra.
+        </p>
 
-        <div className="zx-connector-chat" aria-label="Example: asking Agentra for work from an AI assistant">
-          <div className="zx-connector-chat-head">
-            <span className="zx-dot" /><span className="zx-dot" /><span className="zx-dot" />
-            <em>Example conversation</em>
-          </div>
-          <div className="zx-connector-msgs">
-            <p className="me">Ask Agentra to set up a 3-email welcome sequence for new signups. First one Tuesday at 10.</p>
-            <div className="zx-connector-tool">
-              <AgentraMark size={16} />
-              <span>Agentra · ask_alex</span>
-              <i>done</i>
-            </div>
-            <p className="them">
-              Elliot in Marketing wrote all three emails and queued them for Tuesday, Thursday and the
-              following Monday at 10:00. <strong>3 approvals are waiting for you in Agentra.</strong>
-            </p>
-            <div className="zx-connector-approve">
-              <div>
-                <strong>Welcome email 1</strong>
-                <span>New signups · Tue 10:00</span>
-              </div>
-              <b>Review in Agentra</b>
+        <div className="zx-connector-link">
+          <code>{SITE.mcpUrl}</code>
+          <button type="button" onClick={() => void copy()}>
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+        <p className="zx-connector-how">
+          Paste it under <strong>Connectors → Add custom connector</strong>, sign in to Agentra, press Allow.
+        </p>
+      </div>
+
+      <div className="zx-connector-chat" aria-label="Example: asking Alex for work from Claude">
+        <div className="zx-connector-chat-head">
+          <ClaudeMark size={18} />
+          <strong>Claude</strong>
+          <span>Example</span>
+        </div>
+        <div className="zx-connector-msgs">
+          <p className="me">Ask Agentra to set up a 3-email welcome sequence. First one Tuesday at 10.</p>
+          <div className="zx-connector-alex">
+            <Image src={avatarUrl('alex')} alt="" width={30} height={30} />
+            <div>
+              <strong>Alex <span>· Agentra</span></strong>
+              <p>
+                Done. Elliot in Marketing wrote all three and queued them for Tuesday, Thursday and the
+                following Monday at 10:00.
+              </p>
+              <div className="zx-connector-pending">3 approvals waiting for you in Agentra</div>
             </div>
           </div>
         </div>
