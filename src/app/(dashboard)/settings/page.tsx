@@ -14,6 +14,7 @@ import {
 import { Settings, Loader2, Check } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { ReachAlexCard } from '@/components/features/alex/ReachAlexCard'
+import { McpConnectorCard } from '@/components/features/alex/McpConnectorCard'
 import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
 import { AutoPostCard } from '@/components/features/alex/AutoPostCard'
 import { TimezoneField } from '@/components/features/company/TimezoneField'
@@ -222,6 +223,7 @@ function SettingsPageInner() {
                     inside the form's save button - linking a phone must never wait on a
                     company field somebody has half-edited on another tab. */}
                 <ReachAlexCard />
+                <McpConnectorCard />
                 <PlaybooksCard />
                 <AutoPostCard />
                 <TimezoneField
