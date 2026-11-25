@@ -61,7 +61,7 @@ export default function DashboardPage() {
             <div className="min-w-0 space-y-4">
               <WaitingOnYou approvals={dash.data?.pending_approvals ?? []} loading={dash.isLoading} playbook={playbook.data} waiting={showAlex ? waiting : []} />
               <WeekGoal week={week.data} />
-              <TeamFloor teams={teams.data ?? []} working={week.data?.working ?? []} loading={teams.isLoading} />
+              <TeamFloor teams={teams.data ?? []} working={week.data?.working ?? []} worked={week.data?.worked ?? []} loading={teams.isLoading} />
             </div>
             <aside className="min-w-0 space-y-4">
               <CompanyCard profile={profile.data} />

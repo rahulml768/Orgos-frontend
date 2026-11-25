@@ -41,7 +41,21 @@ function useAuthed<T>(name: string, fetcher: (token: string) => Promise<T>, enab
 }
 
 export const useDashboardData = () => useAuthed('dashboard', dashboardApi.get)
-export const useWeek = () => useAuthed('week', dashboardApi.week)
+/** The week, re-read every 30 seconds so "working now" follows the team's live runs. */
+export function useWeek() {
+  const { getToken, isSignedIn } = useAuthToken()
+  const queryKey = useHomeKey('week')
+  return useQuery({
+    queryKey,
+    enabled: !!isSignedIn,
+    queryFn: async () => {
+      const token = await getToken()
+      if (!token) throw new Error('Signed out')
+      return dashboardApi.week(token)
+    },
+    refetchInterval: 30_000,
+  })
+}
 export const useTeams = () => useAuthed('teams', departmentsApi.list)
 export const useCompanyProfile = () => useAuthed('profile', companyApi.getProfile)
 // The playbook is being written for the first minute or two after setup, so it is re-read every few
