@@ -200,6 +200,19 @@ export interface PendingAction {
   /** Set when this draft was filled from saved wording, so its use isn't counted as
    *  fresh evidence for automating the same playbook. */
   playbook_id?: string | null
+  /** What happened when it was confirmed - written by the server (chat_action_ledger.py), so a
+   *  reloaded card shows Sent instead of offering to send the same thing again. */
+  executed?: { status: 'sending' | 'sent' | 'failed'; at?: string; message?: string; error?: string }
+}
+
+/** The line a confirmed action leaves in the thread - what went out, or why it did not. */
+export interface ActionReceipt {
+  key: string
+  provider: string
+  action_name: string
+  label: string
+  status: 'sent' | 'failed'
+  at?: string
 }
 
 /**
@@ -238,6 +251,10 @@ export interface ExecuteActionResult {
   provider?: string
   /** Present only when this confirmation was the one that earned the offer. */
   playbook_offer?: PlaybookOffer
+  /** This card had already been sent (another click, tab or a reload) - nothing went out now. */
+  already_sent?: boolean
+  /** Another click on this card is still sending it. */
+  in_flight?: boolean
 }
 
 export interface ConnectSuggestion {
@@ -449,6 +466,7 @@ export interface BackendChatMessage {
   metadata?: {
     actions?: ActionTaken[]
     pending_action?: PendingAction
+    action_receipt?: ActionReceipt
     connect_suggestion?: ConnectSuggestion
     connect_suggestions?: ConnectSuggestion[]
     workflow_intake?: WorkflowIntake
@@ -479,6 +497,7 @@ export interface ExtendedChatMessage extends ChatMessage {
   streaming?: boolean
   actions?: ActionTaken[]
   pending_action?: PendingAction | null
+  action_receipt?: ActionReceipt | null
   connect_suggestion?: ConnectSuggestion | null
   connect_suggestions?: ConnectSuggestion[] | null
   workflow_intake?: WorkflowIntake | null
@@ -506,6 +525,7 @@ function mapBackendMessage(m: BackendChatMessage): ExtendedChatMessage {
     content: m.content,
     actions: meta?.actions,
     pending_action: meta?.pending_action ?? null,
+    action_receipt: meta?.action_receipt ?? null,
     connect_suggestion: meta?.connect_suggestion ?? suggestions?.[0] ?? null,
     connect_suggestions: suggestions,
     workflow_intake: meta?.workflow_intake ?? null,

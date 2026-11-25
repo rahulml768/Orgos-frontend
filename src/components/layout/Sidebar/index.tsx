@@ -287,16 +287,19 @@ function NavItem({
   icon,
   badge,
   onNavigate,
+  active: activeOverride,
 }: {
   href: string
   label: string
   icon: React.ReactNode
   badge?: number
   onNavigate?: () => void
+  /** For an item that owns more than its own path - Alex is also every /chat conversation. */
+  active?: boolean
 }) {
   const pathname = usePathname()
   const collapsed = useContext(CollapseContext)
-  const active = pathname === href || pathname.startsWith(href + '/')
+  const active = activeOverride ?? (pathname === href || pathname.startsWith(href + '/'))
   return (
     <Link
       href={href}
@@ -668,7 +671,7 @@ export default function Sidebar({
             <NavItem href={ROUTES.DASHBOARD} label="Dashboard" icon={<IconDashboard active={isDashboard} />} onNavigate={onClose} />
           )}
           {showNav('alex') && (
-            <NavItem href={ROUTES.ALEX} label="Alex" icon={<IconAlex active={isAlex} />} onNavigate={onClose} />
+            <NavItem href={ROUTES.ALEX} label="Alex" icon={<IconAlex active={isAlex} />} active={isAlex} onNavigate={onClose} />
           )}
 
           {hasWorkspaceGroup && <NavGroupHeader label="Workspace" />}

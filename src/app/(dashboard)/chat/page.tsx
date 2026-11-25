@@ -255,6 +255,7 @@ function ChatPageInner() {
   const setGenerating = useChatStore(s => s.setGenerating)
   const appendStreamDraft = useChatStore(s => s.appendStreamDraft)
   const clearStreamDraft = useChatStore(s => s.clearStreamDraft)
+  const setStreamPendingAction = useChatStore(s => s.setStreamPendingAction)
   const workspaceAccess = useAuthStore(s => s.workspaceAccess)
   const alexAllowed = canAccessAlex(workspaceAccess)
   // The team panel/pill carries THIS company's name, not a generic "Agent Team".
@@ -515,6 +516,7 @@ function ChatPageInner() {
   // into a chat mid-reply picks the stream up exactly where it is rather than showing
   // an empty thread until the run lands.
   const streamDraft = useChatStore(s => (sessionId ? s.streamDrafts[sessionId] ?? '' : ''))
+  const streamCard = useChatStore(s => (sessionId ? s.streamPendingActions[sessionId] ?? null : null))
   const sessionGenerating = useChatStore(
     s => (sessionId ? s.generatingSessionIds.includes(sessionId) : false),
   )
@@ -919,6 +921,7 @@ function ChatPageInner() {
           if (statusLabel) pushAgentStatus(targetId, statusLabel)
           if (t === 'tool_action_draft') {
             pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
+            setStreamPendingAction(targetId, pendingAction)
           } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
             collectConnectFromAction(connectSuggestions, action)
           } else {
@@ -1016,6 +1019,7 @@ function ChatPageInner() {
           if (statusLabel) pushAgentStatus(targetId, statusLabel)
           if (t === 'tool_action_draft') {
             pendingAction = action as unknown as import('@/lib/api/chat.api').PendingAction
+            setStreamPendingAction(targetId, pendingAction)
           } else if (t === 'connect_tool_suggestion' || t === 'integrations_needed') {
             collectConnectFromAction(connectSuggestions, action)
           } else if (t === 'workflow_intake') {
@@ -1503,6 +1507,15 @@ function ChatPageInner() {
                     connectedProviders={connectedProviders}
                     assistantAvatar={assistantAvatar}
                   />
+                )}
+                {/* The draft is readable the moment it is made. Confirm waits for the reply to
+                    be stored: the server claims the stored message before sending, and the
+                    receipt must land after the draft in the thread Alex reads. */}
+                {streamCard && (
+                  <div className="ml-11">
+                    <ConfirmActionCard action={streamCard} finishing
+                      onExecute={async () => ({ success: false, error: 'Still finishing - try again in a moment.' })} />
+                  </div>
                 )}
                 {/* Once agents are named, the chat shows WHO is working as cards; the
                     step-by-step trail stays in the orchestration panel instead of being
@@ -2529,6 +2542,11 @@ function Message({
   if (!isUser && msg.streaming && !msg.content.trim()) {
     return null
   }
+  // A confirmed action's receipt is the thread's record for Alex ("sent, to whom") - the card
+  // above it already shows the outcome, so it is not drawn a second time.
+  if (!isUser && msg.action_receipt) {
+    return null
+  }
 
   return (
     <div
@@ -2800,12 +2818,18 @@ function FileAttachmentBlock({ name, body }: { name: string; body: string }) {
 function ConfirmActionCard({
   action,
   onExecute,
+  finishing = false,
 }: {
   action: import('@/lib/api/chat.api').PendingAction
   onExecute: (provider: string, actionName: string, props: Record<string, string>, playbookId?: string | null) => Promise<import('@/lib/api/chat.api').ExecuteActionResult>
+  /** Shown while the reply is still streaming: readable, but Confirm waits until it is stored. */
+  finishing?: boolean
 }) {
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'reconnect'>('idle')
-  const [resultMsg, setResultMsg] = useState('')
+  // A card the server already sent (this tab, another one, before a reload) opens as sent -
+  // it must never offer to send the same thing a second time.
+  const done = action.executed?.status === 'sent'
+  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'reconnect'>(done ? 'success' : 'idle')
+  const [resultMsg, setResultMsg] = useState(done ? `Sent: ${action.action_label}` : '')
   const [reconnectProvider, setReconnectProvider] = useState('')
   // Surfaced only when this confirmation was the one that earned it - see the backend's
   // record_approval. Never shown speculatively.
@@ -2839,8 +2863,11 @@ function ConfirmActionCard({
       )
       if (res.success) {
         setStatus('success')
-        setResultMsg(res.message ?? 'Done!')
+        setResultMsg(res.already_sent ? `Already sent - ${res.message || 'nothing went out twice'}` : (res.message ?? 'Done!'))
         setOffer(res.playbook_offer ?? null)
+      } else if (res.in_flight) {
+        setStatus('idle')
+        setResultMsg(res.error ?? 'Already sending - give it a moment.')
       } else if (res.needs_reconnect) {
         setStatus('reconnect')
         setReconnectProvider(res.provider ?? action.provider)
@@ -2940,16 +2967,16 @@ function ConfirmActionCard({
         <button
           type="button"
           onClick={handleConfirm}
-          disabled={status === 'loading'}
+          disabled={status === 'loading' || finishing}
           className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gray-900 px-3 py-2 text-[12px] font-semibold text-white transition hover:bg-gray-800 disabled:opacity-60"
         >
-          {status === 'loading' ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-          {status === 'loading' ? 'Executing…' : 'Confirm & Run'}
+          {status === 'loading' || finishing ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
+          {finishing ? 'Finishing up…' : status === 'loading' ? 'Executing…' : 'Confirm & Run'}
         </button>
         {/* Saving is a separate, quieter action - never bundled into the send button.
             Automating something has to be a thing you chose, not a thing you did by
             reaching for the primary button. */}
-        {!action.playbook_id && (
+        {!action.playbook_id && !finishing && (
           <button
             type="button"
             onClick={() => setSaveOpen(o => !o)}
@@ -2961,6 +2988,10 @@ function ConfirmActionCard({
           </button>
         )}
       </div>
+
+      {resultMsg && status === 'idle' && (
+        <p className="mt-2 text-[11.5px] text-neutral-500">{resultMsg}</p>
+      )}
 
       {saveOpen && (
         <SavePlaybookCard action={action} onDone={() => setSaveOpen(false)} compact />

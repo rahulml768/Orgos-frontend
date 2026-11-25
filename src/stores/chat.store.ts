@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { chatApi, type ExtendedChatMessage } from '@/lib/api/chat.api'
+import { chatApi, type ExtendedChatMessage, type PendingAction } from '@/lib/api/chat.api'
 import type { OrchestrationNode, ActivityStep } from '@/components/features/chat/OrchestrationPanel'
 
 /** Abort controllers for in-flight runs, keyed by session id. Kept OUTSIDE the store
@@ -46,6 +46,9 @@ interface ChatStore {
    *  thread until the run finished. Keyed by session so two chats can stream at once
    *  without bleeding into each other. */
   streamDrafts: Record<string, string>
+  /** A Confirm card that arrived mid-reply, per session - shown under the streaming text at
+   *  once instead of after the stream's last event (which waited on post-reply checks). */
+  streamPendingActions: Record<string, PendingAction>
   /** Orchestration (who's working) + activity trail per session. Held here for the same
    *  reason as streamDrafts: the first message of a NEW chat navigates /chat -> /chat/[id],
    *  which remounts the page and would wipe page-local state - so the cards vanished and
@@ -57,6 +60,7 @@ interface ChatStore {
   setGenerating: (sessionId: string, generating: boolean) => void
   appendStreamDraft: (sessionId: string, chunk: string) => void
   clearStreamDraft: (sessionId: string) => void
+  setStreamPendingAction: (sessionId: string, action: PendingAction) => void
   setOrchNodes: (sessionId: string, updater: (prev: OrchestrationNode[]) => OrchestrationNode[]) => void
   setAgentSteps: (sessionId: string, updater: (prev: ActivityStep[]) => ActivityStep[]) => void
   resetOrchestration: (sessionId: string) => void
@@ -126,6 +130,7 @@ export const useChatStore = create<ChatStore>()(
       autoMode: true,
       generatingSessionIds: [],
       streamDrafts: {},
+      streamPendingActions: {},
       orchestrationBySession: {},
 
       setDocumentsEnabled: (enabled) => set({ documentsEnabled: enabled }),
@@ -158,10 +163,16 @@ export const useChatStore = create<ChatStore>()(
       clearStreamDraft: (sessionId) => {
         if (!sessionId) return
         set(state => {
-          if (!(sessionId in state.streamDrafts)) return state
+          if (!(sessionId in state.streamDrafts) && !(sessionId in state.streamPendingActions)) return state
           const { [sessionId]: _dropped, ...rest } = state.streamDrafts
-          return { streamDrafts: rest }
+          const { [sessionId]: _card, ...cards } = state.streamPendingActions
+          return { streamDrafts: rest, streamPendingActions: cards }
         })
+      },
+
+      setStreamPendingAction: (sessionId, action) => {
+        if (!sessionId) return
+        set(state => ({ streamPendingActions: { ...state.streamPendingActions, [sessionId]: action } }))
       },
 
       setOrchNodes: (sessionId, updater) => {
