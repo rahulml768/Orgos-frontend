@@ -130,6 +130,9 @@ export function HowItWorks() {
             page fix and the reply all sound like you and say the same thing.
           </p>
         </div>
+        {/* Said BEFORE the drafts, in words a reader meets first: the preview reader, Google and
+            AI search all took these invoicing drafts for what Agentra itself sells. */}
+        <p className="zx-step-example">Example business: an invoicing app for tradespeople</p>
         <div className="zx-step-panels" data-nosnippet aria-label="Examples of drafts from the team">
           <Panel slug="quinn" name="Quinn" role="Social Media Manager"
             where={<><LinkedInMark size={14} /> LinkedIn</>}

@@ -1699,6 +1699,7 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 .orgos-site .zx-step-panel footer b { padding: 6px 11px; border: 1px solid var(--mk-line); border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--mk-ink); }
 .orgos-site .zx-step-panel footer b.is-go { border-color: var(--mk-accent); background: var(--mk-accent); color: #fff; }
 .orgos-site .warm-home .zx-step-note { margin: 0; font-size: 12.5px; color: var(--mk-muted); }
+.orgos-site .warm-home .zx-step-example { display: inline-flex; justify-self: start; margin: 0 0 -14px; padding: 4px 10px; border: 1px dashed var(--mk-line); border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--mk-muted); background: var(--mk-surface); }
 
 /* Step 3: what the team reads -> Alex and the team -> your approval -> what comes back, each
    output with its maker's face. Curves are drawn from where the boxes sit (PublishMap); a
