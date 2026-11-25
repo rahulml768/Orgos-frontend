@@ -71,6 +71,22 @@ export function usePlaybook(enabled: boolean) {
   })
 }
 export const useBudget = (enabled: boolean) => useAuthed('budget', metricsApi.getBudget, enabled)
+/** Website analytics for the dashboard's Analytics tab; re-read every minute for the live count. */
+export function useSiteAnalytics(days: number, enabled = true) {
+  const { getToken, isSignedIn } = useAuthToken()
+  const queryKey = useHomeKey('site-analytics', days)
+  return useQuery({
+    queryKey,
+    enabled: enabled && !!isSignedIn,
+    queryFn: async () => {
+      const token = await getToken()
+      if (!token) throw new Error('Signed out')
+      return dashboardApi.analytics(token, days)
+    },
+    refetchInterval: 60_000,
+    retry: 1,
+  })
+}
 export const useAlexInbox = (enabled: boolean) => useAuthed('inbox', t => alexApi.getInbox(t), enabled)
 
 // Provider ids of the accounts that are connected and working.

@@ -133,6 +133,16 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Tailwind v4 dropped the pointer cursor from buttons, so nothing clickable looked
+     clickable - the dashboard's prompt chips read as labels. Every enabled control gets the
+     hand again; disabled ones keep the arrow. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
   html {
     @apply font-sans;
     font-size: 15px;

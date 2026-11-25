@@ -14,10 +14,10 @@ import { WaitingOnYou } from '@/components/features/dashboard/WaitingOnYou'
 import { WeekGoal } from '@/components/features/dashboard/WeekGoal'
 import { TeamFloor } from '@/components/features/dashboard/TeamFloor'
 import { CompanyCard, CompetitorsCard, DoneCard, PlaybookCard } from '@/components/features/dashboard/CompanyRail'
-import { NumbersTab } from '@/components/features/dashboard/NumbersTab'
+import { AnalyticsTab } from '@/components/features/dashboard/AnalyticsTab'
 import { Segmented } from '@/components/features/dashboard/parts'
 
-type Tab = 'today' | 'numbers'
+type Tab = 'today' | 'analytics'
 
 // Home: Alex on top, what waits on you, the week, the teams at work - and the company on the side.
 export default function DashboardPage() {
@@ -53,7 +53,7 @@ export default function DashboardPage() {
 
         <div className="mb-4">
           <Segmented<Tab> label="Dashboard view" value={tab} onChange={setTab}
-            options={[{ value: 'today', label: 'Today' }, { value: 'numbers', label: 'Numbers' }]} />
+            options={[{ value: 'today', label: 'Today' }, { value: 'analytics', label: 'Analytics' }]} />
         </div>
 
         {tab === 'today' ? (
@@ -71,7 +71,7 @@ export default function DashboardPage() {
             </aside>
           </div>
         ) : (
-          <NumbersTab tasks={dash.data?.recent_tasks ?? []} departments={dash.data?.departments ?? []} loading={dash.isLoading} />
+          <AnalyticsTab />
         )}
       </div>
 

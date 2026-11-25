@@ -92,14 +92,14 @@ export function AlexBar({ firstName, alex, waiting, onOpenBriefing }: {
       </button>
 
       <form onSubmit={e => { e.preventDefault(); ask(text) }}
-        className="mt-3 flex items-center gap-2 rounded-2xl border border-[#d9cff5] bg-white p-1.5 pl-4 shadow-[0_12px_30px_-22px_rgba(91,61,245,.6)] focus-within:border-[#5B3DF5]">
+        className="mt-3 flex items-center gap-2 rounded-xl border border-[#d9cff5] bg-white p-1 pl-3.5 shadow-[0_12px_30px_-22px_rgba(91,61,245,.6)] focus-within:border-[#5B3DF5]">
         <input value={text} onChange={e => setText(e.target.value)} maxLength={2000}
           placeholder="Ask Alex for anything - he hands it to the right person"
           aria-label="Ask Alex"
-          className="h-10 min-w-0 flex-1 bg-transparent text-[14px] text-[var(--orgos-text)] outline-none placeholder:text-[var(--orgos-text-muted)]" />
+          className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] text-[var(--orgos-text)] outline-none placeholder:text-[var(--orgos-text-muted)]" />
         <button type="submit" disabled={!text.trim()} aria-label="Send to Alex"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#5B3DF5] text-white transition hover:bg-[#4527D6] disabled:opacity-40">
-          <ArrowUp size={17} aria-hidden="true" />
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#5B3DF5] text-white transition hover:bg-[#4527D6] disabled:opacity-40">
+          <ArrowUp size={15} aria-hidden="true" />
         </button>
       </form>
       <div className="mt-2.5"><StarterPrompts variant="chips" onPick={ask} /></div>
