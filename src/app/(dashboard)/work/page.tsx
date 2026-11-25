@@ -147,6 +147,7 @@ function WorkPageInner() {
       <div className={`${view === 'board' ? 'w-full' : pageContainer} ${pagePad}`}>
           {view === 'list' && (
           <PageListToolbar
+            className="mb-5"
             search={search}
             onSearchChange={setSearch}
             searchPlaceholder="Search work…"
@@ -226,41 +227,45 @@ function WorkspaceRow({ item }: { item: WorkspaceSummary }) {
     <li>
       <Link
         href={`${ROUTES.WORK}/${item.id}`}
-        className="group flex items-center gap-3.5 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-4 py-4 shadow-soft transition hover:border-[#d6cfc4] sm:px-5"
+        className="group flex items-center gap-3.5 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] px-4 py-3.5 shadow-soft transition hover:border-[#d6cfc4] hover:shadow-md sm:px-5"
       >
         {item.assigned_to ? (
-          <AssigneeAvatar name={item.assigned_to} department={item.department_name} size={40} />
+          <AssigneeAvatar name={item.assigned_to} department={item.department_name} size={38} />
         ) : (
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--orgos-surface-subtle)] text-[var(--orgos-text-secondary)]">
+          <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-[var(--orgos-surface-subtle)] text-[var(--orgos-text-secondary)]">
             <Icon size={16} />
           </div>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate font-heading text-[18px] font-normal tracking-[-0.02em] text-[var(--orgos-text)]">
-              {item.title}
-            </h2>
-            {item.needs_approval && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                <ShieldAlert size={9} /> Approval
-              </span>
-            )}
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              workLane(item) === 'waiting' ? 'bg-[#f8eee2] text-[#8a5a28]'
-              : workLane(item) === 'done' ? 'bg-[#e8f3ec] text-[#2f6b45]'
-              : workLane(item) === 'pending' ? 'bg-[#eef1fb] text-[#4a5fa8]'
-              : 'bg-[#f1edff] text-[#5b3d9e]'}`}>
-              {LANE_LABEL[workLane(item)]}
-            </span>
-          </div>
+          {/* One line, the full title on hover: long task titles used to push the status
+              chip around and run off the card. */}
+          <h2 title={item.title}
+              className="truncate text-[15px] font-semibold tracking-[-0.01em] text-[var(--orgos-text)]">
+            {item.title}
+          </h2>
           <p className="mt-0.5 truncate text-[12px] text-[var(--orgos-text-muted)]">
             {[item.department_name, item.assigned_to].filter(Boolean).join(' · ')}
             {item.slide_count > 0 && ` · ${item.slide_count} slides`}
             {(item.updated_at || item.created_at) && ` · ${ago(item.updated_at || item.created_at)}`}
           </p>
-          <p className="mt-0.5 truncate text-[11.5px] text-[var(--orgos-text-muted)]">{laneReason(item)}</p>
           {item.preview && (
-            <p className="mt-1 line-clamp-1 text-[13px] text-[var(--orgos-text-secondary)]">{item.preview}</p>
+            <p className="mt-1.5 line-clamp-1 text-[13px] text-[var(--orgos-text-secondary)]">{item.preview}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1.5">
+          {/* What it needs, on the right where the eye lands; the longer "read it, then approve"
+              sentence was on every card and is now the chip's tooltip. */}
+          <span title={laneReason(item)} className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+            workLane(item) === 'waiting' ? 'bg-[#f8eee2] text-[#8a5a28]'
+            : workLane(item) === 'done' ? 'bg-[#e8f3ec] text-[#2f6b45]'
+            : workLane(item) === 'pending' ? 'bg-[#eef1fb] text-[#4a5fa8]'
+            : 'bg-[#f1edff] text-[#5b3d9e]'}`}>
+            {LANE_LABEL[workLane(item)]}
+          </span>
+          {item.needs_approval && (
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700">
+              <ShieldAlert size={11} /> Approval waiting
+            </span>
           )}
         </div>
         <ChevronRight size={16} className="shrink-0 text-[var(--orgos-text-muted)] group-hover:text-[var(--orgos-text)]" />

@@ -17,7 +17,6 @@ import {
 } from 'lucide-react'
 import { scrollPage } from '@/components/layout/responsive'
 import { matchSearch } from '@/lib/listSearch'
-import MarketingFoundation from '@/components/features/marketing/MarketingFoundation'
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api/v1'
 const VIEW_KEY = 'agentra_documents_view'
@@ -576,6 +575,25 @@ export default function DocumentsPage() {
   const [notice, setNotice] = useState('')
   const [viewing, setViewing] = useState<Deliverable | null>(null)
 
+  // /documents?doc=<id> opens that file straight in the viewer - the Activity feed links
+  // here, and landing on the list made people hunt for the file they had just clicked.
+  // Looked up across every folder and filter, opened once, then dropped from the URL so
+  // closing the viewer does not reopen it.
+  const docOpened = useRef(false)
+  useEffect(() => {
+    if (docOpened.current || docs.length === 0) return
+    const wanted = new URLSearchParams(window.location.search).get('doc')
+    if (!wanted) return
+    docOpened.current = true
+    const item = groupDeliverables(docs).find(d => d.files.some(f => f.id === wanted))
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens a deep link once, after the list loads
+    if (item) setViewing(item)
+    else setNotice('That document is no longer here - it may have been deleted.')
+    const url = new URL(window.location.href)
+    url.searchParams.delete('doc')
+    window.history.replaceState(null, '', url.pathname + url.search)
+  }, [docs])
+
   const changeView = saveView
 
   const byId = useMemo(() => new Map(folders.map(f => [f.id, f])), [folders])
@@ -747,8 +765,8 @@ export default function DocumentsPage() {
         )}
         {notice && <p className="mb-4 text-[12.5px] font-semibold text-red-600" role="alert">{notice}</p>}
 
-        {/* The playbook Alex wrote from the site, at the top level - not during onboarding. */}
-        {!openId && !searching && <MarketingFoundation quiet />}
+        {/* The playbook lives on its own page (Playbook in the sidebar); shown here too it was
+            the same five documents twice, pushing the company's actual files below the fold. */}
 
         {loading ? (
           <div className="flex items-center gap-2 py-16 text-sm text-gray-400"><Loader2 size={16} className="animate-spin" /> Loading documents…</div>
