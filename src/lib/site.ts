@@ -42,6 +42,7 @@ export const MARKETING_ROUTES = {
   departments: '/ai-departments',
   // `/team` belongs to the dashboard, so the public roster lives at /ai-team.
   team: '/ai-team',
+  useCases: '/use-cases',
   marketplace: '/marketplace-agents',
   demo: '/demo',
   blog: '/blog',

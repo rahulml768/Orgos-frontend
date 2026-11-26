@@ -9,6 +9,7 @@ const groups = [
     title: 'Product',
     links: [
       ['Overview', R.product],
+      ['Use cases', R.useCases],
       ['Departments', R.departments],
       ['Integrations', `${R.product}#integrations`],
       ['Our team', R.team],

@@ -1901,3 +1901,29 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .warm-home > .zx-connector { padding-block: 64px !important; }
   .orgos-site .zx-connector-link code { font-size: 12.5px; }
 }
+
+/* Use cases: one card per job - who does it, what comes back, the tools it runs through. */
+.orgos-site .zx-jobs { padding-block: 120px; border-top: 1px solid var(--mk-line); }
+.orgos-site .zx-jobs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-top: 8px; }
+.orgos-site .warm-filters + .zx-jobs-grid { margin-top: 28px; }
+.orgos-site .zx-job { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px; border: 1px solid var(--mk-line); border-radius: 14px; background: var(--mk-surface); }
+.orgos-site .zx-job-who { display: flex; align-items: center; gap: 9px; font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-job-who img { border-radius: 50%; flex-shrink: 0; }
+.orgos-site .zx-job-who strong { color: var(--mk-ink); font-weight: 600; }
+.orgos-site .zx-job h3 { margin: 4px 0 0; font-size: 17px; line-height: 1.3; font-weight: 600; text-wrap: balance; }
+.orgos-site .zx-job p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--mk-muted); }
+.orgos-site .zx-job-tools { display: flex; flex-wrap: wrap; gap: 6px; margin: auto 0 0; padding: 8px 0 0; list-style: none; }
+.orgos-site .zx-job-tools li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px; background: #f6f2ec; font-size: 11.5px; color: var(--mk-ink); }
+.orgos-site .zx-job-tools svg { width: 13px; height: 13px; }
+.orgos-site .zx-jobs-count { margin-left: 7px; font-variant-numeric: tabular-nums; opacity: .7; }
+.orgos-site .zx-jobs .zx-center-link, .orgos-site .warm-page .zx-center-link { margin-top: 36px; }
+
+/* Alex's approval card inside the WhatsApp mockup. */
+.orgos-site .zx-split .zx-phone-chat .zx-wa-card { display: flex; flex-direction: column; gap: 8px; }
+.orgos-site .zx-wa-buttons { display: flex; gap: 6px; }
+.orgos-site .zx-wa-buttons b { flex: 1; padding: 5px 0; border-radius: 7px; background: #f3f8f2; color: #0b7a4b; font-size: 11.5px; font-weight: 600; text-align: center; }
+
+@media (max-width: 900px) { .orgos-site .zx-jobs { padding-block: 72px; } }
+/* Six on the home page: three across, so the rows fill. */
+.orgos-site .zx-jobs .zx-jobs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .orgos-site .zx-jobs .zx-jobs-grid { grid-template-columns: 1fr; } }

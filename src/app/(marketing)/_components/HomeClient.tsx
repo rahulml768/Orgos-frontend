@@ -28,6 +28,8 @@ import { HeroWebsiteBox } from './HeroWebsiteBox'
 import { HowItWorks } from './HowItWorks'
 import { ConnectorBand } from './ConnectorBand'
 import { INTEGRATIONS } from './integrationsData'
+import { UseCaseCard } from './UseCaseCard'
+import { USE_CASES } from './useCasesData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
 const beat = (i: number) => ({ '--i': i }) as CSSProperties
@@ -282,8 +284,9 @@ export function HomeClient() {
             <em>{SITE.hero.bottom}</em>
           </h1>
           <p>
-            Marketing, sales and hiring, planned and run by AI employees and coordinated by Alex.
-            Emails, campaigns and spend wait for your approval.
+            Marketing, sales and hiring, planned and run by AI employees and coordinated by Alex,
+            who messages you first when something needs you. Emails, campaigns and spend wait
+            for your approval.
           </p>
           <HeroWebsiteBox />
           <Link className="warm-text-link zx-hero-demo" href={MARKETING_ROUTES.demo}>
@@ -307,6 +310,48 @@ export function HomeClient() {
         </div>
       </section>
 
+      {/* ── ALEX MESSAGES FIRST: WhatsApp, Slack and email, before you ask ── */}
+      <section className="zx-split zx-anywhere warm-container">
+        <div>
+          <span className="warm-eyebrow">WHATSAPP, SLACK &amp; EMAIL</span>
+          <h2>Alex messages you first. <em>You just answer.</em></h2>
+          <p>
+            No app to open and no dashboard to check. Each morning Alex looks across every
+            department and tells you the three things that need you. Reply to answer, tap to
+            approve, and the work carries on.
+          </p>
+          <ul className="zx-points">
+            <li><WhatsAppMark size={18} /> Every morning: the three things that need you, before you ask</li>
+            <li><SlackMark size={18} /> Approve, reject or edit in one tap, in WhatsApp or Slack</li>
+            <li><GmailMark size={18} /> One email a morning, with the week&apos;s review on Fridays</li>
+          </ul>
+        </div>
+        <div className="zx-phone-wrap" aria-label="Example: Alex messaging first on WhatsApp, and the morning email">
+          <div className="zx-phone">
+            <div className="zx-phone-top">
+              <Image src={avatarUrl('alex')} alt="" width={30} height={30} />
+              <div><strong>Alex</strong><span>Agentra</span></div>
+              <WhatsAppMark size={18} />
+            </div>
+            <div className="zx-phone-chat">
+              <p className="them">Morning. Three things need you today.</p>
+              <p className="them">1. This week&apos;s LinkedIn posts<br />2. A lead asked about pricing<br />3. Connect Search Console for Reese</p>
+              <p className="them zx-wa-card">
+                Quinn&apos;s 5 LinkedIn posts for this week are ready.
+                <span className="zx-wa-buttons"><b>Approve</b><b>Reject</b><b>Edit</b></span>
+              </p>
+              <p className="me">Approve</p>
+              <p className="them">Approved. The first one goes out Tuesday at 9:00.</p>
+            </div>
+          </div>
+          <div className="zx-mail">
+            <div className="zx-mail-head"><GmailMark size={16} /> Inbox · Fri, morning</div>
+            <strong>Morning briefing + weekly review</strong>
+            <span>What needs you, what got done, and how the week went.</span>
+          </div>
+        </div>
+      </section>
+
       {/* ── OFF YOUR MIND: the list you carry, handed to Alex, back done ── */}
       <MindList />
 
@@ -316,6 +361,20 @@ export function HomeClient() {
 
       {/* ── EVERY DAY: one example week alone, and with the team ── */}
       <WeekGrid />
+
+      {/* ── JOBS: concrete work, each one real, the full list one click away ── */}
+      <section className="zx-jobs warm-container">
+        <div className="zx-head">
+          <span className="warm-eyebrow">USE CASES</span>
+          <h2>Not a pile of features. <em>Jobs that come back done.</em></h2>
+        </div>
+        <div className="zx-jobs-grid">
+          {USE_CASES.filter((j) => j.home).map((job) => <UseCaseCard key={job.title} job={job} />)}
+        </div>
+        <Link className="warm-text-link zx-center-link" href={MARKETING_ROUTES.useCases}>
+          See all {USE_CASES.length} jobs <ArrowUpRight size={17} aria-hidden="true" />
+        </Link>
+      </section>
 
       {/* ── BEFORE / AFTER: the benefit is not more agents - the founder stops coordinating ── */}
       <section className="zx-cos warm-container">
@@ -336,44 +395,6 @@ export function HomeClient() {
 
       {/* ── CLAUDE + CHATGPT: the whole organization inside the assistant they already use ── */}
       <ConnectorBand />
-
-      {/* ── WHATSAPP + EMAIL: Alex where you already are ── */}
-      <section className="zx-split zx-anywhere warm-container">
-        <div>
-          <span className="warm-eyebrow">WHATSAPP &amp; EMAIL</span>
-          <h2>Run your organization from WhatsApp. <em>Get results in your inbox.</em></h2>
-          <p>
-            You don&apos;t have to open an app to run your company. Message it from your phone -
-            the right department picks it up, and the work comes back where you asked.
-          </p>
-          <ul className="zx-points">
-            <li><WhatsAppMark size={18} /> Ask from WhatsApp - reports come back as files you can open</li>
-            <li><GmailMark size={18} /> Your weekly review lands in your inbox before Monday starts</li>
-            <li><SlackMark size={18} /> Approvals reach you in Slack or WhatsApp, one tap to sign off</li>
-          </ul>
-        </div>
-        <div className="zx-phone-wrap" aria-label="Example: briefing Alex on WhatsApp and the report arriving by email">
-          <div className="zx-phone">
-            <div className="zx-phone-top">
-              <Image src={avatarUrl('alex')} alt="" width={30} height={30} />
-              <div><strong>Alex</strong><span>Agentra</span></div>
-              <WhatsAppMark size={18} />
-            </div>
-            <div className="zx-phone-chat">
-              <p className="me">How did last week&apos;s campaign do?</p>
-              <p className="them">Marketing: traffic up 22%, 18 new leads. Sales is on it. Report attached.</p>
-              <p className="them zx-file"><FileText size={14} aria-hidden="true" /> weekly-report.pdf</p>
-              <p className="me">Great. Send the follow-ups.</p>
-              <p className="them">Casey in Sales has them ready for your OK in Slack.</p>
-            </div>
-          </div>
-          <div className="zx-mail">
-            <div className="zx-mail-head"><GmailMark size={16} /> Inbox · Mon 8:00</div>
-            <strong>Your weekly review</strong>
-            <span>What got done, what&apos;s off pace, what needs you.</span>
-          </div>
-        </div>
-      </section>
 
       {/* ── DEPARTMENTS: stacking cards ── */}
       <section className="warm-section warm-container warm-stack-section">

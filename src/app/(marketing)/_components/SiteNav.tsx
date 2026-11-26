@@ -10,6 +10,7 @@ import { SiteLogo } from './Logo'
 
 const links = [
   { label: 'Product', href: MARKETING_ROUTES.product },
+  { label: 'Use cases', href: MARKETING_ROUTES.useCases },
   { label: 'Our team', href: MARKETING_ROUTES.team },
   { label: 'Departments', href: MARKETING_ROUTES.departments },
   { label: 'Marketplace', href: MARKETING_ROUTES.marketplace },
