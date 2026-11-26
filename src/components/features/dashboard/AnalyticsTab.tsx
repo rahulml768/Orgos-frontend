@@ -16,7 +16,7 @@ import { GoogleAnalyticsMark, SearchConsoleMark } from '@/components/brand/logos
 import { useSiteAnalytics } from '@/hooks/useHome'
 import { ROUTES } from '@/lib/constants'
 import type { SiteAnalytics } from '@/lib/api/dashboard.api'
-import { Panel, Segmented, SkeletonRows } from './parts'
+import { Panel, Segmented } from './parts'
 
 type Days = '7' | '28'
 
@@ -96,14 +96,37 @@ function RankList({ rows, unit, empty }: { rows: { label: string; value: number;
 
 function Tabs<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div className="inline-flex rounded-full border border-[var(--orgos-border)] bg-[var(--orgos-surface-subtle)] p-0.5">
+    <div className="inline-flex shrink-0 rounded-full border border-[var(--orgos-border)] bg-[var(--orgos-surface-subtle)] p-0.5">
       {options.map(o => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
-          className={`rounded-full px-3 py-1 text-[12px] font-semibold transition ${
+          className={`whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold transition ${
             value === o.value ? 'bg-[var(--orgos-surface)] text-[var(--orgos-text)] shadow-sm' : 'text-[var(--orgos-text-secondary)]'}`}>
           {o.label}
         </button>
       ))}
+    </div>
+  )
+}
+
+// The page's own shapes while Google answers - white cards like the ones that will replace them.
+// Grey bars drawn straight on the canvas were the same colour as it, and the tab read as empty.
+function AnalyticsSkeleton() {
+  const bar = 'animate-pulse rounded bg-[#ece6dc]'
+  const card = 'rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5'
+  return (
+    <div className="space-y-4" aria-busy="true" aria-label="Loading website analytics">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[0, 1, 2, 3].map(i => (
+          <div key={i} className={card}>
+            <div className={`${bar} h-3 w-20`} /><div className={`${bar} mt-3 h-7 w-16`} /><div className={`${bar} mt-3 h-2.5 w-24`} />
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className={card}><div className={`${bar} h-3.5 w-28`} /><div className={`${bar} mt-4 h-44 w-full`} /></div>
+        <div className={card}><div className={`${bar} h-3.5 w-20`} /><div className={`${bar} mt-4 h-10 w-14`} /><div className={`${bar} mt-4 h-24 w-full`} /></div>
+      </div>
+      <p className="text-center text-[12px] text-[var(--orgos-text-muted)]">Reading Google Analytics and Search Console…</p>
     </div>
   )
 }
@@ -156,7 +179,7 @@ export function AnalyticsTab() {
 
       {/* No data yet covers a query still waiting on sign-in too - `isLoading` is only true
           while a fetch runs, so the tab used to sit blank until it started. */}
-      {!d && !q.isError ? <SkeletonRows rows={4} /> : q.isError ? (
+      {!d && !q.isError ? <AnalyticsSkeleton /> : q.isError ? (
         <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
           Could not load analytics right now. <button type="button" onClick={() => void q.refetch()} className="underline">Try again</button>
         </p>

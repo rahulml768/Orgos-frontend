@@ -16,7 +16,7 @@ export function Panel({ title, count, action, children, className = '' }: {
 }) {
   return (
     <section className={`min-w-0 rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)] p-4 shadow-soft sm:p-5 ${className}`}>
-      <header className="mb-3 flex items-center justify-between gap-3">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h2 className="flex min-w-0 items-center gap-2 text-[14px] font-bold tracking-[-0.01em] text-[var(--orgos-text)]">
           <span className="truncate">{title}</span>
           {!!count && <span className="rounded-full bg-[#5B3DF5] px-2 py-0.5 text-[11px] font-bold text-white">{count}</span>}

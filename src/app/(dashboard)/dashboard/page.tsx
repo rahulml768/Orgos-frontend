@@ -40,7 +40,7 @@ export default function DashboardPage() {
 
   return (
     <div className={scrollPage}>
-      <div className="mx-auto w-full max-w-[1400px] px-4 pb-8 pt-3 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1400px] px-4 pb-8 sm:px-6 lg:px-8">
         {!showAlex && (
           <TeamLeadBar deptNames={(workspaceAccess?.departments ?? []).map(d => d.name).filter((n): n is string => !!n)} waiting={dash.data?.stats.pending_approvals ?? 0} />
         )}
@@ -51,7 +51,9 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        {/* Greeting and tabs stay at the top while the page scrolls - the tabs are how you
+            move around it, and they went off-screen with the first scroll. */}
+        <div className="sticky top-0 z-20 -mx-4 mb-4 flex flex-wrap items-end justify-between gap-3 bg-[var(--orgos-canvas)] px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {showAlex ? <Greeting firstName={userProfile?.first_name ?? ''} /> : <span />}
           <Segmented<Tab> label="Dashboard view" value={tab} onChange={setTab}
             options={[{ value: 'today', label: 'Today' }, { value: 'analytics', label: 'Analytics' }]} />
@@ -73,7 +75,7 @@ export default function DashboardPage() {
               On a wide screen it stays put while the work scrolls - it used to run out halfway
               down and leave an empty column beside the teams - and scrolls on its own when it
               is taller than the window. */}
-          <aside className="scrollbar-none min-w-0 space-y-4 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:pb-1">
+          <aside className="scrollbar-none min-w-0 space-y-4 lg:sticky lg:top-[84px] lg:max-h-[calc(100dvh-96px)] lg:self-start lg:overflow-y-auto lg:pb-1">
             {showAlex && (
               <AlexCard alex={{ ...alex, runCheck: () => void alex.runCheck() }} waiting={waiting} onOpenBriefing={() => setBriefingOpen(true)} />
             )}

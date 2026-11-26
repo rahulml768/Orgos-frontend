@@ -14,9 +14,14 @@ import type { AlexPersonWaiting } from '@/lib/api/alex.api'
 
 type AlexState = { briefing: Briefing | null; running: boolean; note: string; runCheck: () => void }
 
-// First readable line of a check-in, without markdown.
+// First line of a check-in that says something, without markdown. A heading ("## Since
+// yesterday", "**Needs you**") is the shelf, not the news - the card showed "Since yesterday".
 function firstLine(md: string): string {
-  const line = (md || '').split('\n').map(l => l.replace(/^[#>\-*\s]+/, '').replace(/[*_`#]/g, '').trim()).find(Boolean) || ''
+  const raw = (md || '').split('\n').map(l => l.trim()).filter(Boolean)
+  // "## Title", "*Title*" (how digests are written), "**Title**", "_Title_", "Title:".
+  const isHeading = (l: string) => /^#/.test(l) || /^(\*{1,2}|_{1,2})[^*_]+\1:?$/.test(l) || /:$/.test(l)
+  const pick = raw.find(l => !isHeading(l)) ?? raw[0] ?? ''
+  const line = pick.replace(/^[#>\-*\s]+/, '').replace(/[*_`#]/g, '').trim()
   return line.length > 160 ? `${line.slice(0, 160).trimEnd()}…` : line
 }
 
