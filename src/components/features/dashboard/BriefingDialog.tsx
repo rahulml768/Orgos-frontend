@@ -4,12 +4,14 @@ import { RefreshCw, X } from 'lucide-react'
 import { alexAvatar } from '@/lib/agentAvatars'
 import { KindBadge } from '@/components/features/alex/KindBadge'
 import { kindStyle } from '@/components/features/alex/kinds'
-import { DigestView } from '@/components/features/alex/DigestView'
+import { DigestView, type DigestPerson } from '@/components/features/alex/DigestView'
 import type { Briefing } from '@/lib/api/briefings.api'
 
 // Alex's latest check-in in full, over the page.
-export function BriefingDialog({ open, briefing, onClose, onRefresh, refreshing }: {
+export function BriefingDialog({ open, briefing, onClose, onRefresh, refreshing, people }: {
   open: boolean
+  /** The team, so an update can show who made the work by face. */
+  people?: DigestPerson[]
   briefing: Briefing | null
   onClose: () => void
   onRefresh: () => void
@@ -46,7 +48,7 @@ export function BriefingDialog({ open, briefing, onClose, onRefresh, refreshing 
             </button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 text-[13.5px] leading-relaxed text-[#374151]">
-            {briefing ? <DigestView content={briefing.content} /> : <p className="text-[#676879]">Nothing yet today. Tap Check now and Alex will tell you what needs you.</p>}
+            {briefing ? <DigestView content={briefing.content} people={people} /> : <p className="text-[#676879]">Nothing yet today. Tap Check now and Alex will tell you what needs you.</p>}
           </div>
         </div>
       </div>

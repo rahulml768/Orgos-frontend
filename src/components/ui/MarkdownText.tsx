@@ -4,9 +4,26 @@ import React from 'react'
 // before italic (a `**` must win over a lone `*`), and italic forbids an inner asterisk so
 // it never eats into a bold run. Missing italic was why whole lines wrapped in single
 // asterisks - "*Report files attached: …*", "*Thin content*" - showed their raw stars.
+// A bare URL is a link too - "Continue this: https://agentra.live/chat/…" sat in an update as
+// text you could only copy. Our own site's links stay in the tab, shown as their path.
+const OWN_ORIGIN = (process.env.NEXT_PUBLIC_SITE_URL || 'https://agentra.live').replace(/\/+$/, '')
+
+function bareLink(url: string, key: string): React.ReactNode {
+  const own = url.startsWith(OWN_ORIGIN + '/')
+  const label = own ? url.slice(OWN_ORIGIN.length) : url.replace(/^https?:\/\//, '')
+  return (
+    <a key={key} href={own ? url.slice(OWN_ORIGIN.length) : url} title={url}
+       {...(own ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+       className="break-all text-[#4F46E5] underline underline-offset-2 hover:text-[#4338CA]">
+      {label.length > 48 ? `${label.slice(0, 47)}…` : label}
+    </a>
+  )
+}
+
 function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
   const nodes: React.ReactNode[] = []
-  const re = /\*\*(.+?)\*\*|\*([^*\n]+?)\*|`([^`]+?)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g
+  // The last alternative is a bare URL; it stops before trailing punctuation that ends a sentence.
+  const re = /\*\*(.+?)\*\*|\*([^*\n]+?)\*|`([^`]+?)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"])/g
   let last = 0
   let m: RegExpExecArray | null
   let idx = 0
@@ -29,6 +46,8 @@ function renderInline(text: string, keyPrefix: string): React.ReactNode[] {
           {m[4]}
         </a>,
       )
+    } else if (m[6] !== undefined) {
+      nodes.push(bareLink(m[6], `${keyPrefix}-u${idx}`))
     }
     last = re.lastIndex
     idx += 1

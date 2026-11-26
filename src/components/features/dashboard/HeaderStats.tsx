@@ -35,7 +35,7 @@ export function HeaderStats({ visitors, waiting, done, leads, onVisitors }: {
   onVisitors: () => void
 }) {
   const stats: Stat[] = [
-    { value: visitors, label: 'visitors this week', onClick: onVisitors },
+    { value: visitors, label: 'visitors · 7 days', onClick: onVisitors },
     { value: waiting, label: 'waiting on you', href: `${ROUTES.WORK}?tab=active`, accent: !!waiting },
     { value: done, label: 'done this week', href: `${ROUTES.WORK}?tab=all` },
     { value: leads, label: 'new leads', href: ROUTES.DEPARTMENTS },

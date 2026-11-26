@@ -14,13 +14,12 @@ import type { AlexPersonWaiting } from '@/lib/api/alex.api'
 
 type AlexState = { briefing: Briefing | null; running: boolean; note: string; runCheck: () => void }
 
-// First line of a check-in that says something, without markdown. A heading ("## Since
-// yesterday", "**Needs you**") is the shelf, not the news - the card showed "Since yesterday".
+// First thing a check-in says, without markdown - read with the same parser the dialog uses, so a
+// section title ("*Since yesterday*") is skipped but a sentence written in italics is not (an
+// update's "*Marketing - week of 23 Nov: … is done*" was skipped for its "Made by" line).
 function firstLine(md: string): string {
-  const raw = (md || '').split('\n').map(l => l.trim()).filter(Boolean)
-  // "## Title", "*Title*" (how digests are written), "**Title**", "_Title_", "Title:".
-  const isHeading = (l: string) => /^#/.test(l) || /^(\*{1,2}|_{1,2})[^*_]+\1:?$/.test(l) || /:$/.test(l)
-  const pick = raw.find(l => !isHeading(l)) ?? raw[0] ?? ''
+  const item = parseDigest(md).flatMap(s => s.items).find(i => !i.lead && i.text.trim())
+  const pick = item?.text ?? ((md || '').split('\n').map(l => l.trim()).find(Boolean) || '')
   const line = pick.replace(/^[#>\-*\s]+/, '').replace(/[*_`#]/g, '').trim()
   return line.length > 160 ? `${line.slice(0, 160).trimEnd()}…` : line
 }

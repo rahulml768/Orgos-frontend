@@ -5,7 +5,7 @@ import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { scrollPage } from '@/components/layout/responsive'
 import {
-  useAlexBriefing, useAlexInbox, useCompanyProfile, useDashboardData, usePlaybook, useTeams, useWeek,
+  useAlexBriefing, useAlexInbox, useCompanyProfile, useDashboardData, usePlaybook, useSiteAnalytics, useTeams, useWeek,
 } from '@/hooks/useHome'
 import { AlexCard, Greeting } from '@/components/features/dashboard/AlexBar'
 import { BriefingDialog } from '@/components/features/dashboard/BriefingDialog'
@@ -40,6 +40,9 @@ export default function DashboardPage() {
   const inbox = useAlexInbox(showAlex)
   const alex = useAlexBriefing(showAlex)
   const waiting = inbox.data?.people_waiting ?? []
+  // The header's visitor count reads the Analytics tab's own query (7 days), so the two can never
+  // disagree - the header said 0 "this week" beside a tab showing 14. It also warms that tab.
+  const site = useSiteAnalytics(7, showAlex)
 
   return (
     <div className={scrollPage}>
@@ -61,7 +64,7 @@ export default function DashboardPage() {
           <div className="flex items-center gap-3">
             {showAlex && (
               <HeaderStats
-                visitors={week.data?.results.traffic}
+                visitors={site.data ? (site.data.ga4.totals?.visitors ?? null) : undefined}
                 waiting={dash.data ? dash.data.stats.pending_approvals + waiting.length : undefined}
                 done={week.data?.results.tasks_done}
                 leads={week.data?.results.leads_new}
@@ -106,7 +109,8 @@ export default function DashboardPage() {
       </div>
 
       {showAlex && (
-        <BriefingDialog open={briefingOpen} briefing={alex.briefing} onClose={() => setBriefingOpen(false)} refreshing={refreshing}
+        <BriefingDialog open={briefingOpen} briefing={alex.briefing} onClose={() => setBriefingOpen(false)}
+          people={(teams.data ?? []).flatMap(t => t.employees.map(e => ({ name: e.name, avatar: e.avatar })))} refreshing={refreshing}
           onRefresh={() => { setRefreshing(true); void alex.regenerate().finally(() => setRefreshing(false)) }} />
       )}
     </div>
