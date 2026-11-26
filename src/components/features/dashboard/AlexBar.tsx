@@ -34,9 +34,10 @@ function statusLine(alex: AlexState, waiting: AlexPersonWaiting[]): string {
   return 'Your Chief of Staff checks the company on his own and flags what needs you.'
 }
 
+// After midnight is still the evening until people are up - "Good morning" at 00:23 read wrong.
 const greeting = () => {
   const h = new Date().getHours()
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+  return h >= 5 && h < 12 ? 'Good morning' : h >= 12 && h < 17 ? 'Good afternoon' : 'Good evening'
 }
 
 /** The top of home: one line of date and greeting - the rest of the page is the work. */

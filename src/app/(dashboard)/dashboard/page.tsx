@@ -83,8 +83,8 @@ export default function DashboardPage() {
               <>
                 <CompanyCard profile={profile.data} />
                 <PlaybookCard playbook={playbook.data} />
-                <CompetitorsCard competitors={profile.data?.competitors ?? []} onFound={() => void profile.refetch()} />
-                <DoneCard done={week.data?.done ?? []} />
+                <CompetitorsCard competitors={profile.data ? (profile.data.competitors ?? []) : undefined} onFound={() => void profile.refetch()} />
+                <DoneCard done={week.data?.done} />
               </>
             )}
           </aside>

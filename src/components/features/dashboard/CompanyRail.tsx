@@ -12,7 +12,7 @@ import { LinkedInMark, XMark } from '@/components/brand/logos'
 import type { CompanyProfile } from '@/lib/api/company.api'
 import type { MarketingFoundation } from '@/lib/api/marketing-foundation.api'
 import type { WeekData } from '@/lib/api/dashboard.api'
-import { Panel, PanelLink } from './parts'
+import { Panel, PanelLink, SkeletonRows } from './parts'
 
 const chip = 'inline-flex items-center gap-1.5 rounded-lg bg-[#f7f4ee] px-2 py-1 text-[12px] text-[var(--orgos-text-secondary)]'
 const addChip = 'inline-flex items-center gap-1.5 rounded-lg border border-dashed border-[var(--orgos-border)] px-2 py-1 text-[12px] font-medium text-[var(--orgos-text-muted)] hover:border-[#cfc3f7] hover:text-[#5B3DF5]'
@@ -98,9 +98,12 @@ export function PlaybookCard({ playbook }: { playbook: MarketingFoundation | nul
 }
 
 // Who the company competes with, each by its own site's icon.
-export function CompetitorsCard({ competitors, onFound }: { competitors: string[]; onFound?: () => void }) {
+// `competitors` is undefined until the profile has loaded: "None on file yet" said in that gap
+// was a false claim about a company with eight on file.
+export function CompetitorsCard({ competitors, onFound }: { competitors: string[] | undefined; onFound?: () => void }) {
   const search = useCompetitorSearch(onFound)
   const iconBtn = 'grid h-7 w-7 place-items-center rounded-lg text-[var(--orgos-text-muted)] hover:bg-[#f5f2ec] hover:text-[var(--orgos-text)] disabled:opacity-60'
+  if (!competitors) return <Panel title="Competitors"><SkeletonRows rows={2} /></Panel>
   return (
     <Panel title="Competitors" count={competitors.length || undefined} action={
       <span className="flex items-center gap-0.5">
@@ -179,10 +182,11 @@ function useCompetitorSearch(onFound?: () => void) {
 }
 
 // What got finished this week, and by whom.
-export function DoneCard({ done }: { done: WeekData['done'] }) {
+// `done` is undefined until the week has loaded - "Nothing finished yet" is only true once it has.
+export function DoneCard({ done }: { done: WeekData['done'] | undefined }) {
   return (
     <Panel title="Done this week" action={<PanelLink href={`${ROUTES.WORK}?tab=all`} />}>
-      {done.length === 0 ? <p className="text-[12.5px] text-[var(--orgos-text-muted)]">Nothing finished yet this week.</p> : (
+      {!done ? <SkeletonRows rows={2} /> : done.length === 0 ? <p className="text-[12.5px] text-[var(--orgos-text-muted)]">Nothing finished yet this week.</p> : (
         <ul className="space-y-2">
           {done.slice(0, 5).map((d, i) => (
             <li key={`${d.title}-${i}`} className="flex items-start gap-2 text-[12.5px]">
