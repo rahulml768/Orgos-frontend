@@ -69,8 +69,11 @@ export default function DashboardPage() {
               <AnalyticsTab />
             )}
           </div>
-          {/* On a phone the rail follows the work; Alex leads it so the ask box is never far. */}
-          <aside className="min-w-0 space-y-4">
+          {/* On a phone the rail follows the work; Alex leads it so the ask box is never far.
+              On a wide screen it stays put while the work scrolls - it used to run out halfway
+              down and leave an empty column beside the teams - and scrolls on its own when it
+              is taller than the window. */}
+          <aside className="scrollbar-none min-w-0 space-y-4 lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)] lg:self-start lg:overflow-y-auto lg:pb-1">
             {showAlex && (
               <AlexCard alex={{ ...alex, runCheck: () => void alex.runCheck() }} waiting={waiting} onOpenBriefing={() => setBriefingOpen(true)} />
             )}
