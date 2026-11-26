@@ -18,7 +18,7 @@ import { ROUTES } from '@/lib/constants'
 import type { SiteAnalytics } from '@/lib/api/dashboard.api'
 import { Panel, Segmented } from './parts'
 
-type Days = '7' | '28'
+export type Days = '7' | '28'
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 
@@ -149,8 +149,8 @@ function SourceNotice({ data }: { data: SiteAnalytics }) {
   )
 }
 
-export function AnalyticsTab() {
-  const [days, setDays] = useState<Days>('7')
+/** The main column of the Analytics tab. The period is the page's, shared with `AnalyticsRail`. */
+export function AnalyticsTab({ days, onDays }: { days: Days; onDays: (d: Days) => void }) {
   const [sources, setSources] = useState<'channels' | 'sites'>('channels')
   const [pages, setPages] = useState<'landing' | 'queries'>('landing')
   const q = useSiteAnalytics(Number(days))
@@ -173,7 +173,7 @@ export function AnalyticsTab() {
             {d?.website ? d.website.replace(/^https?:\/\//, '') : 'Your website'} · last {days} days compared with the {days} before
           </p>
         </div>
-        <Segmented<Days> label="Period" value={days} onChange={setDays}
+        <Segmented<Days> label="Period" value={days} onChange={onDays}
           options={[{ value: '7', label: '7 days' }, { value: '28', label: '28 days' }]} />
       </div>
 
@@ -202,46 +202,24 @@ export function AnalyticsTab() {
               delta={<Delta now={gs?.totals?.position} before={gs?.previous?.position} lowerIsBetter />} />
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <Panel title="Daily traffic">
-              {gaOk && (ga!.daily?.length ?? 0) > 0 ? (
-                <LineViz height={190} series={[
-                  { name: 'Visitors', points: ga!.daily!.map(p => ({ x: day(p.date), y: p.visitors })) },
-                  { name: 'Sessions', points: ga!.daily!.map(p => ({ x: day(p.date), y: p.sessions })) },
+          <Panel title="Daily traffic">
+            {gaOk && (ga!.daily?.length ?? 0) > 0 ? (
+              <LineViz height={190} series={[
+                { name: 'Visitors', points: ga!.daily!.map(p => ({ x: day(p.date), y: p.visitors })) },
+                { name: 'Sessions', points: ga!.daily!.map(p => ({ x: day(p.date), y: p.sessions })) },
+              ]} />
+            ) : gsOk && (gs!.daily?.length ?? 0) > 0 ? (
+              <>
+                <p className="mb-2 text-[11.5px] text-[var(--orgos-text-muted)]">From Search Console until Google Analytics is readable.</p>
+                <LineViz height={170} series={[
+                  { name: 'Impressions', points: gs!.daily!.map(p => ({ x: day(p.date), y: p.impressions })) },
+                  { name: 'Clicks', points: gs!.daily!.map(p => ({ x: day(p.date), y: p.clicks })) },
                 ]} />
-              ) : gsOk && (gs!.daily?.length ?? 0) > 0 ? (
-                <>
-                  <p className="mb-2 text-[11.5px] text-[var(--orgos-text-muted)]">From Search Console until Google Analytics is readable.</p>
-                  <LineViz height={170} series={[
-                    { name: 'Impressions', points: gs!.daily!.map(p => ({ x: day(p.date), y: p.impressions })) },
-                    { name: 'Clicks', points: gs!.daily!.map(p => ({ x: day(p.date), y: p.clicks })) },
-                  ]} />
-                </>
-              ) : (
-                <p className="py-10 text-center text-[12.5px] text-[var(--orgos-text-muted)]">No traffic data yet.</p>
-              )}
-            </Panel>
-
-            <Panel title={<span className="inline-flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#16A34A] opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#16A34A]" /></span>Right now</span>}>
-              {ga?.realtime && ga.realtime.active_now != null ? (
-                <>
-                  <p className="font-heading text-[40px] leading-none tracking-[-0.03em] text-[var(--orgos-text)]">{ga.realtime.active_now}</p>
-                  <p className="mt-1 text-[12px] text-[var(--orgos-text-muted)]">on your site in the last 5 minutes</p>
-                  <div className="mt-4 flex h-14 items-end gap-[3px]" aria-label="Visitors per minute, last 30 minutes">
-                    {ga.realtime.per_minute.map((v, i) => {
-                      const top = Math.max(...ga.realtime!.per_minute, 1)
-                      return <span key={i} className="flex-1 rounded-t bg-[#C4B5FD]" style={{ height: `${Math.max(6, (v / top) * 100)}%`, opacity: v ? 1 : 0.35 }} />
-                    })}
-                  </div>
-                  <div className="mt-1 flex justify-between text-[10.5px] text-[var(--orgos-text-muted)]"><span>-30 min</span><span>now</span></div>
-                </>
-              ) : (
-                <p className="py-8 text-center text-[12.5px] text-[var(--orgos-text-muted)]">
-                  {ga?.connected ? 'Live visitors appear once Google Analytics is readable.' : <ConnectLink label="Connect Google Analytics" />}
-                </p>
-              )}
-            </Panel>
-          </div>
+              </>
+            ) : (
+              <p className="py-10 text-center text-[12.5px] text-[var(--orgos-text-muted)]">No traffic data yet.</p>
+            )}
+          </Panel>
 
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel title={<span className="inline-flex items-center gap-2"><Globe size={14} className="text-[#5B3DF5]" aria-hidden="true" />How people find you</span>}
@@ -262,22 +240,62 @@ export function AnalyticsTab() {
             </Panel>
           </div>
 
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Devices">
-              <RankList unit="visitors" empty={ga?.connected ? 'No device data yet.' : 'Connect Google Analytics to see devices.'}
-                rows={ga?.devices?.map(r => ({ label: r.name, value: r.value })) ?? []} />
-            </Panel>
-            <Panel title="Countries">
-              {(ga?.countries?.length ?? 0) > 0 ? (
-                <RankList unit="visitors" empty="" rows={ga!.countries!.map(r => ({ label: r.name, value: r.value }))} />
-              ) : (
-                <RankList unit="search clicks" empty={gs?.connected ? 'No country data yet.' : 'Connect a Google source to see countries.'}
-                  rows={gs?.countries?.map(r => ({ label: r.country.toUpperCase(), value: r.clicks, extra: `${fmt(r.impressions)} seen` })) ?? []} />
-              )}
-            </Panel>
-          </div>
         </>
       )}
     </div>
+  )
+}
+
+/** The Analytics tab's side rail, under Alex: what is happening now, and who it is. Same query
+ *  as the main column (React Query shares it), so nothing is fetched twice. */
+export function AnalyticsRail({ days }: { days: Days }) {
+  const q = useSiteAnalytics(Number(days))
+  const ga = q.data?.ga4
+  const gs = q.data?.gsc
+  if (!q.data) {
+    return (
+      <>
+        {['Right now', 'Devices', 'Countries'].map(t => (
+          <Panel key={t} title={t}><div className="space-y-2" aria-hidden="true">
+            <div className="h-6 w-12 animate-pulse rounded bg-[#ece6dc]" /><div className="h-3 w-3/4 animate-pulse rounded bg-[#ece6dc]" />
+          </div></Panel>
+        ))}
+      </>
+    )
+  }
+  return (
+    <>
+        <Panel title={<span className="inline-flex items-center gap-2"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#16A34A] opacity-60" /><span className="relative inline-flex h-2 w-2 rounded-full bg-[#16A34A]" /></span>Right now</span>}>
+          {ga?.realtime && ga.realtime.active_now != null ? (
+            <>
+              <p className="font-heading text-[40px] leading-none tracking-[-0.03em] text-[var(--orgos-text)]">{ga.realtime.active_now}</p>
+              <p className="mt-1 text-[12px] text-[var(--orgos-text-muted)]">on your site in the last 5 minutes</p>
+              <div className="mt-4 flex h-14 items-end gap-[3px]" aria-label="Visitors per minute, last 30 minutes">
+                {ga.realtime.per_minute.map((v, i) => {
+                  const top = Math.max(...ga.realtime!.per_minute, 1)
+                  return <span key={i} className="flex-1 rounded-t bg-[#C4B5FD]" style={{ height: `${Math.max(6, (v / top) * 100)}%`, opacity: v ? 1 : 0.35 }} />
+                })}
+              </div>
+              <div className="mt-1 flex justify-between text-[10.5px] text-[var(--orgos-text-muted)]"><span>-30 min</span><span>now</span></div>
+            </>
+          ) : (
+            <p className="py-8 text-center text-[12.5px] text-[var(--orgos-text-muted)]">
+              {ga?.connected ? 'Live visitors appear once Google Analytics is readable.' : <ConnectLink label="Connect Google Analytics" />}
+            </p>
+          )}
+        </Panel>
+        <Panel title="Devices">
+          <RankList unit="visitors" empty={ga?.connected ? 'No device data yet.' : 'Connect Google Analytics to see devices.'}
+            rows={ga?.devices?.map(r => ({ label: r.name, value: r.value })) ?? []} />
+        </Panel>
+        <Panel title="Countries">
+          {(ga?.countries?.length ?? 0) > 0 ? (
+            <RankList unit="visitors" empty="" rows={ga!.countries!.map(r => ({ label: r.name, value: r.value }))} />
+          ) : (
+            <RankList unit="search clicks" empty={gs?.connected ? 'No country data yet.' : 'Connect a Google source to see countries.'}
+              rows={gs?.countries?.map(r => ({ label: r.country.toUpperCase(), value: r.clicks, extra: `${fmt(r.impressions)} seen` })) ?? []} />
+          )}
+        </Panel>
+    </>
   )
 }

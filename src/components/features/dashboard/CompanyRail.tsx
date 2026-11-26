@@ -19,7 +19,7 @@ const addChip = 'inline-flex items-center gap-1.5 rounded-lg border border-dashe
 
 // The company as the team knows it: site, size, and where it posts.
 export function CompanyCard({ profile }: { profile: CompanyProfile | undefined }) {
-  if (!profile) return <div className="h-[150px] animate-pulse rounded-2xl border border-[var(--orgos-border)] bg-[var(--orgos-surface)]" />
+  if (!profile) return <Panel title="What Alex knows"><SkeletonRows rows={2} /></Panel>
   const domain = siteDomain(profile.website ?? '')
   return (
     <Panel title="What Alex knows" action={<Link href={ROUTES.SETTINGS} aria-label="Edit company" className="grid h-7 w-7 place-items-center rounded-lg text-[var(--orgos-text-muted)] hover:bg-[#f5f2ec] hover:text-[var(--orgos-text)]"><Pencil size={13} /></Link>}>

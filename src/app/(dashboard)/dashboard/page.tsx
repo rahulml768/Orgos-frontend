@@ -14,7 +14,8 @@ import { WaitingOnYou } from '@/components/features/dashboard/WaitingOnYou'
 import { WeekGoal } from '@/components/features/dashboard/WeekGoal'
 import { TeamFloor } from '@/components/features/dashboard/TeamFloor'
 import { CompanyCard, CompetitorsCard, DoneCard, PlaybookCard } from '@/components/features/dashboard/CompanyRail'
-import { AnalyticsTab } from '@/components/features/dashboard/AnalyticsTab'
+import { AnalyticsRail, AnalyticsTab, type Days } from '@/components/features/dashboard/AnalyticsTab'
+import { HeaderStats } from '@/components/features/dashboard/HeaderStats'
 import { Segmented } from '@/components/features/dashboard/parts'
 
 type Tab = 'today' | 'analytics'
@@ -24,6 +25,8 @@ export default function DashboardPage() {
   const { userProfile, workspaceAccess } = useAuthStore()
   const showAlex = canAccessAlex(workspaceAccess)
   const [tab, setTab] = useState<Tab>('today')
+  // One period for both halves of the Analytics tab - the main column and the rail read the same query.
+  const [days, setDays] = useState<Days>('7')
   const [briefingOpen, setBriefingOpen] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
@@ -55,8 +58,18 @@ export default function DashboardPage() {
             move around it, and they went off-screen with the first scroll. */}
         <div className="sticky top-0 z-20 -mx-4 mb-4 flex flex-wrap items-end justify-between gap-3 bg-[var(--orgos-canvas)] px-4 pb-3 pt-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {showAlex ? <Greeting firstName={userProfile?.first_name ?? ''} /> : <span />}
-          <Segmented<Tab> label="Dashboard view" value={tab} onChange={setTab}
-            options={[{ value: 'today', label: 'Today' }, { value: 'analytics', label: 'Analytics' }]} />
+          <div className="flex items-center gap-3">
+            {showAlex && (
+              <HeaderStats
+                visitors={week.data?.results.traffic}
+                waiting={dash.data ? dash.data.stats.pending_approvals + waiting.length : undefined}
+                done={week.data?.results.tasks_done}
+                leads={week.data?.results.leads_new}
+                onVisitors={() => setTab('analytics')} />
+            )}
+            <Segmented<Tab> label="Dashboard view" value={tab} onChange={setTab}
+              options={[{ value: 'today', label: 'Today' }, { value: 'analytics', label: 'Analytics' }]} />
+          </div>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -68,7 +81,7 @@ export default function DashboardPage() {
                 <TeamFloor teams={teams.data ?? []} working={week.data?.working ?? []} worked={week.data?.worked ?? []} loading={teams.isLoading} />
               </>
             ) : (
-              <AnalyticsTab />
+              <AnalyticsTab days={days} onDays={setDays} />
             )}
           </div>
           {/* On a phone the rail follows the work; Alex leads it so the ask box is never far.
@@ -79,6 +92,7 @@ export default function DashboardPage() {
             {showAlex && (
               <AlexCard alex={{ ...alex, runCheck: () => void alex.runCheck() }} waiting={waiting} onOpenBriefing={() => setBriefingOpen(true)} />
             )}
+            {tab === 'analytics' && <AnalyticsRail days={days} />}
             {tab === 'today' && (
               <>
                 <CompanyCard profile={profile.data} />
