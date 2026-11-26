@@ -154,7 +154,9 @@ export function AnalyticsTab() {
           options={[{ value: '7', label: '7 days' }, { value: '28', label: '28 days' }]} />
       </div>
 
-      {q.isLoading ? <SkeletonRows rows={4} /> : q.isError ? (
+      {/* No data yet covers a query still waiting on sign-in too - `isLoading` is only true
+          while a fetch runs, so the tab used to sit blank until it started. */}
+      {!d && !q.isError ? <SkeletonRows rows={4} /> : q.isError ? (
         <p className="rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
           Could not load analytics right now. <button type="button" onClick={() => void q.refetch()} className="underline">Try again</button>
         </p>

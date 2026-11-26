@@ -7,7 +7,7 @@ import { scrollPage } from '@/components/layout/responsive'
 import {
   useAlexBriefing, useAlexInbox, useCompanyProfile, useDashboardData, usePlaybook, useTeams, useWeek,
 } from '@/hooks/useHome'
-import { AlexBar } from '@/components/features/dashboard/AlexBar'
+import { AlexCard, Greeting } from '@/components/features/dashboard/AlexBar'
 import { BriefingDialog } from '@/components/features/dashboard/BriefingDialog'
 import { TeamLeadBar } from '@/components/features/dashboard/TeamLeadBar'
 import { WaitingOnYou } from '@/components/features/dashboard/WaitingOnYou'
@@ -19,7 +19,7 @@ import { Segmented } from '@/components/features/dashboard/parts'
 
 type Tab = 'today' | 'analytics'
 
-// Home: Alex on top, what waits on you, the week, the teams at work - and the company on the side.
+// Home: what waits on you, the week, the teams at work - with Alex and the company in the side rail.
 export default function DashboardPage() {
   const { userProfile, workspaceAccess } = useAuthStore()
   const showAlex = canAccessAlex(workspaceAccess)
@@ -41,9 +41,9 @@ export default function DashboardPage() {
   return (
     <div className={scrollPage}>
       <div className="mx-auto w-full max-w-[1400px] px-4 pb-8 pt-3 sm:px-6 lg:px-8">
-        {showAlex
-          ? <AlexBar firstName={userProfile?.first_name ?? ''} alex={{ ...alex, runCheck: () => void alex.runCheck() }} waiting={waiting} onOpenBriefing={() => setBriefingOpen(true)} />
-          : <TeamLeadBar deptNames={(workspaceAccess?.departments ?? []).map(d => d.name).filter((n): n is string => !!n)} waiting={dash.data?.stats.pending_approvals ?? 0} />}
+        {!showAlex && (
+          <TeamLeadBar deptNames={(workspaceAccess?.departments ?? []).map(d => d.name).filter((n): n is string => !!n)} waiting={dash.data?.stats.pending_approvals ?? 0} />
+        )}
 
         {dash.error && (
           <div className="mb-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-[13px] text-red-600">
@@ -51,28 +51,39 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className="mb-4">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          {showAlex ? <Greeting firstName={userProfile?.first_name ?? ''} /> : <span />}
           <Segmented<Tab> label="Dashboard view" value={tab} onChange={setTab}
             options={[{ value: 'today', label: 'Today' }, { value: 'analytics', label: 'Analytics' }]} />
         </div>
 
-        {tab === 'today' ? (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-            <div className="min-w-0 space-y-4">
-              <WaitingOnYou approvals={dash.data?.pending_approvals ?? []} loading={dash.isLoading} playbook={playbook.data} waiting={showAlex ? waiting : []} />
-              <WeekGoal week={week.data} />
-              <TeamFloor teams={teams.data ?? []} working={week.data?.working ?? []} worked={week.data?.worked ?? []} loading={teams.isLoading} />
-            </div>
-            <aside className="min-w-0 space-y-4">
-              <CompanyCard profile={profile.data} />
-              <PlaybookCard playbook={playbook.data} />
-              <CompetitorsCard competitors={profile.data?.competitors ?? []} onFound={() => void profile.refetch()} />
-              <DoneCard done={week.data?.done ?? []} />
-            </aside>
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="min-w-0 space-y-4">
+            {tab === 'today' ? (
+              <>
+                <WaitingOnYou approvals={dash.data?.pending_approvals ?? []} loading={dash.isLoading} playbook={playbook.data} waiting={showAlex ? waiting : []} />
+                <WeekGoal week={week.data} />
+                <TeamFloor teams={teams.data ?? []} working={week.data?.working ?? []} worked={week.data?.worked ?? []} loading={teams.isLoading} />
+              </>
+            ) : (
+              <AnalyticsTab />
+            )}
           </div>
-        ) : (
-          <AnalyticsTab />
-        )}
+          {/* On a phone the rail follows the work; Alex leads it so the ask box is never far. */}
+          <aside className="min-w-0 space-y-4">
+            {showAlex && (
+              <AlexCard alex={{ ...alex, runCheck: () => void alex.runCheck() }} waiting={waiting} onOpenBriefing={() => setBriefingOpen(true)} />
+            )}
+            {tab === 'today' && (
+              <>
+                <CompanyCard profile={profile.data} />
+                <PlaybookCard playbook={playbook.data} />
+                <CompetitorsCard competitors={profile.data?.competitors ?? []} onFound={() => void profile.refetch()} />
+                <DoneCard done={week.data?.done ?? []} />
+              </>
+            )}
+          </aside>
+        </div>
       </div>
 
       {showAlex && (

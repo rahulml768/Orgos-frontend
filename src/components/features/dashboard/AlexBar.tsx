@@ -7,7 +7,6 @@ import { ArrowUp, Inbox, RefreshCw } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { alexAvatar } from '@/lib/agentAvatars'
 import { queueForAlex } from '@/lib/firstTask'
-import { StarterPrompts } from '@/components/features/alex/StarterPrompts'
 import { KindBadge } from '@/components/features/alex/KindBadge'
 import { actionCount, parseDigest } from '@/components/features/alex/digest'
 import type { Briefing } from '@/lib/api/briefings.api'
@@ -18,7 +17,7 @@ type AlexState = { briefing: Briefing | null; running: boolean; note: string; ru
 // First readable line of a check-in, without markdown.
 function firstLine(md: string): string {
   const line = (md || '').split('\n').map(l => l.replace(/^[#>\-*\s]+/, '').replace(/[*_`#]/g, '').trim()).find(Boolean) || ''
-  return line.length > 140 ? `${line.slice(0, 140).trimEnd()}…` : line
+  return line.length > 160 ? `${line.slice(0, 160).trimEnd()}…` : line
 }
 
 // What Alex says right now: a person kept waiting beats the day's check-in.
@@ -35,9 +34,26 @@ const greeting = () => {
   return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
 }
 
-// The top of home: who is in charge, what he is saying, and a box to ask him anything.
-export function AlexBar({ firstName, alex, waiting, onOpenBriefing }: {
-  firstName: string
+/** The top of home: one line of date and greeting - the rest of the page is the work. */
+export function Greeting({ firstName }: { firstName: string }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[12px] font-medium text-[var(--orgos-text-muted)]">
+        {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+      </p>
+      <h1 className="font-heading text-[24px] font-normal leading-tight tracking-[-0.03em] text-[var(--orgos-text)]">
+        {greeting()}{firstName ? `, ${firstName}` : ''}.
+      </h1>
+    </div>
+  )
+}
+
+/**
+ * Alex in the side rail: what he is saying, what needs you, and a box to hand him anything.
+ * It sat across the top of the page at full width and pushed the work below the fold; the full
+ * conversation is one click away in chat, so this only has to be the way in.
+ */
+export function AlexCard({ alex, waiting, onOpenBriefing }: {
   alex: AlexState
   waiting: AlexPersonWaiting[]
   onOpenBriefing: () => void
@@ -52,57 +68,48 @@ export function AlexBar({ firstName, alex, waiting, onOpenBriefing }: {
   }
 
   return (
-    <section className="relative mb-4 overflow-hidden rounded-3xl border border-[#ddd4f0] bg-[radial-gradient(120%_140%_at_0%_0%,#efe9ff_0%,#faf7f2_55%,#fdf3ec_100%)] p-4 shadow-soft sm:p-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <p className="text-[12px] font-medium text-[var(--orgos-text-muted)]">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
-          </p>
-          <h1 className="mt-0.5 font-heading text-[28px] font-normal leading-tight tracking-[-0.03em] text-[var(--orgos-text)] sm:text-[32px]">
-            {greeting()}{firstName ? `, ${firstName}` : ''}.
-          </h1>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <button type="button" onClick={alex.runCheck} disabled={alex.running}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--orgos-border)] bg-white/80 px-3 text-[12.5px] font-semibold text-[var(--orgos-text-secondary)] transition hover:text-[var(--orgos-text)] disabled:opacity-60">
-            <RefreshCw size={13} className={alex.running ? 'animate-spin' : ''} aria-hidden="true" />
-            {alex.running ? 'Checking…' : 'Check now'}
-          </button>
-          <Link href={ROUTES.ALEX} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--orgos-border)] bg-white/80 px-3 text-[12.5px] font-semibold text-[var(--orgos-text-secondary)] transition hover:text-[var(--orgos-text)]">
-            <Inbox size={13} aria-hidden="true" /> Inbox
-          </Link>
-        </div>
-      </div>
-
-      <button type="button" onClick={onOpenBriefing} disabled={!alex.briefing}
-        className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-white/70 p-3 text-left ring-1 ring-[#e7e0f5] transition hover:bg-white disabled:cursor-default">
+    <section className="rounded-2xl border border-[#ddd4f0] bg-[radial-gradient(140%_120%_at_0%_0%,#f1ecff_0%,#fbf9f5_60%)] p-3.5 shadow-soft">
+      <div className="flex items-center gap-2.5">
         {/* eslint-disable-next-line @next/next/no-img-element -- small fixed portrait */}
-        <img src={alexAvatar} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-[#5B3DF5]/25" />
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-2">
+        <img src={alexAvatar} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-[#5B3DF5]/25" />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5">
             <span className="text-[13.5px] font-bold text-[var(--orgos-text)]">Alex</span>
-            <span className="text-[12px] text-[var(--orgos-text-muted)]">Chief of Staff</span>
-            {alex.briefing?.kind && !alex.running && <KindBadge kind={alex.briefing.kind} />}
+            <span className="truncate text-[11.5px] text-[var(--orgos-text-muted)]">Chief of Staff</span>
+          </p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-1.5">
             {!alex.running && needsYou > 0 && (
               <span className="rounded-full bg-[#5B3DF5] px-2 py-0.5 text-[10.5px] font-bold text-white">{needsYou} need{needsYou === 1 ? 's' : ''} you</span>
             )}
-          </span>
-          <span className="mt-0.5 block truncate text-[13px] text-[var(--orgos-text-secondary)]">{statusLine(alex, waiting)}</span>
-        </span>
+            {alex.briefing?.kind && !alex.running && <KindBadge kind={alex.briefing.kind} />}
+          </p>
+        </div>
+        <button type="button" onClick={alex.runCheck} disabled={alex.running} title={alex.running ? 'Checking…' : 'Check now'} aria-label="Check now"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--orgos-border)] bg-white/80 text-[var(--orgos-text-secondary)] transition hover:text-[var(--orgos-text)] disabled:opacity-60">
+          <RefreshCw size={13} className={alex.running ? 'animate-spin' : ''} aria-hidden="true" />
+        </button>
+        <Link href={ROUTES.ALEX} title="Alex's inbox" aria-label="Alex's inbox"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--orgos-border)] bg-white/80 text-[var(--orgos-text-secondary)] transition hover:text-[var(--orgos-text)]">
+          <Inbox size={13} aria-hidden="true" />
+        </Link>
+      </div>
+
+      <button type="button" onClick={onOpenBriefing} disabled={!alex.briefing}
+        className="mt-2.5 block w-full rounded-xl bg-white/70 px-3 py-2 text-left text-[12.5px] leading-snug text-[var(--orgos-text-secondary)] ring-1 ring-[#e7e0f5] transition hover:bg-white disabled:cursor-default">
+        <span className="line-clamp-2">{statusLine(alex, waiting)}</span>
       </button>
 
       <form onSubmit={e => { e.preventDefault(); ask(text) }}
-        className="mt-3 flex items-center gap-2 rounded-xl border border-[#d9cff5] bg-white p-1 pl-3.5 shadow-[0_12px_30px_-22px_rgba(91,61,245,.6)] focus-within:border-[#5B3DF5]">
+        className="mt-2.5 flex items-center gap-1.5 rounded-xl border border-[#d9cff5] bg-white p-1 pl-3 focus-within:border-[#5B3DF5]">
         <input value={text} onChange={e => setText(e.target.value)} maxLength={2000}
-          placeholder="Ask Alex for anything - he hands it to the right person"
+          placeholder="Ask Alex for anything"
           aria-label="Ask Alex"
-          className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] text-[var(--orgos-text)] outline-none placeholder:text-[var(--orgos-text-muted)]" />
+          className="h-7 min-w-0 flex-1 bg-transparent text-[13px] text-[var(--orgos-text)] outline-none placeholder:text-[var(--orgos-text-muted)]" />
         <button type="submit" disabled={!text.trim()} aria-label="Send to Alex"
-          className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#5B3DF5] text-white transition hover:bg-[#4527D6] disabled:opacity-40">
-          <ArrowUp size={15} aria-hidden="true" />
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-[#5B3DF5] text-white transition hover:bg-[#4527D6] disabled:opacity-40">
+          <ArrowUp size={14} aria-hidden="true" />
         </button>
       </form>
-      <div className="mt-2.5"><StarterPrompts variant="chips" onPick={ask} /></div>
     </section>
   )
 }
