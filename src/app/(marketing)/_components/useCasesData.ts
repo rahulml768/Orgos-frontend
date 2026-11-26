@@ -1,5 +1,8 @@
 // Concrete jobs the team does, each one a real tool in the product; `tools` must be names from INTEGRATIONS.
 
+// The /use-cases page and every link to it; off hides the page (404) without deleting it.
+export const USE_CASES_PAGE_LIVE = false
+
 export type UseCaseTeam = 'Alex' | 'Marketing' | 'Sales' | 'Hiring'
 
 export type UseCase = {

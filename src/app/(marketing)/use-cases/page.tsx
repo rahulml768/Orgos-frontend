@@ -1,13 +1,16 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import { SITE } from '@/lib/site'
 import { UseCasesClient } from '../_components/UseCasesClient'
-import { USE_CASES } from '../_components/useCasesData'
+import { USE_CASES, USE_CASES_PAGE_LIVE } from '../_components/useCasesData'
 
 export const metadata: Metadata = {
   title: 'Use cases - the jobs your AI team does',
   description:
     'Concrete jobs Agentra does for you: a morning message with what needs you, a week of LinkedIn and X posts from one message, on-brand graphics, SEO audits, cold email with follow-ups, applicant screening and more.',
   alternates: { canonical: '/use-cases' },
+  // Hidden pages stay out of search even if someone links to them.
+  robots: USE_CASES_PAGE_LIVE ? undefined : { index: false, follow: false },
   openGraph: {
     title: 'Real work, job by job',
     description: 'Every job your AI team does, who does it and the tools it runs through.',
@@ -29,6 +32,7 @@ const jsonLd = {
 }
 
 export default function UseCasesPage() {
+  if (!USE_CASES_PAGE_LIVE) notFound()
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />

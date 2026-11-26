@@ -7,10 +7,11 @@ import { ArrowUpRight, Menu, X } from 'lucide-react'
 import { ROUTES } from '@/lib/constants'
 import { MARKETING_ROUTES } from '@/lib/site'
 import { SiteLogo } from './Logo'
+import { USE_CASES_PAGE_LIVE } from './useCasesData'
 
 const links = [
   { label: 'Product', href: MARKETING_ROUTES.product },
-  { label: 'Use cases', href: MARKETING_ROUTES.useCases },
+  ...(USE_CASES_PAGE_LIVE ? [{ label: 'Use cases', href: MARKETING_ROUTES.useCases }] : []),
   { label: 'Our team', href: MARKETING_ROUTES.team },
   { label: 'Departments', href: MARKETING_ROUTES.departments },
   { label: 'Marketplace', href: MARKETING_ROUTES.marketplace },

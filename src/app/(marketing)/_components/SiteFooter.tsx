@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { MARKETING_ROUTES as R } from '@/lib/site'
 import { SiteLogo } from './Logo'
+import { USE_CASES_PAGE_LIVE } from './useCasesData'
 
 // Minimal but complete. No Pricing link: plans are not set, and /pricing only redirects
 // home - a footer link that goes nowhere is worse than none.
@@ -9,7 +10,7 @@ const groups = [
     title: 'Product',
     links: [
       ['Overview', R.product],
-      ['Use cases', R.useCases],
+      ...(USE_CASES_PAGE_LIVE ? [['Use cases', R.useCases]] : []),
       ['Departments', R.departments],
       ['Integrations', `${R.product}#integrations`],
       ['Our team', R.team],

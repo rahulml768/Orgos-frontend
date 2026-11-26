@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 import { SITE, MARKETING_ROUTES } from '@/lib/site'
 import { listPosts } from './(marketing)/blog/data'
 import { listJobs, OWN_WORKSPACE_ID } from './(marketing)/careers/data'
+import { USE_CASES_PAGE_LIVE } from './(marketing)/_components/useCasesData'
 
 
 export const revalidate = 300
@@ -15,7 +16,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }[] = [
     { path: MARKETING_ROUTES.home, priority: 1.0, changeFrequency: 'weekly' },
     { path: MARKETING_ROUTES.product, priority: 0.9, changeFrequency: 'monthly' },
-    { path: MARKETING_ROUTES.useCases, priority: 0.8, changeFrequency: 'monthly' },
+    ...(USE_CASES_PAGE_LIVE
+      ? [{ path: MARKETING_ROUTES.useCases, priority: 0.8, changeFrequency: 'monthly' as const }]
+      : []),
     { path: MARKETING_ROUTES.departments, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.marketplace, priority: 0.8, changeFrequency: 'monthly' },
     { path: MARKETING_ROUTES.team, priority: 0.8, changeFrequency: 'monthly' },

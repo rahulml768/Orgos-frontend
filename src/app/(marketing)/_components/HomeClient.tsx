@@ -29,7 +29,7 @@ import { HowItWorks } from './HowItWorks'
 import { ConnectorBand } from './ConnectorBand'
 import { INTEGRATIONS } from './integrationsData'
 import { UseCaseCard } from './UseCaseCard'
-import { USE_CASES } from './useCasesData'
+import { USE_CASES, USE_CASES_PAGE_LIVE } from './useCasesData'
 
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
 const beat = (i: number) => ({ '--i': i }) as CSSProperties
@@ -371,9 +371,11 @@ export function HomeClient() {
         <div className="zx-jobs-grid">
           {USE_CASES.filter((j) => j.home).map((job) => <UseCaseCard key={job.title} job={job} />)}
         </div>
-        <Link className="warm-text-link zx-center-link" href={MARKETING_ROUTES.useCases}>
-          See all {USE_CASES.length} jobs <ArrowUpRight size={17} aria-hidden="true" />
-        </Link>
+        {USE_CASES_PAGE_LIVE && (
+          <Link className="warm-text-link zx-center-link" href={MARKETING_ROUTES.useCases}>
+            See all {USE_CASES.length} jobs <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
+        )}
       </section>
 
       {/* ── BEFORE / AFTER: the benefit is not more agents - the founder stops coordinating ── */}
