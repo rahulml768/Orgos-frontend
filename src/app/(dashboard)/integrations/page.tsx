@@ -558,11 +558,20 @@ function ActionRow({
   permission: ActionPermission
   onChange: (p: ActionPermission) => void
 }) {
+  // Two lines, the rest on request: catalogue descriptions are written for the model that
+  // calls the action, and one of them filled most of the screen.
+  const [open, setOpen] = useState(false)
+  const long = description.length > 160
   return (
     <div className="flex flex-col gap-3 border-b border-gray-50 py-4 last:border-0 sm:flex-row sm:items-center sm:gap-4">
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-gray-900">{name}</p>
-        <p className="text-xs text-gray-400">{description || '-'}</p>
+        <p className={`text-xs leading-relaxed text-gray-500 ${open ? '' : 'line-clamp-2'}`}>{description || '-'}</p>
+        {long && (
+          <button type="button" onClick={() => setOpen(v => !v)} className="mt-0.5 text-[11.5px] font-semibold text-[#5B3DF5] hover:underline">
+            {open ? 'Less' : 'More'}
+          </button>
+        )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
         <PermissionButton active={permission === 'allow'} label="Allow" tone="green" onClick={() => onChange('allow')}>
