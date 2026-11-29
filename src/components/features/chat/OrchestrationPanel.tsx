@@ -123,16 +123,14 @@ export function OrchestrationPanel({
           <AgentFace name={node.agent} role={node.role} status={node.status} />
         </div>
         <div className="min-w-0 flex-1">
+          {/* Nothing here wraps, and the timer keeps one width: it ticks every second, and with a
+              wrapping row beside it the status pill and team line hopped between lines on each
+              tick - the card visibly shook while the agent worked. */}
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[13px] font-semibold text-[#0D0D0D]">{node.agent}</span>
-                {node.role && (
-                  <span className="rounded-full bg-[#F4F4F5] px-2 py-0.5 text-[10px] font-medium text-[#72727E]">
-                    {roleLabel(node.role)}
-                  </span>
-                )}
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+            <div className="min-w-0 flex-1">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="truncate text-[13px] font-semibold text-[#0D0D0D]">{node.agent}</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   node.status === 'active'
                     ? 'bg-[#F5F3FF] text-[#7C3AED]'
                     : 'bg-[#F0FDF4] text-[#16A34A]'
@@ -140,11 +138,13 @@ export function OrchestrationPanel({
                   {node.status === 'active' ? 'running' : 'done'}
                 </span>
               </div>
-              {node.department && (
-                <p className="mt-0.5 text-[11px] font-medium text-[#9CA3AF]">{node.department}</p>
+              {(node.role || node.department) && (
+                <p className="mt-0.5 truncate text-[11px] font-medium text-[#9CA3AF]">
+                  {[roleLabel(node.role), node.department].filter(Boolean).join(' · ')}
+                </p>
               )}
             </div>
-            <span className={`shrink-0 text-[11px] tabular-nums ${
+            <span className={`w-14 shrink-0 text-right text-[11px] tabular-nums ${
               node.status === 'active' ? 'font-medium text-[#72727E]' : 'text-[#C4C4CC]'
             }`}>
               {formatDuration(nodeElapsed(node))}
@@ -238,7 +238,7 @@ export function OrchestrationPanel({
                           {step.label}
                         </span>
                       </div>
-                      <span className={`shrink-0 text-[10px] tabular-nums ${
+                      <span className={`w-12 shrink-0 text-right text-[10px] tabular-nums ${
                         step.status === 'active' ? 'font-medium text-[#72727E]' : 'text-[#C4C4CC]'
                       }`}>
                         {formatDuration(stepElapsed(step))}
