@@ -11,6 +11,7 @@ export interface EmployeeChatSession {
   session_kind: 'employee' | 'alex'
   employee_name?: string
   employee_role?: string
+  employee_avatar?: string
   department_name?: string
 }
 

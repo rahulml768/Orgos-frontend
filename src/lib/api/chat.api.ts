@@ -454,6 +454,7 @@ export interface BackendChatSession {
   session_kind?: 'alex' | 'employee'
   employee_name?: string
   employee_role?: string
+  employee_avatar?: string
   department_name?: string
   awaiting_you?: boolean
   pinned_at?: string | null

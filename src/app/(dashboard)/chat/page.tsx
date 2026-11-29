@@ -10,7 +10,7 @@ import { canAccessAlex } from '@/lib/auth/permissions'
 import { useChatStore, runAbortControllers } from '@/stores/chat.store'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { DigestView } from '@/components/features/alex/DigestView'
-import { agentAvatar, alexAvatar } from '@/lib/agentAvatars'
+import { agentAvatar, alexAvatar, avatarFromSlug } from '@/lib/agentAvatars'
 import { StarterPrompts } from '@/components/features/alex/StarterPrompts'
 import { avatarUrl } from '@/app/(marketing)/_components/agentRoster'
 import { AgentraMark } from '@/components/brand/AgentraMark'
@@ -525,7 +525,8 @@ function ChatPageInner() {
   // The face the assistant wears in this thread: the specialist you're chatting with in
   // an employee session, otherwise Alex. Passed down to every AI bubble + typing indicator.
   const assistantAvatar = isEmployeeChat
-    ? (agentAvatar(activeSession?.employeeName, activeSession?.employeeRole) ?? undefined)
+    ? (avatarFromSlug(activeSession?.employeeAvatar)
+      ?? agentAvatar(activeSession?.employeeName, activeSession?.employeeRole) ?? undefined)
     : alexAvatar
 
   useEffect(() => {
@@ -1425,6 +1426,7 @@ function ChatPageInner() {
               isEmployeeChat ? (
                 <EmployeeWelcomeScreen
                   name={activeSession?.employeeName ?? 'Team member'}
+                  avatar={assistantAvatar}
                   role={activeSession?.employeeRole}
                   department={activeSession?.departmentName}
                 />
@@ -1751,18 +1753,25 @@ function WelcomeScreen({ onPick }: { onPick?: (prompt: string) => void }) {
 
 function EmployeeWelcomeScreen({
   name,
+  avatar,
   role,
   department,
 }: {
   name: string
+  avatar?: string
   role?: string
   department?: string
 }) {
   return (
     <div className="flex h-full flex-col items-center justify-center pb-24 text-center">
-      <div className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#F0F0F3] text-[18px] font-bold text-[#0D0D0D]">
-        {name.charAt(0)}
-      </div>
+      {avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element -- fixed-size portrait
+        <img src={avatar} alt="" className="h-16 w-16 rounded-[16px] bg-[#f1edff] object-cover ring-2 ring-white shadow-soft" />
+      ) : (
+        <div className="flex h-14 w-14 items-center justify-center rounded-[14px] bg-[#F0F0F3] text-[18px] font-bold text-[#0D0D0D]">
+          {name.charAt(0)}
+        </div>
+      )}
       <h1 className="mt-6 text-[22px] font-extrabold tracking-[-0.4px] text-[#0D0D0D]">Chat with {name}</h1>
       <p className="mt-2 text-[14px] text-[#72727E]">
         {[role?.replace(/_/g, ' '), department].filter(Boolean).join(' · ') || 'Direct 1:1 with your specialist'}

@@ -20,6 +20,7 @@ export function useOpenEmployeeChat() {
       id: session.id, title: session.title, created_at: session.created_at,
       updated_at: session.updated_at, employee_id: session.employee_id,
       employee_name: session.employee_name, employee_role: session.employee_role,
+      employee_avatar: session.employee_avatar,
       department_name: session.department_name, session_kind: 'employee',
     })
     router.push(`/chat/${session.id}`)

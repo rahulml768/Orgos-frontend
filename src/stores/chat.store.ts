@@ -18,6 +18,8 @@ export interface ChatSessionMeta {
   employeeId?: string
   employeeName?: string
   employeeRole?: string
+  /** Portrait slug the backend assigned (app/data/agent_avatars.py). */
+  employeeAvatar?: string
   departmentName?: string
   sessionKind?: 'alex' | 'employee'
   /** Its last message is Alex speaking unprompted - something is sitting here for you. */
@@ -80,6 +82,7 @@ interface ChatStore {
     employee_id?: string | null
     employee_name?: string
     employee_role?: string
+    employee_avatar?: string
     department_name?: string
     session_kind?: 'alex' | 'employee'
   }) => void
@@ -93,6 +96,7 @@ function mapSession(s: {
   employee_id?: string | null
   employee_name?: string
   employee_role?: string
+  employee_avatar?: string
   department_name?: string
   session_kind?: 'alex' | 'employee'
   awaiting_you?: boolean
@@ -108,6 +112,7 @@ function mapSession(s: {
     employeeId: s.employee_id ?? prev?.employeeId,
     employeeName: s.employee_name ?? prev?.employeeName,
     employeeRole: s.employee_role ?? prev?.employeeRole,
+    employeeAvatar: s.employee_avatar ?? prev?.employeeAvatar,
     departmentName: s.department_name ?? prev?.departmentName,
     sessionKind: s.session_kind ?? prev?.sessionKind ?? 'alex',
     // Not carried over from `prev`: the server recomputes it on every page, and a stale

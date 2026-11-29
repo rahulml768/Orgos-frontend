@@ -8,6 +8,7 @@ import { greetingName } from '@/lib/auth/display-name'
 import { useAuthStore } from '@/stores/auth.store'
 import { clearPageCache } from '@/lib/pageCache'
 import { ROUTES } from '@/lib/constants'
+import { useChatStore } from '@/stores/chat.store'
 import { ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Settings, UserRound, X } from 'lucide-react'
 import { UserAvatar, userInitials } from '@/components/ui/UserAvatar'
 import { OrgOsLogo } from '@/components/ui/OrgOsLogo'
@@ -552,10 +553,13 @@ export default function Sidebar({
   const initials = userInitials(userProfile?.first_name, lastName, userProfile?.email)
 
   const isDashboard = pathname === ROUTES.DASHBOARD
-  // Alex's chat lives at /chat, so being in a conversation with him is being on Alex.
+  // Alex's chat lives at /chat, so being in a conversation with him is being on Alex. A chat
+  // with one of the team (Reese, Quinn…) lives at /chat too, but belongs to their department.
+  const chatId = pathname.startsWith(ROUTES.CHAT + '/') ? pathname.slice(ROUTES.CHAT.length + 1) : ''
+  const inEmployeeChat = useChatStore(s => !!chatId && s.sessions.some(x => x.id === chatId && x.sessionKind === 'employee'))
   const isAlex = pathname === ROUTES.ALEX || pathname.startsWith(ROUTES.ALEX + '/')
-    || pathname === ROUTES.CHAT || pathname.startsWith(ROUTES.CHAT + '/')
-  const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/')
+    || ((pathname === ROUTES.CHAT || !!chatId) && !inEmployeeChat)
+  const isDepts = pathname === ROUTES.DEPARTMENTS || pathname.startsWith(ROUTES.DEPARTMENTS + '/') || inEmployeeChat
   const isWork = pathname === ROUTES.WORK || pathname.startsWith(ROUTES.WORK + '/')
   const isDocs = pathname === ROUTES.DOCUMENTS || pathname.startsWith(ROUTES.DOCUMENTS + '/')
   const isPlaybook = pathname.startsWith(ROUTES.PLAYBOOK)
@@ -676,7 +680,7 @@ export default function Sidebar({
 
           {hasWorkspaceGroup && <NavGroupHeader label="Workspace" />}
           {showNav('departments') && (
-            <NavItem href={ROUTES.DEPARTMENTS} label={departmentsLabel} icon={<IconDepts active={isDepts} />} onNavigate={onClose} />
+            <NavItem href={ROUTES.DEPARTMENTS} label={departmentsLabel} icon={<IconDepts active={isDepts} />} active={isDepts} onNavigate={onClose} />
           )}
           {(showNav('work') || showNav('approvals')) && (
             <NavItem href={ROUTES.WORK} label="Work" icon={<IconWork active={isWork} />} onNavigate={onClose} />
