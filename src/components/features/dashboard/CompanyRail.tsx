@@ -4,6 +4,8 @@ import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, CircleDashed, ExternalLink, Pencil, Plus, RefreshCw, Users } from 'lucide-react'
 import { useAuthToken } from '@/hooks/useAuthToken'
+import { useConnected, useSetConnected } from '@/hooks/useHome'
+import { useIntegrationConnect } from '@/hooks/useIntegrationConnect'
 import { companyApi, type CompetitorSearch } from '@/lib/api/company.api'
 import { ROUTES } from '@/lib/constants'
 import { siteDomain } from '@/lib/onboarding/presence'
@@ -34,14 +36,35 @@ export function CompanyCard({ profile }: { profile: CompanyProfile | undefined }
       <div className="mt-3 flex flex-wrap gap-1.5">
         {profile.company_size && <span className={chip}><Users size={12} aria-hidden="true" />{profile.company_size} people</span>}
         {profile.industry && <span className={chip}>{profile.industry}</span>}
-        {profile.linkedin_url
-          ? <a href={profile.linkedin_url} target="_blank" rel="noopener noreferrer" className={chip}><LinkedInMark size={12} />LinkedIn</a>
-          : <Link href={ROUTES.SETTINGS} className={addChip}><Plus size={12} aria-hidden="true" />LinkedIn</Link>}
-        {profile.x_handle
-          ? <a href={`https://x.com/${profile.x_handle}`} target="_blank" rel="noopener noreferrer" className={chip}><XMark size={11} />@{profile.x_handle}</a>
-          : <Link href={ROUTES.SETTINGS} className={addChip}><Plus size={12} aria-hidden="true" />X</Link>}
+        <ConnectChip ids={['linkedin']} label="LinkedIn" icon={<LinkedInMark size={12} />}
+          href={profile.linkedin_url || undefined} />
+        <ConnectChip ids={['twitter', 'x']} label={profile.x_handle ? `@${profile.x_handle}` : 'X'} icon={<XMark size={11} />}
+          href={profile.x_handle ? `https://x.com/${profile.x_handle}` : undefined} />
       </div>
     </Panel>
+  )
+}
+
+// A place the company posts: connected, it opens the account; not yet, "+" connects it right here.
+// These sent the founder to Settings, which is not where an account is connected.
+function ConnectChip({ ids, label, icon, href }: { ids: string[]; label: string; icon: React.ReactNode; href?: string }) {
+  const connected = useConnected()
+  const setConnected = useSetConnected()
+  const { connect, connecting, errors } = useIntegrationConnect(new Set(connected.data ?? []), setConnected)
+  const on = ids.some(id => connected.data?.includes(id))
+  if (on) {
+    return href
+      ? <a href={href} target="_blank" rel="noopener noreferrer" className={chip}>{icon}{label}<Check size={11} className="text-[#15803D]" aria-hidden="true" /></a>
+      : <Link href={ROUTES.INTEGRATIONS} className={chip}>{icon}{label}<Check size={11} className="text-[#15803D]" aria-hidden="true" /></Link>
+  }
+  const busy = connecting === ids[0]
+  const error = errors[ids[0]]
+  return (
+    <button type="button" onClick={() => void connect(ids[0])} disabled={!!connecting || !connected.data}
+      title={error || `Connect ${label}`} aria-label={`Connect ${label}`}
+      className={`${addChip} disabled:opacity-60 ${error ? 'border-red-300 text-red-600' : ''}`}>
+      {busy ? <RefreshCw size={12} className="animate-spin" aria-hidden="true" /> : <Plus size={12} aria-hidden="true" />}{label}
+    </button>
   )
 }
 
