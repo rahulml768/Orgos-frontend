@@ -21,6 +21,7 @@ export const ROUTES = {
   WORKFLOW_EDITOR: '/workflows/editor',
   ORCHESTRATOR: '/orchestrator',
   PLANNER: '/planner',
+  ROUTINES: '/routines',
   DISCUSSIONS: '/discussions',
   AGENT_CHAT: '/agent-chat',
   AI_MODELS: '/ai-models',

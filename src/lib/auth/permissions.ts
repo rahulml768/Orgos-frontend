@@ -40,6 +40,8 @@ export const NAV_PERMISSIONS: Record<string, string | null> = {
   orchestrator: 'workflows.manage',
   workflows: 'workflows.manage',
   planner: 'workflows.manage',
+  // Anyone who can see the workspace can see its routines; starting one is checked on the server.
+  routines: null,
   discussions: 'discussions.view',
   agentChat: 'chat.employees',
   alexChat: 'chat.alex',

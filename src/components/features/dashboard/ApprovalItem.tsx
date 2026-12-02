@@ -12,7 +12,8 @@ const FACTS: [string[], string][] = [
   [['to', 'recipient', 'recipients', 'email'], 'To'],
   [['segment', 'audience', 'list_name', 'list'], 'Audience'],
   [['platform', 'channel'], 'Where'],
-  [['send_at_label', 'scheduled_for_label', 'publish_at_label'], 'When'],
+  [['send_at_label', 'scheduled_for_label', 'publish_at_label', 'schedule'], 'When'],
+  [['team'], 'Team'],
   [['subject_line', 'subject'], 'Subject'],
   [['preview_text'], 'Preview'],
   [['cta_text'], 'Button'],
@@ -67,7 +68,7 @@ export function ApprovalItem({ approval, busy, onApprove, onReject, onSaveDraft 
           <span className="min-w-0 flex-1">
             <span className="block text-[13.5px] font-semibold leading-snug text-[var(--orgos-text)]">{approval.title}</span>
             <span className="mt-0.5 block text-[12px] text-[var(--orgos-text-muted)]">
-              {approval.department_name ?? 'General'} · {approval.type.replace(/_/g, ' ')}{when ? ` · ${when}` : ''}
+              {approval.department_name ?? (text(approval.payload?.team) || 'General')} · {approval.type.replace(/_/g, ' ')}{when ? ` · ${when}` : ''}
             </span>
           </span>
         </button>

@@ -199,6 +199,17 @@ function IconWorkflow({ active }: { active: boolean }) {
   )
 }
 
+// Two arrows chasing each other: work that comes round again.
+function IconRoutines({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
+      <path d="M2.5 6.5A4.5 4.5 0 0 1 10.6 4" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+      <path d="M11.5 7.5A4.5 4.5 0 0 1 3.4 10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/>
+      <path d="M10.9 1.8 10.6 4l-2.2-.3M3.1 12.2l.3-2.2 2.2.3" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  )
+}
+
 function IconPlanner({ active }: { active: boolean }) {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className={navCls(active)}>
@@ -570,6 +581,7 @@ export default function Sidebar({
   const isHiring = pathname === ROUTES.HIRING || pathname.startsWith(ROUTES.HIRING + '/')
   const isMarketplace = pathname === ROUTES.MARKETPLACE || pathname.startsWith(ROUTES.MARKETPLACE + '/')
   const isPlanner = pathname.startsWith(ROUTES.PLANNER)
+  const isRoutines = pathname.startsWith(ROUTES.ROUTINES)
 
   const showNav = (key: keyof typeof NAV_PERMISSIONS) => {
     const perm = NAV_PERMISSIONS[key]
@@ -694,6 +706,9 @@ export default function Sidebar({
               a collapsed section is a place things go to be forgotten. */}
           {showNav('planner') && (
             <NavItem href={ROUTES.PLANNER} label="Calendar" icon={<IconPlanner active={isPlanner} />} onNavigate={onClose} />
+          )}
+          {showNav('routines') && (
+            <NavItem href={ROUTES.ROUTINES} label="Routines" icon={<IconRoutines active={isRoutines} />} onNavigate={onClose} />
           )}
 
           {/* Team, Invitations and Activity sit with the workspace, not under People. */}
