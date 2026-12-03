@@ -208,6 +208,7 @@ export default function OnboardingPage() {
     timezone: '',
     linkedinUrl: '',
     xHandle: '',
+    updatesEmail: '',
   })
   const [industries, setIndustries] = useState<string[]>([])
 

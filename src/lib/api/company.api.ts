@@ -14,6 +14,8 @@ export interface CompanyProfile {
   knowledge?: string
   timezone?: string
   logo_url?: string | null
+  /** Where updates are mailed instead of the owner's login email; null means the login email. */
+  updates_email?: string | null
   /** Where the company already posts, and two signup answers (migration 145). */
   linkedin_url?: string | null
   x_handle?: string | null
@@ -37,6 +39,8 @@ export type CompanyProfileInput = {
   timezone?: string
   /** A small image data URL; an empty string removes the logo. */
   logo_url?: string
+  /** An empty string goes back to the login email. */
+  updates_email?: string
   /** An empty string clears one. */
   linkedin_url?: string
   x_handle?: string

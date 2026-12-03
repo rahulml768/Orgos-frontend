@@ -18,6 +18,7 @@ import { McpConnectorCard } from '@/components/features/alex/McpConnectorCard'
 import { PlaybooksCard } from '@/components/features/alex/PlaybooksCard'
 import { AutoPostCard } from '@/components/features/alex/AutoPostCard'
 import { TimezoneField } from '@/components/features/company/TimezoneField'
+import { UpdatesEmailField } from '@/components/features/company/UpdatesEmailField'
 import { AccountSettings } from '@/components/features/settings/AccountSettings'
 import { LogoCard } from '@/components/features/company/LogoCard'
 
@@ -34,6 +35,7 @@ const EMPTY: CompanyProfileFormValues = {
   timezone: '',
   linkedinUrl: '',
   xHandle: '',
+  updatesEmail: '',
 }
 
 /**
@@ -229,6 +231,10 @@ function SettingsPageInner() {
                 <TimezoneField
                   value={values.timezone}
                   onChange={zone => onChange('timezone', zone)}
+                />
+                <UpdatesEmailField
+                  value={values.updatesEmail}
+                  onChange={address => onChange('updatesEmail', address)}
                 />
               </div>
             )}

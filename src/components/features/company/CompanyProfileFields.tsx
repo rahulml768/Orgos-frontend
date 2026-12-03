@@ -67,6 +67,8 @@ export interface CompanyProfileFormValues {
   /** Optional: the company's LinkedIn page and X handle, as typed. */
   linkedinUrl: string
   xHandle: string
+  /** Where updates are mailed; empty means the owner's login email. */
+  updatesEmail: string
 }
 
 interface CompanyProfileFieldsProps {
@@ -365,6 +367,7 @@ export function profileToPayload(values: CompanyProfileFormValues, industries?: 
     company_size: values.companySize.trim() || undefined,
     knowledge: values.knowledge.trim() || undefined,
     timezone: values.timezone.trim() || undefined,
+    updates_email: values.updatesEmail.trim(),          // sent even when empty: empty goes back to the login email
     // Sent even when empty: an empty value clears what was saved before.
     linkedin_url: checkLinkedIn(values.linkedinUrl).value,
     x_handle: checkXHandle(values.xHandle).value,
@@ -384,6 +387,7 @@ export function profileFromApi(
     company_size?: string
     knowledge?: string
     timezone?: string
+    updates_email?: string | null
     linkedin_url?: string | null
     x_handle?: string | null
     target_audience?: string[]
@@ -403,6 +407,7 @@ export function profileFromApi(
     goals: formatTagInput(profile.goals),
     knowledge: profile.knowledge ?? '',
     timezone: profile.timezone ?? '',
+    updatesEmail: profile.updates_email ?? '',
     linkedinUrl: profile.linkedin_url ?? '',
     xHandle: profile.x_handle ? `@${profile.x_handle}` : '',
   }
