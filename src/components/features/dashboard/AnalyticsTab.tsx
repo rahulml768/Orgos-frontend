@@ -17,6 +17,7 @@ import { useSiteAnalytics } from '@/hooks/useHome'
 import { ROUTES } from '@/lib/constants'
 import type { SiteAnalytics } from '@/lib/api/dashboard.api'
 import { Panel, Segmented } from './parts'
+import { AiVisibilityPanel } from './AiVisibilityPanel'
 
 export type Days = '7' | '28'
 
@@ -242,6 +243,9 @@ export function AnalyticsTab({ days, onDays }: { days: Days; onDays: (d: Days) =
 
         </>
       )}
+
+      {/* Outside the website data on purpose: it needs no Google connection to work. */}
+      <AiVisibilityPanel />
     </div>
   )
 }
