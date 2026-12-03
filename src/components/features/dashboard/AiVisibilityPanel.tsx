@@ -10,6 +10,16 @@ import { aiVisibilityApi, type VisibilityStatus } from '@/lib/api/aiVisibility.a
 import { apiErrorMessage } from '@/lib/api/onboarding.api'
 import { Panel } from './parts'
 
+const SLOW_MS = 15 * 60_000             // a scan takes about two minutes; one older than this was cut off
+const minutesAgo = (iso?: string) => (iso ? (Date.now() - new Date(iso).getTime()) / 60_000 : 0)
+
+// Worth checking again soon: a scan is running, or tracking just started and the first result is due.
+function waiting(d?: VisibilityStatus): boolean {
+  if (!d?.tracking?.enabled) return false
+  if (d.scan?.status === 'running') return minutesAgo(d.scan.started_at) * 60_000 < SLOW_MS
+  return !d.latest && !d.scan && minutesAgo(d.tracking.since ?? undefined) < 30
+}
+
 const week = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 // Points up or down with the change; a baseline has no change to show.
@@ -55,8 +65,13 @@ export function AiVisibilityPanel() {
     queryKey: key,
     enabled: !!isSignedIn,
     queryFn: async () => aiVisibilityApi.status((await getToken()) ?? ''),
-    // While the baseline scan runs, look again every 20s; otherwise the weekly data is still.
-    refetchInterval: query => (query.state.data?.scan?.status === 'running' ? 20_000 : false),
+    // Always fresh when the card opens or the tab comes back - the app's 5-minute default is too long here.
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    // While a scan runs, check every 10s - in a background tab too, so the result is there on return.
+    refetchInterval: query => (waiting(query.state.data) ? 10_000 : false),
+    refetchIntervalInBackground: true,
     retry: 1,
   })
   const save = (data: VisibilityStatus) => client.setQueryData(key, data)
@@ -98,7 +113,8 @@ export function AiVisibilityPanel() {
 
   const latest = d.latest
   const change = d.change
-  const running = d.scan?.status === 'running'
+  const slow = d.scan?.status === 'running' && minutesAgo(d.scan.started_at) * 60_000 >= SLOW_MS
+  const running = d.scan?.status === 'running' && !slow
   const trend = d.history.filter(h => h.score != null)
   const pause = (
     <button type="button" disabled={toggle.isPending} onClick={() => toggle.mutate(!d.tracking!.enabled)}
@@ -111,8 +127,11 @@ export function AiVisibilityPanel() {
     <Panel title={title} action={pause}>
       {running && (
         <p className="mb-3 flex items-center gap-2 rounded-lg bg-[#f1edff] px-3 py-2 text-[12.5px] text-[#4527D6]">
-          <Loader2 size={13} className="animate-spin" aria-hidden="true" />Asking the engines this week&apos;s questions - this takes a few minutes.
+          <Loader2 size={13} className="animate-spin" aria-hidden="true" />Asking the engines this week&apos;s questions - about two minutes. You can leave this page; the report also comes by email.
         </p>
+      )}
+      {slow && (
+        <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-900">This week&apos;s scan was cut off (the server restarted). It is picked up again automatically within 20 minutes.</p>
       )}
       {d.scan?.status === 'failed' && (
         <p className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-[12.5px] text-red-700">This week&apos;s scan failed ({d.scan.error}). It is tried again automatically.</p>

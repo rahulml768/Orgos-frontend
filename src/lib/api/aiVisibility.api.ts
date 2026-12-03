@@ -46,7 +46,7 @@ export interface VisibilityStatus {
     won?: { question: string; engine: string }[]
     lost?: { question: string; engine: string }[]
   } | null
-  scan: { status: 'running' | 'failed'; error: string | null; week_start: string } | null
+  scan: { status: 'running' | 'failed'; error: string | null; week_start: string; started_at?: string } | null
 }
 
 export const aiVisibilityApi = {

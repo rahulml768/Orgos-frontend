@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useAuthStore } from '@/stores/auth.store'
 import { canAccessAlex } from '@/lib/auth/permissions'
 import { scrollPage } from '@/components/layout/responsive'
@@ -20,11 +20,26 @@ import { Segmented } from '@/components/features/dashboard/parts'
 
 type Tab = 'today' | 'analytics'
 
+const TAB_KEY = 'orgos_dashboard_tab'
+const onStorage = (notify: () => void) => { window.addEventListener('storage', notify); return () => window.removeEventListener('storage', notify) }
+const storedTab = () => { try { return localStorage.getItem(TAB_KEY) } catch { return null } }
+
+// The tab the founder last chose, kept across visits - leaving for another page no longer resets it to Today.
+function useRememberedTab(): [Tab, (tab: Tab) => void] {
+  const stored = useSyncExternalStore(onStorage, storedTab, () => null)
+  const [chosen, setChosen] = useState<Tab | null>(null)
+  const choose = (tab: Tab) => {
+    setChosen(tab)
+    try { localStorage.setItem(TAB_KEY, tab) } catch { /* private window: the choice lasts this visit */ }
+  }
+  return [chosen ?? (stored === 'analytics' ? 'analytics' : 'today'), choose]
+}
+
 // Home: what waits on you, the week, the teams at work - with Alex and the company in the side rail.
 export default function DashboardPage() {
   const { userProfile, workspaceAccess } = useAuthStore()
   const showAlex = canAccessAlex(workspaceAccess)
-  const [tab, setTab] = useState<Tab>('today')
+  const [tab, setTab] = useRememberedTab()
   // One period for both halves of the Analytics tab - the main column and the rail read the same query.
   const [days, setDays] = useState<Days>('7')
   const [briefingOpen, setBriefingOpen] = useState(false)
