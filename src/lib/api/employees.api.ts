@@ -68,7 +68,47 @@ export interface TeamStandup {
   generated_at: string
 }
 
+export interface EmployeeOnboarding {
+  agent: { id: string; name: string; role: string; field?: string }
+  company: { name: string; what: string }
+  department: string
+  director: string
+  job: string
+  tools: Array<{ provider: string; connected: boolean }>
+  week: {
+    mission: string
+    items: Array<{ day?: string; what: string; done_when?: string }>
+  }
+  directions: Array<{ id?: string; text: string; at?: string }>
+  readback: { understood: string[]; questions: string[] }
+  confirmed_at: string | null
+}
+
 export const employeesApi = {
+  getOnboarding: async (token: string, employeeId: string, refresh = false): Promise<EmployeeOnboarding> => {
+    const client = createApiClient(token)
+    const res = await client.get<ApiResponse<EmployeeOnboarding>>(
+      `/employees/${employeeId}/onboarding`, { params: refresh ? { refresh: true } : undefined },
+    )
+    return res.data.data
+  },
+
+  confirmOnboarding: async (token: string, employeeId: string): Promise<EmployeeOnboarding> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<EmployeeOnboarding>>(
+      `/employees/${employeeId}/onboarding/confirm`,
+    )
+    return res.data.data
+  },
+
+  correctOnboarding: async (token: string, employeeId: string, note: string): Promise<EmployeeOnboarding> => {
+    const client = createApiClient(token)
+    const res = await client.post<ApiResponse<EmployeeOnboarding>>(
+      `/employees/${employeeId}/onboarding/correct`, { note },
+    )
+    return res.data.data
+  },
+
   createChatSession: async (token: string, employeeId: string): Promise<EmployeeChatSession> => {
     const client = createApiClient(token)
     const res = await client.post<ApiResponse<EmployeeChatSession>>(

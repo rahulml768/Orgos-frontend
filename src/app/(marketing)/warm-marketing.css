@@ -1927,3 +1927,33 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
 /* Six on the home page: three across, so the rows fill. */
 .orgos-site .zx-jobs .zx-jobs-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .orgos-site .zx-jobs .zx-jobs-grid { grid-template-columns: 1fr; } }
+
+/* ── ONBOARDED: what an agent was given, and the path a missing fact takes ── */
+.orgos-site .zx-onb-card { background: var(--mk-surface); border: 1px solid var(--mk-line); border-radius: 18px; padding: 22px 22px 18px; box-shadow: 0 30px 70px -40px #c04fa866; }
+.orgos-site .zx-onb-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--mk-line); }
+.orgos-site .zx-onb-head strong { font-size: 14px; }
+.orgos-site .zx-onb-head .warm-tag { margin: 0 0 0 auto; font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; padding: 4px 9px; border-radius: 100px; background: var(--mk-soft); color: var(--mk-accent); }
+.orgos-site .zx-onb-path { list-style: none; margin: 18px 0 0; padding: 0; }
+.orgos-site .zx-onb-step { position: relative; display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding-bottom: 18px; animation: wm-rise .6s ease-out both; animation-delay: calc(.2s + var(--i) * .18s); }
+.orgos-site .zx-onb-step:last-child { padding-bottom: 0; }
+/* The thread that joins one step to the next: whoever was asked hands it on. */
+.orgos-site .zx-onb-step:not(:last-child)::before { content: ''; position: absolute; left: 19px; top: 42px; bottom: 4px; width: 2px; border-radius: 2px; background: linear-gradient(var(--mk-pop), var(--mk-line)); }
+.orgos-site .zx-onb-node img, .orgos-site .zx-onb-you { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; box-shadow: 0 0 0 3px var(--mk-surface), 0 0 0 4px var(--mk-line); }
+.orgos-site .zx-onb-you { background: var(--mk-ink); color: #fff; font-size: 11px; font-weight: 700; }
+.orgos-site .zx-onb-who { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
+.orgos-site .zx-onb-who strong { font-size: 14px; }
+.orgos-site .zx-onb-who span { font-size: 12px; color: var(--mk-muted); }
+.orgos-site .zx-onb-tag { margin-left: auto; padding: 3px 8px; border-radius: 100px; font-family: inherit; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.orgos-site .zx-onb-step.is-ask .zx-onb-tag { background: var(--mk-pop-soft); color: var(--mk-accent-strong); }
+.orgos-site .zx-onb-step.is-check .zx-onb-tag { background: #f3efe8; color: var(--mk-muted); }
+.orgos-site .zx-onb-step.is-you .zx-onb-tag { background: var(--mk-ink); color: #fff; }
+.orgos-site .zx-onb-step.is-done .zx-onb-tag { background: var(--mk-mint-soft); color: var(--mk-mint); }
+.orgos-site .zx-split .zx-onb-body p { margin: 6px 0 0; max-width: none; padding: 9px 12px; border: 1px solid #f1eadf; border-radius: 4px 12px 12px 12px; background: #fbf8f3; font-size: 13.5px; line-height: 1.55; color: var(--mk-ink); }
+.orgos-site .zx-split .zx-onb-step.is-you .zx-onb-body p { background: var(--mk-soft); border-color: #f3d3e8; }
+.orgos-site .zx-split .zx-onb-step.is-done .zx-onb-body p { background: var(--mk-mint-soft); border-color: #c9ecd6; }
+.orgos-site .zx-onb-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--mk-line); font-size: 12.5px; line-height: 1.5; color: var(--mk-muted); }
+.orgos-site .zx-onb-mem { flex-shrink: 0; padding: 3px 8px; border-radius: 100px; background: var(--mk-mint-soft); color: var(--mk-mint); font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+@media (max-width: 640px) {
+  .orgos-site .zx-onb-card { padding: 16px; }
+  .orgos-site .zx-onb-tag { margin-left: 0; }
+}

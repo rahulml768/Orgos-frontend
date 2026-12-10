@@ -26,6 +26,7 @@ import { MindList } from './MindList'
 import { WeekGrid } from './WeekGrid'
 import { HeroWebsiteBox } from './HeroWebsiteBox'
 import { HowItWorks } from './HowItWorks'
+import { OnboardedTeam } from './OnboardedTeam'
 import { ConnectorBand } from './ConnectorBand'
 import { INTEGRATIONS } from './integrationsData'
 import { UseCaseCard } from './UseCaseCard'
@@ -34,14 +35,6 @@ import { USE_CASES, USE_CASES_PAGE_LIVE } from './useCasesData'
 // Stagger index for the CSS animations - each step of a flow starts `--i` beats later.
 const beat = (i: number) => ({ '--i': i }) as CSSProperties
 
-
-// Illustrative, and labelled as such - the real check-in is built from a customer's own
-// data, none of which belongs on a public page.
-const CHECK_IN = [
-  { label: 'Marketing', tone: 'accent', body: 'Launch page goes live in 6 days - the copy is still in review.' },
-  { label: 'Sales', tone: 'pop', body: 'Pipeline is running behind this month’s goal - 3 deals stalled.' },
-  { label: 'Research', tone: 'mint', body: 'A competitor cut prices yesterday - summary saved to your Documents.' },
-] as const
 
 // The department stack. Copy and example rows only - whether a department is live is read
 // from ALL_ROSTERS, so a card can never claim work its department does not do yet.
@@ -359,6 +352,10 @@ export function HomeClient() {
           it is arranged ── */}
       <HowItWorks />
 
+      {/* ── ONBOARDED: each agent says back what it understood, and asks when a fact is
+          missing - its lead first, the founder only when nobody knows ── */}
+      <OnboardedTeam />
+
       {/* ── EVERY DAY: one example week alone, and with the team ── */}
       <WeekGrid />
 
@@ -454,33 +451,8 @@ export function HomeClient() {
         </Link>
       </section>
 
-      {/* ── PROACTIVE ── */}
-      <section className="zx-split warm-container">
-        <div>
-          <span className="warm-eyebrow">PROACTIVE</span>
-          <h2>It doesn&apos;t wait <em>to be asked.</em></h2>
-          <p>
-            Every morning every department checks its own numbers and deadlines - Marketing its
-            traffic, Sales its pipeline - handles what&apos;s safe, and sends you one summary.
-          </p>
-        </div>
-        <div className="warm-checkin" aria-label="Example of a morning check-in from Alex">
-          <div className="warm-checkin-top">
-            <Image src={avatarUrl('alex')} alt="" width={40} height={40} />
-            <div>
-              <strong>Morning check-in</strong>
-              <span>Every department · 9:04 AM · nobody asked</span>
-            </div>
-            <span className="warm-tag">Example</span>
-          </div>
-          {CHECK_IN.map((row, i) => (
-            <div className="warm-checkin-row" key={row.label} style={beat(i)}>
-              <span className={`warm-chip warm-chip-${row.tone}`}>{row.label}</span>
-              <p>{row.body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* PROACTIVE was here: the morning check-in it showed is the same promise the "Alex
+          messages you first" section makes near the top, so it said it twice. */}
 
       {/* ── APPROVALS ── */}
       <section className="zx-split zx-split-rev warm-container">

@@ -10,6 +10,7 @@ import { integrationsApi } from '@/lib/api/integrations.api'
 import { useAuthStore } from '@/stores/auth.store'
 import { isDepartmentScoped } from '@/lib/auth/permissions'
 import { ConnectSuggestionsList } from '@/components/features/chat/ConnectSuggestionsList'
+import { OnboardingCard } from '@/components/features/team/OnboardingCard'
 import { MarkdownText } from '@/components/ui/MarkdownText'
 import { collectConnectFromAction, suggestionsFromMessage } from '@/lib/chat/connectSuggestions'
 import { appPage } from '@/components/layout/responsive'
@@ -588,6 +589,16 @@ export default function AgentChatPage() {
             </div>
           ) : (
             <div className="mx-auto max-w-2xl space-y-5">
+              {!activeAgent.isAlex && activeAgent.employeeId && (
+                <OnboardingCard
+                  key={activeAgent.employeeId}
+                  employeeId={activeAgent.employeeId}
+                  name={activeAgent.name}
+                  initials={activeAgent.initials}
+                  colorClass={activeAgent.color}
+                  canEdit={!deptOnly}
+                />
+              )}
               {messages.map((msg, i) => (
                 <div key={i} className={`flex items-start gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
                   {msg.role === 'agent' && (

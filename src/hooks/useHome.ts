@@ -15,6 +15,7 @@ import { alexApi } from '@/lib/api/alex.api'
 import { briefingsApi, type Briefing } from '@/lib/api/briefings.api'
 import { proactiveApi } from '@/lib/api/proactive.api'
 import { approvalsApi } from '@/lib/api/approvals.api'
+import { employeesApi, type EmployeeOnboarding } from '@/lib/api/employees.api'
 import { normalizeProvider } from '@/lib/integrations/providers'
 import { clearPageCache } from '@/lib/pageCache'
 import type { Approval, DashboardData } from '@/types'
@@ -41,6 +42,18 @@ function useAuthed<T>(name: string, fetcher: (token: string) => Promise<T>, enab
 }
 
 export const useDashboardData = () => useAuthed('dashboard', dashboardApi.get)
+
+/** One agent's onboarding card; `setCard` puts a confirm/correct answer straight into the cache. */
+export function useEmployeeOnboarding(employeeId: string) {
+  const query = useAuthed(
+    'onboarding', (token: string) => employeesApi.getOnboarding(token, employeeId),
+    !!employeeId, employeeId,
+  )
+  const qc = useQueryClient()
+  const key = useHomeKey('onboarding', employeeId)
+  const setCard = (card: EmployeeOnboarding) => qc.setQueryData(key, card)
+  return { ...query, setCard }
+}
 /** The week, re-read every 30 seconds so "working now" follows the team's live runs. */
 export function useWeek() {
   const { getToken, isSignedIn } = useAuthToken()
