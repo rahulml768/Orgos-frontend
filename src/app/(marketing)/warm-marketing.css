@@ -1957,3 +1957,35 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-onb-card { padding: 16px; }
   .orgos-site .zx-onb-tag { margin-left: 0; }
 }
+
+/* ── TEAMS THAT TALK: a cross-team discussion grounded in the company, ending in one plan ── */
+.orgos-site .zx-talk-card { background: var(--mk-surface); border: 1px solid var(--mk-line); border-radius: 18px; padding: 20px; box-shadow: 0 30px 70px -40px #c04fa866; }
+.orgos-site .zx-talk-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--mk-line); }
+.orgos-site .zx-talk-head img { border-radius: 50%; flex-shrink: 0; }
+.orgos-site .zx-talk-head strong { display: block; font-size: 14px; }
+.orgos-site .zx-talk-head span { display: block; margin-top: 2px; font-size: 11.5px; color: var(--mk-muted); }
+.orgos-site .zx-talk-head .warm-tag { margin: 0 0 0 auto; padding: 4px 9px; border-radius: 100px; background: var(--mk-soft); color: var(--mk-accent); font-size: 10px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; }
+.orgos-site .zx-talk-thread { display: grid; gap: 14px; padding: 16px 0; }
+.orgos-site .zx-talk-line { display: grid; grid-template-columns: 32px 1fr; gap: 12px; animation: wm-rise .6s ease-out both; animation-delay: calc(.2s + var(--i) * .18s); }
+.orgos-site .zx-talk-line img { border-radius: 50%; }
+.orgos-site .zx-talk-who { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.orgos-site .zx-talk-who strong { font-size: 13.5px; }
+.orgos-site .zx-talk-team { padding: 2px 8px; border-radius: 100px; font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; }
+.orgos-site .zx-talk-team.is-marketing { background: var(--mk-pop-soft); color: var(--mk-accent-strong); }
+.orgos-site .zx-talk-team.is-sales { background: #e8eefc; color: #3651b8; }
+.orgos-site .zx-talk-asks { font-size: 11px; color: var(--mk-muted); font-style: italic; }
+.orgos-site .zx-split .zx-talk-line p { margin: 5px 0 0; max-width: none; padding: 9px 12px; border: 1px solid #f1eadf; border-radius: 4px 12px 12px 12px; background: #fbf8f3; font-size: 13.5px; line-height: 1.55; color: var(--mk-ink); }
+.orgos-site .zx-split .zx-talk-line.is-ask p { background: #f3f6fe; border-color: #dfe6fb; }
+.orgos-site .zx-talk-source { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 2px 8px; border-radius: 6px; background: #f3efe8; font-size: 11px; color: var(--mk-muted); }
+.orgos-site .zx-talk-plan { padding: 14px 16px; border: 1px solid #c9ecd6; border-radius: 14px; background: var(--mk-mint-soft); animation: wm-rise .6s ease-out both; animation-delay: calc(.2s + var(--i) * .18s); }
+.orgos-site .zx-talk-plan-head { display: flex; align-items: center; gap: 8px; }
+.orgos-site .zx-talk-plan-head img { border-radius: 50%; }
+.orgos-site .zx-talk-plan-head strong { font-size: 13.5px; }
+.orgos-site .zx-talk-plan-head span { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--mk-mint); }
+.orgos-site .zx-talk-plan ol { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13px; line-height: 1.5; color: var(--mk-ink); }
+.orgos-site .zx-talk-plan li svg { display: inline; vertical-align: -1px; color: var(--mk-mint); }
+@media (max-width: 640px) {
+  .orgos-site .zx-talk-card { padding: 16px; }
+  .orgos-site .zx-talk-plan-head span { margin-left: 0; width: 100%; }
+  .orgos-site .zx-talk-plan-head { flex-wrap: wrap; }
+}

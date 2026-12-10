@@ -25,7 +25,7 @@ type Step = {
 const STEPS: Step[] = [
   { who: 'Quinn', role: 'Social media manager', slug: 'quinn', tag: 'Asks',
     says: 'The post announces a new partner. Which partner, and when do we go live?', tone: 'ask' },
-  { who: 'Taylor', role: 'Head of marketing', slug: 'taylor', tag: 'Checks',
+  { who: 'Taylor', role: 'Marketing director', slug: 'taylor', tag: 'Checks',
     says: 'It is not in our notes or the brief. Only the founder knows - nobody guesses it.', tone: 'check' },
   { who: 'You', role: 'Founder', tag: 'Answers',
     says: 'Brightwave Labs. We go live on 15 January.', tone: 'you' },

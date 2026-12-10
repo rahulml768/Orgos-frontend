@@ -27,6 +27,7 @@ import { WeekGrid } from './WeekGrid'
 import { HeroWebsiteBox } from './HeroWebsiteBox'
 import { HowItWorks } from './HowItWorks'
 import { OnboardedTeam } from './OnboardedTeam'
+import { TeamDiscussion } from './TeamDiscussion'
 import { ConnectorBand } from './ConnectorBand'
 import { INTEGRATIONS } from './integrationsData'
 import { UseCaseCard } from './UseCaseCard'
@@ -394,6 +395,10 @@ export function HomeClient() {
 
       {/* ── CLAUDE + CHATGPT: the whole organization inside the assistant they already use ── */}
       <ConnectorBand />
+
+      {/* ── TEAMS THAT TALK: work that crosses teams is agreed in one discussion, from what
+          the company has on record, and comes to the founder as one plan ── */}
+      <TeamDiscussion />
 
       {/* ── DEPARTMENTS: stacking cards ── */}
       <section className="warm-section warm-container warm-stack-section">
