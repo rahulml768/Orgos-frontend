@@ -302,11 +302,6 @@ export function HomeClient() {
           <div><span>An agent</span><strong>performs a task.</strong></div>
           <div className="is-us"><span>Agentra</span><strong>runs an organization.</strong></div>
         </div>
-        {/* Next to chatbot products, "AI agents" reads as another bot that answers customers.
-            This line says which side of the customer conversation Agentra works on. */}
-        <p className="zx-vs-bots">
-          Chatbots talk to your customers. <strong>Agentra does the work behind them.</strong>
-        </p>
       </section>
 
       {/* ── ALEX MESSAGES FIRST: WhatsApp, Slack and email, before you ask ── */}

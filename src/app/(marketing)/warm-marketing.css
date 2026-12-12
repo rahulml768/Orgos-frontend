@@ -1989,8 +1989,3 @@ html:has(.orgos-site) { scroll-padding-top: 120px; }
   .orgos-site .zx-talk-plan-head span { margin-left: 0; width: 100%; }
   .orgos-site .zx-talk-plan-head { flex-wrap: wrap; }
 }
-
-/* ── STATEMENT: where Agentra stands next to chatbots ── */
-.orgos-site .zx-vs-bots { max-width: 640px; margin: 48px auto 0; padding-top: 28px; border-top: 1px solid var(--mk-line); font-size: clamp(18px, 2vw, 22px); line-height: 1.45; color: var(--mk-muted); text-wrap: balance; }
-.orgos-site .zx-vs-bots strong { color: var(--mk-accent-strong); font-weight: 600; }
-@media (max-width: 640px) { .orgos-site .zx-vs-bots { margin-top: 36px; padding-top: 22px; } }
