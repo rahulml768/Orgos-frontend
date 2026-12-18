@@ -1434,10 +1434,10 @@ function ChatPageInner() {
                 <WelcomeScreen onPick={t => { void send(t) }} />
               )
             ) : activeSession && activeSession.messages.length > 0 ? (
-              // max-w-4xl, not 3xl: 768px left a canyon of dead space either side on a
+              // max-w-6xl: 896px still squeezed a brief's tables into a narrow strip on a
               // wide screen. The composer below must carry the same width or the input
               // drifts out of the thread's column.
-              <div className="mx-auto max-w-4xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
+              <div className="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-8">
                 {activeSession.messages.map((m, i) => (
                   <Message
                     key={`${uid}-${i}`}
@@ -1542,7 +1542,7 @@ function ChatPageInner() {
 
           {/* Input */}
           <div className="shrink-0 px-4 pb-4 pt-2 sm:px-6 sm:pb-6">
-            <div className="mx-auto max-w-4xl">
+            <div className="mx-auto max-w-6xl">
               {queued && (
                 <div className="mb-2 flex items-center gap-2 rounded-[10px] border border-violet-200 bg-violet-50 px-3 py-2 text-[12px] text-violet-700">
                   <Loader2 size={13} className="animate-spin shrink-0" />
@@ -3932,7 +3932,7 @@ function PageLoader() {
   // The shape of a conversation (Alex on the left, you on the right) instead of a spinner,
   // so the page does not look empty while the thread loads.
   return (
-    <div className="mx-auto flex h-full w-full max-w-[760px] flex-col gap-6 px-6 pt-10" role="status" aria-label="Loading conversation">
+    <div className="mx-auto flex h-full w-full max-w-6xl flex-col gap-6 px-6 pt-10" role="status" aria-label="Loading conversation">
       <div className="ml-auto w-[46%] space-y-2 rounded-2xl p-4">
         <div className="route-skel h-3 w-full rounded" />
         <div className="route-skel h-3 w-[70%] rounded" />
